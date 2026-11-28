@@ -36,7 +36,13 @@ class CreateOrder
         $result = ['ok' => true, 'message' => ''];
 
         DB::transaction(function () use ($user, $auction, $shareItem, $count, $price, $totalCost, $isAnonymous, &$result) {
-            $freshUser = User::lockForUpdate()->find($user->id);
+            $freshUser = User::without('player')->lockForUpdate()->find($user->id);
+            if ($freshUser->location_id !== $auction->location_id) {
+                $result = ['ok' => false, 'message' => 'Вы не находитесь рядом с Биржей.'];
+
+                return;
+            }
+
             if ($isAnonymous && app(PremiumBonusService::class)
                 ->value($user->id, PremiumBonus::ANONYMOUS_EXCHANGE) <= 0) {
                 $result = ['ok' => false, 'message' => __('premium.anonymous_unavailable')];
@@ -69,7 +75,7 @@ class CreateOrder
                 'Заявка на покупку «%s» (%d шт. по %d) создана',
                 $shareItem->name, $count, $price,
             )];
-        });
+        }, attempts: 3);
 
         return new AuctionResultDTO($result['ok'], $result['message']);
     }

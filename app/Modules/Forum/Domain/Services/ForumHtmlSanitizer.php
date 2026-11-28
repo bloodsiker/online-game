@@ -116,6 +116,16 @@ final class ForumHtmlSanitizer
                 continue;
             }
 
+            if ($tag === 'span' && $name === 'style') {
+                $style = $this->cleanSpanStyle($attr->value);
+                $element->removeAttribute('style');
+                if ($style !== '') {
+                    $element->setAttribute('style', $style);
+                }
+
+                continue;
+            }
+
             if (in_array($name, ['href', 'src'], true) && ! $this->isSafeUrl($attr->value)) {
                 $element->removeAttribute($attr->name);
             }
@@ -125,6 +135,27 @@ final class ForumHtmlSanitizer
             $element->setAttribute('target', '_blank');
             $element->setAttribute('rel', 'noopener nofollow');
         }
+    }
+
+    private function cleanSpanStyle(string $style): string
+    {
+        $allowed = [];
+        foreach (explode(';', $style) as $declaration) {
+            [$property, $value] = array_pad(explode(':', $declaration, 2), 2, '');
+            $property = strtolower(trim($property));
+            $value = strtolower(trim($value));
+            $valid = match ($property) {
+                'color', 'background-color' => preg_match('/\A(?:#[0-9a-f]{3,8}|[a-z]{1,24}|rgba?\([\d.,%\s]+\))\z/', $value) === 1,
+                'font-weight' => in_array($value, ['normal', 'bold', '400', '700'], true),
+                'font-style' => in_array($value, ['normal', 'italic'], true),
+                default => false,
+            };
+            if ($valid) {
+                $allowed[$property] = $property.': '.$value.';';
+            }
+        }
+
+        return implode(' ', $allowed);
     }
 
     private function isSafeUrl(string $url): bool

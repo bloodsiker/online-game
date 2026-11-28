@@ -12,7 +12,8 @@ final class ErrorController extends Controller
 {
     public function index(Request $request): View
     {
-        $message = $request->get('message');
+        $message = $request->query('message');
+        $message = is_string($message) ? mb_substr($message, 0, 4000) : '';
 
         return view('interface::error', compact('message'));
     }

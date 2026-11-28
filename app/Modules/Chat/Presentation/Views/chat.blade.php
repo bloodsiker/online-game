@@ -716,6 +716,8 @@
     }
 
     var chatPageTitleRequests = new Map();
+    var chatTitlePaths = /^\/(?:fight\/log|item\/info(?:\/s)?|info\/(?:u|m(?:\/catalog)?)|clan-info)\/\d+$/;
+    var chatNpcTitlePath = /^\/info\/npc\/[a-f0-9-]{36}$/i;
 
     function hydrateChatLinkTitles(root) {
         var links = [];
@@ -725,14 +727,19 @@
         links.forEach(function (link) {
             var url;
             try { url = new URL(link.href, window.location.href); } catch (error) { return; }
-            if (url.origin !== window.location.origin) return;
+            if (url.origin !== window.location.origin
+                || !(chatTitlePaths.test(url.pathname) || chatNpcTitlePath.test(url.pathname))) return;
 
-            var key = url.href;
+            var key = url.origin + url.pathname;
             if (!chatPageTitleRequests.has(key)) {
                 var controller = new AbortController();
                 var timeout = window.setTimeout(function () { controller.abort(); }, 3000);
+                if (chatPageTitleRequests.size >= 100) {
+                    chatPageTitleRequests.delete(chatPageTitleRequests.keys().next().value);
+                }
                 var request = fetch(key, {
-                    credentials: 'same-origin',
+                    credentials: 'omit',
+                    redirect: 'error',
                     headers: { 'Accept': 'text/html' },
                     signal: controller.signal
                 }).then(function (response) {
@@ -740,8 +747,9 @@
                         || !(response.headers.get('content-type') || '').includes('text/html')) return '';
                     return response.text();
                 }).then(function (html) {
-                    if (!html) return '';
-                    var page = new DOMParser().parseFromString(html, 'text/html');
+                    var title = html && html.match(/<title(?:\s[^>]*)?>[\s\S]*?<\/title>/i);
+                    if (!title) return '';
+                    var page = new DOMParser().parseFromString(title[0], 'text/html');
                     return (page.querySelector('title')?.textContent || '').trim();
                 }).catch(function () {
                     return '';

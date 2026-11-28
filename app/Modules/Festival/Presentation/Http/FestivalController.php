@@ -72,8 +72,7 @@ final class FestivalController extends Controller
                 'ok' => true,
                 'message' => $message,
                 'modal' => __('festival.deposit_modal', [
-                    'image' => $this->itemImageHtml($result['item']),
-                    'name' => e($result['item']->name),
+                    'name' => $result['item']->name,
                     'quantity' => $result['quantity'],
                     'points' => $result['points'],
                     'total' => $result['total'],
@@ -102,28 +101,16 @@ final class FestivalController extends Controller
                 'ok' => true,
                 'message' => $message,
                 'modal' => __('festival.exchange_modal', [
-                    'image' => $this->itemImageHtml($result['item']),
-                    'name' => e($result['item']->name),
+                    'name' => $result['item']->name,
                     'quantity' => $result['quantity'],
                     'coins' => $result['coins'],
-                    'coin' => e($result['coin']->name),
+                    'coin' => $result['coin']->name,
                     'total' => $result['total'],
                 ]),
             ]);
         }
 
         return $this->back($npc, $message);
-    }
-
-    /** Иконка предмета в игровой рамке для окна сообщений (оно не подключает стили страницы). */
-    private function itemImageHtml(ShareItem $item): string
-    {
-        return sprintf(
-            '<span style="display:inline-block;width:60px;height:60px;padding:5px 6px 6px;background:url(%s) no-repeat;"><img src="%s" width="60" height="60" alt="%s" style="display:block;object-fit:contain;"></span>',
-            e(asset('main/images/user-reward-frame.png')),
-            e((string) $item->image),
-            e($item->name),
-        );
     }
 
     private function user(Request $request): User

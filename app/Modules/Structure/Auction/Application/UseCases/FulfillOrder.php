@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Structure\Auction\Application\UseCases;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
-use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Structure\Auction\Application\DTOs\AuctionResultDTO;
 use App\Modules\Structure\Auction\Domain\Models\AuctionClaim;
 use App\Modules\Structure\Auction\Domain\Models\AuctionHistory;
@@ -27,11 +26,31 @@ class FulfillOrder
             return new AuctionResultDTO(false, 'Вы не находитесь рядом с Биржей.');
         }
 
+        if ($count < 1) {
+            return new AuctionResultDTO(false, 'Некорректное количество предметов.');
+        }
+
+        $ownerId = AuctionOrder::whereKey($orderId)
+            ->where('structure_id', $auction->id)
+            ->value('user_id');
+        $participantIds = collect([$user->id, $ownerId])->filter()->unique()->sort();
+
         $result = ['ok' => true, 'message' => ''];
 
-        DB::transaction(function () use ($user, $auction, $orderId, $count, &$result) {
+        DB::transaction(function () use ($user, $auction, $orderId, $count, $ownerId, $participantIds, &$result) {
+            $participants = $participantIds->mapWithKeys(
+                fn ($id): array => [$id => User::without('player')->lockForUpdate()->findOrFail($id)],
+            );
+            $freshSeller = $participants->get($user->id);
+            if ($freshSeller->location_id !== $auction->location_id) {
+                $result = ['ok' => false, 'message' => 'Вы не находитесь рядом с Биржей.'];
+
+                return;
+            }
+
             $order = AuctionOrder::where('id', $orderId)
                 ->where('structure_id', $auction->id)
+                ->where('user_id', $ownerId)
                 ->lockForUpdate()
                 ->first();
 
@@ -58,6 +77,7 @@ class FulfillOrder
                 ->where('backpacks.user_id', $user->id)
                 ->where('items.share_item_id', $order->share_item_id)
                 ->where('backpacks.equipped', 0)
+                ->orderBy('backpacks.id')
                 ->lockForUpdate()
                 ->with('item')
                 ->first();
@@ -72,29 +92,27 @@ class FulfillOrder
             $totalPayment = $sellCount * $order->price;
             $fee = $this->feeCalculator->calculate($totalPayment);
 
-            $freshSeller = User::lockForUpdate()->find($user->id);
             if ($freshSeller->money < $fee) {
                 $result = ['ok' => false, 'message' => sprintf('Недостаточно монет для оплаты налога (%d монет).', $fee)];
 
                 return;
             }
 
-            if ($slotItem->count <= $sellCount) {
-                Backpack::where('user_id', $user->id)->where('item_id', $slotItem->item_id)->delete();
+            $claimItem = $slotItem->item;
+            if ($sellCount === (int) $slotItem->count) {
+                $slotItem->delete();
             } else {
                 $slotItem->decrement('count', $sellCount);
+                $claimItem = $claimItem->replicate();
+                $claimItem->save();
             }
 
             $freshSeller->increment('money', $totalPayment - $fee);
 
-            $claimItemId = ($slotItem->count <= $sellCount)
-                ? $slotItem->item_id
-                : Item::create(['share_item_id' => $order->share_item_id])->id;
-
             AuctionClaim::create([
                 'user_id' => $order->user_id,
                 'structure_id' => $auction->id,
-                'item_id' => $claimItemId,
+                'item_id' => $claimItem->id,
                 'count' => $sellCount,
             ]);
 
@@ -105,7 +123,7 @@ class FulfillOrder
                 'buy_user_id' => $order->user_id,
                 'sell_user_id' => $user->id,
                 'structure_id' => $auction->id,
-                'item_id' => $slotItem->item_id,
+                'item_id' => $claimItem->id,
                 'count' => $sellCount,
                 'price' => $totalPayment,
             ]);
@@ -114,7 +132,7 @@ class FulfillOrder
                 'Продано «%s» %d шт. Получено %d монет (налог %d)',
                 $order->shareItem->name, $sellCount, $totalPayment - $fee, $fee,
             )];
-        });
+        }, attempts: 3);
 
         return new AuctionResultDTO($result['ok'], $result['message']);
     }

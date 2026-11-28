@@ -17,7 +17,8 @@ class CancelLot
     {
         $result = ['ok' => true, 'message' => ''];
 
-        DB::transaction(function () use ($user, $slotId, &$result) {
+        DB::transaction(function () use ($user, $auction, $slotId, &$result) {
+            $user = User::without('player')->lockForUpdate()->findOrFail($user->id);
             $slot = Auction::where('id', $slotId)
                 ->where('user_id', $user->id)
                 ->where('structure_id', $auction->id)
@@ -42,7 +43,7 @@ class CancelLot
             $slot->delete();
 
             $result = ['ok' => true, 'message' => sprintf('Вы забрали %s %s шт', $shareItem->name, $slot->count)];
-        });
+        }, attempts: 3);
 
         return new AuctionResultDTO($result['ok'], $result['message']);
     }

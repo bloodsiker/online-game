@@ -16,7 +16,8 @@ class CancelOrder
     {
         $result = ['ok' => true, 'message' => ''];
 
-        DB::transaction(function () use ($user, $orderId, &$result) {
+        DB::transaction(function () use ($user, $auction, $orderId, &$result) {
+            $user = User::without('player')->lockForUpdate()->findOrFail($user->id);
             $order = AuctionOrder::where('id', $orderId)
                 ->where('user_id', $user->id)
                 ->where('structure_id', $auction->id)
@@ -34,7 +35,7 @@ class CancelOrder
             $order->delete();
 
             $result = ['ok' => true, 'message' => sprintf('Заявка отменена. Возвращено %d монет', $refund)];
-        });
+        }, attempts: 3);
 
         return new AuctionResultDTO($result['ok'], $result['message']);
     }

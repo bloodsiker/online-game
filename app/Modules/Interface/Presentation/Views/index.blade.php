@@ -1335,9 +1335,9 @@
     function showErrorIframe(message) {
         var iframe = document.getElementById('error');
         var overlay = document.getElementById('error_div');
-        var urlError = '{{ route('error') }}';
-
-        iframe.src = urlError + '?message=' + message;
+        var url = new URL(@js(route('error')), window.location.href);
+        url.searchParams.set('message', message);
+        iframe.src = url.href;
 
         iframe.style.width = '480px';
         iframe.style.height = '300px';

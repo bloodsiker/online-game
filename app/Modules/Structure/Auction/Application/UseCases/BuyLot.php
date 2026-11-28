@@ -21,9 +21,24 @@ class BuyLot
             return new AuctionResultDTO(false, 'Вы не находитесь рядом с Комиссионным магазином!');
         }
 
+        $ownerId = Auction::where('item_id', $itemId)
+            ->where('structure_id', $auction->id)
+            ->value('user_id');
+        $participantIds = collect([$user->id, $ownerId])->filter()->unique()->sort();
+
         $result = ['ok' => true, 'message' => ''];
 
-        DB::transaction(function () use ($user, $auction, $itemId, &$result) {
+        DB::transaction(function () use ($user, $auction, $itemId, $ownerId, $participantIds, &$result) {
+            $participants = $participantIds->mapWithKeys(
+                fn ($id): array => [$id => User::without('player')->lockForUpdate()->findOrFail($id)],
+            );
+            $freshUser = $participants->get($user->id);
+            if ($freshUser->location_id !== $auction->location_id) {
+                $result = ['ok' => false, 'message' => 'Вы не находитесь рядом с Комиссионным магазином!'];
+
+                return;
+            }
+
             $lot = Auction::where('structure_id', $auction->id)
                 ->where('item_id', $itemId)
                 ->lockForUpdate()
@@ -41,7 +56,6 @@ class BuyLot
                 return;
             }
 
-            $freshUser = User::lockForUpdate()->find($user->id);
             if ($freshUser->money < $lot->price) {
                 $result = ['ok' => false, 'message' => 'Не достаточно монет для покупки.'];
 
@@ -73,7 +87,7 @@ class BuyLot
             $lot->delete();
 
             $result = ['ok' => true, 'message' => sprintf('Куплено %s %s шт', $shareItem->name, $lot->count)];
-        });
+        }, attempts: 3);
 
         return new AuctionResultDTO($result['ok'], $result['message']);
     }

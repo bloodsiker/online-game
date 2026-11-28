@@ -17,7 +17,8 @@ class TakeClaim
     {
         $result = ['ok' => true, 'message' => ''];
 
-        DB::transaction(function () use ($user, $claimId, &$result) {
+        DB::transaction(function () use ($user, $auction, $claimId, &$result) {
+            $user = User::without('player')->lockForUpdate()->findOrFail($user->id);
             $claim = AuctionClaim::where('id', $claimId)
                 ->where('user_id', $user->id)
                 ->where('structure_id', $auction->id)
@@ -42,7 +43,7 @@ class TakeClaim
             $claim->delete();
 
             $result = ['ok' => true, 'message' => ''];
-        });
+        }, attempts: 3);
 
         return new AuctionResultDTO($result['ok'], $result['message']);
     }

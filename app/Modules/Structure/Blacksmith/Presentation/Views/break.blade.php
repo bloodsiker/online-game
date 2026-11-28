@@ -116,16 +116,15 @@
                             <div class="break-warning">Предмет будет уничтожен без возможности восстановления.</div>
                         </div>
 
-                        <div class="break-action">
+                        <form class="break-action" method="post" action="{{ route('blacksmith.break.perform', ['id' => $blacksmith->id]) }}">
+                            @csrf
+                            <input type="hidden" name="iid" value="{{ $item['itemId'] }}">
                             <span class="butt1 pointer">
                                 <span>
-                                    <input type="button"
-                                           class="grnn break-item"
-                                           value="Разобрать"
-                                           data-href="{{ route('blacksmith.break', ['id' => $blacksmith->id, 'iid' => $item['itemId']]) }}">
+                                    <input type="submit" class="grnn" value="Разобрать">
                                 </span>
                             </span>
-                        </div>
+                        </form>
                     </div>
                 @empty
                     <div class="empty-list"><b>В рюкзаке нет предметов, доступных для разбора.</b></div>
@@ -151,12 +150,6 @@
         const maxHeight = Math.max(...results.map((element) => element.offsetHeight));
         results.forEach((element) => { element.style.height = maxHeight + 'px'; });
     }
-
-    document.querySelectorAll('.break-item[data-href]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            window.location.href = this.dataset.href;
-        });
-    });
 
     window.addEventListener('load', equalizeBreakResults);
     window.addEventListener('resize', equalizeBreakResults);

@@ -40,7 +40,13 @@ class CreateLot
         $result = ['ok' => true, 'message' => ''];
 
         DB::transaction(function () use ($user, $auction, $itemId, $amount, $price, $fee, $isAnonymous, &$result) {
-            $freshUser = User::lockForUpdate()->findOrFail($user->id);
+            $freshUser = User::without('player')->lockForUpdate()->findOrFail($user->id);
+            if ($freshUser->location_id !== $auction->location_id) {
+                $result = ['ok' => false, 'message' => 'Вы не находитесь рядом с Комиссионным магазином!'];
+
+                return;
+            }
+
             if ($isAnonymous && app(PremiumBonusService::class)
                 ->value($user->id, PremiumBonus::ANONYMOUS_AUCTION) <= 0) {
                 $result = ['ok' => false, 'message' => __('premium.anonymous_unavailable')];
@@ -74,10 +80,16 @@ class CreateLot
 
             $qty = min($amount, $slotItem->count);
 
+            $lotItem = $slotItem->item;
+            if ($qty < (int) $slotItem->count) {
+                $lotItem = $lotItem->replicate();
+                $lotItem->save();
+            }
+
             Auction::create([
                 'user_id' => $user->id,
                 'structure_id' => $auction->id,
-                'item_id' => $slotItem->item->id,
+                'item_id' => $lotItem->id,
                 'count' => $qty,
                 'is_anonymous' => $isAnonymous,
                 'price' => $price,
@@ -92,7 +104,7 @@ class CreateLot
             $freshUser->decrement('money', $fee);
 
             $result = ['ok' => true, 'message' => sprintf('%s выставлен на продажу', $slotItem->item->itemInfo->name)];
-        });
+        }, attempts: 3);
 
         return new AuctionResultDTO($result['ok'], $result['message']);
     }

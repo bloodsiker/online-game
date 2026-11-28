@@ -31,9 +31,7 @@
         <div class="popup-left-center">
             <div class="popup-right-center">
                 <div class="popup_global_content" style="padding: 20px;">
-                    <div style="text-align: center;">
-                        <b>{!! $message !!}</b><br>
-                    </div>
+                    <div style="text-align: center; white-space: pre-wrap; overflow-wrap: anywhere;"><b>{{ $message }}</b></div>
                     <div style="margin-top: 25px; text-align: center;">
                         <b class="butt1 pointer"><b><input value="{{ __('Закрыть') }}" type="button" onclick="window.parent.hideErrorIframe();" class="redd" style="width: 100px;"></b></b>
                     </div>

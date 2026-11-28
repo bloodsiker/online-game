@@ -111,17 +111,18 @@ class BlacksmithController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        if ($request->has('iid')) {
+        if ($request->isMethod('POST')) {
+            $data = $request->validate(['iid' => ['required', 'integer', 'min:1']]);
             $result = $this->breakItem->execute(
                 new BreakItemDTO(
                     user: $user,
                     blacksmithId: (int) $id,
-                    itemId: (int) $request->get('iid'),
+                    itemId: (int) $data['iid'],
                 ),
             );
             session()->flash('message', $result->message);
 
-            return redirect()->back();
+            return redirect()->route('blacksmith.break', ['id' => $id]);
         }
 
         $page = $this->getBreakPage->execute($user, (int) $id);

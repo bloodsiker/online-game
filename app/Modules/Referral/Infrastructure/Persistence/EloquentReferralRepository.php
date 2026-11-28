@@ -114,6 +114,8 @@ final class EloquentReferralRepository implements ReferralRepository
         return ReferralRewardStage::where('is_active', true)
             ->with('rewardItem')
             ->orderBy('level_threshold')
+            ->orderBy('sort')
+            ->orderBy('id')
             ->get();
     }
 }

@@ -78,7 +78,7 @@ return [
     'increase' => 'Увеличить кол-во',
     'tab_rules' => 'Правила',
     'ajax_error' => 'Не удалось выполнить действие. Попробуйте ещё раз.',
-    'deposit_modal' => ':image<br>Вы сдали <b>:name</b> ×:quantity.<br>Получено очков: <b>:points</b>.<br>Ваш вклад в фестиваль: <b>:total</b>.',
+    'deposit_modal' => "Вы сдали :name ×:quantity.\nПолучено очков: :points.\nВаш вклад в фестиваль: :total.",
     'starts_at' => 'Фестиваль начнётся :date.',
     'result_won_title' => 'Ваша сторона победила!',
     'result_won_text' => 'Вам доступны обмен камней на монеты и магазин победителей.',
@@ -87,5 +87,5 @@ return [
     'shop_open' => 'Перейти в магазин',
     'no_shop' => 'Магазин пока не настроен.',
     'shop_hint' => 'Предметы продаются за монеты древности в особом магазине.',
-    'exchange_modal' => ':image<br>Вы обменяли <b>:name</b> ×:quantity.<br>Получено: <b>:coins</b> :coin.<br>Всего у вас: <b>:total</b>.',
+    'exchange_modal' => "Вы обменяли :name ×:quantity.\nПолучено: :coins :coin.\nВсего у вас: :total.",
 ];

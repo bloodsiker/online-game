@@ -259,7 +259,7 @@
             return festivalRefresh().then(function () {
                 // Итог сдачи — в стандартном игровом окне сообщений (как после лечения у колодца).
                 if (res.data.modal && window.parent && typeof window.parent.showErrorIframe === 'function') {
-                    window.parent.showErrorIframe(encodeURIComponent(res.data.modal));
+                    window.parent.showErrorIframe(res.data.modal);
                 } else {
                     festivalFlash(res.data.message || '', true);
                 }

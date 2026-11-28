@@ -78,7 +78,7 @@ return [
     'increase' => 'Збільшити к-сть',
     'tab_rules' => 'Правила',
     'ajax_error' => 'Не вдалося виконати дію. Спробуйте ще раз.',
-    'deposit_modal' => ':image<br>Ви здали <b>:name</b> ×:quantity.<br>Отримано очок: <b>:points</b>.<br>Ваш внесок у фестиваль: <b>:total</b>.',
+    'deposit_modal' => "Ви здали :name ×:quantity.\nОтримано очок: :points.\nВаш внесок у фестиваль: :total.",
     'starts_at' => 'Фестиваль розпочнеться :date.',
     'result_won_title' => 'Ваша сторона перемогла!',
     'result_won_text' => 'Вам доступні обмін каменів на монети та крамниця переможців.',
@@ -87,5 +87,5 @@ return [
     'shop_open' => 'Перейти до крамниці',
     'no_shop' => 'Крамниця поки не налаштована.',
     'shop_hint' => 'Предмети продаються за монети старовини в особливій крамниці.',
-    'exchange_modal' => ':image<br>Ви обміняли <b>:name</b> ×:quantity.<br>Отримано: <b>:coins</b> :coin.<br>Усього у вас: <b>:total</b>.',
+    'exchange_modal' => "Ви обміняли :name ×:quantity.\nОтримано: :coins :coin.\nУсього у вас: :total.",
 ];

@@ -12,6 +12,8 @@ use App\Modules\Structure\Blacksmith\Domain\Contracts\BlacksmithReadRepository;
 use App\Modules\Structure\Blacksmith\Domain\Contracts\TransactionManager;
 use App\Modules\Structure\Blacksmith\Domain\Results\CraftResult;
 use App\Modules\Structure\Blacksmith\Domain\Services\CraftService;
+use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
+use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class CraftItem
 {
@@ -36,7 +38,10 @@ class CraftItem
         }
 
         return $this->transactionManager->run(function () use ($data, $recipe) {
-            $recipeItem = $this->inventoryRepository->findOwnedSlotsForUpdate($data->user, [$data->recipeItemId])->first();
+            $user = User::without('player')->whereKey($data->user->id)->lockForUpdate()->firstOrFail();
+            abort_unless(Structure::query()->where('location_id', $user->location_id)
+                ->where('type', Structure::TYPE_BLACKSMITH)->where('is_active', true)->exists(), 403);
+            $recipeItem = $this->inventoryRepository->findOwnedSlotsForUpdate($user, [$data->recipeItemId])->first();
             abort_unless($recipeItem !== null, 404);
             $ingredientSlots = [];
             foreach ($recipe->items->sortBy('id') as $ingredient) {

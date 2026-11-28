@@ -17,9 +17,10 @@ Route::post('/blacksmith/{id}/runes/remove', [RuneController::class, 'removeRune
 Route::post('/blacksmith/{id}/runes/reroll', [RuneController::class, 'reroll'])->name('blacksmith.runes.reroll');
 Route::post('/blacksmith/{id}/runes/open-slot', [RuneController::class, 'openSlot'])->name('blacksmith.runes.open_slot');
 
-Route::match(['get', 'post'], '/blacksmith/kraft/{id}', [BlacksmithController::class, 'kraftItem'])->name('blacksmith.kraft');
+Route::post('/blacksmith/kraft/{id}', [BlacksmithController::class, 'kraftItem'])->name('blacksmith.kraft');
 Route::post('/blacksmith/{id}/assemblies/{assembly}', [ItemAssemblyController::class, 'store'])->middleware('auth')->name('blacksmith.assemble');
 Route::get('/blacksmith/{id}/break', [BlacksmithController::class, 'breakItem'])->name('blacksmith.break');
+Route::post('/blacksmith/{id}/break', [BlacksmithController::class, 'breakItem'])->name('blacksmith.break.perform');
 Route::get('/blacksmith/{id}/upgrade', [BlacksmithController::class, 'upgrade'])->name('blacksmith.upgrade');
 Route::post('/blacksmith/{id}/upgrade', [BlacksmithController::class, 'upgradeProcess'])->name('blacksmith.upgrade.process');
 Route::get('/blacksmith/{id}/upgrade-transfer', [BlacksmithController::class, 'upgradeTransfer'])->name('blacksmith.upgrade_transfer');

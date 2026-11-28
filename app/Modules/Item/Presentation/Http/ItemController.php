@@ -231,8 +231,11 @@ class ItemController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
+        $targetId = $request->integer('target_player_id');
+        $targetOwnerId = $targetId > 0 ? Player::query()->whereKey($targetId)->value('user_id') : null;
+
         try {
-            return DB::transaction(fn (): JsonResponse => $this->performUseItem($request, $id, $user), attempts: 3);
+            return DB::transaction(fn (): JsonResponse => $this->performUseItem($request, $id, $user, $targetOwnerId), attempts: 3);
         } catch (ItemUseBlockedException $exception) {
             $remainingSeconds = $exception->availableAt !== null
                 ? max(0, (int) ceil(now()->diffInSeconds($exception->availableAt, false)))
@@ -248,12 +251,20 @@ class ItemController extends Controller
         }
     }
 
-    private function performUseItem(Request $request, int $id, User $user): JsonResponse
+    private function performUseItem(Request $request, int $id, User $actor, ?int $targetOwnerId): JsonResponse
     {
-        $user = User::without('player')->whereKey($user->id)->lockForUpdate()->firstOrFail();
-        // Одна стабильная блокировка на игрока сериализует параллельные попытки
-        // использования любых его предметов, включая создание первой строки лимита.
-        $player = Player::query()->whereKey($user->player_id)->lockForUpdate()->firstOrFail();
+        $users = collect([$actor->id, $targetOwnerId])->filter()->unique()->sort()->mapWithKeys(
+            fn ($userId): array => [$userId => User::without('player')->whereKey($userId)->lockForUpdate()->first()],
+        );
+        $user = $users->get($actor->id);
+        abort_unless($user?->player_id !== null, 404);
+        $targetUser = $users->get($targetOwnerId);
+        $players = collect([$user->player_id, $targetUser?->player_id])->filter()->unique()->sort()->mapWithKeys(
+            fn ($playerId): array => [$playerId => Player::query()->whereKey($playerId)->lockForUpdate()->first()],
+        );
+        $player = $players->get($user->player_id);
+        abort_unless($player !== null && (int) $player->user_id === (int) $user->id, 404);
+        $player->setRelation('user', $user);
         $user->setRelation('player', $player);
 
         $backpack = Backpack::with(['item.itemInfo.effects.targetItem', 'item.itemInfo.buffs.effect', 'item.itemInfo.debuffs.effect'])
@@ -375,20 +386,20 @@ class ItemController extends Controller
 
         $target = null;
         if ($itemDebuffs->isNotEmpty()) {
-            $target = Player::query()
-                ->whereKey($request->integer('target_player_id'))
-                ->whereKeyNot($player->id)
-                ->whereHas('user', fn ($query) => $query
-                    ->where('location_id', $user->location_id)
-                    ->where('last_online_at', '>=', now()->subMinutes((int) config('game.online_timeout_minutes', 30))))
-                ->first();
-
-            if ($target === null) {
+            $target = $players->get($targetUser?->player_id);
+            if ($target === null || (int) $target->id !== $request->integer('target_player_id')
+                || (int) $target->id === (int) $player->id
+                || (int) $target->user_id !== (int) $targetUser->id
+                || (int) $targetUser->location_id !== (int) $user->location_id
+                || $targetUser->last_online_at === null
+                || $targetUser->last_online_at->lt(now()->subMinutes((int) config('game.online_timeout_minutes', 30)))) {
                 return response()->json([
                     'status' => 'error',
                     'message' => __('Выберите другого игрока в вашей локации.'),
                 ], 422);
             }
+            $target->setRelation('user', $targetUser);
+            $targetUser->setRelation('player', $target);
         }
 
         $newName = null;

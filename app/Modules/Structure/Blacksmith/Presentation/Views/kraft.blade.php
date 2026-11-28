@@ -240,20 +240,14 @@
                             @endif
                         </div>
 
-                        <div class="craft-action">
+                        <form class="craft-action" method="post" action="{{ route('blacksmith.kraft', ['id' => $recipe['recipeItemId']]) }}">
+                            @csrf
                             <span class="butt1 pointer {{ $recipe['canCraft'] ? '' : 'disabled' }}">
                                 <span>
-                                    <input type="button"
-                                           class="grnn kraft-item"
-                                           value="Создать"
-                                           @if($recipe['canCraft'])
-                                               data-href="{{ route('blacksmith.kraft', ['id' => $recipe['recipeItemId']]) }}"
-                                           @else
-                                               disabled
-                                           @endif>
+                                    <input type="submit" class="grnn" value="Создать" @disabled(! $recipe['canCraft'])>
                                 </span>
                             </span>
-                        </div>
+                        </form>
                     </div>
                 @empty
                     <div class="empty-list"><b>В рюкзаке нет доступных рецептов для крафта.</b></div>
@@ -297,12 +291,6 @@
         const maxHeight = Math.max(...requirements.map((element) => element.offsetHeight));
         requirements.forEach((element) => { element.style.height = maxHeight + 'px'; });
     }
-
-    document.querySelectorAll('.kraft-item[data-href]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            window.location.href = this.dataset.href;
-        });
-    });
 
     window.addEventListener('load', equalizeCraftRequirements);
     window.addEventListener('resize', equalizeCraftRequirements);
