@@ -88,44 +88,44 @@ class StructureServiceProvider extends ServiceProvider
 
         $this->loadViewsFrom(__DIR__.'/Workshop/Presentation/Views', 'workshop');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/Auction/Presentation/Http/Route/web.php');
 
         // Bank routes — only web middleware
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/Bank/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web'])
+        Route::middleware(['web', 'auth'])
             ->group(__DIR__.'/PremiumShop/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/Shop/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/Exchange/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/Blacksmith/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/Warehouse/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/ReputationExchange/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/ClanSkillHall/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/ClanBoss/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/Prison/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/Workshop/Presentation/Http/Route/web.php');
 
-        Route::middleware(['web', 'prison.context'])
+        Route::middleware(['web', 'auth', 'prison.context'])
             ->group(__DIR__.'/ToolWorkshop/Presentation/Http/Route/web.php');
     }
 }

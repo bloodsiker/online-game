@@ -263,9 +263,9 @@
                                                 </div>
                                             </td>
                                             <td>
-                                                <a href="{{ route('shop.sell_item.cart_delete', ['id' => $page->shopId, 'cartId' => $line->cartId]) }}" title="Убрать из корзины">
+                                                <button type="submit" formaction="{{ route('shop.sell_item.cart_delete', ['id' => $page->shopId, 'cartId' => $line->cartId]) }}" formnovalidate title="Убрать из корзины" style="border:0; padding:0; background:none; cursor:pointer;">
                                                     <img src="{{ asset('img/icon/tbl-shp_x.gif') }}" alt="Убрать" width="11" height="13" border="0">
-                                                </a>
+                                                </button>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -305,7 +305,7 @@
                                 <br>
                                 <span class="butt1 pointer"><span><input value="Продать товар" type="submit" onclick="if(document._submit)return false;document._submit=true;" class="grnn"></span></span>
                                 <br>
-                                <span class="butt1 pointer"><span><input value="Очистить корзину" type="button" onclick="location.href='{{ route('shop.sell_item.cart_clear', ['id' => $page->shopId]) }}';" class="redd"></span></span>
+                                <span class="butt1 pointer"><span><input value="Очистить корзину" type="submit" formaction="{{ route('shop.sell_item.cart_clear', ['id' => $page->shopId]) }}" formnovalidate class="redd"></span></span>
                                 <br>
                             @endif
                         </form>

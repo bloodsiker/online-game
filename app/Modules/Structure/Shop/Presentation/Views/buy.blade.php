@@ -548,9 +548,9 @@
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            <a href="{{ route($deleteCartRoute, ['id' => $page->shopId, 'cartId' => $cartItem->id]) }}" title="Удалить">
+                                                            <button type="submit" formaction="{{ route($deleteCartRoute, ['id' => $page->shopId, 'cartId' => $cartItem->id]) }}" formnovalidate title="Удалить" style="border:0; padding:0; background:none; cursor:pointer;">
                                                                 <img src="{{ asset('img/icon/tbl-shp_x.gif') }}" alt="delete" width="11" height="13" border="0">
-                                                            </a>
+                                                            </button>
                                                         </td>
                                                     </tr>
                                                 @endforeach
@@ -620,7 +620,7 @@
                                         <br>
                                         <span class="butt1 pointer ">
                                             <span>
-                                                <input value="Очистить корзину" type="button" onclick="location.href='{{ route($clearCartRoute, ['id' => $page->shopId]) }}';" class="redd">
+                                                <input value="Очистить корзину" type="submit" formaction="{{ route($clearCartRoute, ['id' => $page->shopId]) }}" formnovalidate class="redd">
                                             </span>
                                         </span>
                                         <br>
@@ -767,7 +767,7 @@
     parent.sendToFrame('character-frame', { money, diamond });
 
     @if (session()->has('message'))
-        window.parent.showErrorIframe('{{ session('message') }}')
+        window.parent.showErrorIframe(@js(session('message')))
     @endif
 </script>
 <script src="{{ asset('js/shop-cart-quantity.js') }}?v={{ filemtime(public_path('js/shop-cart-quantity.js')) }}"></script>

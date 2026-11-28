@@ -152,6 +152,8 @@
     {!! $itemTooltipScript !!}
 
     <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
 </head>
 <body>
 
@@ -165,7 +167,7 @@
                     <td class="item-hero">
                         @if($playerEquip->helmet)
                             <img src="{{ $playerEquip->helmetSlot->itemInfo->image }}" class="hero-itm" id="i2n1" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->helmetSlot->id]) }}" class="item-put-off">снять</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->helmetSlot->id]) }}" class="item-put-off" onclick="GameActionRequest.submit(this.href); return false;">снять</a>
                         @else
                             <img src="https://skazanie.com/img-item/empty-slot.jpg" class="hero-itm" id="i4n1">
                         @endif
@@ -180,7 +182,7 @@
                     <td class="item-hero">
                         @if($playerEquip->handLeft)
                             <img src="{{ $playerEquip->handLeft->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->handLeft->id]) }}" class="item-put-off">снять</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->handLeft->id]) }}" class="item-put-off" onclick="GameActionRequest.submit(this.href); return false;">снять</a>
                         @else
                             <img src="https://skazanie.com/img-item/empty-slot.jpg" class="hero-itm" id="i4n1">
                         @endif
@@ -191,7 +193,7 @@
                     <td class="item-hero">
                         @if($playerEquip->handRight)
                             <img src="{{ $playerEquip->handRight->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->handRight->id]) }}" class="item-put-off">снять</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->handRight->id]) }}" class="item-put-off" onclick="GameActionRequest.submit(this.href); return false;">снять</a>
                         @else
                             <img src="https://skazanie.com/img-item/empty-slot.jpg" class="hero-itm" id="i4n1">
                         @endif
@@ -201,7 +203,7 @@
                     <td class="item-hero">
                         @if($playerEquip->armor)
                             <img src="{{ $playerEquip->armorSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->armorSlot->id]) }}" class="item-put-off">снять</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->armorSlot->id]) }}" class="item-put-off" onclick="GameActionRequest.submit(this.href); return false;">снять</a>
                         @else
                             <img src="https://skazanie.com/img-item/empty-slot.jpg" class="hero-itm" id="i4n1">
                         @endif
@@ -212,7 +214,7 @@
                     <td class="item-hero">
                         @if($playerEquip->chain_armor)
                             <img src="{{ $playerEquip->chainArmorSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->chainArmorSlot->id]) }}" class="item-put-off">снять</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->chainArmorSlot->id]) }}" class="item-put-off" onclick="GameActionRequest.submit(this.href); return false;">снять</a>
                         @else
                             <img src="https://skazanie.com/img-item/empty-slot.jpg" class="hero-itm" id="i4n1">
                         @endif
@@ -220,7 +222,7 @@
                     <td class="item-hero">
                         @if($playerEquip->cloak)
                             <img src="{{ $playerEquip->cloakSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->cloakSlot->id]) }}" class="item-put-off">снять</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->cloakSlot->id]) }}" class="item-put-off" onclick="GameActionRequest.submit(this.href); return false;">снять</a>
                         @else
                             <img src="https://skazanie.com/img-item/empty-slot.jpg" class="hero-itm" id="i4n1">
                         @endif
@@ -230,7 +232,7 @@
                     <td class="item-hero">
                         @if($playerEquip->shoes)
                             <img src="{{ $playerEquip->shoesSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->shoesSlot->id]) }}" class="item-put-off">снять</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->shoesSlot->id]) }}" class="item-put-off" onclick="GameActionRequest.submit(this.href); return false;">снять</a>
                         @else
                             <img src="https://skazanie.com/img-item/empty-slot.jpg" class="hero-itm" id="i4n1">
                         @endif
@@ -238,7 +240,7 @@
                     <td class="item-hero">
                         @if($playerEquip->gloves)
                             <img src="{{ $playerEquip->glovesSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->glovesSlot->id]) }}" class="item-put-off">снять</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->glovesSlot->id]) }}" class="item-put-off" onclick="GameActionRequest.submit(this.href); return false;">снять</a>
                         @else
                             <img src="https://skazanie.com/img-item/empty-slot.jpg" class="hero-itm" id="i4n1">
                         @endif
@@ -350,7 +352,7 @@
                                                             </td>
                                                             <td align="center" width="90">x{{ $item->count }}</td>
                                                             <td>
-                                                                [<a href="{{ route('items.put_on', ['id' => $item->item->id, 'group' => $data->getGroup()]) }}" target="game">Надеть</a>]
+                                                                [<a href="{{ route('items.put_on', ['id' => $item->item->id, 'group' => $data->getGroup()]) }}" target="game" onclick="GameActionRequest.submit(this.href, this.target); return false;">Надеть</a>]
                                                             </td>
                                                         </tr>
                                                     @endforeach
@@ -366,7 +368,7 @@
                                                             </td>
                                                             <td align="center" width="90">x{{ $item->count }}</td>
                                                             <td>
-                                                                [<a href="{{ route('items.put_on', ['id' => $item->item->id, 'group' => $data->getGroup()]) }}" target="game">Надеть</a>]
+                                                                [<a href="{{ route('items.put_on', ['id' => $item->item->id, 'group' => $data->getGroup()]) }}" target="game" onclick="GameActionRequest.submit(this.href, this.target); return false;">Надеть</a>]
                                                             </td>
                                                         </tr>
                                                     @endforeach
@@ -387,7 +389,7 @@
                                                         </td>
                                                         <td align="center" width="90">x{{ $item->count }}</td>
                                                         <td>
-                                                            [<a href="{{ route('items.put_on', ['id' => $item->item->id, 'group' => $data->getGroup()]) }}" target="game">Надеть</a>]
+                                                            [<a href="{{ route('items.put_on', ['id' => $item->item->id, 'group' => $data->getGroup()]) }}" target="game" onclick="GameActionRequest.submit(this.href, this.target); return false;">Надеть</a>]
                                                         </td>
                                                     </tr>
                                                 @endforeach
@@ -533,7 +535,7 @@
 
 <script>
     @if (session()->has('message'))
-        window.parent.showErrorIframe('{{ session('message') }}')
+        window.parent.showErrorIframe(@js(session('message')))
     @endif
 
 </script>

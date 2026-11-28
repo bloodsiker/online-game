@@ -31,7 +31,7 @@ class BackpackServiceProvider extends ServiceProvider
 
         $this->loadViewsFrom(__DIR__.'/Presentation/Views', 'backpack');
 
-        Route::middleware(['web'])
+        Route::middleware(['web', 'auth'])
             ->group(__DIR__.'/Presentation/Http/Route/web.php');
     }
 }

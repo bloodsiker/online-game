@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Structure\Auction\Application\UseCases;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
+use App\Modules\Item\Domain\Services\ItemStackSplitter;
 use App\Modules\Structure\Auction\Application\DTOs\AuctionResultDTO;
 use App\Modules\Structure\Auction\Domain\Models\Auction;
 use App\Modules\Structure\Auction\Domain\Models\AuctionHistory;
@@ -28,7 +29,7 @@ class BuyLot
 
         $result = ['ok' => true, 'message' => ''];
 
-        DB::transaction(function () use ($user, $auction, $itemId, $ownerId, $participantIds, &$result) {
+        DB::transaction(function () use ($user, $auction, $itemId, $participantIds, &$result) {
             $participants = $participantIds->mapWithKeys(
                 fn ($id): array => [$id => User::without('player')->lockForUpdate()->findOrFail($id)],
             );
@@ -70,7 +71,11 @@ class BuyLot
             if ($existing instanceof Backpack && $shareItem->is_stackable) {
                 $existing->increment('count', $lot->count);
             } else {
-                $user->backpack()->attach($lot->item->id, ['equipped' => 0, 'count' => $lot->count]);
+                $item = $lot->item;
+                if (Backpack::query()->where('item_id', $item->id)->exists()) {
+                    $item = ItemStackSplitter::copy($item);
+                }
+                $user->backpack()->attach($item->id, ['equipped' => 0, 'count' => $lot->count]);
             }
 
             $history = AuctionHistory::create([
@@ -99,6 +104,8 @@ class BuyLot
             ->where('backpacks.user_id', $userId)
             ->where('items.share_item_id', $shareItemId)
             ->where('backpacks.equipped', 0)
+            ->orderBy('backpacks.id')
+            ->lockForUpdate()
             ->first();
     }
 }

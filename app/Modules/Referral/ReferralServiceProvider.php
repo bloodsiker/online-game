@@ -31,7 +31,7 @@ class ReferralServiceProvider extends ServiceProvider
 
         $this->loadViewsFrom(__DIR__.'/Presentation/Views', 'referral');
 
-        Route::middleware(['web'])
+        Route::middleware(['web', 'auth'])
             ->group(__DIR__.'/Presentation/Http/Route/web.php');
 
         Route::middleware(['web', 'isAdmin'])

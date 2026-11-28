@@ -22,9 +22,10 @@
             root.querySelector('[data-order-status]').textContent = result.status_label;
             root.querySelector('[data-order-note]').textContent = result.note || '';
             root.querySelector('[data-order-pending]').hidden = status !== 'pending';
-            root.querySelector('[data-order-cancel]').hidden = status !== 'pending';
-            const pay = root.querySelector('[data-order-pay]');
-            if (pay) pay.hidden = status !== 'pending';
+            root.querySelector('[data-checkout-pending]').hidden = !result.checkout_pending;
+            const canChangeOrder = status === 'pending' && !result.checkout_pending;
+            root.querySelector('[data-order-cancel]').hidden = !canChangeOrder;
+            root.querySelectorAll('[data-order-pay]').forEach(form => { form.hidden = !canChangeOrder; });
             root.querySelector('[data-order-paid]').hidden = !result.credited_at;
             error.textContent = '';
             if (result.credited_at) window.parent.sendToFrame?.('character-frame', { money: result.money, diamond: result.diamond });

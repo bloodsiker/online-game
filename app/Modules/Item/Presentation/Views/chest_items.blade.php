@@ -19,7 +19,7 @@
     </style>
 </head>
 <body>
-@if($page->message !== '')<p>{!! $page->message !!}</p>@endif
+@if($page->message !== '')<p>{{ $page->message }}</p>@endif
 @if($page->count)
     <p>{{ __("В сундуке вы обнаружили:") }} </p>
     <table cellspacing="1" cellpadding="1" border="0" class="b"><tbody><tr><td class="tbgr">

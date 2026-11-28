@@ -644,7 +644,7 @@
     }
 
     function handlePartyInviteAction(link) {
-        return handleInviteAction(link, gameTranslate('Группа'));
+        return handleInviteAction(link, gameTranslate('Группа'), 'POST');
     }
 
     function handleClanInviteAction(link) {

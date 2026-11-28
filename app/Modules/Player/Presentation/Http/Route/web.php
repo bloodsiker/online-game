@@ -15,7 +15,7 @@ Route::middleware('auth')->group(function (): void {
         ->name('character.influence.show');
     Route::get('/character/points', [CharacterController::class, 'point'])->name('character.point');
     Route::post('/character/points-save', [CharacterController::class, 'pointSave'])->name('character.point_save');
-    Route::get('/heal/{id}', [HealingController::class, 'index'])->name('heal');
+    Route::post('/heal/{id}', [HealingController::class, 'index'])->middleware(['prison.context', 'throttle:30,1'])->whereNumber('id')->name('heal');
 
     Route::get('/slots', [SlotsController::class, 'index'])->name('slots');
     Route::post('/slots/update', [SlotsController::class, 'update'])->name('slots.update');

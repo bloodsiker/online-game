@@ -118,7 +118,7 @@ class InterfaceController extends Controller
     {
         return response()->json([
             'token' => $request->session()->token(),
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     private function gameView(): View|RedirectResponse

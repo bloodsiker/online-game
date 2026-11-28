@@ -64,9 +64,9 @@ class LocationController extends Controller
             return redirect()->route('location');
         }
 
-        return view('location::index', [
-            'page' => $this->moveToLocation->execute($user, $direction),
-        ]);
+        $this->moveToLocation->execute($user, $direction);
+
+        return redirect()->route('location', status: 303);
     }
 
     public function passGate(int $gateId): mixed
@@ -77,9 +77,9 @@ class LocationController extends Controller
             return redirect()->route('location');
         }
 
-        return view('location::index', [
-            'page' => $this->passThroughGate->execute($user, $gateId),
-        ]);
+        $this->passThroughGate->execute($user, $gateId);
+
+        return redirect()->route('location', status: 303);
     }
 
     public function takeItems(): mixed

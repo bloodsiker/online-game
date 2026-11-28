@@ -485,9 +485,9 @@
                                                 </div>
                                             </td>
                                             <td>
-                                                <a href="{{ route('premium.delete_cart', ['id' => $cartItem->id]) }}" title="Удалить">
+                                                <button type="submit" formaction="{{ route('premium.delete_cart', ['id' => $cartItem->id]) }}" formnovalidate title="Удалить" style="border:0; padding:0; background:none; cursor:pointer;">
                                                     <img src="{{ asset('img/icon/tbl-shp_x.gif') }}" alt="delete" width="11" height="13" border="0">
-                                                </a>
+                                                </button>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -547,7 +547,7 @@
                             <br>
                             <span class="butt1 pointer ">
                                 <span>
-                                    <input value="Очистить корзину" type="button" onclick="location.href='{{ route('premium.clear_cart') }}';" class="redd">
+                                    <input value="Очистить корзину" type="submit" formaction="{{ route('premium.clear_cart') }}" formnovalidate class="redd">
                                 </span>
                             </span>
                             <br>
@@ -677,7 +677,7 @@
     });
 
     @if (session()->has('message'))
-        window.parent.showErrorIframe('{{ session('message') }}')
+        window.parent.showErrorIframe(@js(session('message')))
     @endif
 </script>
 

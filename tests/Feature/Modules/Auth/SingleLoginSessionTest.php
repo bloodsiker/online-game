@@ -28,6 +28,12 @@ final class SingleLoginSessionTest extends TestCase
             $table->string('remember_token')->nullable();
             $table->string('active_login_token')->nullable();
         });
+        Schema::create('post_letters', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('recipient_user_id');
+            $table->timestamp('recipient_deleted_at')->nullable();
+            $table->timestamp('read_at')->nullable();
+        });
         DB::table('users')->insert(['id' => 1]);
     }
 

@@ -36,9 +36,6 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->redirectGuestsTo(fn () => route('index'));
-        $middleware->validateCsrfTokens(except: [
-            'clan-boss/*/attack',
-        ]);
 
         $middleware->group('web', [
             EncryptCookies::class,

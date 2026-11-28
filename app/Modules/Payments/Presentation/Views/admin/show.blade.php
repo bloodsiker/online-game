@@ -14,6 +14,9 @@
         <dt class="col-sm-3">К начислению</dt><dd class="col-sm-9">{{ format_money($order->diamonds) }} бриллиантов</dd>
         <dt class="col-sm-3">Статус</dt><dd class="col-sm-9">{{ $order->status->label() }}</dd>
         <dt class="col-sm-3">Подтвердил / рассмотрел</dt><dd class="col-sm-9">{{ $order->reviewer?->name }} {{ $order->reviewed_at?->format('d.m.Y H:i') }}</dd>
+        @if($order->checkout_started_at !== null)
+            <dt class="col-sm-3">Попытка выставления счёта</dt><dd class="col-sm-9">{{ $order->checkout_started_at->format('d.m.Y H:i:s') }}</dd>
+        @endif
         <dt class="col-sm-3">Комментарий</dt><dd class="col-sm-9">{{ $order->review_note }}</dd>
         @if($order->credited_at)<dt class="col-sm-3">Начислено</dt><dd class="col-sm-9">{{ $order->credited_at->format('d.m.Y H:i:s') }}, баланс после начисления: {{ format_money($order->diamond_balance_after) }}</dd>@endif
     </dl>

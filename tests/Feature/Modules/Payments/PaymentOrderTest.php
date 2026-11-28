@@ -61,6 +61,7 @@ final class PaymentOrderTest extends TestCase
         (require database_path('migrations/2026_11_21_000001_add_payment_url_to_payment_orders.php'))->up();
         (require database_path('migrations/2026_11_22_000001_add_charge_amount_to_payment_orders.php'))->up();
         (require database_path('migrations/2026_11_22_000002_create_exchange_rates.php'))->up();
+        (require database_path('migrations/2026_11_28_120000_reserve_payment_checkout_attempts.php'))->up();
         config(['services.monobank.token' => null, 'services.trybit.api_key' => null]);
         app(ManagePaymentSettings::class)->execute(['diamond_price' => '6.50', 'minimum_amount' => '500.00', 'is_enabled' => 1]);
     }
@@ -460,6 +461,32 @@ final class PaymentOrderTest extends TestCase
         $fresh = $order->fresh();
         $this->assertSame(PaymentOrderStatus::PAID, $fresh->status);
         $this->assertSame('success', $fresh->provider_status);
+        $this->assertEquals(87, DB::table('users')->where('id', 1)->value('diamond'));
+    }
+
+    public function test_checkout_reservation_blocks_new_invoice_and_recovers_from_signed_webhook(): void
+    {
+        $this->enableMonobank();
+        $this->enableHeleket();
+        $service = app(PaymentOrderService::class);
+        $order = $service->switchProvider($this->createOrder(), 'monobank');
+        $service->reserveCheckout($order, 'monobank', [
+            'charge_amount_minor' => 2102100,
+            'charge_currency' => 'UAH',
+            'charge_rate' => 42,
+        ]);
+        $pay = route('payments.orders.pay', $order->public_id);
+
+        $this->loginAs(1)->postJson($pay, ['method' => 'monobank'])->assertUnprocessable();
+        $this->loginAs(1)->postJson($pay, ['method' => 'heleket'])->assertUnprocessable();
+        Http::assertNothingSent();
+
+        $this->sendMonoWebhook([
+            'invoiceId' => 'recovered-invoice', 'reference' => $order->public_id,
+            'status' => 'success', 'amount' => 2102100, 'ccy' => 980,
+        ])->assertOk();
+        $this->assertSame('recovered-invoice', $order->fresh()->provider_payment_id);
+        $this->assertSame(PaymentOrderStatus::PAID, $order->fresh()->status);
         $this->assertEquals(87, DB::table('users')->where('id', 1)->value('diamond'));
     }
 

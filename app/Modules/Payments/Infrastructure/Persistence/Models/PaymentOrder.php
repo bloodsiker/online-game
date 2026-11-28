@@ -16,12 +16,19 @@ final class PaymentOrder extends Model
     protected $casts = [
         'status' => PaymentOrderStatus::class,
         'amount_minor' => 'integer', 'charge_amount_minor' => 'integer', 'charge_rate' => 'float', 'diamonds' => 'integer', 'diamond_price_minor' => 'integer',
-        'paid_at' => 'datetime', 'credited_at' => 'datetime', 'reviewed_at' => 'datetime',
+        'checkout_started_at' => 'datetime', 'paid_at' => 'datetime', 'credited_at' => 'datetime', 'reviewed_at' => 'datetime',
     ];
 
     public function isOnline(): bool
     {
         return in_array($this->provider, ['heleket', 'monobank', 'trybit'], true);
+    }
+
+    public function isCheckoutPending(): bool
+    {
+        return $this->status === PaymentOrderStatus::PENDING
+            && $this->checkout_started_at !== null
+            && $this->payment_url === null;
     }
 
     public function user(): BelongsTo

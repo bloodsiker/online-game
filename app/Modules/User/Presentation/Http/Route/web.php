@@ -7,7 +7,7 @@ use App\Modules\User\Presentation\Http\UserController;
 use App\Modules\User\Presentation\Http\UserProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/logout', [UserController::class, 'logout'])->name('logout');
+Route::post('/logout', [UserController::class, 'logout'])->middleware('auth')->name('logout');
 Route::get('/settings', [GameSettingsController::class, 'show'])->middleware('auth')->name('settings');
 Route::post('/settings', [GameSettingsController::class, 'update'])->middleware(['auth', 'throttle:30,1'])->name('settings.update');
 Route::post('/settings/map-players', [GameSettingsController::class, 'updateMapPlayers'])->middleware(['auth', 'throttle:60,1'])->name('settings.map-players');

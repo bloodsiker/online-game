@@ -104,7 +104,7 @@ class ChestSecurityTest extends TestCase
 
         $message = $this->service()->pickUpFromChest(User::query()->findOrFail(1), 100, 200);
 
-        $this->assertSame('Вы получили <b>275</b> монет.', $message);
+        $this->assertSame('Вы получили 275 монет.', $message);
         $this->assertSame(375, (int) DB::table('users')->where('id', 1)->value('money'));
         $this->assertDatabaseMissing('backpacks', ['user_id' => 1, 'item_id' => 200]);
         $this->assertDatabaseMissing('items', ['id' => 200]);
@@ -161,7 +161,7 @@ class ChestSecurityTest extends TestCase
 
         $message = $this->service()->pickUpFromLocation($user, 100);
 
-        $this->assertSame('Вы подняли предмет <b>"Трофейная шкатулка"</b>...', $message);
+        $this->assertSame('Вы подняли предмет "Трофейная шкатулка"', $message);
         $this->assertDatabaseHas('backpacks', ['user_id' => 1, 'item_id' => 100]);
         $this->assertDatabaseMissing('item_on_locations', ['item_id' => 100]);
     }
@@ -368,6 +368,7 @@ class ChestSecurityTest extends TestCase
             $table->integer('rune_slot_count')->default(0);
             $table->integer('additional_attack')->default(0);
             $table->integer('count_use')->default(0);
+            $table->integer('quiver_arrow_count')->default(0);
             $table->boolean('is_open')->default(false);
             $table->timestamps();
         });
@@ -389,6 +390,7 @@ class ChestSecurityTest extends TestCase
         });
         Schema::create('item_on_locations', function (Blueprint $table): void {
             $table->unsignedBigInteger('loot_owner_id')->nullable();
+            $table->unsignedBigInteger('loot_party_id')->nullable();
             $table->timestamp('loot_reserved_until')->nullable();
             $table->id();
             $table->unsignedBigInteger('item_id');

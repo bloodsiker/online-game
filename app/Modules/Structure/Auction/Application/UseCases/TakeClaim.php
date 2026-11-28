@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Structure\Auction\Application\UseCases;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
+use App\Modules\Item\Domain\Services\ItemStackSplitter;
 use App\Modules\Structure\Auction\Application\DTOs\AuctionResultDTO;
 use App\Modules\Structure\Auction\Domain\Models\AuctionClaim;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
@@ -37,7 +38,11 @@ class TakeClaim
             if ($existing instanceof Backpack && $shareItem->is_stackable) {
                 $existing->increment('count', $claim->count);
             } else {
-                $user->backpack()->attach($claim->item_id, ['equipped' => 0, 'count' => $claim->count]);
+                $item = $claim->item;
+                if (Backpack::query()->where('item_id', $item->id)->exists()) {
+                    $item = ItemStackSplitter::copy($item);
+                }
+                $user->backpack()->attach($item->id, ['equipped' => 0, 'count' => $claim->count]);
             }
 
             $claim->delete();
@@ -55,6 +60,8 @@ class TakeClaim
             ->where('backpacks.user_id', $userId)
             ->where('items.share_item_id', $shareItemId)
             ->where('backpacks.equipped', 0)
+            ->orderBy('backpacks.id')
+            ->lockForUpdate()
             ->first();
     }
 }

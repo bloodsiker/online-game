@@ -55,12 +55,82 @@ final class PaymentOrderService
             throw ValidationException::withMessages(['order' => __('payments.provider_error')]);
         }
         $switched = PaymentOrder::query()->whereKey($order->id)->where('status', PaymentOrderStatus::PENDING)
-            ->whereNull('payment_url')->update(['provider' => $provider, 'updated_at' => now()]);
+            ->whereNull('payment_url')->whereNull('provider_payment_id')->whereNull('checkout_started_at')->update(['provider' => $provider, 'updated_at' => now()]);
         if ($switched === 0) {
             throw ValidationException::withMessages(['order' => __('payments.provider_locked')]);
         }
 
         return $order->refresh();
+    }
+
+    public function reserveCheckout(PaymentOrder $order, string $provider, array $charge = []): PaymentOrder
+    {
+        return DB::transaction(function () use ($order, $provider, $charge): PaymentOrder {
+            $current = PaymentOrder::query()->lockForUpdate()->findOrFail($order->id);
+            $this->assertPending($current);
+            if ($current->provider !== $provider) {
+                throw ValidationException::withMessages(['order' => __('payments.provider_locked')]);
+            }
+
+            if ($current->payment_url !== null) {
+                return $current;
+            }
+
+            if ($current->checkout_started_at !== null || $current->provider_payment_id !== null) {
+                throw ValidationException::withMessages(['order' => __('payments.checkout_pending')]);
+            }
+
+            if (! in_array($provider, $this->onlineProviders(), true)) {
+                throw ValidationException::withMessages(['order' => __('payments.provider_error')]);
+            }
+
+            // Persist the attempt before contacting the provider. A lost response must
+            // never authorize another invoice for this order.
+            $current->update(['checkout_started_at' => now(), ...$charge]);
+
+            return $current;
+        }, attempts: 3);
+    }
+
+    public function recordCheckout(PaymentOrder $order, ?string $invoiceId, string $url): string
+    {
+        $current = DB::transaction(function () use ($order, $invoiceId, $url): PaymentOrder {
+            $current = PaymentOrder::query()->lockForUpdate()->findOrFail($order->id);
+            if ($current->provider !== $order->provider
+                || ($invoiceId !== null && $current->provider_payment_id !== null && $current->provider_payment_id !== $invoiceId)) {
+                throw ValidationException::withMessages(['order' => __('payments.provider_locked')]);
+            }
+            $current->update([
+                'provider_payment_id' => $invoiceId ?? $current->provider_payment_id,
+                'payment_url' => $url,
+            ]);
+
+            return $current;
+        }, attempts: 3);
+
+        $this->assertPending($current);
+
+        return $url;
+    }
+
+    public function recoverCheckout(string $provider, string $reference, string $invoiceId): ?PaymentOrder
+    {
+        if (! Str::isUuid($reference)) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($provider, $reference, $invoiceId): ?PaymentOrder {
+            $order = PaymentOrder::query()->where('provider', $provider)->where('public_id', $reference)
+                ->whereNotNull('checkout_started_at')->lockForUpdate()->first();
+            if ($order === null || ($order->provider_payment_id !== null && $order->provider_payment_id !== $invoiceId)) {
+                return null;
+            }
+            if ($order->provider_payment_id === null) {
+                $order->update(['provider_payment_id' => $invoiceId]);
+            }
+
+            return $order;
+        }, attempts: 3);
     }
 
     public function create(int $userId, int $diamonds, string $requestId): PaymentOrder
@@ -199,6 +269,9 @@ final class PaymentOrderService
                 return $order;
             }
             $this->assertPending($order);
+            if ($status === PaymentOrderStatus::CANCELLED && $order->isCheckoutPending()) {
+                throw ValidationException::withMessages(['order' => __('payments.checkout_pending')]);
+            }
             $order->update([
                 'status' => $status, 'review_note' => $note,
                 'reviewed_by' => $status === PaymentOrderStatus::REJECTED ? $actorId : null,

@@ -9,7 +9,6 @@ use App\Modules\Auth\Presentation\Http\LoginController;
 use App\Modules\Auth\Presentation\Http\RegisterController;
 use App\Modules\Auth\Presentation\Http\SessionStatusController;
 use App\Modules\User\Presentation\Http\Middleware\ApplyGameLocale;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/session/status', SessionStatusController::class)
@@ -22,13 +21,13 @@ Route::post('/session/client-info', LoginClientInfoController::class)
     ->name('auth.session.client-info');
 
 Route::post('/login', [LoginController::class, 'login'])
-    ->name('login')
-    ->withoutMiddleware([VerifyCsrfToken::class]);
+    ->middleware('throttle:game-login')
+    ->name('login');
 Route::get('/register', [RegisterController::class, 'index'])->name('register');
 Route::post('/register', [RegisterController::class, 'register'])
-    ->name('register.store')
-    ->withoutMiddleware([VerifyCsrfToken::class]);
-Route::get('/register/check', [RegisterController::class, 'registerCheck'])->name('register.check');
+    ->middleware('throttle:5,1')
+    ->name('register.store');
+Route::get('/register/check', [RegisterController::class, 'registerCheck'])->middleware('throttle:30,1')->name('register.check');
 Route::get('/email/verify', [EmailVerificationController::class, 'notice'])
     ->middleware('auth')
     ->name('verification.notice');

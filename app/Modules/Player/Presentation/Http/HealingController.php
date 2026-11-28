@@ -5,31 +5,22 @@ declare(strict_types=1);
 namespace App\Modules\Player\Presentation\Http;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Player\Application\Services\Recovery\RecoveryStrategyFactory;
+use App\Modules\Player\Application\UseCases\HealAtStructure;
 use App\Modules\Player\Domain\Services\PlayerStatService;
-use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class HealingController extends Controller
 {
-    public function __construct(private readonly PlayerStatService $statService) {}
+    public function __construct(
+        private readonly PlayerStatService $statService,
+        private readonly HealAtStructure $healAtStructure,
+    ) {}
 
-    public function index(Request $request, int $id): View|JsonResponse|RedirectResponse
+    public function index(Request $request, int $id): View|JsonResponse
     {
-        $user = Auth::user();
-        $structure = Structure::find($id);
-
-        if (! $structure instanceof Structure) {
-            return $this->redirectWithMessage('Построение не найдено.');
-        }
-
-        $player = $user->player;
-        $strategy = RecoveryStrategyFactory::make($structure);
-        $resultDto = $strategy->recover($player, $structure);
+        [$structure, $resultDto] = $this->healAtStructure->execute((int) $request->user()->id, $id);
         $playerDecorator = $this->statService->resolve($resultDto->player);
 
         if ($request->expectsJson()) {
@@ -55,12 +46,5 @@ class HealingController extends Controller
             'healMp' => $resultDto->mpHealed,
             'buffs' => $resultDto->buffs,
         ]);
-    }
-
-    private function redirectWithMessage(string $message): RedirectResponse
-    {
-        session()->flash('message', $message);
-
-        return redirect()->back();
     }
 }

@@ -254,7 +254,8 @@
 
                         <div class="action-row">
                             @if($onLocation && $currentState->isActive() && $canAttack)
-                                <form method="post" action="{{ route('clan_boss.attack', ['id' => $structure->id]) }}">
+                                <form method="post" class="clan-boss-csrf-refresh-form" action="{{ route('clan_boss.attack', ['id' => $structure->id]) }}">
+                                    @csrf
                                     <span class="butt1 pointer"><span><input value="Атаковать босса" type="submit" class="redd" style="width:140px;"></span></span>
                                 </form>
                             @elseif(!$onLocation)
@@ -479,7 +480,7 @@
     }
 
     @if (session()->has('message'))
-        window.parent.showErrorIframe('{{ session('message') }}')
+        window.parent.showErrorIframe(@js(session('message')))
     @endif
 </script>
 

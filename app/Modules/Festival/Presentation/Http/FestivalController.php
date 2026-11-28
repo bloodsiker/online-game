@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Modules\Festival\Application\Services\FestivalService;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
-use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -71,6 +70,7 @@ final class FestivalController extends Controller
             return response()->json([
                 'ok' => true,
                 'message' => $message,
+                'modal_image' => $result['item']->image,
                 'modal' => __('festival.deposit_modal', [
                     'name' => $result['item']->name,
                     'quantity' => $result['quantity'],
@@ -100,6 +100,7 @@ final class FestivalController extends Controller
             return response()->json([
                 'ok' => true,
                 'message' => $message,
+                'modal_image' => $result['item']->image,
                 'modal' => __('festival.exchange_modal', [
                     'name' => $result['item']->name,
                     'quantity' => $result['quantity'],

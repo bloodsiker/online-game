@@ -20,16 +20,17 @@
             <dt>{{ __('payments.state') }}</dt><dd><b data-order-status>{{ $order->status->label() }}</b></dd>
         </dl>
         <p data-order-pending @if($order->status !== \App\Modules\Payments\Domain\Enums\PaymentOrderStatus::PENDING) hidden @endif>{{ $order->isOnline() ? __('payments.online_notice') : __('payments.manual_notice') }}</p>
+        <p data-checkout-pending @if(! $order->isCheckoutPending()) hidden @endif>{{ __('payments.checkout_pending') }}</p>
         <p class="payment-success" data-order-paid @if($order->credited_at === null) hidden @endif>{{ __('payments.credited') }}</p>
         <p data-order-note>{{ $order->review_note }}</p>
         <p class="premium-error" data-order-error role="status">{{ $errors->first() }}</p>
         <div class="payment-actions">
             {{-- Страницы оплаты не открываются во фрейме игры — оплата в новой вкладке. --}}
             @foreach($providers as $provider)
-                <form method="post" action="{{ route('payments.orders.pay', $order->public_id) }}" target="_blank" data-order-pay @if($order->status !== \App\Modules\Payments\Domain\Enums\PaymentOrderStatus::PENDING) hidden @endif>@csrf<input type="hidden" name="method" value="{{ $provider }}"><span class="butt1 pointer"><span><button class="butt1" type="submit">{{ $provider === 'monobank' ? __('payments.pay_card') : __('payments.pay_crypto').(count(array_diff($providers, ['monobank'])) > 1 ? ' ('.ucfirst($provider).')' : '') }}</button></span></span></form>
+                <form method="post" action="{{ route('payments.orders.pay', $order->public_id) }}" target="_blank" data-order-pay @if($order->status !== \App\Modules\Payments\Domain\Enums\PaymentOrderStatus::PENDING || $order->isCheckoutPending()) hidden @endif>@csrf<input type="hidden" name="method" value="{{ $provider }}"><span class="butt1 pointer"><span><button class="butt1" type="submit">{{ $provider === 'monobank' ? __('payments.pay_card') : __('payments.pay_crypto').(count(array_diff($providers, ['monobank'])) > 1 ? ' ('.ucfirst($provider).')' : '') }}</button></span></span></form>
             @endforeach
             <span class="butt1 pointer"><span><button class="butt1" type="button" data-order-check>{{ __('payments.check') }}</button></span></span>
-            <form method="post" action="{{ route('payments.orders.cancel', $order->public_id) }}" data-order-cancel @if($order->status !== \App\Modules\Payments\Domain\Enums\PaymentOrderStatus::PENDING) hidden @endif>@csrf<span class="butt1 pointer"><span><button class="butt1" type="submit">{{ __('payments.cancel') }}</button></span></span></form>
+            <form method="post" action="{{ route('payments.orders.cancel', $order->public_id) }}" data-order-cancel @if($order->status !== \App\Modules\Payments\Domain\Enums\PaymentOrderStatus::PENDING || $order->isCheckoutPending()) hidden @endif>@csrf<span class="butt1 pointer"><span><button class="butt1" type="submit">{{ __('payments.cancel') }}</button></span></span></form>
             <a href="{{ route('premium.topup') }}">{{ __('payments.back') }}</a>
         </div>
     </div>

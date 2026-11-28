@@ -2,6 +2,7 @@
 <html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ __('Онлайн Игра') }}</title>
     <style>
@@ -126,6 +127,7 @@
             opacity: 0;
         }
     </style>
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
 </head>
 <body class="bg">
 <table cellpadding="0" cellspacing="0" width="100%" height="100%" border="0">
@@ -507,31 +509,30 @@
 <script>
 
     // Обработка сообщений от игрового iframe
-    window.addEventListener('message', function(event) {
-        // Проверка полученных данных
-        // if (event.data.health !== undefined || event.data.mp !== undefined || event.data.experience !== undefined || event.data.lvl !== undefined) {
-        //     // Пересылка данных в character-frame
-        //     document.getElementById('character-frame').contentWindow.postMessage(event.data, '*');
-        // }
-
-        if (event.data.url) {
-            toLocation(event.data.url);
-        }
+    window.addEventListener('message', function (event) {
+        const gameWindow = document.getElementById('game-frame')?.contentWindow;
+        if (event.origin !== window.location.origin || (event.source !== window && event.source !== gameWindow)) return;
+        if (typeof event.data?.url === 'string') toLocation(event.data.url);
     });
 
     function sendDataToGame(url) {
-        window.postMessage({ url: url }, '*');
+        return toLocation(url);
     }
 
-    function toLocation(url, mapHide = false) {
-        document.getElementById('game-frame').contentWindow.location.href = url;
-        // if (mapHide) {
-        //     document.getElementById('td-map').classList.add('hidden');
-        //     document.getElementById('td-map').style.display = 'none'
-        // } else {
-        //     document.getElementById('td-map').classList.remove('hidden');
-        //     document.getElementById('td-map').style.display = 'table-cell'
-        // }
+    function toLocation(url) {
+        const destination = GameActionRequest.sameOriginUrl(url);
+        if (!destination) return false;
+
+        const frame = document.getElementById('game-frame');
+        if (GameActionRequest.isAction(destination)) return GameActionRequest.submit(destination, frame.name);
+
+        frame.contentWindow.location.href = destination.href;
+        return true;
+    }
+
+    function navigateGameAction(url) {
+        if (toLocation(url)) startCooldown();
+        return false;
     }
 
     function updateIframeWho() {
@@ -558,7 +559,7 @@
             south: "{{ route('move-to', ['direction' => 'south']) }}",
         };
 
-        toLocation(routes[direction]);
+        return toLocation(routes[direction]);
     }
 
     function attackMonster(id, monsterId, action) {
@@ -574,7 +575,7 @@
             routeTemplate = routeTemplate.replace(':id', id).replace(':monsterId', monsterId).replace(':action', action);
         }
 
-        document.getElementById('game-frame').contentWindow.location.href = routeTemplate;
+        return toLocation(routeTemplate);
     }
 
     // Глобальні змінні в головному вікні (parent)

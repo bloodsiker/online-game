@@ -22,10 +22,8 @@ final class TrybitCheckout
 
     public function paymentUrl(PaymentOrder $order): string
     {
-        if ($order->provider !== 'trybit' || $order->status !== PaymentOrderStatus::PENDING) {
-            throw ValidationException::withMessages(['order' => __('payments.already_processed')]);
-        }
-        if ($order->payment_url) {
+        $order = $this->orders->reserveCheckout($order, 'trybit');
+        if ($order->payment_url !== null) {
             return $order->payment_url;
         }
 
@@ -42,9 +40,7 @@ final class TrybitCheckout
             throw ValidationException::withMessages(['order' => __('payments.provider_error')]);
         }
 
-        $order->update(['provider_payment_id' => $invoice['uuid'], 'payment_url' => $invoice['link']]);
-
-        return $invoice['link'];
+        return $this->orders->recordCheckout($order, 'INV-'.TrybitClient::normalizeUuid($invoice['uuid']), $invoice['link']);
     }
 
     /**
@@ -61,15 +57,17 @@ final class TrybitCheckout
         }
         $uuid = 'INV-'.TrybitClient::normalizeUuid($invoiceId);
         $order = PaymentOrder::query()->where('provider', 'trybit')->whereIn('provider_payment_id', [$uuid, TrybitClient::normalizeUuid($invoiceId)])->first();
-        if (! $order) {
-            Log::warning('Trybit: POSTBACK для неизвестного счёта', ['invoice_id' => $invoiceId]);
+        $info = $this->client->invoiceInfo($uuid);
+        if ($info === null) {
+            Log::warning('Trybit: счёт не найден в API', ['invoice' => $uuid]);
 
             return;
         }
-
-        $info = $this->client->invoiceInfo($uuid);
-        if ($info === null) {
-            Log::warning('Trybit: счёт не найден в API', ['order' => $order->public_id, 'invoice' => $uuid]);
+        if (! $order && is_string($info['order_id'] ?? null)) {
+            $order = $this->orders->recoverCheckout('trybit', $info['order_id'], $uuid);
+        }
+        if (! $order) {
+            Log::warning('Trybit: POSTBACK для неизвестного счёта', ['invoice_id' => $invoiceId]);
 
             return;
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Structure\Auction\Application\UseCases;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
+use App\Modules\Item\Domain\Services\ItemStackSplitter;
 use App\Modules\Premium\Application\Services\PremiumBonusService;
 use App\Modules\Premium\Domain\Enums\PremiumBonus;
 use App\Modules\Structure\Auction\Application\DTOs\AuctionResultDTO;
@@ -82,8 +83,7 @@ class CreateLot
 
             $lotItem = $slotItem->item;
             if ($qty < (int) $slotItem->count) {
-                $lotItem = $lotItem->replicate();
-                $lotItem->save();
+                $lotItem = ItemStackSplitter::copy($lotItem);
             }
 
             Auction::create([

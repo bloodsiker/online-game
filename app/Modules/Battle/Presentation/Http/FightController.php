@@ -110,11 +110,7 @@ class FightController extends Controller
     public function attack(int $id, int $monsterId, int $action)
     {
         if ($this->clanBossAttackContext($id, $monsterId) !== null) {
-            return redirect()->route('fight.clan-boss.attack', [
-                'id' => $id,
-                'monsterId' => $monsterId,
-                'action' => $action,
-            ]);
+            return $this->attackClanBoss($id, $monsterId, $action);
         }
 
         return $this->performAttack($id, $monsterId, $action, false);

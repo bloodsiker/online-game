@@ -35,6 +35,7 @@ trait CreatesInventoryFixture
             $table->unsignedBigInteger('dungeon_session_id')->nullable();
             $table->unsignedBigInteger('world_event_run_id')->nullable();
             $table->unsignedBigInteger('loot_owner_id')->nullable();
+            $table->unsignedBigInteger('loot_party_id')->nullable();
             $table->timestamp('loot_reserved_until')->nullable();
             $table->timestamp('expires_at')->nullable();
             $table->timestamps();

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Structure;
 
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
+use App\Modules\Structure\Blacksmith\Application\DTOs\BreakItemDTO;
+use App\Modules\Structure\Blacksmith\Application\UseCases\BreakItem;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -21,10 +23,25 @@ final class ArtifactAssemblyTest extends TestCase
         DB::purge('sqlite');
         $this->withoutMiddleware();
         $this->actingAs((new User)->forceFill(['id' => 1])->setRelation('player', null));
+        Schema::create('users', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('location_id');
+        });
+        Schema::create('locations', fn (Blueprint $table) => $table->id());
+        Schema::create('structures', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('location_id');
+            $table->string('type');
+            $table->boolean('is_active')->default(true);
+        });
+        DB::table('users')->insert(['id' => 1, 'location_id' => 1]);
+        DB::table('structures')->insert(['location_id' => 1, 'type' => 'blacksmith']);
         Schema::create('share_items', function (Blueprint $table): void {
             $table->id();
             $table->json('name');
             $table->string('type');
+            $table->integer('break_crystal')->default(0);
+            $table->boolean('is_stackable')->default(true);
         });
         Schema::create('items', function (Blueprint $table): void {
             $table->id();
@@ -57,6 +74,7 @@ final class ArtifactAssemblyTest extends TestCase
                 $table->unsignedBigInteger('share_recipe_id');
                 $table->unsignedBigInteger('share_item_id');
                 $table->integer($quantity);
+                $table->integer('sort_order')->default(0);
             });
         }
         foreach ([101, 102, 103, 104, 201] as $id) {
@@ -103,5 +121,31 @@ final class ArtifactAssemblyTest extends TestCase
         DB::table('backpacks')->where('item_id', 104)->update(['user_id' => 2]);
         $this->postJson(route('blacksmith.kraft', 104))->assertNotFound();
         $this->assertDatabaseHas('backpacks', ['user_id' => 2, 'item_id' => 104, 'count' => 2]);
+    }
+
+    public function test_breaking_consumes_source_once_and_checks_current_location(): void
+    {
+        DB::table('share_items')->insert([
+            ['id' => 26, 'name' => '{"ru":"Кристалл"}', 'type' => 'resource', 'break_crystal' => 0],
+            ['id' => 301, 'name' => '{"ru":"Меч"}', 'type' => 'weapon', 'break_crystal' => 3],
+        ]);
+        DB::table('items')->insert(['id' => 301, 'share_item_id' => 301]);
+        DB::table('backpacks')->insert(['user_id' => 1, 'item_id' => 301, 'count' => 1, 'equipped' => true]);
+        $user = User::without('player')->findOrFail(1);
+        $operation = app(BreakItem::class);
+        $request = new BreakItemDTO(user: $user, blacksmithId: 1, itemId: 301);
+        $this->assertFalse($operation->execute($request)->ok);
+
+        DB::table('backpacks')->where('item_id', 301)->update(['equipped' => false]);
+        DB::table('users')->where('id', 1)->update(['location_id' => 2]);
+        $this->post(route('blacksmith.break.perform', 1), ['iid' => 301])->assertForbidden();
+        $this->assertDatabaseHas('backpacks', ['user_id' => 1, 'item_id' => 301]);
+
+        DB::table('users')->where('id', 1)->update(['location_id' => 1]);
+        $this->assertTrue($operation->execute($request)->ok);
+        $this->assertFalse($operation->execute($request)->ok);
+        $this->assertDatabaseMissing('items', ['id' => 301]);
+        $this->assertEquals(3, DB::table('backpacks')->join('items', 'items.id', '=', 'backpacks.item_id')
+            ->where('items.share_item_id', 26)->sole()->count);
     }
 }

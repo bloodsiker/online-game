@@ -7,6 +7,7 @@ namespace App\Modules\Forum\Presentation\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Forum\Application\Services\ForumService;
 use App\Modules\Forum\Application\Services\ForumWriter;
+use App\Modules\Forum\Domain\Services\ForumHtmlSanitizer;
 use App\Modules\Forum\Infrastructure\Persistence\Models\ForumPost;
 use App\Modules\Forum\Infrastructure\Persistence\Models\ForumTopic;
 use App\Modules\Forum\Presentation\Services\ForumSeo;
@@ -26,6 +27,7 @@ class ForumController extends Controller
         private readonly ForumWriter $writer,
         private readonly CommunicationMuteService $communicationMuteService,
         private readonly ForumSeo $seo,
+        private readonly ForumHtmlSanitizer $sanitizer,
     ) {}
 
     public function index(): View
@@ -91,7 +93,11 @@ class ForumController extends Controller
         /** @var ?User $user */
         $user = Auth::user();
 
-        $posts = $this->forum->topicPosts($topic);
+        $posts = $this->forum->topicPosts($topic)->through(function (ForumPost $post): ForumPost {
+            $post->body = $this->sanitizer->clean($post->body);
+
+            return $post;
+        });
 
         return view('forum::topic', [
             'seo' => $this->seo->topic($topic, $posts),
@@ -153,6 +159,8 @@ class ForumController extends Controller
         $user = Auth::user();
         $post = ForumPost::query()->with('topic.section')->findOrFail($id);
         abort_unless($this->writer->canEdit($user, $post), 403);
+
+        $post->body = $this->sanitizer->clean($post->body);
 
         return view('forum::post-edit', [
             'post' => $post,

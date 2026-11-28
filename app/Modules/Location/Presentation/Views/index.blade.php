@@ -174,6 +174,8 @@
             text-decoration: none !important;
         }
     </style>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
 </head>
 <body data-sound-context="location" data-sound-battle="{{ $page->hasBattle ? basename($page->battleUrl ?? '') : '' }}" data-sound-dungeon="{{ $page->dungeonSession?->sessionId ?? '' }}">
 @php($moves = $page->moves)
@@ -300,7 +302,7 @@
                                 @endif
                                 [<a href="{{ $monster->attackUrl }}"
                                     @if($loop->first) id="weapon-attack" title="{{ __("Атаковать первого монстра (Q)") }}" @endif
-                                    onclick="return parent.navigateGameAction?.(this.href) ?? true;">{{ __("атаковать") }}</a>]
+                                    onclick="return useLocationAction(this.href);">{{ __("атаковать") }}</a>]
                             </div>
                         @endforeach
                     </div>
@@ -379,7 +381,7 @@
                                             <td class="tbl-usi_bg" valign="top" style="padding: 4px 0 14px 0">
                                                 @foreach($page->gateActions as $gateAction)
                                                     <div class="structures" style="margin: 5px">
-                                                        <span class="butt1 pointer"><span><a href="{{ $gateAction->url }}" target="game" class="button">{{ $gateAction->label }}</a></span></span>
+                                                        <span class="butt1 pointer"><span><a href="{{ $gateAction->url }}" class="button" onclick="return useLocationAction(this.href);">{{ $gateAction->label }}</a></span></span>
                                                     </div>
                                                 @endforeach
                                                 @foreach($page->structures as $structure)
@@ -423,7 +425,14 @@
 
 <script>
     function sendDataToGame(url) {
-        window.parent.postMessage({ url: url }, '*');
+        window.parent.postMessage({ url }, window.location.origin);
+    }
+
+    function useLocationAction(url) {
+        if (typeof parent.navigateGameAction === 'function') return parent.navigateGameAction(url);
+
+        GameActionRequest.submit(url);
+        return false;
     }
 
     const currentLocationId = {{ $page->locationId }};
@@ -504,7 +513,8 @@
         }
 
         try {
-            const response = await fetch(url, {
+            const response = await GameActionRequest.request(url, {
+                method: 'POST',
                 headers: { 'Accept': 'application/json' },
                 cache: 'no-store',
             });
@@ -558,7 +568,7 @@
     parent.sendToFrame('character-frame', { hp, mp, experience, lvl });
 
     @if(session('message'))
-        try { window.parent.showErrorIframe('{{ session('message') }}'); } catch (e) {}
+        try { window.parent.showErrorIframe(@js(session('message'))); } catch (e) {}
     @endif
     @if(session()->has('wallet_money') || session()->has('wallet_diamond'))
         parent.sendToFrame('character-frame', {

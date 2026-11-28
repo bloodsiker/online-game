@@ -702,7 +702,7 @@
     playerAction();
 
     @if (session()->has('message'))
-        window.parent.showErrorIframe('{{ session('message') }}')
+        window.parent.showErrorIframe(@js(session('message')))
     @endif
 
     const _ptsMsg = sessionStorage.getItem('pts-message');

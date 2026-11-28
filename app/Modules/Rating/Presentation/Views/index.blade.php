@@ -390,7 +390,7 @@
         if (row) setTimeout(function() { highlightRow(row); }, 150);
     })();
     @if (session()->has('message'))
-        window.parent.showErrorIframe('{{ session('message') }}')
+        window.parent.showErrorIframe(@js(session('message')))
     @endif
 </script>
 </body>

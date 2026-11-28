@@ -239,6 +239,7 @@
     <script src="{{ asset('js/injury_timer.js') }}?v={{ filemtime(public_path('js/injury_timer.js')) }}" defer></script>
     <link rel="stylesheet" href="{{ asset('css/main.css') }}">
     <link rel="stylesheet" href="{{ asset('css/injury.css') }}?v={{ filemtime(public_path('css/injury.css')) }}">
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
 </head>
 <body class="regcolor">
 <div id="artifact_alt" style="width: 300px; display: none; position: fixed; z-index: 10000001; left: 0; top: 0"></div>
@@ -258,7 +259,7 @@
                             @include('backpack::partials.injury_slot', compact('injury'))
                         @elseif($playerEquip->helmet)
                             <img src="{{ $playerEquip->helmetSlot->itemInfo->image }}" class="hero-itm" id="i2n1" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->helmetSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->helmetSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                         @else
                             <img src="{{ asset('img/bg/slots/empty_slot_helm.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_helm.webp')) }}" class="hero-itm" id="i4n1">
                         @endif
@@ -273,7 +274,7 @@
                             @include('backpack::partials.injury_slot', compact('injury'))
                         @elseif($playerEquip->shoulder)
                             <img src="{{ $playerEquip->shoulderSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->shoulderSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->shoulderSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                         @else
                             <img src="{{ asset('img/bg/slots/empty_slot_shoulder.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_shoulder.webp')) }}" class="hero-itm" id="i4n1">
                         @endif
@@ -289,7 +290,7 @@
                             @include('backpack::partials.injury_slot', compact('injury'))
                         @elseif($playerEquip->forearm)
                             <img src="{{ $playerEquip->forearmSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->forearmSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->forearmSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                         @else
                             <img src="{{ asset('img/bg/slots/empty_slot_forearm.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_forearm.webp')) }}" class="hero-itm" id="i4n1">
                         @endif
@@ -302,7 +303,7 @@
                             @include('backpack::partials.injury_slot', compact('injury'))
                         @elseif($playerEquip->handLeft)
                             <img src="{{ $playerEquip->handLeft->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->handLeft->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->handLeft->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                         @elseif($playerEquip->hand_left_mirror)
                             {{-- Зеркало дворучного оружия из второй руки --}}
                             <img src="{{ $playerEquip->hand_left_mirror->itemInfo->image }}" class="hero-itm" style="opacity: .6; background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
@@ -316,7 +317,7 @@
                             @include('backpack::partials.injury_slot', compact('injury'))
                         @elseif($playerEquip->handRight)
                             <img src="{{ $playerEquip->handRight->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->handRight->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->handRight->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                         @elseif($playerEquip->hand_right_mirror)
                             {{-- Зеркало дворучного оружия из первой руки --}}
                             <img src="{{ $playerEquip->hand_right_mirror->itemInfo->image }}" class="hero-itm" style="opacity: .6; background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
@@ -332,7 +333,7 @@
                             @include('backpack::partials.injury_slot', compact('injury'))
                         @elseif($playerEquip->armor)
                             <img src="{{ $playerEquip->armorSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->armorSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->armorSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                         @else
                             <img src="{{ asset('img/bg/slots/empty_slot_armor.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_armor.webp')) }}" class="hero-itm" id="i4n1">
                         @endif
@@ -343,7 +344,7 @@
                             @include('backpack::partials.injury_slot', compact('injury'))
                         @elseif($playerEquip->legging)
                             <img src="{{ $playerEquip->leggingSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->leggingSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->leggingSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                         @else
                             <img src="{{ asset('img/bg/slots/empty_slot_legging.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_legging.webp')) }}" class="hero-itm" id="i4n1">
                         @endif
@@ -356,7 +357,7 @@
                             @include('backpack::partials.injury_slot', compact('injury'))
                         @elseif($playerEquip->chain_armor)
                             <img src="{{ $playerEquip->chainArmorSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->chainArmorSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->chainArmorSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                         @else
                             <img src="{{ asset('img/bg/slots/empty_slot_chain_armor.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_chain_armor.webp')) }}" class="hero-itm" id="i4n1">
                         @endif
@@ -367,7 +368,7 @@
                             @include('backpack::partials.injury_slot', compact('injury'))
                         @elseif($playerEquip->shoes)
                             <img src="{{ $playerEquip->shoesSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerEquip->shoesSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerEquip->shoesSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                         @else
                             <img src="{{ asset('img/bg/slots/empty_slot_shoes.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_shoes.webp')) }}" class="hero-itm" id="i4n1">
                         @endif
@@ -390,7 +391,7 @@
                                 @if($playerEquip->belt_first) data-id="{{ $playerEquip->beltFirstSlot->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)" @endif>
                                 @if($playerEquip->belt_first)
                                     <img src="{{ $playerEquip->beltFirstSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                                    <a href="{{ route('items.put_off', ['id' => $playerEquip->beltFirstSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                                    <a href="{{ route('items.put_off', ['id' => $playerEquip->beltFirstSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                                 @else
                                     <img src="{{ asset('img/bg/slots/empty_slot_belt.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_belt.webp')) }}" class="hero-itm">
                                 @endif
@@ -400,7 +401,7 @@
                                 @if($playerEquip->belt_second) data-id="{{ $playerEquip->beltSecondSlot->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)" @endif>
                                 @if($playerEquip->belt_second)
                                     <img src="{{ $playerEquip->beltSecondSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                                    <a href="{{ route('items.put_off', ['id' => $playerEquip->beltSecondSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                                    <a href="{{ route('items.put_off', ['id' => $playerEquip->beltSecondSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                                 @else
                                     <img src="{{ asset('img/bg/slots/empty_slot_belt.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_belt.webp')) }}" class="hero-itm">
                                 @endif
@@ -410,7 +411,7 @@
                                 @if($playerEquip->bag_first) data-id="{{ $playerEquip->bagFirstSlot->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)" @endif>
                                 @if($playerEquip->bag_first)
                                     <img src="{{ $playerEquip->bagFirstSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                                    <a href="{{ route('items.put_off', ['id' => $playerEquip->bagFirstSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                                    <a href="{{ route('items.put_off', ['id' => $playerEquip->bagFirstSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                                 @else
                                     <img src="{{ asset('img/bg/slots/empty_slot_bag.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_bag.webp')) }}" class="hero-itm">
                                 @endif
@@ -420,7 +421,7 @@
                                 @if($playerEquip->bag_second) data-id="{{ $playerEquip->bagSecondSlot->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)" @endif>
                                 @if($playerEquip->bag_second)
                                     <img src="{{ $playerEquip->bagSecondSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                                    <a href="{{ route('items.put_off', ['id' => $playerEquip->bagSecondSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                                    <a href="{{ route('items.put_off', ['id' => $playerEquip->bagSecondSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                                 @else
                                     <img src="{{ asset('img/bg/slots/empty_slot_bag.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_bag.webp')) }}" class="hero-itm">
                                 @endif
@@ -436,7 +437,7 @@
                                 @if($playerEquip->cloak) data-id="{{ $playerEquip->cloakSlot->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)" @endif>
                                 @if($playerEquip->cloak)
                                     <img src="{{ $playerEquip->cloakSlot->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                                    <a href="{{ route('items.put_off', ['id' => $playerEquip->cloakSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                                    <a href="{{ route('items.put_off', ['id' => $playerEquip->cloakSlot->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                                 @else
                                     <img src="{{ asset('img/bg/slots/empty_slot_cloak.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_cloak.webp')) }}" class="hero-itm" title="{{ __('Плащ') }}">
                                 @endif
@@ -464,7 +465,7 @@
                     @foreach($playerArtifacts as $playerArtifact)
                         <div class="item-hero" data-id="{{ $playerArtifact->item->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)">
                             <img src="{{ $playerArtifact->item->itemInfo->image }}" class="hero-itm" style="background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); border-color: rgb(206, 187, 170);">
-                            <a href="{{ route('items.put_off', ['id' => $playerArtifact->item->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip()">{{ __("снять") }}</a>
+                            <a href="{{ route('items.put_off', ['id' => $playerArtifact->item->id]) }}" class="item-put-off" onclick="hideEquippedItemTooltip(); GameActionRequest.submit(this.href); return false;">{{ __("снять") }}</a>
                         </div>
                     @endforeach
                 </div>
@@ -478,7 +479,7 @@
 <script>
     {{-- Страница вложена в обёртку раздела «Вещи»: top — игровое окно, parent — обёртка --}}
     @if (session()->has('message'))
-        try { window.top.showErrorIframe('{{ session('message') }}') } catch(e) {}
+        try { window.top.showErrorIframe(@js(session('message'))) } catch(e) {}
     @endif
     @if (session()->has('hotbar_refresh'))
         try { window.top.refreshHotbar(); } catch(e) {}

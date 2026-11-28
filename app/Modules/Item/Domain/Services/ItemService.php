@@ -67,7 +67,7 @@ class ItemService
             if (! $slot) {
                 $name = Item::find($itemId)?->itemInfo->name ?? 'предмет';
 
-                return sprintf(__('Кто-то уже поднял предмет <b>"%s"</b>...'), $name);
+                return sprintf(__('Кто-то уже поднял предмет "%s"...'), $name);
             }
 
             if ($slot->isReservedForAnotherUser((int) $user->id)) {
@@ -95,12 +95,12 @@ class ItemService
                 $moneyBalance = (int) $user->money;
 
                 return sprintf(
-                    __('Вы получили <b>%s</b> монет.'),
+                    __('Вы получили %s монет.'),
                     number_format($instantReward->amount, 0, '', ' '),
                 );
             }
 
-            return sprintf(__('Вы подняли предмет <b>"%s"</b>'), e($item->itemInfo->name));
+            return sprintf(__('Вы подняли предмет "%s"'), $item->itemInfo->name);
         });
         if ($moneyBalance !== null) {
             $user->money = $moneyBalance;
@@ -156,7 +156,7 @@ class ItemService
             // Never share a mutable Item between the remaining stack and ground loot.
             $sharedInstance = Backpack::query()->where('item_id', $itemId)->exists()
                 || ItemOnLocation::query()->where('item_id', $itemId)->exists();
-            $groundItem = $fullyRemoved && ! $sharedInstance ? $item : $this->copySplitItem($item);
+            $groundItem = $fullyRemoved && ! $sharedInstance ? $item : ItemStackSplitter::copy($item);
             if ($groundItem->itemInfo->type === ShareItemType::TREASURE_MAP) {
                 $this->moveTreasureHunt($groundItem, (int) $user->id);
             }
@@ -209,7 +209,7 @@ class ItemService
             // Keep the exact instance, quantity, expiration and upgrades.
             if (Backpack::query()->where('item_id', $item->id)->where('id', '!=', $backpackItem->id)->exists()
                 || ItemOnLocation::query()->where('item_id', $item->id)->exists()) {
-                $item = $this->copySplitItem($item);
+                $item = ItemStackSplitter::copy($item);
                 $backpackItem->item_id = $item->id;
             }
             $backpackItem->user_id = $toUser->id;
@@ -223,37 +223,10 @@ class ItemService
         });
     }
 
-    private function copySplitItem(Item $item): Item
-    {
-        $copy = $item->replicate()->setRelations([]);
-        $copy->save();
-        foreach (['gems' => 'socket_count', 'runes' => 'rune_slot_count'] as $relation => $countField) {
-            if ((int) $item->$countField > 0) {
-                foreach ($item->$relation()->without($relation === 'gems' ? 'gemInfo' : 'runeInfo')->get() as $attachment) {
-                    $attachmentCopy = $attachment->replicate();
-                    $attachmentCopy->item_id = $copy->id;
-                    $attachmentCopy->save();
-                }
-            }
-        }
-        if ($item->itemInfo->type === ShareItemType::TREASURE_MAP && $item->treasureHunt !== null) {
-            $hunt = $item->treasureHunt->replicate();
-            $hunt->map_item_id = $copy->id;
-            $hunt->forceFill($this->stoppedTreasureSearch())->save();
-        }
-
-        return $copy;
-    }
-
-    private function stoppedTreasureSearch(): array
-    {
-        return ['search_token' => null, 'started_at' => null, 'completes_at' => null, 'expires_at' => null, 'chance_snapshot' => null];
-    }
-
     private function moveTreasureHunt(Item $item, int $userId): void
     {
         TreasureHunt::query()->where('map_item_id', $item->id)
-            ->update(['user_id' => $userId] + $this->stoppedTreasureSearch());
+            ->update(['user_id' => $userId] + ItemStackSplitter::stoppedTreasureSearch());
     }
 
     public function openChest(User $user, int $itemId): ?int
@@ -354,12 +327,12 @@ class ItemService
 
             if ($instantReward !== null) {
                 return sprintf(
-                    __('Вы получили <b>%s</b> монет.'),
+                    __('Вы получили %s монет.'),
                     number_format($instantReward->amount, 0, '', ' '),
                 );
             }
 
-            return sprintf(__('Вы подняли предмет <b>"%s"</b>...'), $item->itemInfo->name);
+            return sprintf(__('Вы подняли предмет "%s"...'), $item->itemInfo->name);
         });
     }
 

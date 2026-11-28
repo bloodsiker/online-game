@@ -4,7 +4,17 @@
     @include('partials.favicons')
     @include('interface::partials.game-translations')
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" id="game-viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        // Телефон/планшет: показываем игру как на десктопе (ширина 1280px): страница сама вписывается в экран,
+        // дальше игрок увеличивает нужное место пальцами. Элементы под узкий экран не перестраиваются.
+        (function () {
+            var shortSide = Math.min(screen.width, screen.height);
+            if (shortSide < 900) {
+                document.getElementById('game-viewport').setAttribute('content', 'width=1280, user-scalable=yes, maximum-scale=5');
+            }
+        })();
+    </script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ __('ui.game') }}</title>
     <script>window.gameSettings = @js($gameSettings ?? \App\Modules\User\Domain\Settings\GameSettingsDefinition::defaults());</script>
@@ -193,6 +203,7 @@
             border-left: 6px solid #4a1a00;
         }
     </style>
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
 </head>
 <body class="bg">
 
@@ -1286,7 +1297,10 @@
         <div class="popup-left-center">
             <div class="popup-right-center">
                 <div class="popup_global_content" style="padding:14px 18px 10px;">
-                    <div id="game-message-content" style="text-align:center;font-size:12px;line-height:1.45;color:#2a1a0e;"></div>
+                    <div id="game-message-item" hidden style="width:60px;height:60px;padding:5px 6px 6px;margin:0 auto 4px;background:url('{{ asset('main/images/user-reward-frame.png') }}') no-repeat;">
+                        <img width="60" height="60" style="display:block;object-fit:contain;" alt="">
+                    </div>
+                    <div id="game-message-content" style="text-align:center;font-size:12px;line-height:1.45;color:#2a1a0e;white-space:pre-wrap;overflow-wrap:anywhere;"></div>
                     <div id="game-message-actions" style="margin:14px 0 4px;text-align:center;"></div>
                 </div>
             </div>
@@ -1307,7 +1321,7 @@
     }
 
     function confirmLogout() {
-        window.location.href = '{{ route('logout') }}';
+        GameActionRequest.submit(@js(route('logout')));
     }
 
     function toggleFullscreen() {
@@ -1390,29 +1404,22 @@
     });
 
     // Обработка сообщений от игрового iframe
-    window.addEventListener('message', function(event) {
-        // Проверка полученных данных
-        // if (event.data.health !== undefined || event.data.mp !== undefined || event.data.experience !== undefined || event.data.lvl !== undefined) {
-        //     // Пересылка данных в character-frame
-        //     document.getElementById('character-frame').contentWindow.postMessage(event.data, '*');
-        // }
-
-        if (event.data.url) {
-            toLocation(event.data.url);
-        }
-
+    window.addEventListener('message', function (event) {
+        const gameWindow = document.getElementById('game-frame')?.contentWindow;
+        if (event.origin !== window.location.origin || (event.source !== window && event.source !== gameWindow)) return;
+        if (typeof event.data?.url === 'string') toLocation(event.data.url);
     });
 
     function sendDataToGame(url) {
-        window.postMessage({ url: url }, '*');
-    }
-
-    function isGameActionUrl(url) {
-        return /\/(?:location\/(?:move|gate)|fight\/(?:attack|run-away))\b/.test(url);
+        return toLocation(url);
     }
 
     function toLocation(url) {
-        if (isGameActionUrl(url)) {
+        const destination = GameActionRequest.sameOriginUrl(url);
+        if (!destination) return false;
+
+        const isAction = GameActionRequest.isAction(destination);
+        if (isAction) {
             const now = Date.now();
             if (parent.actionRequestLockedUntil > now) {
                 return false;
@@ -1421,7 +1428,7 @@
             // Серверный cooldown — 1 секунда. Запас учитывает доставку
             // запроса, поэтому повторный клик не превращается в HTTP 429.
             // Переход в погоду (метель/попутный ветер) блокируется на свою длительность.
-            const isMove = /\/location\/move\b/.test(url);
+            const isMove = destination.pathname.startsWith('/location/move/');
             parent.actionRequestLockedUntil = now + (isMove && parent.moveCooldownDuration > 0 ? parent.moveCooldownDuration : 1200);
         }
 
@@ -1432,7 +1439,9 @@
             tooltip.style.display = 'none';
             tooltip.removeAttribute('data-id');
         }
-        gameFrame.contentWindow.location.href = url;
+        if (isAction) return GameActionRequest.submit(destination, gameFrame.name);
+
+        gameFrame.contentWindow.location.href = destination.href;
 
         return true;
     }
@@ -3169,6 +3178,14 @@
     function openGameMessageModal(data) {
         document.getElementById('game-message-title').textContent = data.title;
         document.getElementById('game-message-content').textContent = data.message;
+        var itemFrame = document.getElementById('game-message-item');
+        var itemImage = typeof data.itemImage === 'string' && data.itemImage
+            ? GameActionRequest.sameOriginUrl(data.itemImage)
+            : null;
+        itemFrame.hidden = !itemImage || !/^\/(?:storage|img|main\/images)\//.test(itemImage.pathname);
+        var image = itemFrame.querySelector('img');
+        if (itemFrame.hidden) image.removeAttribute('src');
+        else image.src = itemImage.href;
         setGameMessageModalActions(data.actions || [{ label: gameTranslate('Закрыть'), onClick: closeGameMessageModal }]);
         document.getElementById('game-message-overlay').style.display = 'block';
         document.getElementById('game-message-modal').style.display = 'block';

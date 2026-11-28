@@ -10,9 +10,9 @@ Route::get('/item/info/s/{id}', [ItemController::class, 'infoByShareItem'])->nam
 
 Route::middleware(['auth', 'prison.context'])->group(function (): void {
     Route::post('/items/use/{id}', [ItemController::class, 'useItem'])->name('items.use');
-    Route::get('/items/put-on/{id}', [ItemController::class, 'putOn'])->name('items.put_on');
-    Route::get('/items/put-off/{id}', [ItemController::class, 'putOff'])->name('items.put_off');
-    Route::get('/items/pickup/{id}', [ItemController::class, 'pickUp'])->name('items.pick_up');
+    Route::post('/items/put-on/{id}', [ItemController::class, 'putOn'])->name('items.put_on');
+    Route::post('/items/put-off/{id}', [ItemController::class, 'putOff'])->name('items.put_off');
+    Route::post('/items/pickup/{id}', [ItemController::class, 'pickUp'])->name('items.pick_up');
     Route::post('/items/open-chest/{id}', [ItemController::class, 'openChest'])->name('items.open_chest');
     Route::get('/items/view-chest/{id}', [ItemController::class, 'viewChest'])->name('items.view_chest');
     Route::post('/items/pickup-chest/{chest}/{id}', [ItemController::class, 'pickUpInChest'])->name('items.pickup_chest');

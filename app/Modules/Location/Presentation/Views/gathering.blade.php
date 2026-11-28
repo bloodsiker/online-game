@@ -92,6 +92,7 @@
         @keyframes gathering-busy-pulse { 50% { transform: scale(1.08); box-shadow: 0 0 0 2px rgba(220,69,51,.66), 0 0 13px rgba(210,50,36,.76), inset 0 0 5px rgba(0,0,0,.8); } }
         @media (max-width: 760px) { .gathering-layout { grid-template-columns: 1fr; } }
     </style>
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
 </head>
 <body>
 <main class="gathering-page">
@@ -172,13 +173,19 @@
     try { window.parent.setMapHiddenForGathering(true); } catch (e) {}
     const urls = { state: @js($page->stateUrl), start: @js($page->startUrl), complete: @js($page->completeUrl), cancel: @js($page->cancelUrl) };
     const mapId = @js($page->mapId);
-    const csrf = document.querySelector('meta[name="csrf-token"]').content;
     const initial = @json($initialGatheringState);
     const state = { nodes: new Map(), professions: [], attempt: null, selectedNodeId: null, lastResult: null, noticeTimer: null, serverOffset: 0, inventory: {}, completing: false, refreshing: null, viewportPositioned: false, pan: null };
     const el = { field: document.getElementById('gathering-field'), nodes: document.getElementById('gathering-nodes'), empty: document.getElementById('gathering-empty'), selection: document.getElementById('gathering-selection'), professions: document.getElementById('gathering-professions'), bag: document.getElementById('gathering-bag'), tooltip: document.getElementById('gathering-tooltip'), notice: document.getElementById('gathering-notice'), modal: document.getElementById('gathering-modal'), modalOverlay: document.getElementById('gathering-modal-overlay'), modalProgress: document.getElementById('gathering-modal-progress'), modalFill: document.getElementById('gathering-modal-fill'), modalPercent: document.getElementById('gathering-modal-percent'), modalError: document.getElementById('gathering-modal-error'), modalCancel: document.getElementById('gathering-modal-cancel'), modalClose: document.getElementById('gathering-modal-close') };
 
-    function request(url, method) {
-        return fetch(url, { method: method || 'GET', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }).then(async function (response) { const data = await response.json(); if (!response.ok) throw data; return data; });
+    async function request(url, method = 'GET') {
+        const response = await GameActionRequest.request(url, {
+            method,
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        const data = await response.json();
+        if (!response.ok) throw data;
+
+        return data;
     }
     function showNotice(message, type) { clearTimeout(state.noticeTimer); el.notice.textContent = message; el.notice.className = 'gathering-notice ' + (type || ''); el.notice.style.display = 'block'; state.noticeTimer = window.setTimeout(function () { el.notice.style.display = 'none'; }, 4200); }
     function setLog(message, type) { if (type) showNotice(message, type); }

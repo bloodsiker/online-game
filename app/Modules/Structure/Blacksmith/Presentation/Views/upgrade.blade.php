@@ -565,7 +565,7 @@
 
 
     @if (session()->has('message'))
-        window.parent.showErrorIframe('{{ session('message') }}');
+        window.parent.showErrorIframe(@js(session('message')));
 
         // Обновляем параметры персонажа в character-frame после заточки
         @php

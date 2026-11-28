@@ -31,15 +31,21 @@ final class MonobankCheckout
 
     public function paymentUrl(PaymentOrder $order): string
     {
-        if ($order->provider !== 'monobank' || $order->status !== PaymentOrderStatus::PENDING) {
-            throw ValidationException::withMessages(['order' => __('payments.already_processed')]);
+        if ($order->payment_url === null) {
+            $rate = app(NbuExchangeRate::class)->usdToUah();
+            $order = $this->orders->reserveCheckout($order, 'monobank', [
+                'charge_amount_minor' => self::chargeMinor($order, $rate),
+                'charge_currency' => 'UAH',
+                'charge_rate' => $rate,
+            ]);
+        } else {
+            $order = $this->orders->reserveCheckout($order, 'monobank');
         }
-        if ($order->payment_url) {
+        if ($order->payment_url !== null) {
             return $order->payment_url;
         }
 
-        $rate = app(NbuExchangeRate::class)->usdToUah();
-        $charge = self::chargeMinor($order, $rate);
+        $charge = $order->charge_amount_minor;
         $title = __('payments.mono_destination', ['diamonds' => $order->diamonds]);
         try {
             $invoice = $this->client->createInvoice([
@@ -64,12 +70,7 @@ final class MonobankCheckout
             throw ValidationException::withMessages(['order' => __('payments.provider_error')]);
         }
 
-        $order->update([
-            'provider_payment_id' => $invoice['invoiceId'], 'payment_url' => $invoice['pageUrl'],
-            'charge_amount_minor' => $charge, 'charge_currency' => 'UAH', 'charge_rate' => $rate,
-        ]);
-
-        return $invoice['pageUrl'];
+        return $this->orders->recordCheckout($order, $invoice['invoiceId'], $invoice['pageUrl']);
     }
 
     /** @param  array<string, mixed>  $data  тело вебхука = ответ «Статус рахунку» */
@@ -80,6 +81,9 @@ final class MonobankCheckout
             return;
         }
         $order = PaymentOrder::query()->where('provider', 'monobank')->where('provider_payment_id', $invoiceId)->first();
+        if (! $order && is_string($data['reference'] ?? null)) {
+            $order = $this->orders->recoverCheckout('monobank', $data['reference'], $invoiceId);
+        }
         if (! $order) {
             Log::warning('Monobank: вебхук для неизвестного счёта', ['invoiceId' => $invoiceId]);
 

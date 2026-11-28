@@ -20,7 +20,7 @@ class PartyServiceProvider extends ServiceProvider
     {
         $this->loadViewsFrom(__DIR__.'/Presentation/Views', 'party');
 
-        Route::middleware(['web'])
+        Route::middleware(['web', 'auth'])
             ->group(__DIR__.'/Presentation/Http/Route/web.php');
     }
 }

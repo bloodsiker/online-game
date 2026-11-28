@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Payments\Application\Services;
 
-use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
 use App\Modules\Payments\Infrastructure\Heleket\HeleketClient;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
 use Illuminate\Support\Facades\Log;
@@ -22,16 +21,10 @@ final class HeleketCheckout
         private readonly PaymentOrderService $orders,
     ) {}
 
-    /**
-     * Ссылка на оплату. Heleket идемпотентен по order_id: повторный запрос вернёт тот же счёт,
-     * поэтому при сбое сети ордер можно безопасно оплатить повторно.
-     */
     public function paymentUrl(PaymentOrder $order): string
     {
-        if ($order->provider !== 'heleket' || $order->status !== PaymentOrderStatus::PENDING) {
-            throw ValidationException::withMessages(['order' => __('payments.already_processed')]);
-        }
-        if ($order->payment_url) {
+        $order = $this->orders->reserveCheckout($order, 'heleket');
+        if ($order->payment_url !== null) {
             return $order->payment_url;
         }
 
@@ -52,9 +45,7 @@ final class HeleketCheckout
             throw ValidationException::withMessages(['order' => __('payments.provider_error')]);
         }
 
-        $order->update(['provider_payment_id' => $invoice['uuid'] ?? null, 'payment_url' => $invoice['url']]);
-
-        return (string) $invoice['url'];
+        return $this->orders->recordCheckout($order, $invoice['uuid'] ?? null, (string) $invoice['url']);
     }
 
     /** @param  array<string, mixed>  $data */
@@ -73,6 +64,13 @@ final class HeleketCheckout
             Log::warning('Heleket: uuid счёта не совпадает', ['order' => $order->public_id, 'uuid' => $data['uuid']]);
 
             return;
+        }
+
+        if ($order->provider_payment_id === null && $order->checkout_started_at !== null && is_string($data['uuid'] ?? null)) {
+            $order = $this->orders->recoverCheckout('heleket', $order->public_id, $data['uuid']);
+            if ($order === null) {
+                return;
+            }
         }
 
         $status = (string) ($data['status'] ?? '');

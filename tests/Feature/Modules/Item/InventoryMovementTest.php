@@ -149,7 +149,7 @@ class InventoryMovementTest extends TestCase
         $this->assertNotNull($service->drop($this->economyUser(), 1, 100));
         $this->assertDatabaseCount('item_on_locations', 1);
         $message = $service->pickUpFromLocation($this->economyUser(2), 1);
-        $this->assertSame('Вы подняли предмет <b>"Агат"</b>', $message);
+        $this->assertSame('Вы подняли предмет "Агат"', $message);
         $service->pickUpFromLocation($this->economyUser(2), 1);
         $this->assertDatabaseHas('backpacks', ['user_id' => 2, 'count' => 10]);
         $this->assertDatabaseCount('backpacks', 1);

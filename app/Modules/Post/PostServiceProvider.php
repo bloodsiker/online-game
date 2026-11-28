@@ -21,7 +21,7 @@ class PostServiceProvider extends ServiceProvider
 
         $this->loadViewsFrom(__DIR__.'/Presentation/Views', 'post');
 
-        Route::middleware(['web'])
+        Route::middleware(['web', 'auth'])
             ->group(__DIR__.'/Presentation/Http/Route/web.php');
 
         Route::middleware(['web', 'isAdmin'])

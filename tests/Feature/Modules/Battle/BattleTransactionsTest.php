@@ -79,11 +79,26 @@ class BattleTransactionsTest extends TestCase
         $this->withoutMiddleware();
         DB::table('monster_on_locations')->where('id', 1)->update(['active' => 0]);
 
-        $this->get(route('fight.attack.monster', ['id' => 1]))
+        $this->post(route('fight.attack.monster', ['id' => 1]))
             ->assertRedirect(route('location'))
             ->assertSessionHas('message', __('Этот противник больше недоступен.'));
 
         $this->assertDatabaseCount('battles', 0);
+    }
+
+    public function test_fountain_requires_current_location_and_refuses_healing_during_battle(): void
+    {
+        $this->withoutMiddleware();
+        Schema::table('structures', fn (Blueprint $table) => $table->boolean('is_active')->default(true));
+        DB::table('structures')->where('id', 1)->update(['type' => 'heal', 'location_id' => 2]);
+        $url = route('heal', 1);
+        $this->postJson($url)->assertForbidden();
+
+        DB::table('structures')->where('id', 1)->update(['location_id' => 1]);
+        $this->enter();
+        $hp = DB::table('players')->where('id', 1)->value('hp_now');
+        $this->postJson($url)->assertUnprocessable()->assertJsonValidationErrors('heal');
+        $this->assertEquals($hp, DB::table('players')->where('id', 1)->value('hp_now'));
     }
 
     public function test_failed_escape_takes_a_hit_and_stays_in_the_battle(): void

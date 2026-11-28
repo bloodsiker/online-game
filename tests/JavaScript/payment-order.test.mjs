@@ -12,6 +12,8 @@ function setup(result) {
     const root = { querySelector(selector) {
         if (!elements.has(selector)) elements.set(selector, { hidden: false, textContent: '', addEventListener() {} });
         return elements.get(selector);
+    }, querySelectorAll(selector) {
+        return [this.querySelector(selector)];
     } };
     const context = {
         window: { paymentOrderTracking: { url: '/status', status: 'pending', error: 'Status failed' }, parent: { sendToFrame(...args) { walletUpdates.push(args); } } },
@@ -43,4 +45,13 @@ test('pending order keeps cancellation available and checks again in ten seconds
     assert.equal(state.timers.length, 1);
     assert.equal(state.timers[0].delay, 10000);
     assert.equal(state.walletUpdates.length, 0);
+});
+
+test('checkout awaiting confirmation hides both payment and cancellation actions', async () => {
+    const state = setup({ status: 'pending', status_label: 'Pending', checkout_pending: true });
+    await new Promise(setImmediate);
+    assert.equal(state.elements.get('[data-checkout-pending]').hidden, false);
+    assert.equal(state.elements.get('[data-order-pay]').hidden, true);
+    assert.equal(state.elements.get('[data-order-cancel]').hidden, true);
+    assert.equal(state.timers.length, 1);
 });

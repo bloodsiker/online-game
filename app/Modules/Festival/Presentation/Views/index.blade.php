@@ -258,7 +258,13 @@
             }
             return festivalRefresh().then(function () {
                 // Итог сдачи — в стандартном игровом окне сообщений (как после лечения у колодца).
-                if (res.data.modal && window.parent && typeof window.parent.showErrorIframe === 'function') {
+                if (res.data.modal && typeof window.parent.openGameMessageModal === 'function') {
+                    window.parent.openGameMessageModal({
+                        title: @js(__('Сообщение')),
+                        message: res.data.modal,
+                        itemImage: res.data.modal_image,
+                    });
+                } else if (res.data.modal && typeof window.parent.showErrorIframe === 'function') {
                     window.parent.showErrorIframe(res.data.modal);
                 } else {
                     festivalFlash(res.data.message || '', true);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Party;
 
+use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
+use App\Modules\Chat\Application\Services\ChatMessageTranslator;
 use App\Modules\Chat\Domain\Models\ChatMessage;
 use App\Modules\Party\Application\Services\PartyService;
 use App\Modules\Party\Infrastructure\Persistence\Models\PartyInvite;
@@ -79,14 +81,14 @@ class PartyInviteTest extends TestCase
         $this->assertSame(1, $messages->count());
         $this->assertSame($this->candidate->id, (int) $messages[0]->target_user_id);
         $this->assertSame('party_invite', $messages[0]->type->value);
-        $this->assertStringContainsString('приглашает вас в группу', $messages[0]->message);
-        $this->assertStringContainsString('<b>Лидер</b> [5]', $messages[0]->message);
-        $this->assertStringContainsString('chatOpenUserInfo('.$this->leader->id.'); return false;', $messages[0]->message);
-        $this->assertStringContainsString('player_info.gif', $messages[0]->message);
-        $this->assertStringContainsString('Принять', $messages[0]->message);
-        $this->assertSame(2, substr_count($messages[0]->message, 'party-invite-action'));
-        $this->assertStringContainsString($invite->uuid, $messages[0]->message);
-        $this->assertStringNotContainsString('/party/accept/'.$invite->id.'"', $messages[0]->message);
+        $this->assertStringContainsString('приглашает вас в группу', $this->renderMessage($messages[0]));
+        $this->assertStringContainsString('<b>Лидер</b></a> [5]', $this->renderMessage($messages[0]));
+        $this->assertStringContainsString('chatOpenUserInfo('.$this->leader->id.'); return false;', $this->renderMessage($messages[0]));
+        $this->assertStringContainsString('player_info.gif', $this->renderMessage($messages[0]));
+        $this->assertStringContainsString('Принять', $this->renderMessage($messages[0]));
+        $this->assertSame(2, substr_count($this->renderMessage($messages[0]), 'party-invite-action'));
+        $this->assertStringContainsString($invite->uuid, $this->renderMessage($messages[0]));
+        $this->assertStringNotContainsString('/party/accept/'.$invite->id.'"', $this->renderMessage($messages[0]));
         $this->assertSame($messages[0]->id, (int) $invite->chat_message_id);
     }
 
@@ -103,7 +105,7 @@ class PartyInviteTest extends TestCase
 
     public function test_create_party_requests_immediate_chat_channel_refresh(): void
     {
-        $response = $this->actingAs($this->candidate)->post(route('party.create'), [
+        $response = $this->withoutMiddleware()->actingAs($this->candidate)->post(route('party.create'), [
             'max_size' => 5,
         ]);
 
@@ -142,15 +144,15 @@ class PartyInviteTest extends TestCase
 
         // Сообщение о вступлении пишется в канал группы.
         $joinMessages = ChatMessage::query()
-            ->where('message', 'like', '%вступил в вашу группу%')
+            ->where('translation_key', 'chat.party_joined')
             ->get();
         $this->assertCount(1, $joinMessages);
         $this->assertSame('party', $joinMessages[0]->channel->value);
         $this->assertSame('party_notice', $joinMessages[0]->type->value);
         $this->assertSame($this->partyId, (int) $joinMessages[0]->party_id);
         $this->assertNull($joinMessages[0]->target_user_id);
-        $this->assertStringContainsString('Игрок <b>Кандидат</b> [4]', $joinMessages[0]->message);
-        $this->assertStringContainsString('chatOpenUserInfo('.$this->candidate->id.'); return false;', $joinMessages[0]->message);
+        $this->assertStringContainsString('<b>Кандидат</b></a> [4]', $this->renderMessage($joinMessages[0]));
+        $this->assertStringContainsString('chatOpenUserInfo('.$this->candidate->id.'); return false;', $this->renderMessage($joinMessages[0]));
 
         // Чужой пользователь не может принять чужое приглашение
         $third = User::query()->create(['name' => 'Третий']);
@@ -178,12 +180,12 @@ class PartyInviteTest extends TestCase
             DB::table('party_members')->where('party_id', $this->partyId)->count(),
         );
 
-        $leftMessages = ChatMessage::query()->where('message', 'like', '%покинул группу%')->get();
+        $leftMessages = ChatMessage::query()->where('translation_key', 'chat.party_left')->get();
         $this->assertSame(1, $leftMessages->count());
         $this->assertSame($this->leader->id, (int) $leftMessages[0]->target_user_id);
         $this->assertSame('party_notice', $leftMessages[0]->type->value);
-        $this->assertStringContainsString('<b>Кандидат</b> [4]', $leftMessages[0]->message);
-        $this->assertStringContainsString('chatOpenUserInfo('.$this->candidate->id.'); return false;', $leftMessages[0]->message);
+        $this->assertStringContainsString('<b>Кандидат</b></a> [4]', $this->renderMessage($leftMessages[0]));
+        $this->assertStringContainsString('chatOpenUserInfo('.$this->candidate->id.'); return false;', $this->renderMessage($leftMessages[0]));
     }
 
     public function test_kick_sends_notice_to_party_channel(): void
@@ -199,15 +201,15 @@ class PartyInviteTest extends TestCase
         Auth::setUser($this->leader);
         $service->kick($this->partyId, (int) $this->candidate->id);
 
-        $message = ChatMessage::query()->where('message', 'like', '%исключён из группы%')->sole();
+        $message = ChatMessage::query()->where('translation_key', 'chat.party_kicked')->sole();
         $this->assertSame('party', $message->channel->value);
         $this->assertSame('party_notice', $message->type->value);
         $this->assertSame($this->partyId, (int) $message->party_id);
-        $this->assertStringContainsString('Игрок <b>Кандидат</b> [4]', $message->message);
-        $this->assertStringContainsString('chatOpenUserInfo('.$this->candidate->id.'); return false;', $message->message);
+        $this->assertStringContainsString('<b>Кандидат</b></a> [4]', $this->renderMessage($message));
+        $this->assertStringContainsString('chatOpenUserInfo('.$this->candidate->id.'); return false;', $this->renderMessage($message));
         $this->assertDatabaseHas('chat_messages', [
             'target_user_id' => $this->candidate->id,
-            'message' => 'Вы были исключены из группы.',
+            'translation_key' => 'chat.party_you_kicked',
             'type' => 'party_notice',
         ]);
     }
@@ -229,9 +231,16 @@ class PartyInviteTest extends TestCase
             'party_id' => $this->partyId,
             'type' => 'party_notice',
         ]);
-        $declineMessage = ChatMessage::query()->where('message', 'like', '%отклонил приглашение в группу%')->sole();
-        $this->assertStringContainsString('<b>Кандидат</b> [4]', $declineMessage->message);
-        $this->assertStringContainsString('chatOpenUserInfo('.$this->candidate->id.'); return false;', $declineMessage->message);
+        $declineMessage = ChatMessage::query()->where('translation_key', 'chat.party_declined')->sole();
+        $this->assertStringContainsString('<b>Кандидат</b></a> [4]', $this->renderMessage($declineMessage));
+        $this->assertStringContainsString('chatOpenUserInfo('.$this->candidate->id.'); return false;', $this->renderMessage($declineMessage));
+    }
+
+    private function renderMessage(ChatMessage $message): string
+    {
+        return app(ChatMessageTranslator::class)->render(
+            new LocalizedChatMessage($message->translation_key, $message->translation_params), 'ru',
+        );
     }
 
     private function createTables(): void
@@ -289,6 +298,9 @@ class PartyInviteTest extends TestCase
             $t->unsignedInteger('map_id')->nullable();
             $t->unsignedInteger('party_id')->nullable();
             $t->text('message');
+            $t->string('translation_key')->nullable();
+            $t->json('translation_params')->nullable();
+            $t->timestamp('expires_at')->nullable();
             $t->string('type');
             $t->timestamps();
         });

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Structure\Auction\Application\UseCases;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
+use App\Modules\Item\Domain\Services\ItemStackSplitter;
 use App\Modules\Structure\Auction\Application\DTOs\AuctionResultDTO;
 use App\Modules\Structure\Auction\Domain\Models\AuctionClaim;
 use App\Modules\Structure\Auction\Domain\Models\AuctionHistory;
@@ -103,8 +104,7 @@ class FulfillOrder
                 $slotItem->delete();
             } else {
                 $slotItem->decrement('count', $sellCount);
-                $claimItem = $claimItem->replicate();
-                $claimItem->save();
+                $claimItem = ItemStackSplitter::copy($claimItem);
             }
 
             $freshSeller->increment('money', $totalPayment - $fee);

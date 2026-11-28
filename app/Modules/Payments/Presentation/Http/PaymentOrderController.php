@@ -31,7 +31,9 @@ final class PaymentOrderController extends Controller
     public function show(Request $request, string $publicId): View
     {
         $order = $this->ownedOrder($request, $publicId);
-        $providers = $order->payment_url ? [$order->provider] : app(PaymentOrderService::class)->onlineProviders();
+        $providers = $order->payment_url || $order->checkout_started_at || $order->provider_payment_id
+            ? [$order->provider]
+            : app(PaymentOrderService::class)->onlineProviders();
 
         return view('payments::order', ['order' => $order, 'providers' => $order->isOnline() ? $providers : []]);
     }
@@ -42,6 +44,7 @@ final class PaymentOrderController extends Controller
 
         return response()->json([
             'status' => $order->status->value, 'status_label' => $order->status->label(),
+            'checkout_pending' => $order->isCheckoutPending(),
             'credited_at' => $order->credited_at?->toIso8601String(), 'note' => $order->review_note,
             'money' => $request->user()->money, 'diamond' => $request->user()->diamond,
         ])->header('Cache-Control', 'no-store, private');

@@ -162,6 +162,7 @@
     <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
     <script src="{{ asset('js/lib/Sortable.min.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/main.css') }}">
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
 </head>
 <body class="regcolor">
 
@@ -1284,7 +1285,7 @@
 <script>
     {{-- Страница вложена в обёртку раздела «Вещи»: top — игровое окно, parent — обёртка --}}
     @if (session()->has('message'))
-        try { window.top.showErrorIframe('{{ session('message') }}') } catch(e) {}
+        try { window.top.showErrorIframe(@js(session('message'))) } catch(e) {}
     @endif
     @if (session()->has('hotbar_refresh'))
         try { window.top.refreshHotbar(); } catch(e) {}
@@ -1552,8 +1553,8 @@
                 }).catch(() => window.top.showErrorIframe?.(@json(__('treasure.network_error'))));
                 break;
             case 'info':    itemTooltipOpenInfo(id, null, null, null); break;
-            case 'equip':   location.href = base + '/put-on/'     + id; break;
-            case 'unequip': location.href = base + '/put-off/'    + id; break;
+            case 'equip':   GameActionRequest.submit(base + '/put-on/' + id); break;
+            case 'unequip': GameActionRequest.submit(base + '/put-off/' + id); break;
             case 'use':
                 if (_ctxItemType === 'chest') {
                     if (_lockedChestItemIds.indexOf(parseInt(id, 10)) !== -1) {

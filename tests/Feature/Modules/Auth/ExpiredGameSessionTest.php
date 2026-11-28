@@ -42,8 +42,33 @@ final class ExpiredGameSessionTest extends TestCase
         }
 
         $this->get(route('character.influence.show', 1))->assertUnauthorized();
-        $this->get(route('heal', 1))->assertUnauthorized();
+        $this->post(route('heal', 1))->assertUnauthorized();
         $this->postJson(route('character.point_save'))->assertUnauthorized()->assertJsonPath('redirect', route('index'));
+    }
+
+    public function test_state_changes_require_post_and_csrf(): void
+    {
+        $this->app['env'] = 'local';
+        $paths = [
+            '/location/move/east', '/location/gate/1', '/fight/attack/monster/1',
+            '/fight/attack/1/1/0', '/clan-boss/battle/1/attack/1/0',
+            '/heal/1', '/blacksmith/kraft/1', '/items/pickup/1', '/items/put-on/1',
+        ];
+        foreach ($paths as $path) {
+            $this->get($path)->assertStatus(405);
+            $this->postJson($path)->assertStatus(419);
+        }
+        foreach (['/login', '/register', '/gathering/node/1/start', '/gathering/complete', '/gathering/cancel', '/clan-boss/1/attack'] as $path) {
+            $this->postJson($path)->assertStatus(419);
+        }
+    }
+
+    public function test_error_popup_renders_message_as_plain_text(): void
+    {
+        $this->get(route('error', ['message' => '<strong>Заметка & детали</strong>']))
+            ->assertOk()
+            ->assertSee('<strong>Заметка & детали</strong>')
+            ->assertDontSee('<strong>Заметка & детали</strong>', false);
     }
 
     public function test_session_status_is_available_to_guests_and_not_cached(): void

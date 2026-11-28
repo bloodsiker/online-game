@@ -281,9 +281,9 @@
                                             </td>
                                             <td nowrap>{{ $cartItem->quantity }} шт</td>
                                             <td>
-                                                <a href="{{ route('reputation.delete_cart', ['id' => $page->reputation->id, 'cartId' => $cartItem->id]) }}" title="Удалить">
+                                                <button type="submit" formaction="{{ route('reputation.delete_cart', ['id' => $page->reputation->id, 'cartId' => $cartItem->id]) }}" formnovalidate title="Удалить" style="border:0; padding:0; background:none; cursor:pointer;">
                                                     <img src="{{ asset('img/icon/tbl-shp_x.gif') }}" alt="delete" width="11" height="13" border="0">
-                                                </a>
+                                                </button>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -329,7 +329,7 @@
                                 </span></span>
                                 <br>
                                 <span class="butt1 pointer"><span>
-                                    <input value="Очистить корзину" type="button" onclick="location.href='{{ route('reputation.clear_cart', ['id' => $page->reputation->id]) }}';" class="redd">
+                                    <input value="Очистить корзину" type="submit" formaction="{{ route('reputation.clear_cart', ['id' => $page->reputation->id]) }}" formnovalidate class="redd">
                                 </span></span>
                                 <br>
                             @endif
