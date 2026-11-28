@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Modules\Battle;
 
-use App\Modules\Battle\Application\Services\Battle\BattleActionLocks;
 use App\Modules\Battle\Application\UseCases\RunAway;
-use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -34,7 +32,7 @@ class RunAwayDirectionTest extends TestCase
 
     private function direction(int $from, int $to): ?string
     {
-        $runAway = new RunAway($this->createMock(BattleActionLocks::class), $this->createMock(RandomizerInterface::class));
+        $runAway = app(RunAway::class);
         $method = new ReflectionMethod($runAway, 'escapeDirection');
 
         return $method->invoke($runAway, $from, $to);

@@ -8,6 +8,7 @@ use App\Modules\Battle\Application\Services\Battle\BattleService;
 use App\Modules\Battle\Application\Services\Battle\PlayerAttackInitiator;
 use App\Modules\Battle\Application\Services\Combat\FightOrchestrator;
 use App\Modules\Battle\Application\UseCases\RunAway;
+use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Dungeon\Application\Services\DungeonCoordinator;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
@@ -85,13 +86,19 @@ class BattleTransactionsTest extends TestCase
         $this->assertDatabaseCount('battles', 0);
     }
 
-    public function test_failed_escape_has_unique_round_and_does_not_move_or_remove_player(): void
+    public function test_failed_escape_takes_a_hit_and_stays_in_the_battle(): void
     {
         $id = $this->enter();
-        BattleTestDoubles::bind(escape: false);
+        BattleTestDoubles::bind(escape: false, monsterDamage: 7);
         $result = app(RunAway::class)->execute($this->economyUser(), $id);
         $this->assertNotNull($result);
-        $this->assertSame(2, (int) $result->getBattleRound()->round_number);
+        $round = $result->getBattleRound();
+        $this->assertSame(2, (int) $round->round_number);
+        $this->assertStringContainsString('Вы попытались бежать', $round->action);
+        $this->assertStringContainsString('Ответный удар монстра.', $round->action);
+        $this->assertDatabaseHas('players', ['id' => 1, 'hp_now' => 93]);
+        $this->assertDatabaseHas('monster_on_locations', ['id' => 1, 'hp_now' => 20]);
+        $this->assertDatabaseHas('battle_round_hits', ['battle_round_id' => $round->id, 'participant_type' => 'monster', 'participant_id' => 1]);
         $this->assertDatabaseHas('users', ['id' => 1, 'location_id' => 1]);
         $this->assertDatabaseHas('battle_details', ['battle_id' => $id, 'user_id' => 1, 'status' => 1]);
     }
@@ -101,12 +108,27 @@ class BattleTransactionsTest extends TestCase
         $id = $this->enter();
         DB::table('battles')->insert(['id' => 99, 'location_id' => 2]);
         DB::table('battle_details')->insert(['battle_id' => 99, 'user_id' => 2]);
+        BattleTestDoubles::bind(monsterDamage: 7);
         $this->assertNull(app(RunAway::class)->execute($this->economyUser(), $id));
+        $this->assertDatabaseHas('players', ['id' => 1, 'hp_now' => 100]);
         $this->assertDatabaseHas('battles', ['id' => $id, 'status' => 0]);
         $this->assertDatabaseHas('battles', ['id' => 99, 'status' => 1]);
         $this->assertDatabaseHas('users', ['id' => 1, 'location_id' => 2]);
         $this->expectException(HttpException::class);
         app(RunAway::class)->execute($this->economyUser(), $id);
+    }
+
+    public function test_participants_panel_counts_only_living_opponents(): void
+    {
+        $id = $this->enter();
+        DB::table('monster_on_locations')->insert(['id' => 2, 'monster_id' => 1, 'location_id' => 1, 'hp_now' => 0, 'active' => 0]);
+        DB::table('battle_details')->insert(['battle_id' => $id, 'location_monster_id' => 2, 'status' => 0]);
+        $battle = Battle::with('detailsWithMonsters.locationMonster.monster')->findOrFail($id);
+        $battle->setRelation('detailsWithUsers', collect());
+
+        $this->view('battle::partials.side_panel', ['battle' => $battle, 'randomAttackedMonster' => null])
+            ->assertSeeText(__('Противники').' (1)')
+            ->assertDontSeeText(__('Противники').' (2)');
     }
 
     public function test_outsider_cannot_escape_through_someone_elses_battle(): void

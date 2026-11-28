@@ -41,3 +41,7 @@
 .premium-benefits-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 25px; }.premium-benefit { display: flex; align-items: center; gap: 10px; }.premium-benefit b { color: #911600; font-size: 13px; }.premium-benefit p { margin: 5px 0 0; }.premium-bonus-note { color: #806147; margin-top: 20px; }
 .premium-benefit__description { color: #6f3e19; line-height: 1.5; }
 @media (max-width: 700px) { .premium-intro { flex-direction: column; align-items: stretch; }.premium-exchange { flex-basis: auto; }.premium-benefits-grid { grid-template-columns: 1fr; }.premium-benefits-panel { padding: 10px; } }
+.premium-milestone__link { display: block; cursor: pointer; transition: transform .15s ease, filter .15s ease; }
+.premium-milestone__link:hover { transform: scale(1.12); filter: brightness(1.15); }
+.premium-milestone__link:focus-visible { outline: 2px solid #f0cc88; outline-offset: 2px; border-radius: 4px; }
+.premium-benefits-layout { scroll-margin-top: 12px; }

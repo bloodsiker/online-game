@@ -23,37 +23,35 @@
                 {{-- Противники --}}
                 @php
                     $activeMonsterId = $randomAttackedMonster?->locationMonster?->id;
-                    $monsterDetails = $battle->detailsWithMonsters->sortByDesc(
-                        fn ($details) => $details->locationMonster?->id === $activeMonsterId
-                    );
+                    $monsterDetails = $battle->detailsWithMonsters
+                        ->filter(fn ($details) => $details->status->isLife() && $details->locationMonster?->hp_now > 0)
+                        ->sortByDesc(fn ($details) => $details->locationMonster->id === $activeMonsterId);
                 @endphp
                 <div class="bp-sec bp-sec-enemy">{{ __("Противники") }} ({{ $monsterDetails->count() }})</div>
                 @foreach($monsterDetails as $details)
-                    @if($details->status->isLife() && $details->locationMonster)
-                        @php
-                            $isTarget = $activeMonsterId === $details->locationMonster->id;
-                            $monster  = $details->locationMonster->monster;
-                            $hpPct    = $details->locationMonster->hp_max > 0
-                                ? round(($details->locationMonster->hp_now / $details->locationMonster->hp_max) * 100)
-                                : 0;
-                            $hpClass  = $hpPct > 60 ? 'hp-high' : ($hpPct > 30 ? 'hp-mid' : 'hp-low');
-                        @endphp
-                        <div class="bp-unit{{ $isTarget ? ' bp-unit-target' : '' }}">
-                            <div class="bp-unit-name">
-                                @if($isTarget)<span class="bp-target-arrow">&#9658;</span>@endif
-                                <a href="{{ route('info.monster', ['id' => $details->locationMonster->id]) }}" onclick="window.open(this.href,'','width=730,height=550,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;" class="{{ $isTarget ? 'color-red' : '' }}">{{ $monster->name }}</a><span class="bp-unit-lvl">{{ $monster->lvl }}</span>
-                            </div>
-                            <div class="bp-hp-row">
-                                <div class="bp-hp-bar"><div class="bp-hp-fill {{ $hpClass }}" style="width:{{ $hpPct }}%"></div></div>
-                                <span class="bp-hp-text">{{ $details->locationMonster->hp_now }}/{{ $details->locationMonster->hp_max }}</span>
-                            </div>
-                            @if($isTarget && $monster->image)
-                                <a href="{{ route('info.monster', ['id' => $details->locationMonster->id]) }}" class="bp-target-image" onclick="window.open(this.href,'','width=730,height=550,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;">
-                                    <img src="{{ $monster->image }}" alt="{{ $monster->name }}">
-                                </a>
-                            @endif
+                    @php
+                        $isTarget = $activeMonsterId === $details->locationMonster->id;
+                        $monster  = $details->locationMonster->monster;
+                        $hpPct    = $details->locationMonster->hp_max > 0
+                            ? round(($details->locationMonster->hp_now / $details->locationMonster->hp_max) * 100)
+                            : 0;
+                        $hpClass  = $hpPct > 60 ? 'hp-high' : ($hpPct > 30 ? 'hp-mid' : 'hp-low');
+                    @endphp
+                    <div class="bp-unit{{ $isTarget ? ' bp-unit-target' : '' }}">
+                        <div class="bp-unit-name">
+                            @if($isTarget)<span class="bp-target-arrow">&#9658;</span>@endif
+                            <a href="{{ route('info.monster', ['id' => $details->locationMonster->id]) }}" onclick="window.open(this.href,'','width=730,height=550,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;" class="{{ $isTarget ? 'color-red' : '' }}">{{ $monster->name }}</a><span class="bp-unit-lvl">{{ $monster->lvl }}</span>
                         </div>
-                    @endif
+                        <div class="bp-hp-row">
+                            <div class="bp-hp-bar"><div class="bp-hp-fill {{ $hpClass }}" style="width:{{ $hpPct }}%"></div></div>
+                            <span class="bp-hp-text">{{ $details->locationMonster->hp_now }}/{{ $details->locationMonster->hp_max }}</span>
+                        </div>
+                        @if($isTarget && $monster->image)
+                            <a href="{{ route('info.monster', ['id' => $details->locationMonster->id]) }}" class="bp-target-image" onclick="window.open(this.href,'','width=730,height=550,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;">
+                                <img src="{{ $monster->image }}" alt="{{ $monster->name }}">
+                            </a>
+                        @endif
+                    </div>
                 @endforeach
 
                 {{-- Союзники --}}

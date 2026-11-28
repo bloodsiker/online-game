@@ -5,10 +5,12 @@ namespace App\Modules\Battle\Application\Services\Combat;
 use App\Modules\Battle\Application\DTOs\AttackResultDTO;
 use App\Modules\Battle\Application\DTOs\FightDTO;
 use App\Modules\Battle\Application\Services\Battle\BattleActionLocks;
+use App\Modules\Battle\Application\Services\BattleLogTranslator;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossMechanicsService;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossPhaseService;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossShieldService;
 use App\Modules\Battle\Application\Services\TrainingDummyService;
+use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
 use App\Modules\Battle\Infrastructure\Persistence\BattleRepository;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
@@ -19,6 +21,7 @@ use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterActiveEffect;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Player\Application\Services\FatigueService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
+use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -48,9 +51,6 @@ readonly class FightOrchestrator
                 ->whereKey($user->player->id)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $battleLocation = $user->currentLocation;
-            $fightDTO = new FightDTO;
-
             // Лочимо рядок бою: другий паралельний attack чекає тут,
             // тому increment('rounds') і round_number послідовні.
             $battle = Battle::query()->whereKey($id)->lockForUpdate()->firstOrFail();
@@ -75,177 +75,200 @@ readonly class FightOrchestrator
                 __('Вы уже покинули этот бой.'),
             );
 
-            $battle->increment('rounds');
-
-            $attackedMonster = BattleDetail::with(['locationMonster.monster.effects'])
+            app(FatigueService::class)->assertAwake($player);
+            $attackedMonster = BattleDetail::query()
                 ->where(['battle_id' => $battle->id, 'location_monster_id' => $monsterId])
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $battleRound = $this->createRound(
+            return $this->resolveRound($user, $player, $battle, $attackedPlayer, $attackedMonster, $action);
+        }, attempts: 3);
+    }
+
+    /** Resolve the opponent's turn inside the transaction owned by RunAway. */
+    public function respondToFailedEscape(User $user, Player $player, Battle $battle, BattleDetail $participant): FightDTO
+    {
+        $opponent = BattleDetail::query()
+            ->where('battle_id', $battle->id)
+            ->where('status', BattleDetailStatus::LIFE)
+            ->whereHas('locationMonster', fn ($query) => $query->where('active', true)->where('hp_now', '>', 0))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+        abort_if($opponent === null, 409, __('Этот противник уже побеждён.'));
+
+        return $this->resolveRound($user, $player, $battle, $participant, $opponent, action: null);
+    }
+
+    private function resolveRound(
+        User $user,
+        Player $player,
+        Battle $battle,
+        BattleDetail $attackedPlayer,
+        BattleDetail $attackedMonster,
+        ?int $action,
+    ): FightDTO {
+        abort_if($attackedMonster->status->isDeath(), 409, __('Этот противник уже побеждён.'));
+
+        // Every spawn is shared mutable state, even outside clan-boss battles.
+        $locationMonster = MonsterOnLocation::query()->with('monster.effects')
+            ->whereKey($attackedMonster->location_monster_id)->lockForUpdate()->firstOrFail();
+        abort_if($locationMonster->hp_now <= 0 || ! $locationMonster->active, 409, __('Этот противник уже побеждён.'));
+        $attackedMonster->setRelation('locationMonster', $locationMonster);
+        $battle->increment('rounds');
+        $battleRound = $this->createRound($battle, $user->id, $locationMonster->id);
+        $battleLocation = $user->currentLocation;
+        $monster = $locationMonster->monster;
+        $isBoss = $monster->isBoss();
+        $isDummy = $monster->isTrainingDummy();
+        $clanBossStage = null;
+        if ($locationMonster->isClanBoss()) {
+            try {
+                $clanBossStage = $this->clanBossService->assertCanHit($user, $locationMonster);
+            } catch (\RuntimeException $e) {
+                abort(409, $e->getMessage());
+            }
+        }
+
+        // player log: effects + player attack + boss mechanics + kill events
+        $playerLog = new AttackResultDTO;
+        if ($action === null) {
+            $playerLog->log('<p>'.BattleLogTranslator::format('Вы попытались бежать... не получилось.').'</p>');
+        }
+        // monster log: only the monster's counterattack
+        $monsterLog = new AttackResultDTO;
+
+        if ($isBoss) {
+            $this->shieldService->updateShieldDuration($battle, $playerLog);
+        }
+
+        $playerIsStunned = $this->effectService->processPlayerEffects($player, $battle, $playerLog);
+        $xpMultiplier = (float) ($user->currentLocation->dungeon?->xp_multiplier ?? 1.0);
+        $monsterIsStunned = $this->effectService->processMonsterEffects($locationMonster, $battle, $playerLog, $player, $xpMultiplier);
+
+        if ($action !== null && ! $playerIsStunned) {
+            $hpBeforeHit = $locationMonster->hp_now;
+            $attackLog = $this->attackService->execute($player, $locationMonster, $action, $battle, $xpMultiplier);
+            $playerLog->merge($attackLog);
+
+            if ($isDummy) {
+                $playerLog->logSide(app(TrainingDummyService::class)->summaryTable($battle, $player));
+            }
+
+            if ($clanBossStage !== null) {
+                $this->clanBossService->recordHit(
+                    $user,
+                    $clanBossStage,
+                    max(0, $hpBeforeHit - $locationMonster->hp_now),
+                );
+            }
+        }
+
+        $monsterHpAfterPlayerAttack = $locationMonster->hp_now;
+
+        if ($isBoss && $locationMonster->hp_now > 0) {
+            $this->bossPhaseService->checkAndTriggerPhase($locationMonster, $battle, $playerLog);
+            $this->bossMechanicsService->processMechanics($locationMonster, $battle, $player, $playerLog);
+        }
+
+        if ($isDummy && $locationMonster->hp_now > 0 && ! $monsterIsStunned
+            && $this->monsterAttackService->executeTrainingDummy($player, $locationMonster, $monsterLog)) {
+            app(TrainingDummyService::class)->recordDodge($battle, $player);
+        }
+
+        if ($locationMonster->hp_now > 0 && ! $monsterIsStunned && ! $isDummy) {
+            if ($isBoss) {
+                $this->monsterAttackService->executeBossAttack($player, $locationMonster, $battle, $monsterLog);
+            } else {
+                $this->monsterAttackService->execute($player, $locationMonster, $monsterLog);
+            }
+
+            // «Контратака»: после уклонения игрок может ударить в ответ (до проверки смерти монстра)
+            if ($monsterLog->playerDodged()) {
+                $this->attackService->counterAttack($player, $locationMonster, $battle, $xpMultiplier, $monsterLog);
+            }
+        }
+
+        // «Второе дыхание»: раз за бой при HP < 20% (только если игрок ещё жив)
+        $this->attackService->trySecondWind($player, $battle, $monsterLog);
+
+        if ($locationMonster->hp_now <= 0) {
+            if ($clanBossStage !== null) {
+                // Общий инстанс: обычное распределение лута подавлено,
+                // награды клану раздаёт ClanBossService (идемпотентно).
+                $attackedMonster->status = 0;
+                $attackedMonster->save();
+
+                MonsterActiveEffect::where('location_monster_id', $locationMonster->id)->delete();
+
+                $this->clanBossService->handleStageKill($locationMonster, $player, $battle->id, $playerLog);
+            } else {
+                $this->attackService->handleMonsterDeath($player, $locationMonster, $attackedMonster, $playerLog);
+
+                if ($isBoss) {
+                    $this->bossMechanicsService->handleBossDeath($locationMonster, $battle, $player, $playerLog);
+                }
+            }
+        }
+
+        $player->save();
+        $playerHpAfterRound = $player->hp_now;
+
+        // «Инстинкт выживания» — классонейтральная пассивка, шанс спастись
+        // от смертельного удара с 1 HP вместо смерти. Проверяем здесь —
+        // единственная общая точка после применения и своего урона, и
+        // ответного удара монстра, где hp_now уже сохранён.
+        if ($player->hp_now <= 0 && $this->effectService->rollLethalSurvival($player)) {
+            $player->hp_now = 1;
+            $player->save();
+            $playerHpAfterRound = 1;
+            $playerLog->log('<p class="color-buff">Инстинкт выживания спас вас от смерти!</p>');
+        }
+
+        $fullLog = (new AttackResultDTO)->merge($playerLog)->merge($monsterLog);
+
+        if ($player->hp_now <= 0) {
+            $fightDTO = $this->playerDeathService->handle(
+                $player,
                 $battle,
-                $user->id,
-                $attackedMonster->location_monster_id,
+                $battleRound,
+                $attackedPlayer,
+                $attackedMonster,
+                $fullLog,
             );
 
-            abort_if($attackedMonster->status->isDeath(), 409, __('Этот противник уже побеждён.'));
-
-            // Every spawn is shared mutable state, even outside clan-boss battles.
-            $locationMonster = MonsterOnLocation::query()->with('monster.effects')
-                ->whereKey($attackedMonster->location_monster_id)->lockForUpdate()->firstOrFail();
-            abort_if($locationMonster->hp_now <= 0 || ! $locationMonster->active, 409, __('Этот противник уже побеждён.'));
-            $monster = $locationMonster->monster;
-            $isBoss = $monster->isBoss();
-            $isDummy = $monster->isTrainingDummy();
-            // Спящий игрок не может сражаться (409 → сообщение в бою).
-            app(FatigueService::class)->assertAwake($player);
-            $clanBossStage = null;
-            if ($locationMonster->isClanBoss()) {
-                try {
-                    $clanBossStage = $this->clanBossService->assertCanHit($user, $locationMonster);
-                } catch (\RuntimeException $e) {
-                    abort(409, $e->getMessage());
-                }
-            }
-
-            // player log: effects + player attack + boss mechanics + kill events
-            $playerLog = new AttackResultDTO;
-            // monster log: only the monster's counterattack
-            $monsterLog = new AttackResultDTO;
-
-            if ($isBoss) {
-                $this->shieldService->updateShieldDuration($battle, $playerLog);
-            }
-
-            $playerIsStunned = $this->effectService->processPlayerEffects($player, $battle, $playerLog);
-            $monsterIsStunned = $this->effectService->processMonsterEffects($locationMonster, $battle, $playerLog);
-
-            if (! $playerIsStunned) {
-                $xpMultiplier = (float) ($user->currentLocation->dungeon?->xp_multiplier ?? 1.0);
-                $hpBeforeHit = $locationMonster->hp_now;
-                $attackLog = $this->attackService->execute($player, $locationMonster, $action, $battle, $xpMultiplier);
-                $playerLog->merge($attackLog);
-
-                if ($isDummy) {
-                    $playerLog->logSide(app(TrainingDummyService::class)->summaryTable($battle, $player));
-                }
-
-                if ($clanBossStage !== null) {
-                    $this->clanBossService->recordHit(
-                        $user,
-                        $clanBossStage,
-                        max(0, $hpBeforeHit - $locationMonster->hp_now),
-                    );
-                }
-            }
-
-            $monsterHpAfterPlayerAttack = $locationMonster->hp_now;
-
-            if ($isBoss && $locationMonster->hp_now > 0) {
-                $this->bossPhaseService->checkAndTriggerPhase($locationMonster, $battle, $playerLog);
-                $this->bossMechanicsService->processMechanics($locationMonster, $battle, $player, $playerLog);
-            }
-
-            if ($isDummy && $locationMonster->hp_now > 0 && ! $monsterIsStunned
-                && $this->monsterAttackService->executeTrainingDummy($player, $locationMonster, $monsterLog)) {
-                app(TrainingDummyService::class)->recordDodge($battle, $player);
-            }
-
-            if ($locationMonster->hp_now > 0 && ! $monsterIsStunned && ! $isDummy) {
-                if ($isBoss) {
-                    $this->monsterAttackService->executeBossAttack($player, $locationMonster, $battle, $monsterLog);
-                } else {
-                    $this->monsterAttackService->execute($player, $locationMonster, $monsterLog);
-                }
-
-                // «Контратака»: после уклонения игрок может ударить в ответ (до проверки смерти монстра)
-                if ($monsterLog->playerDodged()) {
-                    $xpMultiplier = (float) ($user->currentLocation->dungeon?->xp_multiplier ?? 1.0);
-                    $this->attackService->counterAttack($player, $locationMonster, $battle, $xpMultiplier, $monsterLog);
-                }
-            }
-
-            // «Второе дыхание»: раз за бой при HP < 20% (только если игрок ещё жив)
-            $this->attackService->trySecondWind($player, $battle, $monsterLog);
-
-            if ($locationMonster->hp_now <= 0) {
-                if ($clanBossStage !== null) {
-                    // Общий инстанс: обычное распределение лута подавлено,
-                    // награды клану раздаёт ClanBossService (идемпотентно).
-                    $attackedMonster->status = 0;
-                    $attackedMonster->save();
-
-                    MonsterActiveEffect::where('location_monster_id', $locationMonster->id)->delete();
-
-                    $this->clanBossService->handleStageKill($locationMonster, $player, $battle->id, $playerLog);
-                } else {
-                    $this->attackService->handleMonsterDeath($player, $locationMonster, $attackedMonster, $playerLog);
-
-                    if ($isBoss) {
-                        $this->bossMechanicsService->handleBossDeath($locationMonster, $battle, $player, $playerLog);
-                    }
-                }
-            }
-
-            $player->save();
-            $playerHpAfterRound = $player->hp_now;
-
-            // «Инстинкт выживания» — классонейтральная пассивка, шанс спастись
-            // от смертельного удара с 1 HP вместо смерти. Проверяем здесь —
-            // единственная общая точка после применения и своего урона, и
-            // ответного удара монстра, где hp_now уже сохранён.
-            if ($player->hp_now <= 0 && $this->effectService->rollLethalSurvival($player)) {
-                $player->hp_now = 1;
-                $player->save();
-                $playerHpAfterRound = 1;
-                $playerLog->log('<p class="color-buff">Инстинкт выживания спас вас от смерти!</p>');
-            }
-
-            $fullLog = (new AttackResultDTO)->merge($playerLog)->merge($monsterLog);
-
-            if ($player->hp_now <= 0) {
-                $fightDTO = $this->playerDeathService->handle(
-                    $player,
-                    $battle,
-                    $battleRound,
-                    $attackedPlayer,
-                    $attackedMonster,
-                    $fullLog,
-                );
-
-                $this->saveHits($battleRound, $user->id, $attackedMonster->location_monster_id, $playerHpAfterRound, $monsterHpAfterPlayerAttack, $playerLog, $monsterLog);
-                $this->finishService->checkAndFinish($battle, $battleLocation, $user);
-
-                return $fightDTO;
-            }
-
-            $user->save();
-            $locationMonster->save();
-
-            $this->attackService->checkLevelUp($player, $playerLog);
-
-            $finishDTO = $this->finishService->checkAndFinish($battle, $battleLocation, $user);
-
-            $fullLog = (new AttackResultDTO)->merge($playerLog)->merge($monsterLog);
-            $battleRound->action = $fullLog->getLog();
-            $battleRound->save();
-
             $this->saveHits($battleRound, $user->id, $attackedMonster->location_monster_id, $playerHpAfterRound, $monsterHpAfterPlayerAttack, $playerLog, $monsterLog);
+            $this->finishService->checkAndFinish($battle, $battleLocation, $user);
 
-            if ($isBoss) {
-                $this->saveBossMetadata($battle, $battleRound, $locationMonster);
-            }
+            return $fightDTO;
+        }
 
-            return $fightDTO
-                ->setBattle($finishDTO->battle ?? $battle)
-                ->setBattleRound($battleRound)
-                ->setAttackedMonster($attackedMonster)
-                // fresh() returns the updated scalar state without reloading every
-                // relation that was used for the stat calculation in this round.
-                ->setPlayer($player->fresh())
-                ->setSideLog($fullLog->getSideLog())
-                ->setPlayerEffects($fullLog->getPlayerEffects());
-        }, attempts: 3);
+        $user->save();
+        $locationMonster->save();
+
+        $this->attackService->checkLevelUp($player, $playerLog);
+
+        $finishDTO = $this->finishService->checkAndFinish($battle, $battleLocation, $user);
+
+        $fullLog = (new AttackResultDTO)->merge($playerLog)->merge($monsterLog);
+        $battleRound->action = $fullLog->getLog();
+        $battleRound->save();
+
+        $this->saveHits($battleRound, $user->id, $attackedMonster->location_monster_id, $playerHpAfterRound, $monsterHpAfterPlayerAttack, $playerLog, $monsterLog);
+
+        if ($isBoss) {
+            $this->saveBossMetadata($battle, $battleRound, $locationMonster);
+        }
+
+        return (new FightDTO)
+            ->setBattle($finishDTO->battle ?? $battle)
+            ->setBattleRound($battleRound)
+            ->setAttackedMonster($attackedMonster)
+            // fresh() returns the updated scalar state without reloading every
+            // relation that was used for the stat calculation in this round.
+            ->setPlayer($player->fresh())
+            ->setSideLog($fullLog->getSideLog())
+            ->setPlayerEffects($fullLog->getPlayerEffects());
     }
 
     private function createRound(Battle $battle, int $userId, int $monsterId): BattleRound

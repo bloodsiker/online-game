@@ -36,7 +36,7 @@
         }
     @endphp
     <div class="premium-track-wrap"><div class="premium-track"><div class="premium-track__fill" style="width:{{ min(100, $position) }}%"></div><b class="premium-track__text">{{ __('premium.exchanged_total', ['amount' => format_money($points / 100)]) }}</b>
-        @foreach(range(0, 5) as $number)<div class="premium-milestone" style="left:{{ $number * 20 }}%"><span class="premium-crown level-{{ $number }}"></span>@if($number)<span class="premium-milestone__cost"><img src="{{ asset('img/icon/m_dmd.gif') }}" width="11" height="11" alt=""> {{ ($threshold = $levels->firstWhere('level', $number)?->required_diamond_cents) === null ? '—' : format_money($threshold / 100) }}</span>@endif</div>@endforeach
+        @foreach(range(0, 5) as $number)<div class="premium-milestone" style="left:{{ $number * 20 }}%">@if($levels->firstWhere('level', $number))<a class="premium-milestone__link" href="{{ route('premium.status', ['level' => $number]) }}#premium-benefits" data-premium-goto="{{ $number }}" title="{{ __('premium.level', ['level' => $number]) }}"><span class="premium-crown level-{{ $number }}"></span></a>@else<span class="premium-crown level-{{ $number }}"></span>@endif @if($number)<span class="premium-milestone__cost"><img src="{{ asset('img/icon/m_dmd.gif') }}" width="11" height="11" alt=""> {{ ($threshold = $levels->firstWhere('level', $number)?->required_diamond_cents) === null ? '—' : format_money($threshold / 100) }}</span>@endif</div>@endforeach
     </div></div>
     <div class="premium-intro"><div><ul><li>{{ __('premium.rule_start') }}</li><li>{{ __('premium.rule_accumulate') }}</li><li>{{ __('premium.rule_expire') }}</li><li>{{ __('premium.rule_bonuses') }}</li></ul></div>
         <div class="premium-exchange">
@@ -57,7 +57,7 @@
     </div>
 @endcomponent
 @component('premium::_frame', ['title' => __('premium.benefits')])
-    <div class="premium-benefits-layout"><nav class="premium-level-nav" aria-label="{{ __('premium.benefits') }}">
+    <div class="premium-benefits-layout" id="premium-benefits"><nav class="premium-level-nav" aria-label="{{ __('premium.benefits') }}">
         @foreach($levels as $level)<a href="{{ route('premium.status', ['level' => $level->level]) }}" data-premium-level="{{ $level->level }}" @if($selected === $level->level) aria-current="page" @endif><span class="premium-crown level-{{ $level->level }}"></span><b>{{ __('premium.level', ['level' => $level->level]) }}</b></a>@endforeach
     </nav><div class="premium-benefits-panel">@component('premium::_inner-frame')
         @foreach($levels as $level)
@@ -76,18 +76,31 @@
     (() => {
         const levelLinks = document.querySelectorAll('[data-premium-level]');
         const levelPanels = document.querySelectorAll('[data-premium-level-panel]');
-        levelLinks.forEach(link => link.addEventListener('click', event => {
-            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            const level = link.dataset.premiumLevel;
+        const selectLevel = level => {
             levelLinks.forEach(tab => {
-                if (tab === link) tab.setAttribute('aria-current', 'page');
+                if (tab.dataset.premiumLevel === level) tab.setAttribute('aria-current', 'page');
                 else tab.removeAttribute('aria-current');
             });
             levelPanels.forEach(panel => { panel.hidden = panel.dataset.premiumLevelPanel !== level; });
             const url = new URL(window.location.href);
             url.searchParams.set('level', level);
+            url.hash = '';
             window.history.replaceState(null, '', url);
+        };
+        const isPlainClick = event => event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+        levelLinks.forEach(link => link.addEventListener('click', event => {
+            if (!isPlainClick(event)) return;
+            event.preventDefault();
+            selectLevel(link.dataset.premiumLevel);
+        }));
+        // Корона на шкале: переключаем вкладку этого уровня и плавно прокручиваем к блоку бонусов.
+        document.querySelectorAll('[data-premium-goto]').forEach(crown => crown.addEventListener('click', event => {
+            if (!isPlainClick(event)) return;
+            event.preventDefault();
+            selectLevel(crown.dataset.premiumGoto);
+            const target = document.getElementById('premium-benefits');
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            target?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
         }));
         const input = document.querySelector('[data-exchange-amount]');
         const preview = document.querySelector('[data-exchange-preview]');

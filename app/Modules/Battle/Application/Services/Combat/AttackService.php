@@ -21,7 +21,6 @@ use App\Modules\Chat\Application\Services\ChatService;
 use App\Modules\Clan\Domain\Services\ClanExperienceService;
 use App\Modules\Dungeon\Application\Services\DungeonStageService;
 use App\Modules\Effect\Domain\Enums\ActiveEffectType;
-use App\Modules\Effect\Domain\Services\EffectBonusService;
 use App\Modules\Effect\Infrastructure\Persistence\Models\Effect;
 use App\Modules\Event\Domain\Services\EventActivityProgressService;
 use App\Modules\Event\Domain\Services\WorldEventKillService;
@@ -1028,31 +1027,12 @@ readonly class AttackService
 
     private function calculateExperience(Player $player, Monster $monster, int $damage, int $monsterMaxHp, float $xpMultiplier = 1.0): int
     {
-        if ($monster->isTrainingDummy()) {
-            return 0;
-        }
-
-        $takeExp = ($damage * $monster->exp) / $monsterMaxHp;
-
-        $levelDifference = $player->lvl - $monster->lvl;
-        // Бонус за монстров выше уровня ограничен (было ×2): иначе игроки качаются на монстрах на 10–20 уровней выше.
-        $levelMultiplier = min(1.25, max(0.01, 1 - 0.05 * $levelDifference));
-
-        // «Охотничий эликсир»: +% опыта только с монстров.
-        $hunterBonus = app(EffectBonusService::class)->percent((int) $player->id, EffectBonusService::MONSTER_EXPERIENCE);
-        $baseExperience = (int) round(max(1, $takeExp * $levelMultiplier * $xpMultiplier * (1 + $hunterBonus / 100)));
-
-        return $this->experienceService->calculateGain($player, $baseExperience);
+        return app(MonsterExperienceService::class)->calculate($player, $monster, $damage, $monsterMaxHp, $xpMultiplier);
     }
 
     private function awardMonsterExperience(Player $player, Monster $monster, int $experience): void
     {
-        if ($monster->isTrainingDummy()) {
-            return;
-        }
-
-        $player->exp += $experience;
-        $this->clanExperienceService->awardForMonsterExperience($player, $monster, $experience);
+        app(MonsterExperienceService::class)->award($player, $monster, $experience);
     }
 
     /**

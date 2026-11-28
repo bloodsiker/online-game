@@ -283,9 +283,20 @@ class FightController extends Controller
         if ($fightDTO !== null) {
             $battle = $fightDTO->getBattle();
             $round = $fightDTO->getBattleRound();
-            $randomAttackedMonster = $fightDTO->getAttackedMonster();
             $player = $fightDTO->getPlayer();
             $playerDecorator = $this->statService->resolve($player);
+            $player->loadMissing(['user' => static fn ($query) => $query->without('player')]);
+
+            if ($fightDTO->isPlayerDead()) {
+                $attackedMonster = $fightDTO->getAttackedMonster();
+
+                return view('battle::death', compact('battle', 'player', 'playerDecorator', 'round', 'attackedMonster', 'fightDTO'));
+            }
+
+            $battle->loadMissing(['detailsWithMonsters.locationMonster.monster', 'detailsWithUsers.user']);
+            $randomAttackedMonster = $battle->detailsWithMonsters->first(
+                fn (BattleDetail $detail) => $detail->status->isLife() && $detail->locationMonster?->hp_now > 0,
+            );
 
             return view('battle::attack', compact('battle', 'round', 'randomAttackedMonster', 'player', 'playerDecorator', 'fightDTO'));
         }

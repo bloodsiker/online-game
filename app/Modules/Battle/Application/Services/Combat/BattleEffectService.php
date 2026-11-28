@@ -441,7 +441,9 @@ class BattleEffectService
     public function processMonsterEffects(
         MonsterOnLocation $locMonster,
         Battle $battle,
-        AttackResultDTO $result
+        AttackResultDTO $result,
+        ?Player $actor = null,
+        float $xpMultiplier = 1.0,
     ): bool {
         $now = now();
         $effects = MonsterActiveEffect::where('location_monster_id', $locMonster->id)
@@ -503,19 +505,40 @@ class BattleEffectService
 
                 if ($dueTicks > 0) {
                     $damage = (int) $effect->current_value * $dueTicks;
+                    // DoT доводит монстра максимум до 1 HP: опыт даём только за реально снятые HP.
+                    $dealt = min(max(0, $locMonster->hp_now - 1), $damage);
+                    $exp = $this->awardDotExperience($effect, $locMonster, $dealt, $actor, $xpMultiplier);
                     // DoT доводит монстра до 1 HP — добивание всегда за игроком.
                     $this->monsterLootService->damage($locMonster, $damage, $effect->source_user_id, $battle->id, minimumHp: 1);
                     $effect->last_tick_at = $lastTickAt->copy()->addSeconds($dueTicks * $tickSeconds);
                     $effect->stacks = max(0, (int) $effect->stacks - $dueTicks);
 
-                    $result->log(BattleLogTranslator::format(
-                        '<p class="color-debuff">%s <b>%s</b> от вашего заклинания наносит %s %d урона!</p>',
-                        $effect->type->emoji(),
-                        $effect->type->label(),
-                        BattleLogTranslator::contentName($locMonster->monster),
-                        $damage,
-                    ));
-
+                    // «Ваше заклинание» и «ваш опыт» — только автору DoT; остальным участникам боя строка нейтральная.
+                    $isOwnEffect = $actor === null || $effect->source_user_id === null || (int) $effect->source_user_id === (int) $actor->user_id;
+                    $result->log(match (true) {
+                        ! $isOwnEffect => BattleLogTranslator::format(
+                            '<p class="color-debuff">%s <b>%s</b> от заклинания союзника наносит %s %d урона!</p>',
+                            $effect->type->emoji(),
+                            $effect->type->label(),
+                            BattleLogTranslator::contentName($locMonster->monster),
+                            $damage,
+                        ),
+                        $exp > 0 => BattleLogTranslator::format(
+                            '<p class="color-debuff">%s <b>%s</b> от вашего заклинания наносит %s %d урона! (ваш опыт +%d)</p>',
+                            $effect->type->emoji(),
+                            $effect->type->label(),
+                            BattleLogTranslator::contentName($locMonster->monster),
+                            $damage,
+                            $exp,
+                        ),
+                        default => BattleLogTranslator::format(
+                            '<p class="color-debuff">%s <b>%s</b> от вашего заклинания наносит %s %d урона!</p>',
+                            $effect->type->emoji(),
+                            $effect->type->label(),
+                            BattleLogTranslator::contentName($locMonster->monster),
+                            $damage,
+                        ),
+                    });
                 }
 
                 if ($effect->expires_at !== null && $effect->expires_at->lte($now)) {
@@ -533,6 +556,32 @@ class BattleEffectService
         }
 
         return $isStunned;
+    }
+
+    /**
+     * Опыт тому, кто наложил DoT (его же урон пишется в battle_monster_damage), по той же формуле, что за удар.
+     * Без актёра раунда (старые вызовы/тесты) или без источника опыт не начисляется.
+     */
+    private function awardDotExperience(
+        MonsterActiveEffect $effect,
+        MonsterOnLocation $locMonster,
+        int $dealt,
+        ?Player $actor,
+        float $xpMultiplier,
+    ): int {
+        if ($dealt <= 0 || $actor === null || $effect->source_user_id === null) {
+            return 0;
+        }
+
+        $source = (int) $effect->source_user_id === (int) $actor->user_id
+            ? $actor
+            : Player::query()->where('user_id', $effect->source_user_id)->first();
+
+        if ($source === null) {
+            return 0;
+        }
+
+        return app(MonsterExperienceService::class)->awardForDot($source, $actor, $locMonster->monster, $dealt, (int) $locMonster->hp_max, $xpMultiplier);
     }
 
     /**

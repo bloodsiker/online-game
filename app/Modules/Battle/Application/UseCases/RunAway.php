@@ -7,6 +7,7 @@ namespace App\Modules\Battle\Application\UseCases;
 use App\Modules\Battle\Application\DTOs\FightDTO;
 use App\Modules\Battle\Application\Services\Battle\BattleActionLocks;
 use App\Modules\Battle\Application\Services\BattleLogTranslator;
+use App\Modules\Battle\Application\Services\Combat\FightOrchestrator;
 use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
 use App\Modules\Battle\Domain\Enums\BattleStatus;
@@ -37,7 +38,11 @@ class RunAway
     /** Текст удачного побега (без <p>) — заполняется после успешного execute() для страницы побега. */
     public ?string $escapeMessage = null;
 
-    public function __construct(private readonly BattleActionLocks $locks, private readonly RandomizerInterface $random) {}
+    public function __construct(
+        private readonly BattleActionLocks $locks,
+        private readonly RandomizerInterface $random,
+        private readonly FightOrchestrator $fightOrchestrator,
+    ) {}
 
     /** Null is a successful escape; a failed attempt returns its committed round. */
     public function execute(User $user, int $battleId): ?FightDTO
@@ -57,22 +62,21 @@ class RunAway
             // Тренировочное чучело не бьёт в ответ: «побег» — просто конец тренировки, всегда успешный, без перемещения.
             $isDummyBattle = BattleDetail::where('battle_id', $battleId)->whereHas('locationMonster.monster', fn ($query) => $query->where('is_training_dummy', true))->exists();
             $success = $isDummyBattle || $this->random->between(0, 100) > 50;
-            abort_if($success && ! $isDummyBattle && $user->prev_location_id === null, 409, __('Некуда отступать.'));
-            if ($success && ! $isDummyBattle) {
+            if (! $success) {
+                return $this->fightOrchestrator->respondToFailedEscape($user, $player, $battle, $participant);
+            }
+
+            abort_if(! $isDummyBattle && $user->prev_location_id === null, 409, __('Некуда отступать.'));
+            if (! $isDummyBattle) {
                 $direction = $this->escapeDirection((int) $user->location_id, (int) $user->prev_location_id);
                 $this->escapeMessage = $direction !== null ? self::ESCAPE_MESSAGES[$direction] : self::ESCAPE_UNKNOWN_MESSAGE;
             }
             $battle->increment('rounds');
-            $monster = $success ? null : BattleDetail::with('locationMonster.monster')->where('battle_id', $battleId)
-                ->whereNotNull('location_monster_id')->where('status', BattleDetailStatus::LIFE)->orderBy('id')->first();
-            $round = BattleRound::create([
+            BattleRound::create([
                 'battle_id' => $battleId, 'round_number' => $battle->rounds, 'user_id' => $user->id,
-                'location_monster_id' => $monster?->location_monster_id,
-                'action' => $isDummyBattle ? '<p>Вы закончили тренировку.</p>' : ($success ? BattleLogTranslator::format('<p>'.$this->escapeMessage.'</p>') : '<p>Вы попытались бежать... не получилось.</p>'),
+                'location_monster_id' => null,
+                'action' => $isDummyBattle ? '<p>Вы закончили тренировку.</p>' : BattleLogTranslator::format('<p>'.$this->escapeMessage.'</p>'),
             ]);
-            if (! $success) {
-                return (new FightDTO)->setBattle($battle)->setBattleRound($round)->setPlayer($player)->setAttackedMonster($monster);
-            }
             $participant->status = BattleDetailStatus::DEATH;
             $participant->save();
             if (! BattleDetail::where('battle_id', $battleId)->whereNotNull('user_id')->where('status', BattleDetailStatus::LIFE)->exists()) {
@@ -84,7 +88,7 @@ class RunAway
             }
 
             return null;
-        });
+        }, attempts: 3);
     }
 
     /** В какую сторону от $fromId ведёт локация $toId (null — не соседняя). */

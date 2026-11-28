@@ -21,7 +21,7 @@ use Mockery;
 
 final class BattleTestDoubles
 {
-    public static function bind(bool $escape = true): void
+    public static function bind(bool $escape = true, int $monsterDamage = 0): void
     {
         Event::fake();
         $random = Mockery::mock(RandomizerInterface::class);
@@ -30,7 +30,7 @@ final class BattleTestDoubles
         $effects = Mockery::mock(BattleEffectService::class);
         $effects->shouldReceive('processPlayerEffects', 'processMonsterEffects')->andReturn(false);
         app()->instance(BattleEffectService::class, $effects);
-        app()->instance(MonsterAttackService::class, new NoCounterattack);
+        app()->instance(MonsterAttackService::class, new FixedMonsterAttack($monsterDamage));
         app()->instance(AttackService::class, new FixedDamageAttack);
         $drop = Mockery::mock(DropService::class);
         $drop->shouldReceive('dropItemsFromMonsters')->andReturnNull();
@@ -38,11 +38,17 @@ final class BattleTestDoubles
     }
 }
 
-readonly class NoCounterattack extends MonsterAttackService
+readonly class FixedMonsterAttack extends MonsterAttackService
 {
-    public function __construct() {}
+    public function __construct(private int $damage) {}
 
-    public function execute(Player $player, MonsterOnLocation $locationMonster, AttackResultDTO $result): void {}
+    public function execute(Player $player, MonsterOnLocation $locationMonster, AttackResultDTO $result): void
+    {
+        if ($this->damage > 0) {
+            $player->hp_now = max(0, $player->hp_now - $this->damage);
+            $result->log('<p>Ответный удар монстра.</p>');
+        }
+    }
 }
 
 readonly class FixedDamageAttack extends AttackService

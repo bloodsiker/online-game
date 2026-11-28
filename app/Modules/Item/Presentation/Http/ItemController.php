@@ -493,6 +493,18 @@ class ItemController extends Controller
             $strategy->apply($player, $effect, $stats->getHpMax(), $stats->getMpMax());
         }
 
+        // «Свиток перерождения»: после сброса характеристик снимаем всю экипировку — прежние требования
+        // предметов к статам больше не выполняются, игрок надевает вещи заново под новую раскладку.
+        $unequippedAll = false;
+        if ($respecsStats && (int) $player->free_stats > $freeStatsBefore) {
+            Backpack::query()
+                ->where('user_id', $user->id)
+                ->where('equipped', 1)
+                ->pluck('item_id')
+                ->each(fn (int $equippedItemId) => $this->unequipItem->execute($user, $equippedItemId));
+            $unequippedAll = true;
+        }
+
         $effectResult = new AttackResultDTO;
         foreach ($itemBuffs as $itemBuff) {
             $this->battleEffectService->applyEffectToPlayer(
@@ -591,7 +603,7 @@ class ItemController extends Controller
             'new_name' => $newName,
             'new_race' => $newRace?->name,
             'new_avatar_url' => $newAvatar?->image_url,
-            ...($changesInventory ? ['reload_backpack' => true] : []),
+            ...($changesInventory || $unequippedAll ? ['reload_backpack' => true] : []),
             // «Сфера премиума»: после применения открываем страницу статуса премиума.
             ...($premiumGrant !== null ? ['open_url' => route('premium.status', absolute: false)] : []),
             'message' => match (true) {
@@ -611,7 +623,7 @@ class ItemController extends Controller
                 $newAvatar !== null => __('Аватар изменён.'),
                 $expRestored > 0 => sprintf(__('Возвращено потерянного опыта: %s.'), number_format($expRestored, 0, '.', ' ')),
                 $freeStatsRefunded > 0 => sprintf(
-                    __('Характеристики сброшены! Возвращено свободных очков для распределения: %d. Расовый прирост не затронут.'),
+                    __('Характеристики сброшены! Возвращено свободных очков для распределения: %d. Расовый прирост не затронут. Все предметы сняты.'),
                     $freeStatsRefunded,
                 ),
                 default => $questUse['messages'][0] ?? null,
