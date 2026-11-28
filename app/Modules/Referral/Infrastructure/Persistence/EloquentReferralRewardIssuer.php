@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Referral\Infrastructure\Persistence;
 
+use App\Modules\Item\Domain\Services\InstantItemRewardService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Referral\Domain\Contracts\ReferralRewardIssuer;
+use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\User\Domain\Services\WalletBalanceLimits;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 final class EloquentReferralRewardIssuer implements ReferralRewardIssuer
 {
+    public function __construct(private readonly InstantItemRewardService $instantRewards = new InstantItemRewardService) {}
+
     public function grantGold(int $userId, int $amount): void
     {
         $this->credit(userId: $userId, currency: 'money', amount: $amount);
@@ -35,6 +39,14 @@ final class EloquentReferralRewardIssuer implements ReferralRewardIssuer
 
         if ($user === null) {
             throw new \RuntimeException('Получатель реферальной награды недоступен.');
+        }
+
+        // Предметы-«наличные» (например, «Горстка монет») не кладём в рюкзак: сразу конвертируем в валюту на счёт.
+        $shareItem = ShareItem::query()->with('instantReward')->find($shareItemId);
+        if ($shareItem?->instantReward !== null) {
+            $this->instantRewards->grant($user, $shareItem, $count);
+
+            return;
         }
 
         $item = new Item;

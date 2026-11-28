@@ -206,35 +206,40 @@
                             <td align="center"><b style="color: #284310 !important;">{{ __('Уровень реферала') }}</b></td>
                             <td width="100%" align="center"><b style="color: #284310 !important;">{{ __('Награда') }}</b></td>
                         </tr>
-                        @foreach($page->stages as $i => $stage)
+                        {{-- Несколько наград одного уровня выводим в одной строке --}}
+                        @foreach(collect($page->stages)->groupBy('levelThreshold')->values() as $i => $levelStages)
                             <tr>
                                 <td width="1%" align="center"><b class="redd">{{ $i + 1 }}</b></td>
                                 <td align="center" nowrap>
-                                    <b>{{ $stage->levelThreshold }}</b> {{ __('уровень') }}
+                                    <b>{{ $levelStages->first()->levelThreshold }}</b> {{ __('уровень') }}
                                 </td>
                                 <td width="100%">
-                                    @if($stage->rewardType === \App\Modules\Referral\Domain\Enums\ReferralRewardType::GOLD->value)
-                                        <span title="{{ __('Золото') }}"><img src="{{ asset('img/icon/m_game.gif') }}" border="0" width="11" height="11" align="absmiddle"></span>&nbsp;<b class="redd">{{ $stage->rewardValue }}</b>
-                                    @elseif($stage->rewardType === \App\Modules\Referral\Domain\Enums\ReferralRewardType::DIAMOND->value)
-                                        <span title="{{ __('Бриллианты') }}"><img src="{{ asset('img/icon/m_dmd.gif') }}" border="0" width="11" height="11" align="absmiddle"></span>&nbsp;<b class="redd">{{ $stage->rewardValue }}</b>
-                                    @else
-                                        @if($stage->rewardItemId && $stage->rewardItemImage)
-                                            <table width="59" height="59" cellpadding="0" cellspacing="0" border="0" class="artifact-table"
-                                                   background="{{ $stage->rewardItemImage }}" style="background-repeat: no-repeat; background-position: center; background-size: cover; display: inline-table;">
-                                                <tr>
-                                                    <td data-id="{{ $stage->rewardItemId }}"
-                                                        onmouseover="showItemInfo(this,event,2)"
-                                                        onmouseout="showItemInfo(this,event,0)">
-                                                        @if($stage->rewardValue > 1)
-                                                            <div class="bpdig">{{ $stage->rewardValue }}</div>
-                                                        @endif
-                                                    </td>
-                                                </tr>
-                                            </table>
+                                    @foreach($levelStages as $stage)
+                                        <span style="display: inline-block; vertical-align: middle; margin: 0 6px 2px 0;">
+                                        @if($stage->rewardType === \App\Modules\Referral\Domain\Enums\ReferralRewardType::GOLD->value)
+                                            <span title="{{ __('Золото') }}"><img src="{{ asset('img/icon/m_game.gif') }}" border="0" width="11" height="11" align="absmiddle"></span>&nbsp;<b class="redd">{{ $stage->rewardValue }}</b>
+                                        @elseif($stage->rewardType === \App\Modules\Referral\Domain\Enums\ReferralRewardType::DIAMOND->value)
+                                            <span title="{{ __('Бриллианты') }}"><img src="{{ asset('img/icon/m_dmd.gif') }}" border="0" width="11" height="11" align="absmiddle"></span>&nbsp;<b class="redd">{{ $stage->rewardValue }}</b>
                                         @else
-                                            <b class="redd">{{ $stage->rewardValue }}x</b> {{ $stage->rewardItemName ?? '?' }}
+                                            @if($stage->rewardItemId && $stage->rewardItemImage)
+                                                <table width="59" height="59" cellpadding="0" cellspacing="0" border="0" class="artifact-table"
+                                                       background="{{ $stage->rewardItemImage }}" style="background-repeat: no-repeat; background-position: center; background-size: cover; display: inline-table;">
+                                                    <tr>
+                                                        <td data-id="{{ $stage->rewardItemId }}"
+                                                            onmouseover="showItemInfo(this,event,2)"
+                                                            onmouseout="showItemInfo(this,event,0)">
+                                                            @if($stage->rewardValue > 1)
+                                                                <div class="bpdig">{{ $stage->rewardValue }}</div>
+                                                            @endif
+                                                        </td>
+                                                    </tr>
+                                                </table>
+                                            @else
+                                                <b class="redd">{{ $stage->rewardValue }}x</b> {{ $stage->rewardItemName ?? '?' }}
+                                            @endif
                                         @endif
-                                    @endif
+                                        </span>
+                                    @endforeach
                                 </td>
                             </tr>
                         @endforeach

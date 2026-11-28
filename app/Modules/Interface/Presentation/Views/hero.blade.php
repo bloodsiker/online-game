@@ -76,6 +76,44 @@
             text-decoration: none;
         }
 
+        .hero-premium {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 190px;
+            box-sizing: border-box;
+            margin: 0 auto 6px;
+            padding: 3px 10px;
+            border: 1px solid #7a4010;
+            border-radius: 10px;
+            background: url('/img/bg/bgg.gif');
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 0 0 1px rgba(240, 204, 136, .35);
+            color: #6c382c;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .hero-premium:hover, .hero-premium:focus { text-decoration: none; }
+        .hero-premium:hover { border-color: #b07030; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 0 0 1px rgba(240, 204, 136, .6); }
+        .hero-premium[hidden] { display: none; }
+        .hero-premium__crown {
+            flex: 0 0 32px;
+            width: 32px;
+            height: 32px;
+            background: url('{{ asset('main/images/bank-premium-levels.png') }}') no-repeat;
+            background-size: 32px auto;
+            background-position: 0 calc(var(--premium-level, 0) * -32px);
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6));
+        }
+        .hero-premium__time {
+            font-size: 12px;
+            font-weight: bold;
+            line-height: 1.2;
+            text-shadow: 0 1px rgba(255, 255, 255, .6);
+            font-variant-numeric: tabular-nums;
+        }
+        .hero-premium:hover .hero-premium__time { color: #4a1a00; }
+
     </style>
 </head>
 <body>
@@ -84,6 +122,38 @@
     <div class="influence-card__title">
         <a href="#" onclick="parent.openAdminToolsModal?.(); return false;">{{ __('Админ') }}</a>
     </div>
+@endif
+
+@php
+    $premiumService = app(\App\Modules\Premium\Application\Services\PremiumBonusService::class);
+    $premiumPeriod = $premiumService->period((int) $page->player->user_id);
+    $premiumLevel = $premiumPeriod ? ($premiumService->level((int) $page->player->user_id)?->level ?? 0) : null;
+@endphp
+@if($premiumPeriod)
+    <a class="hero-premium" id="heroPremium" href="{{ route('premium.status', absolute: false) }}" style="--premium-level: {{ $premiumLevel }}"
+       data-remaining="{{ max(0, (int) now()->diffInSeconds($premiumPeriod->expires_at, false)) }}"
+       title="{{ __('premium.level', ['level' => $premiumLevel]) }} — {{ $premiumPeriod->expires_at->format('d.m.Y H:i') }}"
+       onclick="try { window.top.toLocation(this.getAttribute('href')); } catch (e) { window.open(this.href, 'location'); } return false;">
+        <span class="hero-premium__crown" aria-hidden="true"></span>
+        <span class="hero-premium__time" id="heroPremiumTime"></span>
+    </a>
+    <script>
+        (() => {
+            const box = document.getElementById('heroPremium');
+            const label = document.getElementById('heroPremiumTime');
+            const endsAt = performance.now() + Number(box.dataset.remaining) * 1000;
+            const pad = n => String(n).padStart(2, '0');
+            const tick = () => {
+                const left = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000));
+                if (left <= 0) { box.hidden = true; return; }
+                const days = Math.floor(left / 86400);
+                const clock = pad(Math.floor(left % 86400 / 3600)) + ':' + pad(Math.floor(left % 3600 / 60)) + ':' + pad(left % 60);
+                label.textContent = days > 0 ? days + @json(__('д')) + ' ' + clock : clock;
+                setTimeout(tick, 1000);
+            };
+            tick();
+        })();
+    </script>
 @endif
 
 <table width="220" border="0" cellspacing="0" cellpadding="0">
