@@ -384,7 +384,46 @@
         var PULSE_AMPLITUDE = 0.08;
         var PULSE_SPEED = 0.004;
         var MAIL_HOVER_SPEED = 0.0024;
-        var MAIL_HOVER_SCALE = 0.08;
+        var MAIL_HOVER_SCALE = 0.12;
+        var MAIL_RING_PERIOD = 2800;
+        var MAIL_RING_FROM = [255, 214, 90];  // золотой в центре волны
+        var MAIL_RING_TO = [255, 70, 110];    // розово-красный на краю
+        var MAIL_RING_WAVES = 2;
+
+        // Плавный переход цвета по мере расширения волны (линейная интерполяция RGB).
+        function mailRingColor(t) {
+            var r = Math.round(MAIL_RING_FROM[0] + (MAIL_RING_TO[0] - MAIL_RING_FROM[0]) * t);
+            var g = Math.round(MAIL_RING_FROM[1] + (MAIL_RING_TO[1] - MAIL_RING_FROM[1]) * t);
+            var b = Math.round(MAIL_RING_FROM[2] + (MAIL_RING_TO[2] - MAIL_RING_FROM[2]) * t);
+            return (r << 16) | (g << 8) | b;
+        }
+
+        // Расходящиеся «волны» вокруг иконки почты при непрочитанных письмах — привлекают взгляд сильнее одной пульсации.
+        function updateMailRing(item, on) {
+            try {
+                var ring = item.mailRing;
+                if (!on) {
+                    if (ring) ring.visible = false;
+                    return;
+                }
+                if (!ring) {
+                    ring = item.mailRing = new canvas.px.Graphics();
+                    item.image.parent.addChild(ring);
+                }
+                var img = item.image;
+                var anchorX = img.anchor ? img.anchor.x : 0;
+                var anchorY = img.anchor ? img.anchor.y : 0;
+                var cx = img.x + img.width * (0.5 - anchorX);
+                var cy = img.y + img.height * (0.5 - anchorY);
+                ring.visible = true;
+                ring.clear();
+                for (var wave = 0; wave < MAIL_RING_WAVES; wave++) {
+                    var t = ((Date.now() / MAIL_RING_PERIOD) + wave / MAIL_RING_WAVES) % 1;
+                    ring.lineStyle(1 + 3 * (1 - t), mailRingColor(t), 0.9 * (1 - t));
+                    ring.drawCircle(cx, cy, 14 + 18 * t);
+                }
+            } catch (e) { /* декоративный эффект не должен ломать меню */ }
+        }
         canvas.EventManager.addEventListener(canvas.app.topMenu.Event.ENTER_FRAME, null, function () {
             var model = canvas.app.topMenu.model;
             if (!model || !window.top_mnu) return;
@@ -397,6 +436,7 @@
                 if (item.data.pict === 'post') {
                     item.image.scale.set(base);
                     item.image.rotation = 0;
+                    updateMailRing(item, isBlinking && !item.mailHovering);
                     if (isBlinking && !item.mailHovering) {
                         var mailHoverProgress = (Math.sin(Date.now() * MAIL_HOVER_SPEED) + 1) / 2;
                         item.targetAlpha = 0.25 + 0.75 * mailHoverProgress;

@@ -49,6 +49,15 @@ class GetMailbox
             ->count();
     }
 
+    public function unreadCount(User $user): int
+    {
+        return PostLetter::query()
+            ->where('recipient_user_id', $user->id)
+            ->whereNull('recipient_deleted_at')
+            ->whereNull('read_at')
+            ->count();
+    }
+
     public function hasUnread(User $user): bool
     {
         return PostLetter::query()
