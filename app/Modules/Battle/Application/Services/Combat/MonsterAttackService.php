@@ -255,6 +255,12 @@ readonly class MonsterAttackService
             return;
         }
 
+        $this->gainEquippedShieldSkill($player);
+    }
+
+    /** Опыт навыка надетого щита (skill_id/skill_exp самого предмета); без щита ничего не делает. */
+    private function gainEquippedShieldSkill(Player $player): void
+    {
         $shield = $this->equippedShield($player);
 
         if (! $shield) {
@@ -543,6 +549,12 @@ readonly class MonsterAttackService
         $manaSpent = min($mana, (int) ceil($absorbed * self::MANA_PER_ABSORBED_DAMAGE));
         $player->mp_now = $mana - $manaSpent;
         $hit->setDamage($damage - $absorbed);
+
+        // Щит мага не блокирует, но барьер — его работа: каждый поглощённый удар качает «Владение щитом».
+        // Если этот же удар уже засчитан блоком (щит с блоком и барьером), опыт второй раз не даём.
+        if (! $hit->isBlocked()) {
+            $this->gainEquippedShieldSkill($player);
+        }
 
         return sprintf(
             ' <span style="color:#6aa7ff">(%s)</span>',
