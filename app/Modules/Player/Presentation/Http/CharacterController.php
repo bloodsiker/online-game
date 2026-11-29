@@ -7,10 +7,13 @@ namespace App\Modules\Player\Presentation\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Event\Application\UseCases\GetPlayerMapInfluences;
 use App\Modules\Influence\Application\UseCases\GetMapInfluenceDetails;
+use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
+use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
 use App\Modules\Player\Application\UseCases\AllocateStats;
 use App\Modules\Player\Application\UseCases\GetCharacter;
 use App\Modules\Player\Application\UseCases\GetProfessionsPage;
+use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +28,7 @@ class CharacterController extends Controller
         private readonly GetProfessionsPage $getProfessionsPage,
         private readonly GetPlayerMapInfluences $getPlayerMapInfluences,
         private readonly GetMapInfluenceDetails $getMapInfluenceDetails,
+        private readonly ItemTooltipCollector $tooltipCollector,
     ) {}
 
     public function index(Request $request): View
@@ -51,7 +55,21 @@ class CharacterController extends Controller
             $request->integer('profession') ?: null,
         );
 
-        return view('player::professions', compact('page'));
+        $itemIds = collect($page['professions'])
+            ->flatMap(static fn (array $profession): array => [
+                ...array_column($profession['recipes'] ?? [], 'shareItemId'),
+                ...array_column($profession['recipes'] ?? [], 'resultShareItemId'),
+                ...array_column($profession['gatheredResources'] ?? [], 'shareItemId'),
+            ])
+            ->filter()
+            ->unique()
+            ->values();
+        $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy(
+            $itemIds->isEmpty() ? collect() : ShareItem::query()->whereIn('id', $itemIds)->get(),
+        ));
+        $itemTooltipScript = $this->tooltipCollector->renderScript();
+
+        return view('player::professions', compact('page', 'itemTooltipScript'));
     }
 
     public function influence(Request $request): View

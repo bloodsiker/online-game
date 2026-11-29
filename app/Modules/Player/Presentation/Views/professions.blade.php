@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ __('Профессии') }}</title>
+    <link rel="stylesheet" href="{{ asset('css/item_tooltip.css') }}?v={{ filemtime(public_path('css/item_tooltip.css')) }}">
     <style>
         * { box-sizing: border-box; }
         html, body { min-height: 100%; }
@@ -130,9 +131,9 @@
                                             <div class="gathering-grid">
                                                 @foreach($profession['gatheredResources'] as $resource)
                                                     <article class="gathering-card">
-                                                        <div class="gathering-icon"><img src="{{ asset($resource['image']) }}" alt="{{ $resource['name'] }}"></div>
+                                                        <div class="gathering-icon"><img src="{{ asset($resource['image']) }}" alt="{{ $resource['name'] }}" data-id="{{ $resource['shareItemId'] }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)"></div>
                                                         <div class="gathering-card-body">
-                                                            <a class="gathering-card-name" href="{{ route('items.info.share', ['id' => $resource['shareItemId']]) }}" target="_blank" style="text-decoration:none;">{{ $resource['name'] }}</a>
+                                                            <a class="gathering-card-name" href="{{ route('items.info.share', ['id' => $resource['shareItemId']]) }}" target="_blank" style="text-decoration:none;" data-id="{{ $resource['shareItemId'] }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)">{{ $resource['name'] }}</a>
                                                             <div class="gathering-card-count">{{ __('добыто:') }} <b>{{ number_format($resource['totalGathered'], 0, '.', ' ') }}</b></div>
                                                         </div>
                                                     </article>
@@ -147,9 +148,9 @@
                                         <div class="recipes-grid">
                                             @foreach($profession['recipes'] as $recipe)
                                                 <article class="recipe-card">
-                                                    <div class="recipe-icon"><img src="{{ asset($recipe['image']) }}" alt="{{ $recipe['name'] }}"></div>
+                                                    <div class="recipe-icon"><img src="{{ asset($recipe['image']) }}" alt="{{ $recipe['name'] }}" data-id="{{ $recipe['shareItemId'] }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)"></div>
                                                     <div class="recipe-body">
-                                                        <a class="recipe-name" href="{{ route('items.info.share', ['id' => $recipe['shareItemId']]) }}" target="_blank">{{ $recipe['name'] }}</a>
+                                                        <a class="recipe-name" href="{{ route('items.info.share', ['id' => $recipe['shareItemId']]) }}" target="_blank" data-id="{{ $recipe['shareItemId'] }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)">{{ $recipe['name'] }}</a>
                                                         @if($recipe['description'] !== '')<div class="recipe-description">{{ $recipe['description'] }}</div>@endif
                                                         <div class="recipe-meta">
                                                             <span>{{ __('Требуется:') }} <b>{{ $recipe['requiredLevel'] }} {{ __('ур.') }}</b></span>
@@ -157,9 +158,8 @@
                                                             @if($recipe['learnedAt'])<span>{{ __('Изучен:') }} <b>{{ $recipe['learnedAt'] }}</b></span>@endif
                                                         </div>
                                                         <div class="recipe-result">
-                                                            <span>{{ __('Результат:') }}</span>
-                                                            <img src="{{ asset($recipe['resultImage']) }}" alt="">
-                                                            <a href="{{ route('items.info.share', ['id' => $recipe['resultShareItemId']]) }}" target="_blank">{{ $recipe['resultName'] }}</a> <b>×{{ $recipe['resultCount'] ?? 1 }}</b>
+                                                            <img src="{{ asset($recipe['resultImage']) }}" alt="" data-id="{{ $recipe['resultShareItemId'] }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)">
+                                                            <a href="{{ route('items.info.share', ['id' => $recipe['resultShareItemId']]) }}" target="_blank" data-id="{{ $recipe['resultShareItemId'] }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)">{{ $recipe['resultName'] }}</a> <b>×{{ $recipe['resultCount'] ?? 1 }}</b>
                                                         </div>
                                                     </div>
                                                 </article>
@@ -179,6 +179,8 @@
         </table>
     </td></tr></tbody>
 </table>
+{!! $itemTooltipScript !!}
+<script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
 <script>
     document.querySelectorAll('[data-profession-tab]').forEach(function (tab) {
         tab.addEventListener('click', function () {

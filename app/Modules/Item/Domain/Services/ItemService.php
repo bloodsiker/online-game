@@ -12,6 +12,7 @@ use App\Modules\Event\Domain\Services\WorldEventCollectionService;
 use App\Modules\Item\Domain\DTOs\InstantRewardResult;
 use App\Modules\Item\Domain\Enums\ItemActionType;
 use App\Modules\Item\Domain\Enums\LocationItemInteractionType;
+use App\Modules\Item\Domain\Exceptions\ChestUnavailableException;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemInChest;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemOnLocation;
@@ -231,7 +232,17 @@ class ItemService
 
     public function openChest(User $user, int $itemId): ?int
     {
-        return DB::transaction(function () use ($user, $itemId): ?int {
+        try {
+            return $this->openChestOrFail($user, $itemId);
+        } catch (ChestUnavailableException) {
+            return null;
+        }
+    }
+
+    /** @throws ChestUnavailableException с понятной игроку причиной */
+    public function openChestOrFail(User $user, int $itemId): int
+    {
+        return DB::transaction(function () use ($user, $itemId): int {
             $item = Item::query()
                 ->with('itemInfo.lockConfig')
                 ->whereKey($itemId)
@@ -240,18 +251,18 @@ class ItemService
 
             $accessible = $item === null ? null : $this->accessibleChest($user, $itemId, $item);
             if ($item === null || $accessible === null) {
-                return null;
+                throw new ChestUnavailableException(__('Сундука здесь уже нет — кто-то успел открыть его раньше вас.'));
             }
 
             if (($item->itemInfo->lockConfig?->lock_required_skill ?? 0) > 0 && ! $item->is_open) {
-                return null;
+                throw new ChestUnavailableException(__('Сундук заперт.'));
             }
 
             if (! $item->is_open) {
                 if ($accessible[1] === 'world') {
                     $eventCollection = $this->recordWorldEventChestOpened($user, $item);
                     if ($eventCollection !== null && ! $eventCollection->allowed) {
-                        return null;
+                        throw new ChestUnavailableException(__($eventCollection->error ?? 'Не удалось открыть сундук.'));
                     }
                 }
 

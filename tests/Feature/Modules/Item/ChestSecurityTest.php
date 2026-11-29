@@ -84,6 +84,28 @@ class ChestSecurityTest extends TestCase
         $this->assertNull($this->service()->openChest($this->user(1), 100));
     }
 
+    public function test_vanished_chest_explains_why_it_cannot_be_opened(): void
+    {
+        try {
+            $this->service()->openChestOrFail($this->user(1), 999);
+            $this->fail('Expected the chest to be unavailable.');
+        } catch (\App\Modules\Item\Domain\Exceptions\ChestUnavailableException $unavailable) {
+            $this->assertSame(__('Сундука здесь уже нет — кто-то успел открыть его раньше вас.'), $unavailable->getMessage());
+        }
+    }
+
+    public function test_opening_vanished_chest_redirects_back_with_a_message_instead_of_404(): void
+    {
+        $this->withoutMiddleware()->actingAs($this->user(1));
+
+        $this->from(route('take_items'))->post(route('items.open_chest', 999))
+            ->assertRedirect(route('take_items'))
+            ->assertSessionHas('message', __('Сундука здесь уже нет — кто-то успел открыть его раньше вас.'));
+        $this->from(route('take_items'))->get(route('items.view_chest', 999))
+            ->assertRedirect(route('take_items'))
+            ->assertSessionHas('message');
+    }
+
     public function test_instant_money_reward_is_credited_without_entering_backpack(): void
     {
         $this->seedChest(100, 10, true, true);

@@ -10,6 +10,7 @@ enum ShareItemType: string
     case FISH = 'fish';
     case PRECIOUS_GEM = 'precious_gem';
     case PLANT = 'plant';
+    case MUSHROOM = 'mushroom';
     case WOOD = 'wood';
     case TOOL = 'tool';
     case WEAPON = 'weapon';
@@ -41,6 +42,7 @@ enum ShareItemType: string
     case BOOK = 'book';
     case BOSS_MANUAL = 'boss_manual';
     case CHEST = 'chest';
+    case CONTAINER = 'container';
     case SCROLL = 'scroll';
     case TREASURE_MAP = 'treasure_map';
     case TREASURE_MAP_FRAGMENT = 'treasure_map_fragment';
@@ -121,8 +123,14 @@ enum ShareItemType: string
             self::FISH,
             self::PRECIOUS_GEM,
             self::PLANT,
+            self::MUSHROOM,
             self::WOOD,
         ];
+    }
+
+    public function canBePacked(): bool
+    {
+        return ! in_array($this, [self::CONTAINER, self::QUEST, self::TRADE_GOODS], true);
     }
 
     public function label(): string
@@ -132,6 +140,7 @@ enum ShareItemType: string
             self::FISH => __('Рыба'),
             self::PRECIOUS_GEM => __('Драгоценные камни'),
             self::PLANT => __('Растения'),
+            self::MUSHROOM => __('Грибы'),
             self::WOOD => __('Дерево'),
             self::TOOL => __('Инструмент'),
             self::WEAPON => __('Оружие'),
@@ -165,6 +174,7 @@ enum ShareItemType: string
             self::BOOK => __('Книга заклинаний'),
             self::BOSS_MANUAL => __('secret_knowledge.boss_manual_type'),
             self::CHEST => __('Сундук'),
+            self::CONTAINER => __('item-container.type'),
             self::EAT => __('Еда'),
             self::GIFT => __('Подарок'),
             self::GEM => __('Камень'),
@@ -195,11 +205,13 @@ enum ShareItemType: string
                 self::FISH,
                 self::PRECIOUS_GEM,
                 self::PLANT,
+                self::MUSHROOM,
                 self::WOOD,
                 self::RECIPE,
                 self::BOOK,
                 self::BOSS_MANUAL,
                 self::CHEST,
+                self::CONTAINER,
                 self::LOCKPICK,
                 self::TRADE_GOODS,
                 self::SCROLL,

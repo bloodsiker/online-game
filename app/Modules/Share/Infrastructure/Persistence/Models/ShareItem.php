@@ -127,6 +127,14 @@ class ShareItem extends Model
                 }
                 $item->is_stackable = true;
             }
+            if ($item->type === ShareItemType::CONTAINER) {
+                foreach (['is_sell', 'is_give', 'is_droppable', 'is_auction_sellable', 'is_clan_warehouse_allowed', 'is_use', 'is_slot_usable', 'is_stackable'] as $flag) {
+                    $item->$flag = false;
+                }
+                $item->expire = null;
+                $item->slot = null;
+                $item->count_use = 0;
+            }
         });
     }
 
@@ -158,6 +166,8 @@ class ShareItem extends Model
         'is_stackable' => 'boolean',
         'is_active' => 'boolean',
         'expire' => 'integer',
+        'container_capacity' => 'integer',
+        'container_allowed_types' => 'array',
         'type' => ShareItemType::class,
         'slot' => ShareItemSlot::class,
         'upgrade_scroll_type' => UpgradeScrollType::class,
@@ -305,4 +315,5 @@ class ShareItem extends Model
             ? null
             : now()->addMinutes($this->expire);
     }
+
 }

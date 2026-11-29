@@ -55,6 +55,7 @@
                                                     @endforeach
                                                 </select>
                                             </div>
+                                            @include('admin.item.partials.container-fields', ['item' => null])
                                             <div class="form-group">
                                                 <label class="col-form-label" for="instant_reward_type">Мгновенная награда</label>
                                                 <select class="form-control" name="instant_reward_type" id="instant_reward_type">

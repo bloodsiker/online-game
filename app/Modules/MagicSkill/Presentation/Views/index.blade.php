@@ -820,7 +820,7 @@
         })
         .then(r => r.json())
         .then(data => {
-            window.parent.showErrorIframe(data.message || @json(__('Применено')));
+            window.parent.showErrorIframe(data.message || @json(__('Применено')), { html: data.status === 'success' });
             if (data.hp && data.mp) {
                 window.parent.sendToFrame('character-frame', { hp: data.hp, mp: data.mp });
             }

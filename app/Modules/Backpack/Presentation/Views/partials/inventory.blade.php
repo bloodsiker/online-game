@@ -7,6 +7,7 @@
         'food' => ['title' => __('Еда'), 'types' => ['eat']],
         'resources' => ['title' => __('Ресурсы'), 'types' => ['resource']],
         'scrolls' => ['title' => __('Свитки'), 'types' => ['scroll']],
+        'containers' => ['title' => __('item-container.section'), 'types' => ['container']],
         'treasure_maps' => ['title' => __('treasure.maps'), 'types' => ['treasure_map', 'treasure_map_fragment']],
         'recipes' => ['title' => __('Рецепты'), 'types' => ['recipe']],
         'books' => ['title' => __('Книги заклинаний'), 'types' => ['book']],

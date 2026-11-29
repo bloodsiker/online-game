@@ -77,10 +77,11 @@
                                                 <label class="col-form-label">Тип</label>
                                                 <select class="form-control" name="type" data-plugin-selectTwo>
                                                     @foreach(\App\Modules\Share\Domain\Enums\ShareItemType::cases() as $type)
-                                                        <option value="{{ $type->value }}" @selected($item->type === $type)>{{ $type->label() }}</option>
+                                                        <option value="{{ $type->value }}" @selected(old('type', $item->type->value) === $type->value)>{{ $type->label() }}</option>
                                                     @endforeach
                                                 </select>
                                             </div>
+                                            @include('admin.item.partials.container-fields', ['item' => $item])
                                             <div class="form-group">
                                                 <label class="col-form-label">Мгновенная награда</label>
                                                 <select class="form-control" name="instant_reward_type">

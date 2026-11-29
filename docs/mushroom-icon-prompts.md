@@ -51,3 +51,11 @@ Add a bright white outline around the complete outer silhouette and a moderately
 
 No text, letters, numbers, borders, watermarks, scenery, or backdrop. Fully transparent background (true alpha channel, not white, not a checkerboard). PNG, square 1:1, 1024×1024.
 ```
+
+## Лукошко для грибов (контейнер)
+
+Fantasy RPG inventory icon, a small round wicker basket woven from honey-brown willow twigs with a sturdy arched handle, filled to the rim with forest mushrooms: golden-orange chanterelles, a plump brown-capped porcini, one tiny red fly agaric with white spots glowing faintly, tufts of green moss and a fallen oak leaf tucked at the edge, a few dew drops catching the light, hand-painted semi-realistic style, warm soft lighting from top-left, gentle rim light, rich texture on the weave, centered, slight three-quarter view, square 1:1, transparent background, no text, no frame, no border.
+
+## Футляр для карт сокровищ (контейнер)
+
+Fantasy RPG inventory icon, an elegant cylindrical scroll case of dark weathered leather with polished brass end caps and brass bands engraved with a compass rose, a carry strap wrapped around it, the lid slightly open with the edge of an old yellowed parchment map peeking out (faint dotted path and a small red X visible), a tiny brass clasp in the shape of a key, hand-painted semi-realistic style, warm adventurous lighting from top-left, soft golden rim light, centered, lying diagonally, square 1:1, transparent background, no text, no frame, no border.

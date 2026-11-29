@@ -138,6 +138,16 @@ final class ItemTooltipStatsBuilder
             }
         }
 
+        if ($item->type === ShareItemType::CONTAINER) {
+            $types = collect($item->container_allowed_types)
+                ->map(fn (string $type) => ShareItemType::tryFrom($type)?->label())->filter()->implode(', ');
+
+            return [
+                ['title' => __('item-container.slots'), 'value' => (string) $item->container_capacity],
+                ['title' => __('item-container.storage_types'), 'value' => $types],
+            ];
+        }
+
         return $item->effects
             ->filter(static fn ($effect): bool => $effect->effect_type === ItemEffectType::RESTORE_LOST_EXP)
             ->map(static fn ($effect): array => [

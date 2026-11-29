@@ -50,7 +50,7 @@ final class TreasureHuntService
             if ($points < $config->required_reputation) {
                 throw ValidationException::withMessages(['treasure' => __('treasure.reputation_required', ['required' => $config->required_reputation, 'current' => $points])]);
             }
-            $this->require(! TreasureHunt::where('user_id', $user->id)->whereNotNull('map_item_id')->whereNotNull('activated_at')->whereNull('found_at')->where('map_item_id', '!=', $itemId)->exists(), 'treasure.another_map');
+            $this->require(! TreasureHunt::query()->activeInBackpack($user->id)->where('map_item_id', '!=', $itemId)->exists(), 'treasure.another_map');
             $hunt = TreasureHunt::where('map_item_id', $itemId)->lockForUpdate()->first();
             $this->require($hunt !== null, 'treasure.unavailable');
             $this->require((int) $user->currentLocation?->map_id === (int) $hunt->target_map_id && $user->currentLocation?->dungeon_id === null, 'treasure.wrong_territory');
@@ -194,9 +194,8 @@ final class TreasureHuntService
         if (! Schema::hasTable('treasure_hunts')) {
             return null;
         }
-        $hunt = TreasureHunt::with('config.item')->where('user_id', $user->id)->where('target_location_id', $user->location_id)
-            ->whereNotNull('map_item_id')->whereNotNull('activated_at')->whereNull('found_at')->first();
-        if ($hunt === null || ! $hunt->config?->is_active || ! Backpack::where('user_id', $user->id)->where('item_id', $hunt->map_item_id)->where('equipped', 0)->exists()) {
+        $hunt = TreasureHunt::with('config.item')->activeInBackpack($user->id)->where('target_location_id', $user->location_id)->first();
+        if ($hunt === null || ! $hunt->config?->is_active) {
             return null;
         }
 

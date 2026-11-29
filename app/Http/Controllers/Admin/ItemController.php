@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Modules\Effect\Infrastructure\Persistence\Models\Effect;
 use App\Modules\Item\Domain\Enums\InstantRewardType;
+use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Item\Infrastructure\Persistence\Models\ShareItemInstantReward;
 use App\Modules\Item\Infrastructure\Persistence\Models\ShareItemLockConfig;
 use App\Modules\Item\Infrastructure\Persistence\Models\ShareItemLockpickConfig;
@@ -47,6 +48,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ItemController extends Controller
@@ -701,6 +703,13 @@ class ItemController extends Controller
     private function fillItem(ShareItem $item, Request $request): void
     {
         $request->validate([
+            'type' => ['required', Rule::enum(ShareItemType::class)],
+            'container_capacity' => ['exclude_unless:type,container', 'required', 'integer', 'between:1,100'],
+            'container_allowed_types' => ['exclude_unless:type,container', 'required', 'array', 'min:1'],
+            'container_allowed_types.*' => ['exclude_unless:type,container', 'distinct:strict', Rule::enum(ShareItemType::class)->only(array_filter(
+                ShareItemType::cases(),
+                static fn (ShareItemType $type): bool => $type->canBePacked(),
+            ))],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'diamond_price' => ['sometimes', 'required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
@@ -730,10 +739,24 @@ class ItemController extends Controller
             'lockpick_speed_bonus_percent' => ['nullable', 'integer', 'between:0,90'],
             'lockpick_failure_preserve_chance_percent' => ['nullable', 'integer', 'between:0,100'],
             'lockpick_trap_avoid_chance_percent' => ['nullable', 'integer', 'between:0,100'],
-            'instant_reward_type' => ['nullable', 'string', 'in:'.implode(',', array_column(InstantRewardType::cases(), 'value'))],
+            'instant_reward_type' => ['nullable', 'prohibited_if:type,container', 'string', 'in:'.implode(',', array_column(InstantRewardType::cases(), 'value'))],
         ]);
 
         $type = ShareItemType::from($request->input('type'));
+        if ($item->exists && $item->type !== $type
+            && ($item->type === ShareItemType::CONTAINER || $type === ShareItemType::CONTAINER)
+            && Item::without('itemInfo')->where('share_item_id', $item->id)->exists()) {
+            throw ValidationException::withMessages(['type' => 'Тип контейнера можно менять до выдачи экземпляров предмета.']);
+        }
+
+        if ($type === ShareItemType::CONTAINER) {
+            $item->container_capacity = $request->integer('container_capacity');
+            $item->container_allowed_types = array_values($request->input('container_allowed_types'));
+        } elseif ($item->type === ShareItemType::CONTAINER) {
+            $item->container_capacity = null;
+            $item->container_allowed_types = null;
+        }
+
         app(TreasureMapPublicationGuard::class)->assertCanActivate(
             item: $item, type: $type, active: (bool) $request->input('is_active', true),
         );

@@ -25,7 +25,9 @@ use App\Modules\Item\Application\UseCases\OpenChest;
 use App\Modules\Item\Application\UseCases\PickUpInChest;
 use App\Modules\Item\Application\UseCases\TeleportByItem;
 use App\Modules\Item\Application\UseCases\UnequipItem;
+use App\Modules\Item\Domain\Exceptions\ChestUnavailableException;
 use App\Modules\Item\Domain\Exceptions\ItemUseBlockedException;
+use App\Modules\Item\Domain\Services\ItemService;
 use App\Modules\Item\Domain\Services\ItemUsagePolicyService;
 use App\Modules\Location\Domain\Contracts\LocationReadRepository;
 use App\Modules\Player\Domain\Events\PlayerChangeStat;
@@ -36,6 +38,7 @@ use App\Modules\Quest\Domain\Services\QuestProgressService;
 use App\Modules\Race\Infrastructure\Persistence\Models\Race;
 use App\Modules\Race\Infrastructure\Persistence\Models\RaceAvatar;
 use App\Modules\Share\Domain\Enums\ItemEffectType;
+use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Structure\Prison\Application\Services\DetentionService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -68,6 +71,7 @@ class ItemController extends Controller
         private readonly QuestProgressService $questProgressService,
         private readonly DetentionService $detentionService,
         private readonly TeleportByItem $teleportByItem,
+        private readonly ItemService $itemService,
         private readonly ?MapInfluenceRequirementService $influenceRequirements = null,
     ) {}
 
@@ -162,8 +166,11 @@ class ItemController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
-        $itemId = $this->openChest->execute($user, $id);
-        abort_if($itemId === null, 404);
+        try {
+            $itemId = $this->openChest->execute($user, $id);
+        } catch (ChestUnavailableException $unavailable) {
+            return $this->backWithMessage($unavailable->getMessage());
+        }
 
         return redirect()->route('items.view_chest', ['id' => $itemId]);
     }
@@ -176,6 +183,9 @@ class ItemController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
+        if ($this->itemService->accessibleChest($user, $id) === null) {
+            return $this->chestGoneRedirect();
+        }
 
         return view('item::chest_items', [
             'page' => $this->getChestPage->execute($user, $id),
@@ -190,6 +200,9 @@ class ItemController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
+        if ($this->itemService->accessibleChest($user, $chest) === null) {
+            return $this->chestGoneRedirect();
+        }
 
         return view('item::chest_items', [
             'page' => $this->pickUpInChest->execute($user, $chest, $id),
@@ -215,6 +228,22 @@ class ItemController extends Controller
         return view('item::info', [
             'page' => $this->getItemInfoPage->executeByShareItemId($id, $user?->player),
         ]);
+    }
+
+    private function chestGoneRedirect(): RedirectResponse
+    {
+        return $this->backWithMessage(__('Сундука здесь уже нет — кто-то успел открыть его раньше вас.'));
+    }
+
+    /** Возврат туда, откуда открывали сундук (локация или рюкзак); сообщение покажет модальное окно игры. */
+    private function backWithMessage(string $message): RedirectResponse
+    {
+        $previous = url()->previous();
+        $fromChestPage = str_contains(parse_url($previous, PHP_URL_PATH) ?? '', '/items/view-chest/')
+            || str_contains(parse_url($previous, PHP_URL_PATH) ?? '', '/items/pickup-chest/');
+        $target = $previous === url()->current() || $fromChestPage ? route('take_items') : $previous;
+
+        return redirect()->to($target)->with('message', $message);
     }
 
     private function lockedChestRedirect(int $chestId): ?RedirectResponse
@@ -276,6 +305,10 @@ class ItemController extends Controller
 
         if (! $backpack) {
             return response()->json(['status' => 'error', 'message' => __('Предмет не найден.')], 422);
+        }
+
+        if ($backpack->item->itemInfo->type === ShareItemType::CONTAINER) {
+            return response()->json(['status' => 'error', 'message' => __('item-container.open_from_backpack')], 422);
         }
 
         $gate = $this->locationReadRepository->findTeleportUseGate(

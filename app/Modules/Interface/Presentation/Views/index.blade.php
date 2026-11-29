@@ -1340,39 +1340,12 @@
     });
 </script>
 
-<iframe width="1" height="1" frameborder="0" id="error" name="error" src="" scrolling="no" style="display: none; position: absolute; left: 0px; top: 0px; z-index: 1001;" allowtransparency="true"></iframe>
+@include('interface::partials.error-modal')
 
 <script language="javaScript" src="{{ asset('js/common.js') }}"></script>
 <script src="{{ asset('js/game-shortcuts.js') }}?v={{ filemtime(public_path('js/game-shortcuts.js')) }}"></script>
 
 <script>
-    function showErrorIframe(message) {
-        var iframe = document.getElementById('error');
-        var overlay = document.getElementById('error_div');
-        var url = new URL(@js(route('error')), window.location.href);
-        url.searchParams.set('message', message);
-        iframe.src = url.href;
-
-        iframe.style.width = '480px';
-        iframe.style.height = '300px';
-
-        iframe.style.left = (window.innerWidth / 2 - 200) + 'px';
-        iframe.style.top = (window.innerHeight / 2 - 100) + 'px';
-
-        iframe.style.display = 'block';
-        overlay.style.display = 'block';
-    }
-
-    function hideErrorIframe() {
-        var iframe = document.getElementById('error');
-        var overlay = document.getElementById('error_div');
-
-        iframe.src = '';
-
-        iframe.style.display = 'none';
-        overlay.style.display = 'none';
-    }
-
     function gebi(id){
         return document.getElementById(id)
     }
@@ -2883,6 +2856,33 @@
     </div>
 </div>
 
+{{-- Модальное окно контейнера (футляр, лукошко): страница /items/container/{id}?modal=1 внутри iframe --}}
+<div id="item-container-overlay" class="error_div" style="display:none;z-index:1014;" onclick="closeItemContainerModal()"></div>
+<div id="item-container-modal" style="display:none;position:fixed;z-index:1015;left:50%;top:50%;transform:translate(-50%,-50%);">
+    <div class="popup_global_container" style="width:880px;max-width:calc(100vw - 24px);">
+        <div class="popup-top-left">
+            <div class="popup-top-right">
+                <div class="popup-top-center">
+                    <div class="popup_global_title">{{ __('item-container.modal_title') }}</div>
+                </div>
+            </div>
+            <div class="popup_global_close_btn" onclick="closeItemContainerModal()"></div>
+        </div>
+        <div class="popup-left-center">
+            <div class="popup-right-center">
+                <div class="popup_global_content" style="padding:8px 12px 3px;">
+                    <iframe id="item-container-modal-frame" src="about:blank" title="{{ __('item-container.modal_title') }}" style="display:block;width:100%;height:360px;border:0;"></iframe>
+                </div>
+            </div>
+        </div>
+        <div class="popup-left-bottom">
+            <div class="popup-right-bottom">
+                <div class="popup-bottom-center"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     let _ptsData = {};
     let _ptsAmounts = {};
@@ -2987,6 +2987,52 @@
         if (gameFrame?.contentWindow) {
             gameFrame.contentWindow.location.reload();
         }
+    }
+
+    let _itemContainerContentHeight = 360;
+
+    function itemContainerModalHeight(contentHeight) {
+        const availableHeight = Math.max(200, window.innerHeight - 90);
+        return Math.max(Math.min(240, availableHeight), Math.min(Math.ceil(Number(contentHeight) || 360) + 2, availableHeight));
+    }
+
+    function openItemContainerModal(url) {
+        const frame = document.getElementById('item-container-modal-frame');
+        _itemContainerContentHeight = 360;
+        frame.style.height = itemContainerModalHeight(_itemContainerContentHeight) + 'px';
+        frame.src = url;
+        document.getElementById('item-container-overlay').style.display = 'block';
+        document.getElementById('item-container-modal').style.display = 'block';
+    }
+
+    function closeItemContainerModal() {
+        document.getElementById('item-container-overlay').style.display = 'none';
+        document.getElementById('item-container-modal').style.display = 'none';
+        document.getElementById('item-container-modal-frame').src = 'about:blank';
+    }
+
+    function resizeItemContainerModal(contentHeight) {
+        _itemContainerContentHeight = Math.max(0, Number(contentHeight) || 0);
+        document.getElementById('item-container-modal-frame').style.height = itemContainerModalHeight(_itemContainerContentHeight) + 'px';
+    }
+
+    // Рюкзак — это фрейм #bag-frame внутри фрейма игры (страница backpack::index).
+    // После операции в контейнере обновляем его точечно; если не вышло — перезагружаем только сам рюкзак.
+    async function refreshGameFrameAfterContainer() {
+        const gameWindow = document.getElementById('game-frame')?.contentWindow;
+        if (!gameWindow) return;
+        let bagWindow = null;
+        try {
+            bagWindow = gameWindow.document.getElementById('bag-frame')?.contentWindow
+                ?? (typeof gameWindow.refreshBackpackItems === 'function' ? gameWindow : null);
+        } catch (error) {}
+        if (!bagWindow) return;
+        try {
+            if (typeof bagWindow.refreshBackpackItems === 'function' && await bagWindow.refreshBackpackItems()) {
+                return;
+            }
+        } catch (error) {}
+        bagWindow.location.reload();
     }
 
     function openMapMonstersModal(data) {

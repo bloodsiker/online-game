@@ -438,3 +438,8 @@
 </table>
 
 {!! $itemTooltipScript !!}
+@if(session('message'))
+    <script>
+        try { window.top.showErrorIframe(@js(session('message'))); } catch (e) {}
+    </script>
+@endif

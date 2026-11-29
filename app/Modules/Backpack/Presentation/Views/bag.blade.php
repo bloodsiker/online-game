@@ -1336,6 +1336,7 @@
     <div class="ctx-item" id="ctx-equip"   onclick="ctxAction('equip')">{{ __("Надеть") }}</div>
     <div class="ctx-item" id="ctx-unequip" onclick="ctxAction('unequip')">{{ __("Снять") }}</div>
     <div class="ctx-item" id="ctx-use"     onclick="ctxAction('use')">{{ __("Использовать") }}</div>
+    <a class="ctx-item" id="ctx-container" href="{{ url('/items/container') }}" style="display: none;" onclick="return openItemContainer(this);">{{ __('item-container.open') }}</a>
     <div class="ctx-item" id="ctx-fill-quiver" onclick="ctxAction('fill-quiver')">{{ __("Пополнить колчан") }}</div>
     <div class="ctx-item" id="ctx-gift"    onclick="ctxAction('gift')">🎁 {{ __('gift.give') }}</div>
     <div class="ctx-item" id="ctx-treasure" onclick="ctxAction('treasure')">{{ __('treasure.check') }}</div>
@@ -1435,6 +1436,7 @@
     .gift-dialog__anonymous small { display: block; color: #927660; font-size: 10px; }
     .gift-dialog__error { margin: 0 0 12px; text-align: center; }
     .ctx-item { padding: 6px 14px; cursor: pointer; color: #461c0b; border-bottom: 1px solid #e0ccb0; }
+    a.ctx-item { text-decoration: none; }
     .ctx-item:last-child { border-bottom: none; }
     .ctx-item:hover { background: #e8c06a; }
     .ctx-danger { color: #a00; }
@@ -1513,6 +1515,9 @@
         document.getElementById('ctx-equip').style.display   = (equippable && !equipped) ? '' : 'none';
         document.getElementById('ctx-unequip').style.display = equipped ? '' : 'none';
         document.getElementById('ctx-use').style.display     = usable   ? '' : 'none';
+        var containerLink = document.getElementById('ctx-container');
+        containerLink.style.display = type === 'container' ? 'block' : 'none';
+        if (type === 'container') containerLink.href = @js(url('/items/container')) + '/' + _ctxItemId;
         document.getElementById('ctx-fill-quiver').style.display = type === 'arrow' ? '' : 'none';
         document.getElementById('ctx-use').textContent = type === 'chest'
             ? @json(__('Открыть'))
@@ -1534,6 +1539,17 @@
         var rect = menu.getBoundingClientRect();
         if (rect.right  > window.innerWidth)  menu.style.left = (x - rect.width)  + 'px';
         if (rect.bottom > window.innerHeight) menu.style.top  = (y - rect.height) + 'px';
+    }
+
+    // Контейнер открывается в модальном окне главной страницы; без неё (отдельное окно) — обычный переход.
+    function openItemContainer(link) {
+        document.getElementById('item-ctx-menu').style.display = 'none';
+        try {
+            window.top.openItemContainerModal(link.href + (link.href.indexOf('?') === -1 ? '?' : '&') + 'modal=1');
+            return false;
+        } catch (e) {
+            return true;
+        }
     }
 
     function ctxAction(action) {
@@ -1966,8 +1982,8 @@
 <script src="{{ asset('js/backpack-drop.js') }}?v={{ filemtime(public_path('js/backpack-drop.js')) }}"></script>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('.backpack_list').forEach(function (list) {
+    function initBackpackSortable(root) {
+        (root || document).querySelectorAll('.backpack_list').forEach(function (list) {
             Sortable.create(list, {
                 animation: 150,
                 ghostClass: 'sortable-ghost',
@@ -1986,7 +2002,54 @@
                 }
             });
         });
-    });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () { initBackpackSortable(document); });
+
+    /**
+     * Точечное обновление рюкзака без перезагрузки страницы (например, после операции в контейнере):
+     * подменяем список предметов, счётчик вместимости, данные тултипов и списки id для контекстного меню.
+     * Возвращает false, если обновить не удалось — тогда вызывающий может перезагрузить страницу.
+     */
+    window.refreshBackpackItems = async function () {
+        try {
+            var response = await fetch(window.location.href, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!response.ok) return false;
+            var doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            var freshList = doc.getElementById('item_list');
+            var list = document.getElementById('item_list');
+            if (!freshList || !list) return false;
+
+            var scrollTop = list.scrollTop;
+            list.innerHTML = freshList.innerHTML;
+            list.scrollTop = scrollTop;
+            initBackpackSortable(list);
+
+            var amount = doc.getElementById('artifact_amount');
+            if (amount) document.getElementById('artifact_amount').textContent = amount.textContent;
+
+            doc.querySelectorAll('script:not([src])').forEach(function (node) {
+                var text = node.textContent;
+                // Данные тултипов новых/убранных предметов.
+                if (text.trim().indexOf('window.itemTooltip') === 0) {
+                    var script = document.createElement('script');
+                    script.textContent = text;
+                    document.head.appendChild(script);
+                    script.remove();
+                }
+                // Списки id для контекстного меню (_droppableItemIds и т. п.) — только данные, без повторного запуска кода.
+                text.replace(/var (_[A-Za-z]+) = (\[[^\n]*?\]|\{[^\n]*?\});/g, function (match, name, json) {
+                    try { window[name] = JSON.parse(json); } catch (e) {}
+                    return match;
+                });
+            });
+
+            document.getElementById('item-ctx-menu').style.display = 'none';
+            return true;
+        } catch (error) {
+            return false;
+        }
+    };
 </script>
 
 </body>

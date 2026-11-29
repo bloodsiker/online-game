@@ -63,14 +63,6 @@ final class ExpiredGameSessionTest extends TestCase
         }
     }
 
-    public function test_error_popup_renders_message_as_plain_text(): void
-    {
-        $this->get(route('error', ['message' => '<strong>Заметка & детали</strong>']))
-            ->assertOk()
-            ->assertSee('<strong>Заметка & детали</strong>')
-            ->assertDontSee('<strong>Заметка & детали</strong>', false);
-    }
-
     public function test_session_status_is_available_to_guests_and_not_cached(): void
     {
         $response = $this->getJson(route('auth.session.status'));

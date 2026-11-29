@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\TreasureHunt\Infrastructure\Persistence\Models;
 
+use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Schema;
@@ -26,6 +28,14 @@ class TreasureHunt extends Model
     public function targetMap(): BelongsTo
     {
         return $this->belongsTo(Map::class, 'target_map_id');
+    }
+
+    public function scopeActiveInBackpack(Builder $query, int $userId): Builder
+    {
+        return $query->where('treasure_hunts.user_id', $userId)
+            ->whereNotNull('activated_at')
+            ->whereNull('found_at')
+            ->whereIn('map_item_id', Backpack::query()->select('item_id')->where('user_id', $userId)->where('equipped', 0));
     }
 
     public static function isSearching(int $userId): bool

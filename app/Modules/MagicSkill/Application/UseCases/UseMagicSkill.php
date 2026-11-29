@@ -77,7 +77,7 @@ class UseMagicSkill
                 magicSkillLevel: $magicSkillLevel,
             );
             $target->hp_now = min($targetSheet->getHpMax(), $target->hp_now + $heal);
-            $log->log(sprintf('Заклинание восстановило <b>%d HP</b> игроку %s', $heal, $target->user->name));
+            $log->log(sprintf('Заклинание восстановило <b class="color-green">%d HP</b> игроку %s.<br>', $heal, e($target->user->name)));
         }
 
         $skill->loadMissing('skillEffects');

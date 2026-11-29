@@ -470,38 +470,11 @@
 
 
 <div id="error_div" class="error_div" style="display: none; z-index: 1000; width: 100%; height: 100vh;"></div>
-<iframe width="1" height="1" frameborder="0" id="error" name="error" src="" scrolling="no" style="display: none; position: absolute; left: 0px; top: 0px; z-index: 1001;" allowtransparency="true"></iframe>
+@include('interface::partials.error-modal')
 
 <script language="javaScript" src="{{ asset('js/common.js') }}"></script>
 
 <script>
-    function showErrorIframe(message) {
-        var iframe = document.getElementById('error');
-        var overlay = document.getElementById('error_div');
-        var url = new URL(@js(route('error')), window.location.href);
-        url.searchParams.set('message', message);
-        iframe.src = url.href;
-
-        iframe.style.width = '480px';
-        iframe.style.height = '300px';
-
-        iframe.style.left = (window.innerWidth / 2 - 200) + 'px';
-        iframe.style.top = (window.innerHeight / 2 - 100) + 'px';
-
-        iframe.style.display = 'block';
-        overlay.style.display = 'block';
-    }
-
-    function hideErrorIframe() {
-        var iframe = document.getElementById('error');
-        var overlay = document.getElementById('error_div');
-
-        iframe.src = '';
-
-        iframe.style.display = 'none';
-        overlay.style.display = 'none';
-    }
-
     function gebi(id){
         return document.getElementById(id)
     }

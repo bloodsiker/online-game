@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ItemController;
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Chat\Domain\Models\ChatMessage;
 use App\Modules\Chat\Domain\Repositories\ChatMessageRepositoryInterface;
+use App\Modules\Item\Application\Services\ItemContainerService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\ItemAssembly\Application\Requests\SaveItemAssemblyRequest;
 use App\Modules\ItemAssembly\Infrastructure\Persistence\Models\ItemAssembly;
@@ -102,7 +103,7 @@ final class TreasureHuntTest extends TestCase
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->timestamp('expires_at')->nullable();
-            foreach (['upgrade_lvl', 'upgrade_pity', 'upgrade_fail_streak', 'socket_count', 'rune_slot_count', 'additional_attack', 'count_use', 'is_open'] as $field) {
+            foreach (['upgrade_lvl', 'upgrade_pity', 'upgrade_fail_streak', 'socket_count', 'rune_slot_count', 'additional_attack', 'count_use', 'is_open', 'quiver_arrow_count'] as $field) {
                 $table->integer($field)->default(0);
             }
             $table->timestamps();
@@ -210,6 +211,44 @@ final class TreasureHuntTest extends TestCase
             return ChatMessage::create($data);
         });
         $this->app->instance(ChatMessageRepositoryInterface::class, $chat);
+    }
+
+    public function test_storing_a_map_preserves_activation_and_destination_but_disables_search_until_withdrawn(): void
+    {
+        (require database_path('migrations/2026_11_29_110000_add_item_containers.php'))->up();
+        DB::table('share_items')->insert([
+            'id' => 3, 'type' => 'container', 'name' => '{"ru":"Футляр"}',
+            'container_allowed_types' => '["treasure_map"]', 'container_capacity' => 10,
+        ]);
+        DB::table('items')->insert(['id' => 3, 'share_item_id' => 3]);
+        Backpack::create(['user_id' => 1, 'item_id' => 3]);
+        DB::table('player_slots')->insert(['player_id' => 1, 'slot_number' => 1, 'entity_type' => 'item', 'entity_id' => 1]);
+
+        $hunt = app(TreasureHuntService::class);
+        $hunt->check($this->user, 1);
+        $before = TreasureHunt::query()->sole();
+        $this->assertNotNull($hunt->activeAtLocation($this->user));
+
+        $containers = app(ItemContainerService::class);
+        $this->assertTrue($containers->deposit($this->user, 3, 1, 1));
+        $this->assertDatabaseMissing('player_slots', ['entity_id' => 1]);
+        $this->assertNull($hunt->activeAtLocation($this->user));
+
+        $otherMap = Item::create(['share_item_id' => 1]);
+        Backpack::createForItem(userId: 1, item: $otherMap);
+        $this->assertTrue($hunt->check($this->user, $otherMap->id)['ok']);
+        try {
+            $containers->withdraw($this->user, 3, 1, 1);
+            $this->fail('Only one activated map can be in the backpack.');
+        } catch (ValidationException $error) {
+            $this->assertSame(__('item-container.another_active_map'), $error->getMessage());
+        }
+        $containers->deposit($this->user, 3, $otherMap->id, 1);
+
+        $containers->withdraw($this->user, 3, 1, 1);
+        $this->assertDatabaseHas('backpacks', ['user_id' => 1, 'item_id' => 1, 'count' => 1]);
+        $this->assertNotNull($hunt->activeAtLocation($this->user));
+        $this->assertSame($before->getRawOriginal(), $before->fresh()->getRawOriginal());
     }
 
     public function test_wrong_location_does_not_activate_or_reveal_target_or_reroll(): void
