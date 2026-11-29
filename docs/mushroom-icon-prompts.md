@@ -37,3 +37,17 @@ Add a bright white outline around the complete outer silhouette and a moderately
 
 No text, letters, numbers, borders, watermarks, scenery, or backdrop. Fully transparent background (true alpha channel, not white, not a checkerboard). PNG, square 1:1, 1024×1024.
 ```
+
+## Эхоцвет (редкий цветок, id 2446)
+
+Редкий цветок Шепчущего Леса: появляется раз в час по правилу `map_item_spawn_rules` id 2, подбирается через «Искать здесь». Редкость (синий акцент) передаётся холодным голубым свечением самого цветка.
+
+```text
+Fantasy MMORPG inventory icon for a rare forage plant, “Echobloom.” A single slender stem with a small cluster of delicate pale sky-blue bell-shaped flowers, each bell faintly translucent with a soft inner glow and tiny silvery sound-wave ripples floating off the petals, thin pale-green leaves at the base, a couple of dewdrops. Quiet, magical, rare forest find that seems to softly hum.
+
+Classic hand-painted fantasy inventory art, rich material textures, soft dimensional shading, crisp contours, and a strong silhouette readable at 60×60 pixels. Large centered close-up: the object occupies approximately 85–90% of the canvas along its longest dimension. Keep the entire object and glow visible without cropping.
+
+Add a bright white outline around the complete outer silhouette and a moderately wide soft white magical glow, fading smoothly into full transparency. The glow must stay visible at small icon size without washing out details or forming an opaque background.
+
+No text, letters, numbers, borders, watermarks, scenery, or backdrop. Fully transparent background (true alpha channel, not white, not a checkerboard). PNG, square 1:1, 1024×1024.
+```

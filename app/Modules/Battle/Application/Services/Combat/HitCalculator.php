@@ -55,10 +55,11 @@ readonly class HitCalculator
         int $min,
         int $max,
         int $weaponSkillLevel = 0,
+        bool $canDodge = true,
     ): FightHitDTO {
         $dto = new FightHitDTO;
 
-        if ($this->isDodge($attacker, $defender)) {
+        if ($canDodge && $this->isDodge($attacker, $defender)) {
             return $dto->setDodge(true);
         }
 

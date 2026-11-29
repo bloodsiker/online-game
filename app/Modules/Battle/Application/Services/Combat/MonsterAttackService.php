@@ -19,6 +19,7 @@ use App\Modules\Player\Domain\Services\PlayerRunePassiveService;
 use App\Modules\Player\Domain\Services\PlayerSkillService;
 use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
+use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
 use App\Modules\Reputation\Domain\Services\CityGuardPerksService;
 use App\Modules\Share\Domain\Enums\CombatPassiveType;
 use App\Modules\Share\Domain\Enums\ShareItemType;
@@ -79,7 +80,7 @@ readonly class MonsterAttackService
         $sheet = $this->statService->resolve($player);
         $monster = $locationMonster->monster;
         $isMagic = $monster->usesMagicAttack();
-        $hit = $this->resolveHit($monster, $sheet, $monster->min_dmg, $monster->max_dmg, $isMagic);
+        $hit = $this->resolveHit($monster, $sheet, $monster->min_dmg, $monster->max_dmg, $isMagic, canDodge: ! $this->isUnderControl($player));
 
         if (! $isMagic && $hit->isDodge()) {
             $result->markPlayerDodged();
@@ -368,7 +369,7 @@ readonly class MonsterAttackService
         $monster = $locationMonster->monster;
 
         $isMagic = $monster->usesMagicAttack();
-        $hit = $this->resolveHit($monster, $sheet, $minDmg, $maxDmg, $isMagic);
+        $hit = $this->resolveHit($monster, $sheet, $minDmg, $maxDmg, $isMagic, canDodge: ! $this->isUnderControl($player));
 
         if (! $isMagic && $hit->isDodge()) {
             $result->markPlayerDodged();
@@ -457,7 +458,7 @@ readonly class MonsterAttackService
             ?? MonsterAttackType::PHYSICAL;
         $isMagic = $attackType->isMagic();
         $powerCoefficient = (float) ($skill->parameters['magic_power_coefficient'] ?? $monster->magic_power_coefficient);
-        $hit = $this->resolveHit($monster, $sheet, $skillMinDmg, $skillMaxDmg, $isMagic, $powerCoefficient);
+        $hit = $this->resolveHit($monster, $sheet, $skillMinDmg, $skillMaxDmg, $isMagic, $powerCoefficient, ! $this->isUnderControl($player));
 
         if (! $isMagic && $hit->isDodge()) {
             $result->markPlayerDodged();
@@ -581,6 +582,19 @@ readonly class MonsterAttackService
      * базовый диапазон + magic_attack × coefficient, затем magic_resistance
      * цели. Для неё не применяются уворот, крит и блок щитом.
      */
+    /** Игрок под контролем (оглушение или паралич) не может уворачиваться от атак монстров. */
+    private function isUnderControl(Player $player): bool
+    {
+        return PlayerActiveEffect::query()
+            ->where('player_id', $player->id)
+            ->whereIn('type', array_map(
+                static fn (ActiveEffectType $type): string => $type->value,
+                array_filter(ActiveEffectType::cases(), static fn (ActiveEffectType $type): bool => $type->isControl()),
+            ))
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->exists();
+    }
+
     private function resolveHit(
         Monster $monster,
         StatSheet $target,
@@ -588,6 +602,7 @@ readonly class MonsterAttackService
         float|int $maxDamage,
         bool $isMagic,
         ?float $powerCoefficient = null,
+        bool $canDodge = true,
     ): FightHitDTO {
         if ($isMagic) {
             return $this->magicHitCalc->hit(
@@ -599,7 +614,7 @@ readonly class MonsterAttackService
             );
         }
 
-        return $this->hitCalc->hit($monster, $target, (int) round($minDamage), (int) round($maxDamage));
+        return $this->hitCalc->hit($monster, $target, (int) round($minDamage), (int) round($maxDamage), canDodge: $canDodge);
     }
 
     private function getSkillEmoji(string $skillCode): string
