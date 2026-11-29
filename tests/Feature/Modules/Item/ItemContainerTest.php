@@ -195,7 +195,8 @@ final class ItemContainerTest extends TestCase
         $this->assertSame(ShareItemType::CONTAINER, $case->type);
         $this->assertSame([ShareItemType::TREASURE_MAP->value], $case->container_allowed_types);
         $this->assertSame(50, $case->container_capacity);
-        $this->assertFalse($case->is_give);
+        $this->assertTrue($case->is_give);
+        $this->assertTrue($case->is_clan_warehouse_allowed);
         $this->assertFalse($case->is_droppable);
     }
 
@@ -242,5 +243,16 @@ final class ItemContainerTest extends TestCase
         $this->assertSame(10, (int) $rows->sole()->count);
         $this->assertDatabaseCount('item_container_entries', 0);
         $this->assertSame(2, DB::table('items')->count());
+    }
+
+    public function test_container_can_be_transferred_only_when_all_contents_allow_it(): void
+    {
+        $service = app(ItemContainerService::class);
+        $service->deposit($this->economyUser(), 201, 1, 4);
+        DB::table('share_items')->where('id', 1)->update(['is_give' => true, 'is_clan_warehouse_allowed' => false]);
+
+        $this->assertTrue(ItemContainerEntry::contentsAllow(201, 'is_give'));
+        $this->assertFalse(ItemContainerEntry::contentsAllow(201, 'is_clan_warehouse_allowed'));
+        $this->assertTrue(ItemContainerEntry::contentsAllow(999, 'is_clan_warehouse_allowed'));
     }
 }

@@ -126,6 +126,11 @@ final readonly class ItemContainerService
             }
 
             Backpack::createForItem(userId: $user->id, item: $item, count: $quantity);
+            if ($item->itemInfo->type === ShareItemType::TREASURE_MAP) {
+                // Футляр мог перейти к другому игроку — поиск карты принадлежит тому, кто её достал.
+                TreasureHunt::query()->where('map_item_id', $item->id)
+                    ->update(['user_id' => $user->id] + ItemStackSplitter::stoppedTreasureSearch());
+            }
         }, attempts: 3);
     }
 

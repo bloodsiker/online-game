@@ -128,7 +128,9 @@ class ShareItem extends Model
                 $item->is_stackable = true;
             }
             if ($item->type === ShareItemType::CONTAINER) {
-                foreach (['is_sell', 'is_give', 'is_droppable', 'is_auction_sellable', 'is_clan_warehouse_allowed', 'is_use', 'is_slot_usable', 'is_stackable'] as $flag) {
+                // Передача игроку и клановый склад разрешены: содержимое едет вместе с контейнером
+                // (см. ItemContainerEntry::contentsAllow()).
+                foreach (['is_sell', 'is_droppable', 'is_auction_sellable', 'is_use', 'is_slot_usable', 'is_stackable'] as $flag) {
                     $item->$flag = false;
                 }
                 $item->expire = null;
@@ -315,5 +317,4 @@ class ShareItem extends Model
             ? null
             : now()->addMinutes($this->expire);
     }
-
 }

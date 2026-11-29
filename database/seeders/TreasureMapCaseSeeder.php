@@ -29,6 +29,8 @@ final class TreasureMapCaseSeeder extends Seeder
             'rarity' => ItemRarity::COMMON,
             'image' => '/img/bank_stock/ev_dec_card_box.gif',
             'container_capacity' => 50,
+            'is_give' => true,
+            'is_clan_warehouse_allowed' => true,
             'container_allowed_types' => [ShareItemType::TREASURE_MAP->value],
         ])->save();
     }

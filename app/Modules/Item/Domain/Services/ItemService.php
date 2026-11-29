@@ -14,6 +14,7 @@ use App\Modules\Item\Domain\Enums\ItemActionType;
 use App\Modules\Item\Domain\Enums\LocationItemInteractionType;
 use App\Modules\Item\Domain\Exceptions\ChestUnavailableException;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
+use App\Modules\Item\Infrastructure\Persistence\Models\ItemContainerEntry;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemInChest;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemOnLocation;
 use App\Modules\Player\Application\Services\HotbarService;
@@ -206,6 +207,9 @@ class ItemService
             $item = $backpackItem->item;
             if (! $item->itemInfo->is_give) {
                 return __('Этот предмет нельзя передать другому игроку.');
+            }
+            if ($item->itemInfo->type === ShareItemType::CONTAINER && ! ItemContainerEntry::contentsAllow((int) $item->id, 'is_give')) {
+                return __('В контейнере есть предметы, которые нельзя передать. Сначала достаньте их.');
             }
             // Keep the exact instance, quantity, expiration and upgrades.
             if (Backpack::query()->where('item_id', $item->id)->where('id', '!=', $backpackItem->id)->exists()

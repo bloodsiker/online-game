@@ -14,6 +14,8 @@ use App\Modules\Clan\Domain\Models\ClanWarehouseLog;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ClanWarehouseItemTooltipStrategy;
 use App\Modules\Item\Application\ItemTooltip\Strategy\WarehouseLogItemTooltipStrategy;
+use App\Modules\Item\Infrastructure\Persistence\Models\ItemContainerEntry;
+use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\Request;
@@ -79,12 +81,15 @@ class ClanWarehouseController extends Controller
                 ->where('equipped', 0)
                 ->get();
 
+            $allowedInWarehouse = static fn (Backpack $backpack): bool => $backpack->item->itemInfo->is_clan_warehouse_allowed
+                && ($backpack->item->itemInfo->type !== ShareItemType::CONTAINER
+                    || ItemContainerEntry::contentsAllow((int) $backpack->item_id, 'is_clan_warehouse_allowed'));
             $blockedItemIds = $items
-                ->filter(static fn (Backpack $backpack): bool => ! $backpack->item->itemInfo->is_clan_warehouse_allowed)
+                ->reject($allowedInWarehouse)
                 ->pluck('item_id')
                 ->all();
             $items = $items
-                ->filter(static fn (Backpack $backpack): bool => $backpack->item->itemInfo->is_clan_warehouse_allowed)
+                ->filter($allowedInWarehouse)
                 ->values();
 
             if ($items->isEmpty()) {
