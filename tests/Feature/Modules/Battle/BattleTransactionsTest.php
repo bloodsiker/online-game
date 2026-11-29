@@ -11,11 +11,17 @@ use App\Modules\Battle\Application\UseCases\RunAway;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Dungeon\Application\Services\DungeonCoordinator;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
+use App\Modules\Location\Application\UseCases\MoveToLocation;
+use App\Modules\Location\Application\UseCases\PassThroughGate;
+use App\Modules\Location\Domain\Contracts\LocationReadRepository;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
+use App\Modules\Player\Domain\DTO\StatSheet;
+use App\Modules\Player\Domain\Services\PlayerStatService;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use PDOException;
@@ -84,6 +90,48 @@ class BattleTransactionsTest extends TestCase
             ->assertSessionHas('message', __('Этот противник больше недоступен.'));
 
         $this->assertDatabaseCount('battles', 0);
+    }
+
+    public function test_movement_and_gate_show_attack_notice_before_opening_battle(): void
+    {
+        $this->withoutMiddleware()->withoutExceptionHandling();
+        $battleId = $this->enter(2);
+        $user = $this->economyUser();
+        $user->player->setRelation('skills', collect());
+        Auth::setUser($user);
+
+        $this->mock(MoveToLocation::class)->shouldReceive('execute')->once()->with($user, 'east');
+        $this->mock(PassThroughGate::class)->shouldReceive('execute')->once()->with($user, 1);
+        $this->mock(PlayerStatService::class)->shouldReceive('resolve')->twice()->andReturn(new StatSheet);
+        Schema::table('players', fn (Blueprint $table) => $table->boolean('is_main')->default(true));
+        Schema::table('locations', fn (Blueprint $table) => $table->unsignedBigInteger('map_id')->nullable());
+        Schema::table('effects', fn (Blueprint $table) => $table->string('slug')->nullable());
+        (require database_path('migrations/2026_07_22_000000_create_location_gates_table.php'))->up();
+
+        $location = Location::findOrFail(1);
+        $location->setRelation('npcs', collect())->setRelation('structures', collect());
+        $repository = $this->mock(LocationReadRepository::class);
+        $repository->shouldReceive('findLocationOrFail')->twice()->with(1)->andReturn($location);
+        $repository->shouldReceive('findDungeonSessionByUserId')->twice()->with($user->id)->andReturnNull();
+        $repository->shouldReceive('getMonstersOnLocation', 'getLocationUsers')->with(1, $user)->andReturn(collect());
+        $repository->shouldReceive('countItemsOnLocation')->twice()->with($user, 1)->andReturn(0);
+
+        $views = app('view');
+        $views->getDispatcher()->forget('composing: location::index');
+        $views->share(['resumableTrade' => null, 'locationEvents' => []]);
+
+        $arrival = route('location', ['arrival' => 1]);
+        foreach ([route('move-to', ['direction' => 'east']), route('gate-pass', ['gateId' => 1])] as $url) {
+            Cache::forget('cd:move:'.$user->id);
+            $this->post($url)->assertStatus(303)->assertRedirect($arrival);
+            $this->get($arrival)->assertOk()->assertViewIs('location::index')
+                ->assertSee(__('Вы атакованы!'))
+                ->assertSee('href="'.route('fight', ['id' => $battleId]).'" id="attack"', false);
+        }
+
+        $this->assertDatabaseHas('battle_details', ['battle_id' => $battleId, 'user_id' => $user->id, 'status' => 1]);
+        $this->assertDatabaseCount('battles', 1);
+        $this->assertDatabaseCount('battle_rounds', 2);
     }
 
     public function test_fountain_requires_current_location_and_refuses_healing_during_battle(): void

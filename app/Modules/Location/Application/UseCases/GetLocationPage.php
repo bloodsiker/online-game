@@ -27,7 +27,7 @@ class GetLocationPage
         private readonly LocationPageViewMapper $mapper,
     ) {}
 
-    public function execute(User $user): LocationResultDTO
+    public function execute(User $user, bool $showAttackNotice = false): LocationResultDTO
     {
         if ($this->expireDungeonSession->execute($user)) {
             session()->flash('message', 'Время в подземелье истекло! Вы возвращены к входу.');
@@ -39,7 +39,7 @@ class GetLocationPage
 
         $battle = $this->battleOrchestrator->handleLocationEntry($location);
 
-        if ($battle instanceof Battle) {
+        if ($battle instanceof Battle && ! $showAttackNotice) {
             $randomAttackedMonster = $this->monsterSelector->getRandomActiveMonster($battle);
             if ($randomAttackedMonster?->locationMonster instanceof MonsterOnLocation) {
                 $randomAttackedMonster->locationMonster->regenerate();
@@ -64,7 +64,7 @@ class GetLocationPage
                 $user,
                 $location,
                 $playerDecorator,
-                null,
+                $battle?->id,
                 $this->readRepository->getMonstersOnLocation($location->id, $user),
                 $this->readRepository->getLocationUsers($location->id, $user),
                 $dungeonSession,

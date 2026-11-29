@@ -12,6 +12,7 @@ use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Location\Domain\Services\PlayerMovementService;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Player\Domain\Services\PlayerEquipmentLoader;
+use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Structure\Prison\Application\Services\DetentionService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;
@@ -66,6 +67,7 @@ class PlayerMovementBattleGuardTest extends TestCase
         $location = (new Location)->forceFill(['id' => 2, 'east' => 3]);
         $user = (new User)->forceFill(['id' => 7, 'location_id' => 2]);
         $user->setRelation('currentLocation', $location);
+        $user->setRelation('player', new Player);
 
         $service = new PlayerMovementService(
             Mockery::mock(BackpackService::class),

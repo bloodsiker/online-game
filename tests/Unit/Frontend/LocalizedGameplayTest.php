@@ -18,8 +18,11 @@ use App\Modules\Share\Domain\Enums\ShareItemStatType;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
@@ -179,6 +182,13 @@ class LocalizedGameplayTest extends TestCase
 
     public function test_location_labels_translate_without_translating_content(): void
     {
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'database.connections.sqlite.url' => null]);
+        DB::purge('sqlite');
+        Schema::create('locations', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('map_id')->nullable();
+            $table->unsignedBigInteger('dungeon_id')->nullable();
+        });
         app()->setLocale('uk');
         $moves = [];
         foreach (['up' => 'вверх', 'down' => 'вниз', 'north' => 'север', 'south' => 'юг', 'east' => 'восток', 'west' => 'запад'] as $key => $label) {

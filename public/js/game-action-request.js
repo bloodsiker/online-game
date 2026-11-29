@@ -1,5 +1,9 @@
 (() => {
     const actionPath = /^\/(?:location\/(?:move|gate)\/[^/]+|fight\/attack\/(?:monster\/\d+|\d+\/\d+\/\d+)|clan-boss\/battle\/\d+\/attack\/\d+\/\d+)$/;
+    const idleBeforeTokenCheck = 60_000;
+    let lastFormSubmission = Date.now();
+    let tokenRefresh = null;
+    let waitingToSubmit = false;
 
     function sameOriginUrl(value) {
         try {
@@ -16,10 +20,31 @@
 
     function submit(url, target = '_self') {
         const action = sameOriginUrl(url);
-        const csrf = csrfMeta()?.content;
+        if (!action || !csrfMeta()?.content || waitingToSubmit) return false;
 
-        if (!action || !csrf) return false;
+        if (!tokenRefresh && Date.now() - lastFormSubmission < idleBeforeTokenCheck) {
+            submitForm(action, target);
+            return true;
+        }
 
+        const targetWindow = target === '_self' ? window : window.frames?.[target];
+        const targetDocument = targetWindow?.document;
+        waitingToSubmit = true;
+        refreshToken().then(refreshed => {
+            if (!refreshed) {
+                window.gameSessionGuard?.check();
+                return;
+            }
+            if (targetWindow?.document === targetDocument) submitForm(action, target);
+        }).catch(() => {
+            // Leave the frame in place if the token could not be refreshed.
+        }).finally(() => { waitingToSubmit = false; });
+
+        return true;
+    }
+
+    function submitForm(action, target) {
+        lastFormSubmission = Date.now();
         const form = document.createElement('form');
         form.method = 'post';
         form.action = action.href;
@@ -29,16 +54,12 @@
         const token = document.createElement('input');
         token.type = 'hidden';
         token.name = '_token';
-        token.value = csrf;
+        token.value = csrfMeta().content;
         form.append(token);
         document.body.append(form);
         form.submit();
         form.remove();
-
-        return true;
     }
-
-    let tokenRefresh = null;
 
     function refreshToken() {
         if (tokenRefresh) return tokenRefresh;

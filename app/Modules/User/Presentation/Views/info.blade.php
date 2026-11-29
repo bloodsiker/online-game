@@ -403,7 +403,7 @@
                                                             <tbody>
                                                             <tr height="22">
                                                                 <td width="27" class="tbl-usi-hdr lc"><b></b></td>
-                                                                <td align="center" class="tbl-usi-hdr mbg">{{ $user->currentLocation?->name }} [№{{ $user->currentLocation?->id }}]</td>
+                                                                <td align="center" class="tbl-usi-hdr mbg">{{ $user->currentLocation?->name }}</td>
                                                                 <td width="27" class="tbl-usi-hdr rc"><b></b></td>
                                                             </tr>
                                                             </tbody>

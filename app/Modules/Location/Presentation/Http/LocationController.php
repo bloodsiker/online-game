@@ -16,6 +16,7 @@ use App\Modules\Location\Domain\Services\GatheringService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use App\Modules\Weather\Application\Services\WeatherService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 
@@ -32,7 +33,7 @@ class LocationController extends Controller
         private readonly ClanBossService $clanBossService,
     ) {}
 
-    public function index(): mixed
+    public function index(Request $request): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -41,7 +42,7 @@ class LocationController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
-        $result = $this->getLocationPage->execute($user);
+        $result = $this->getLocationPage->execute($user, showAttackNotice: $request->boolean('arrival'));
 
         if ($result->fight !== null) {
             return view('battle::index', [
@@ -60,26 +61,22 @@ class LocationController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        if (! Cache::add('cd:move:'.$user->id, 1, 1)) {
-            return redirect()->route('location');
+        if (Cache::add('cd:move:'.$user->id, 1, 1)) {
+            $this->moveToLocation->execute($user, $direction);
         }
 
-        $this->moveToLocation->execute($user, $direction);
-
-        return redirect()->route('location', status: 303);
+        return redirect()->route('location', ['arrival' => 1], status: 303);
     }
 
     public function passGate(int $gateId): mixed
     {
         /** @var User $user */
         $user = Auth::user();
-        if (! Cache::add('cd:move:'.$user->id, 1, 1)) {
-            return redirect()->route('location');
+        if (Cache::add('cd:move:'.$user->id, 1, 1)) {
+            $this->passThroughGate->execute($user, $gateId);
         }
 
-        $this->passThroughGate->execute($user, $gateId);
-
-        return redirect()->route('location', status: 303);
+        return redirect()->route('location', ['arrival' => 1], status: 303);
     }
 
     public function takeItems(): mixed
