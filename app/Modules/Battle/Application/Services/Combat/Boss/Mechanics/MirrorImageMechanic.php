@@ -10,6 +10,11 @@ use App\Modules\Battle\Application\Services\Combat\Boss\BossFightContext;
  */
 class MirrorImageMechanic extends BaseBossMechanic
 {
+    public function requiresAction(): bool
+    {
+        return true;
+    }
+
     public function execute(BossFightContext $context): void
     {
         $imageCount = $this->getConfig('image_count', 2);

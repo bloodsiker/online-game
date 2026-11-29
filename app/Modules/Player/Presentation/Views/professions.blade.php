@@ -179,7 +179,7 @@
         </table>
     </td></tr></tbody>
 </table>
-{!! $itemTooltipScript !!}
+{!! $itemTooltipScript ?? '' !!}
 <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
 <script>
     document.querySelectorAll('[data-profession-tab]').forEach(function (tab) {

@@ -59,5 +59,7 @@ final readonly class CharacterDTO
          * @var array{min: int, max: int}
          */
         public array $weaponDamageDebuff = ['min' => 0, 'max' => 0],
+        /** На сколько урон поднят временными баффами — StatSheet::$buffBonus. */
+        public array $weaponDamageBuff = ['min' => 0, 'max' => 0],
     ) {}
 }

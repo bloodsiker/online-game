@@ -464,6 +464,9 @@
                                             {{ __('Здоровье:') }}
                                             <b style="color:#8d4f49">{{ $character->hpNow }}</b>
                                             / <b style="color:#59483d">{{ $character->stats->getHpMax() }}</b>
+                                            @if($character->stats->getBuffBonus('hp_max') > 0)
+                                            <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('hp_max') }})</span>
+                                            @endif
                                             @if($character->stats->getDebuffReduction('hp_max') > 0)
                                                 <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('hp_max') }})</span>
                                             @endif
@@ -482,6 +485,10 @@
                                             <span class="char-stat-label">{{ __('Урон') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Урон оружия за раунд: одно оружие (включая двуручное) бьёт одной рукой, два оружия — суммарно. Растёт от Силы.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Урон')]) }}">?</button></span></span>
                                             <span class="char-stat-val">
                                                 {{ format_money($character->weaponDamage['min']) }} – {{ format_money($character->weaponDamage['max']) }}
+                                                @php $dmgBuffAvg = (int) round(($character->weaponDamageBuff['min'] + $character->weaponDamageBuff['max']) / 2); @endphp
+                                                @if($dmgBuffAvg > 0)
+                                                    <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $dmgBuffAvg }})</span>
+                                                @endif
                                                 @php $dmgDebuffAvg = (int) round(($character->weaponDamageDebuff['min'] + $character->weaponDamageDebuff['max']) / 2); @endphp
                                                 @if($dmgDebuffAvg > 0)
                                                     <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $dmgDebuffAvg }})</span>
@@ -492,6 +499,9 @@
                                             <span class="char-stat-label">{{ __('Броня') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Снижает получаемый физический урон. Цифра в скобках — примерное снижение урона от монстра вашего уровня; от более сильных монстров оно меньше, от более слабых — больше. Каждое следующее очко даёт чуть меньше, чем предыдущее. Растёт от Силы и экипировки.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Броня')]) }}">?</button></span></span>
                                             <span class="char-stat-val">
                                                 {{ $character->stats->getArmor() }}
+                                                @if($character->stats->getBuffBonus('armor') > 0)
+                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('armor') }})</span>
+                                                @endif
                                                 @php $armorCut = (int) round(\App\Modules\Battle\Application\Services\Combat\HitCalculator::armorMitigation((float) $character->stats->getArmor(), (int) $character->level, (int) $character->level) * 100); @endphp
                                                 <span style="color:#7a8696;font-size:11px" title="{{ __('Примерное снижение физического урона от монстра вашего уровня') }}">(−{{ $armorCut }}%)</span>
                                                 @if($character->stats->getDebuffReduction('armor') > 0)
@@ -503,6 +513,9 @@
                                             <span class="char-stat-label">{{ __('Крит') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Шанс нанести критический удар. Сравнивается с критом противника: чем больше перевес, тем выше шанс. Растёт от Интуиции и экипировки.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Крит')]) }}">?</button></span></span>
                                             <span class="char-stat-val">
                                                 {{ $character->stats->getCritical() }}
+                                                @if($character->stats->getBuffBonus('critical') > 0)
+                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('critical') }})</span>
+                                                @endif
                                                 @if($character->stats->getDebuffReduction('critical') > 0)
                                                     <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('critical') }})</span>
                                                 @endif
@@ -512,6 +525,9 @@
                                             <span class="char-stat-label">{{ __('Сила крит. удара') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Во сколько процентов от обычного урона наносится физический критический удар. Растёт от Интуиции и экипировки.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Сила крит. удара')]) }}">?</button></span></span>
                                             <span class="char-stat-val">
                                                 {{ $character->stats->getCritDamage() }}%
+                                                @if($character->stats->getBuffBonus('crit_damage') > 0)
+                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('crit_damage') }}%)</span>
+                                                @endif
                                                 @if($character->stats->getDebuffReduction('crit_damage') > 0)
                                                     <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('crit_damage') }}%)</span>
                                                 @endif
@@ -521,6 +537,9 @@
                                             <span class="char-stat-label">{{ __('Уворот') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Шанс полностью избежать удара. Сравнивается с уворотом противника: чем больше перевес, тем выше шанс. Растёт от Ловкости и экипировки.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Уворот')]) }}">?</button></span></span>
                                             <span class="char-stat-val">
                                                 {{ $character->stats->getDodge() }}
+                                                @if($character->stats->getBuffBonus('dodge') > 0)
+                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('dodge') }})</span>
+                                                @endif
                                                 @if($character->stats->getDebuffReduction('dodge') > 0)
                                                     <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('dodge') }})</span>
                                                 @endif
@@ -555,6 +574,9 @@
                                             {{ __('Мана:') }}
                                             <b style="color:#526f8d">{{ $character->mpNow }}</b>
                                             / <b style="color:#59483d">{{ $character->stats->getMpMax() }}</b>
+                                            @if($character->stats->getBuffBonus('mp_max') > 0)
+                                            <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('mp_max') }})</span>
+                                            @endif
                                             @if($character->stats->getDebuffReduction('mp_max') > 0)
                                                 <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('mp_max') }})</span>
                                             @endif
@@ -567,6 +589,9 @@
                                             <span class="char-stat-label">{{ __('Магическая атака') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Прибавляется к силе заклинаний вместе с Интеллектом: увеличивает урон и лечение магией. Даёт экипировка.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Магическая атака')]) }}">?</button></span></span>
                                             <span class="char-stat-val">
                                                 {{ $character->stats->getMagicAttack() }}
+                                                @if($character->stats->getBuffBonus('magic_attack') > 0)
+                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('magic_attack') }})</span>
+                                                @endif
                                                 @if($character->stats->getDebuffReduction('magic_attack') > 0)
                                                     <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('magic_attack') }})</span>
                                                 @endif
@@ -576,6 +601,9 @@
                                             <span class="char-stat-label">{{ __('Магическое сопротивление') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Снижает получаемый магический урон. Каждое следующее очко даёт чуть меньше, чем предыдущее. Растёт от Мудрости и экипировки.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Магическое сопротивление')]) }}">?</button></span></span>
                                             <span class="char-stat-val">
                                                 {{ $character->stats->getMagicResistance() }}
+                                                @if($character->stats->getBuffBonus('magic_resistance') > 0)
+                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('magic_resistance') }})</span>
+                                                @endif
                                                 @if($character->stats->getDebuffReduction('magic_resistance') > 0)
                                                     <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('magic_resistance') }})</span>
                                                 @endif
@@ -585,6 +613,9 @@
                                             <span class="char-stat-label">{{ __('Магический крит') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Вероятность критического срабатывания атакующего заклинания.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Магический крит')]) }}">?</button></span></span>
                                             <span class="char-stat-val">
                                                 {{ $character->stats->getMagicCriticalChance() }}%
+                                                @if($character->stats->getBuffBonus('magic_critical') > 0)
+                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('magic_critical') }}%)</span>
+                                                @endif
                                                 @if($character->stats->getDebuffReduction('magic_critical') > 0)
                                                     <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('magic_critical') }})</span>
                                                 @endif

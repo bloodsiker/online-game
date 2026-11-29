@@ -20,7 +20,8 @@ class BossMechanicsService
         MonsterOnLocation $locationMonster,
         Battle $battle,
         Player $player,
-        AttackResultDTO $result
+        AttackResultDTO $result,
+        bool $bossIsControlled = false,
     ): void {
         $monster = $locationMonster->monster;
 
@@ -44,6 +45,9 @@ class BossMechanicsService
                 }
 
                 $mechanic = $mechanicModel->getInstance();
+                if ($bossIsControlled && $mechanic->requiresAction()) {
+                    continue;
+                }
 
                 $context = new BossFightContext($locationMonster, $battle, $player, $result);
 

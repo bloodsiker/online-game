@@ -12,6 +12,11 @@ use App\Modules\Battle\Application\Services\Combat\Boss\BossFightContext;
  */
 class TeleportMechanic extends BaseBossMechanic
 {
+    public function requiresAction(): bool
+    {
+        return true;
+    }
+
     public function execute(BossFightContext $context): void
     {
         $duration = $this->getConfig('duration_turns', 2);

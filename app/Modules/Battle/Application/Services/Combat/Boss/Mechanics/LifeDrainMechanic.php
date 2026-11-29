@@ -10,6 +10,11 @@ use App\Modules\Battle\Application\Services\Combat\Boss\BossFightContext;
  */
 class LifeDrainMechanic extends BaseBossMechanic
 {
+    public function requiresAction(): bool
+    {
+        return true;
+    }
+
     public function execute(BossFightContext $context): void
     {
         $drainPercent = $this->getConfig('drain_percent', 20);

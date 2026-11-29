@@ -168,7 +168,7 @@ readonly class FightOrchestrator
 
         if ($isBoss && $locationMonster->hp_now > 0) {
             $this->bossPhaseService->checkAndTriggerPhase($locationMonster, $battle, $playerLog);
-            $this->bossMechanicsService->processMechanics($locationMonster, $battle, $player, $playerLog);
+            $this->bossMechanicsService->processMechanics($locationMonster, $battle, $player, $playerLog, bossIsControlled: $monsterIsStunned);
         }
 
         if ($isDummy && $locationMonster->hp_now > 0 && ! $monsterIsStunned

@@ -23,6 +23,11 @@ use App\Modules\Monster\Infrastructure\Persistence\Models\BossMechanic;
  */
 class DebuffPlayerMechanic extends BaseBossMechanic
 {
+    public function requiresAction(): bool
+    {
+        return true;
+    }
+
     public function __construct(
         BossMechanic $mechanic,
         private readonly BattleEffectService $effectService,

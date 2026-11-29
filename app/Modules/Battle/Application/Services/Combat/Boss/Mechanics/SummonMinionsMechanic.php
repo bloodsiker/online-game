@@ -31,6 +31,11 @@ use Illuminate\Support\Collection;
  */
 class SummonMinionsMechanic extends BaseBossMechanic
 {
+    public function requiresAction(): bool
+    {
+        return true;
+    }
+
     public function __construct(
         BossMechanic $mechanic,
         private readonly MonsterOnLocationRepository $monsterOnLocationRepository,

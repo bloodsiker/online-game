@@ -37,6 +37,11 @@ abstract class BaseBossMechanic implements BossMechanicInterface
         );
     }
 
+    public function requiresAction(): bool
+    {
+        return false;
+    }
+
     public function canTrigger(BossFightContext $context): bool
     {
         // Перевірка HP threshold

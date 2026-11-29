@@ -110,6 +110,14 @@ class StatSheet implements FightHitInterface
         return $this->debuffReduction[$stat] ?? 0;
     }
 
+    /** На сколько единиц характеристику подняли временные баффы (эликсиры, заклинания). */
+    public array $buffBonus = [];
+
+    public function getBuffBonus(string $stat): int
+    {
+        return (int) round($this->buffBonus[$stat] ?? 0);
+    }
+
     // FightHitInterface
     public function getArmor(): int
     {

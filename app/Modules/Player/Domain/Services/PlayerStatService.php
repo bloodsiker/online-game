@@ -117,6 +117,7 @@ class PlayerStatService
             'endurance' => (float) floor($player->endurance),
         ];
 
+        $sourceModifiers = $modifiers;
         $primary = $this->applyModifiers($primaryBase, $modifiers);
 
         // ── Проход 2: производные от итоговых первичных ─────────────────────
@@ -185,9 +186,34 @@ class PlayerStatService
             }
         }
 
+        // Тот же расчёт без временных баффов (эликсиры, заклинания-эффекты) —
+        // разница с $computed показывает в UI «(+X)» рядом с характеристикой.
+        $isTemporaryBuff = static fn (StatModifier $m): bool => $m->value > 0
+            && (str_starts_with($m->source, 'buff:') || str_starts_with($m->source, 'active_effect:'));
+        $buffBonus = [];
+        if (array_filter($sourceModifiers, $isTemporaryBuff) !== []) {
+            $modifiersWithoutBuffs = array_values(array_filter($sourceModifiers, static fn (StatModifier $m): bool => ! $isTemporaryBuff($m)));
+            $primaryWithoutBuffs = $this->applyModifiers($primaryBase, $modifiersWithoutBuffs);
+            $strengthPctWithoutBuffs = PlayerStatFormulas::strengthDamagePercent(
+                (float) $primaryWithoutBuffs['strength'],
+                max(1, (int) $player->lvl),
+            );
+            foreach (['left_min_dmg', 'left_max_dmg', 'right_min_dmg', 'right_max_dmg'] as $dmgStat) {
+                $modifiersWithoutBuffs[] = new StatModifier(stat: $dmgStat, value: $strengthPctWithoutBuffs, isPercent: true, source: 'strength');
+            }
+            $computedWithoutBuffs = $primaryWithoutBuffs + $this->applyModifiers($makeDerived($primaryWithoutBuffs), $modifiersWithoutBuffs);
+            foreach ($computedWithoutBuffs as $stat => $valueWithoutBuffs) {
+                $bonus = $computed[$stat] - $valueWithoutBuffs;
+                if ($bonus > 0) {
+                    $buffBonus[$stat] = $bonus;
+                }
+            }
+        }
+
         $sheet = new StatSheet;
         $sheet->modifiers = $modifiers;
         $sheet->debuffReduction = $debuffReduction;
+        $sheet->buffBonus = $buffBonus;
         $sheet->freeStats = $player->free_stats;
         $sheet->strength = $computed['strength'];
         $sheet->intuition = $computed['intuition'];

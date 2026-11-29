@@ -10,6 +10,11 @@ use App\Modules\Battle\Application\Services\Combat\Boss\BossFightContext;
  */
 class BerserkMechanic extends BaseBossMechanic
 {
+    public function requiresAction(): bool
+    {
+        return true;
+    }
+
     public function execute(BossFightContext $context): void
     {
         $attackIncrease = $this->getConfig('attack_increase_percent', 100);

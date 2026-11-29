@@ -59,6 +59,7 @@ class GetCharacter
             skills: $skills,
             weaponDamage: $this->weaponDamageRange($player, $stats),
             weaponDamageDebuff: $this->weaponDamageDebuffReduction($player, $stats),
+            weaponDamageBuff: $this->weaponDamageDelta($player, $stats->getBuffBonus(...)),
         );
     }
 
@@ -109,6 +110,17 @@ class GetCharacter
      */
     private function weaponDamageDebuffReduction(Player $player, StatSheet $stats): array
     {
+        return $this->weaponDamageDelta($player, $stats->getDebuffReduction(...));
+    }
+
+    /**
+     * Сумма поправки по рукам, которыми реально бьёт игрок (как в weaponDamageRange()).
+     *
+     * @param  callable(string): int  $delta
+     * @return array{min: int, max: int}
+     */
+    private function weaponDamageDelta(Player $player, callable $delta): array
+    {
         $equip = $player->playerEquip;
         $left = $equip?->handLeft;
         $right = $equip?->handRight;
@@ -121,16 +133,16 @@ class GetCharacter
 
         return match (true) {
             $leftWeapon && $rightWeapon => [
-                'min' => $stats->getDebuffReduction('left_min_dmg') + $stats->getDebuffReduction('right_min_dmg'),
-                'max' => $stats->getDebuffReduction('left_max_dmg') + $stats->getDebuffReduction('right_max_dmg'),
+                'min' => $delta('left_min_dmg') + $delta('right_min_dmg'),
+                'max' => $delta('left_max_dmg') + $delta('right_max_dmg'),
             ],
             ! $leftWeapon && $rightWeapon => [
-                'min' => $stats->getDebuffReduction('right_min_dmg'),
-                'max' => $stats->getDebuffReduction('right_max_dmg'),
+                'min' => $delta('right_min_dmg'),
+                'max' => $delta('right_max_dmg'),
             ],
             default => [
-                'min' => $stats->getDebuffReduction('left_min_dmg'),
-                'max' => $stats->getDebuffReduction('left_max_dmg'),
+                'min' => $delta('left_min_dmg'),
+                'max' => $delta('left_max_dmg'),
             ],
         };
     }

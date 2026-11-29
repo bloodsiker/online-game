@@ -17,6 +17,11 @@ use App\Modules\Battle\Application\Services\Combat\Boss\BossFightContext;
  */
 class BuffSelfMechanic extends BaseBossMechanic
 {
+    public function requiresAction(): bool
+    {
+        return true;
+    }
+
     public function execute(BossFightContext $context): void
     {
         $attackIncrease = (int) $this->getConfig('attack_increase_percent', 0);
