@@ -65,7 +65,7 @@ class ShopController extends Controller
         if ($request->boolean('filter')) {
             $request->session()->put($key, $request->only([
                 'search', 'available', 'level_mode', 'level_from', 'level_to',
-                'rarity', 'sort',
+                'rarity', 'sort', 'item_class', 'item_set',
             ]));
         }
 
@@ -90,6 +90,8 @@ class ShopController extends Controller
                 array_map(static fn (ItemRarity $rarity): string => $rarity->value, ItemRarity::cases()),
             )),
             sort: array_key_exists($sort, ShopFilterDTO::SORTS) ? $sort : ShopFilterDTO::SORT_DEFAULT,
+            classId: (int) $input->get('item_class') ?: null,
+            setId: (int) $input->get('item_set') ?: null,
         );
     }
 

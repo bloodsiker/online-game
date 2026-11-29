@@ -27,5 +27,9 @@ final readonly class ShopBuyPageDTO
         public int $playerLevel = 0,
         /** @var array<int, int> Сколько предметов-требований (бартер) у игрока в сумке: share_item_id => count */
         public array $ownedRequirementCounts = [],
+        /** @var list<array{id: int, name: string}> Классы, представленные в текущей категории */
+        public array $classOptions = [],
+        /** @var list<array{id: int, name: string}> Комплекты, представленные в текущей категории */
+        public array $setOptions = [],
     ) {}
 }

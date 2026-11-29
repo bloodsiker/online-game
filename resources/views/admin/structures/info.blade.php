@@ -121,6 +121,7 @@
 	                                    <div class="mb-3">
 	                                        <a class="modal-with-zoom-anim ws-normal btn btn-sm btn-primary" href="#modalShop">Добавить предмет</a>
 	                                        <a class="modal-with-zoom-anim ws-normal btn btn-sm btn-success" href="#modalCategory">Добавить категорию</a>
+	                                        <a class="modal-with-zoom-anim ws-normal btn btn-sm btn-info" href="#modalShopTag">Классы и комплекты</a>
 	                                    </div>
 	                                    @php
 	                                        $attachedCategoryIds = $structure->categories->pluck('id')->all();
@@ -226,6 +227,35 @@
         </div>
 	    </div>
 
+	    {{-- Модалка: справочник «Класс» / «Комплект» для фильтров магазина --}}
+	    <div id="modalShopTag" class="modal-block zoom-anim-dialog modal-block-info mfp-hide">
+	        <section class="card">
+	            <form action="{{ route('admin.structure.info.shop_tag', $structure->id) }}" method="post">
+	                <header class="card-header"><h2 class="card-title">Классы и комплекты (фильтры магазина)</h2></header>
+	                <div class="card-body">
+	                    {{ csrf_field() }}
+	                    <p class="text-muted mb-2">
+	                        Классы: {{ $itemClasses->pluck('name')->implode(', ') ?: '—' }}<br>
+	                        Комплекты: {{ $itemSets->pluck('name')->implode(', ') ?: '—' }}
+	                    </p>
+	                    <div class="form-group mb-2">
+	                        <label>Справочник</label>
+	                        <select name="type" class="form-control"><option value="class">Класс</option><option value="set">Комплект</option></select>
+	                    </div>
+	                    <div class="form-group mb-2"><label>Название (рус)</label><input type="text" name="name" class="form-control" maxlength="100" required></div>
+	                    <div class="form-group mb-2"><label>Название (укр, необязательно)</label><input type="text" name="name_uk" class="form-control" maxlength="100"></div>
+	                    <small class="text-muted">Значения назначаются товару в таблице магазина (поля «Класс» и «Комплект» под категорией).</small>
+	                </div>
+	                <footer class="card-footer">
+	                    <div class="col-md-12 text-end">
+	                        <button class="btn btn-primary">Добавить</button>
+	                        <button type="button" class="btn btn-default modal-dismiss">Закрыть</button>
+	                    </div>
+	                </footer>
+	            </form>
+	        </section>
+	    </div>
+
 	    {{-- Модалка: добавить категорию магазина --}}
 	    <div id="modalCategory" class="modal-block zoom-anim-dialog modal-block-primary mfp-hide">
 	        <section class="card">
@@ -278,6 +308,12 @@
                                 <option value="{{ $category->id }}">{{ $category->name }}</option>
                             @endforeach
                         </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6"><div class="form-group mb-2"><label>Класс</label>
+                            <select name="item_class_id" class="form-control"><option value="">—</option>@foreach($itemClasses as $itemClass)<option value="{{ $itemClass->id }}">{{ $itemClass->name }}</option>@endforeach</select></div></div>
+                        <div class="col-md-6"><div class="form-group mb-2"><label>Комплект</label>
+                            <select name="item_set_id" class="form-control"><option value="">—</option>@foreach($itemSets as $itemSet)<option value="{{ $itemSet->id }}">{{ $itemSet->name }}</option>@endforeach</select></div></div>
                     </div>
                     <div class="row">
                         <div class="col-md-4">

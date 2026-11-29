@@ -13,7 +13,9 @@ use App\Modules\Share\Infrastructure\Persistence\Models\ShareStructureCategory;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\Shop\Application\UseCases\ReorderShopItems;
 use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItem;
+use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItemClass;
 use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItemRequirement;
+use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItemSet;
 use App\Services\Media\AdminImageStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -104,8 +106,10 @@ class StructureController extends Controller
         ]);
         $allActions = ShareAction::orderBy('name->ru')->get();
         $allCategories = ShareStructureCategory::orderBy('name->ru')->get();
+        $itemClasses = ShopItemClass::query()->orderBy('sort_order')->orderBy('id')->get();
+        $itemSets = ShopItemSet::query()->orderBy('sort_order')->orderBy('id')->get();
 
-        return view('admin.structures.info', compact('structure', 'allActions', 'allCategories'));
+        return view('admin.structures.info', compact('structure', 'allActions', 'allCategories', 'itemClasses', 'itemSets'));
     }
 
     public function reorderShopItems(Request $request, Structure $structure, ReorderShopItems $reorder): RedirectResponse
@@ -131,6 +135,8 @@ class StructureController extends Controller
             'structure_id' => $structure->id,
             'share_item_id' => (int) $request->input('share_item_id'),
             'share_structure_category_id' => $categoryId,
+            'item_class_id' => $request->integer('item_class_id') ?: null,
+            'item_set_id' => $request->integer('item_set_id') ?: null,
             'price' => (int) $request->input('price', 0),
             'diamond' => (int) $request->input('diamond', 0),
             'sort_order' => (int) $request->input('sort_order', 0),
@@ -166,6 +172,26 @@ class StructureController extends Controller
         }
 
         return redirect()->back()->with('success', 'Категория добавлена.');
+    }
+
+    /** Добавляет значение справочника «Класс» или «Комплект» для фильтров магазина. */
+    public function infoShopTag(Request $request, Structure $structure): RedirectResponse
+    {
+        $data = $request->validate([
+            'type' => ['required', 'in:class,set'],
+            'name' => ['required', 'string', 'max:100'],
+            'name_uk' => ['nullable', 'string', 'max:100'],
+        ]);
+        $model = $data['type'] === 'class' ? new ShopItemClass : new ShopItemSet;
+        $name = trim($data['name']);
+        if ($model::query()->where('name->ru', $name)->exists()) {
+            return redirect()->back()->with('success', 'Такое значение уже есть.');
+        }
+        $model->name = ['ru' => $name, 'uk' => trim((string) ($data['name_uk'] ?? '')) ?: $name];
+        $model->sort_order = (int) $model::query()->max('sort_order') + 10;
+        $model->save();
+
+        return redirect()->back()->with('success', 'Значение справочника добавлено.');
     }
 
     public function infoCategoryDelete(Structure $structure, ShareStructureCategory $category): RedirectResponse
@@ -207,6 +233,8 @@ class StructureController extends Controller
             );
         }
         $shopItem->share_structure_category_id = $categoryId;
+        $shopItem->item_class_id = $request->integer('item_class_id') ?: null;
+        $shopItem->item_set_id = $request->integer('item_set_id') ?: null;
         $shopItem->save();
 
         return redirect()->back()->with('success', 'Товар обновлён.');

@@ -102,6 +102,20 @@
         </div>
     </div>
 
+    @foreach([['field' => 'item_class', 'title' => 'Класс', 'options' => $page->classOptions, 'selected' => $filter->classId], ['field' => 'item_set', 'title' => 'Комплект', 'options' => $page->setOptions, 'selected' => $filter->setId]] as $tag)
+        @if($tag['options'] !== [])
+            <div class="shop-filter__row">
+                <div class="shop-filter__title">{{ $tag['title'] }}</div>
+                <span class="profile-select-wrap"><select class="profile-select" name="{{ $tag['field'] }}" aria-label="{{ $tag['title'] }}">
+                    <option value="">любой</option>
+                    @foreach($tag['options'] as $option)
+                        <option value="{{ $option['id'] }}" @selected($tag['selected'] === $option['id'])>{{ $option['name'] }}</option>
+                    @endforeach
+                </select></span>
+            </div>
+        @endif
+    @endforeach
+
     <div class="shop-filter__row">
         <div class="shop-filter__title">Сортировка</div>
         <span class="profile-select-wrap"><select class="profile-select" name="sort" aria-label="Сортировка">

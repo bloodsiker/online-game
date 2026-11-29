@@ -19,7 +19,7 @@ class EloquentShopReadRepository implements ShopReadRepository
 
     public function getShopItems(int $structureId, ?int $categoryId = null): Collection
     {
-        return ShopItem::with(['item.requirements', 'requirements.item'])
+        return ShopItem::with(['item.requirements', 'requirements.item', 'itemClass', 'itemSet'])
             ->where('structure_id', $structureId)
             ->when($categoryId !== null, fn ($query) => $query->where('share_structure_category_id', $categoryId))
             ->orderByDesc('sort_order')

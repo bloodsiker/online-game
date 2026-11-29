@@ -94,6 +94,8 @@ class ShopBuyPageViewMapper
                     minReputationPoints: (int) $item->min_reputation_points,
                     rarity: $item->item->rarity?->value ?? 'common',
                     basePrice: (int) $item->price,
+                    classId: $item->item_class_id !== null ? (int) $item->item_class_id : null,
+                    setId: $item->item_set_id !== null ? (int) $item->item_set_id : null,
                 )
             )->all(),
             categories: $categories->map(

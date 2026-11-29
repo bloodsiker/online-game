@@ -234,7 +234,21 @@
     window.addEventListener('message', function (event) {
         var currentLocationId = event.data.currentLocationId;
         if (currentLocationId !== undefined) {
+            var previousLid = null;
+            try {
+                previousLid = localStorage.getItem('lid');
+            } catch (e) {
+            }
             storeLid(currentLocationId);
+            @if(request()->routeIs('on_map') && request()->filled('s'))
+                {{-- Открыта чужая карта: при реальном перемещении (смене локации)
+                     возвращаемся на карту игрока, а не остаёмся на просматриваемой. --}}
+                if (previousLid !== null && String(previousLid) !== String(currentLocationId)
+                    && document.getElementById('u' + currentLocationId) === null) {
+                    document.location.href = '{{ route('on_map', ['hide' => 1]) }}';
+                    return;
+                }
+            @endif
             ulocation(currentLocationId);
         }
     });

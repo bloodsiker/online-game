@@ -39,6 +39,8 @@ class ShopItemFilter
                 && ($levelFrom === null || $level >= $levelFrom)
                 && ($levelTo === null || $level <= $levelTo)
                 && $filter->allowsRarity($item->rarity)
+                && ($filter->classId === null || $item->classId === $filter->classId)
+                && ($filter->setId === null || $item->setId === $filter->setId)
                 && (! $filter->availableOnly || $this->isAvailable($item, $playerLevel, $reputationPoints, $money, $diamonds));
         }));
 

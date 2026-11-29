@@ -194,6 +194,7 @@ Route::post('/structure/{structure}/shop/order', [StructureController::class, 'r
 Route::post('/structure/{structure}/shop/{shopItem}', [StructureController::class, 'infoShopUpdate'])->name('structure.info.shop_update');
 Route::post('/structure/{structure}/shop/{shopItem}/requirement', [StructureController::class, 'infoShopAddRequirement'])->name('structure.info.shop_requirement.add');
 Route::delete('/structure/{structure}/shop/{shopItem}/requirement/{requirement}', [StructureController::class, 'infoShopDeleteRequirement'])->name('structure.info.shop_requirement.delete');
+Route::post('/structure/{structure}/shop-tag', [StructureController::class, 'infoShopTag'])->name('structure.info.shop_tag');
 Route::post('/structure/{structure}/category', [StructureController::class, 'infoCategory'])->name('structure.info.category');
 Route::delete('/structure/{structure}/category/{category}', [StructureController::class, 'infoCategoryDelete'])->name('structure.info.category.delete');
 Route::get('/structure/{structure}/action/{action}', [StructureController::class, 'infoActionDelete'])->name('structure.info.action_delete');

@@ -15,7 +15,7 @@ class ShopItem extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['min_reputation_points', 'purchase_limit_quantity', 'purchase_limit_period_seconds', 'structure_id', 'share_item_id', 'share_structure_category_id', 'price', 'diamond', 'sort_order'];
+    protected $fillable = ['min_reputation_points', 'purchase_limit_quantity', 'purchase_limit_period_seconds', 'structure_id', 'share_item_id', 'share_structure_category_id', 'item_class_id', 'item_set_id', 'price', 'diamond', 'sort_order'];
 
     protected $attributes = [
         'price' => 0,
@@ -43,5 +43,15 @@ class ShopItem extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(ShareStructureCategory::class, 'share_structure_category_id');
+    }
+
+    public function itemClass(): BelongsTo
+    {
+        return $this->belongsTo(ShopItemClass::class, 'item_class_id');
+    }
+
+    public function itemSet(): BelongsTo
+    {
+        return $this->belongsTo(ShopItemSet::class, 'item_set_id');
     }
 }

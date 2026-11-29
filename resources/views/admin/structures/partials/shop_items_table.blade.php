@@ -52,6 +52,20 @@
                             </option>
                         @endforeach
                     </select>
+                    <div class="d-flex gap-1 mt-2">
+                        <select name="item_class_id" form="shop-item-form-{{ $shopItem->id }}" class="form-control form-control-sm" title="Класс">
+                            <option value="">Класс: —</option>
+                            @foreach($itemClasses as $itemClass)
+                                <option value="{{ $itemClass->id }}" @selected((int) $shopItem->item_class_id === (int) $itemClass->id)>{{ $itemClass->name }}</option>
+                            @endforeach
+                        </select>
+                        <select name="item_set_id" form="shop-item-form-{{ $shopItem->id }}" class="form-control form-control-sm" title="Комплект">
+                            <option value="">Комплект: —</option>
+                            @foreach($itemSets as $itemSet)
+                                <option value="{{ $itemSet->id }}" @selected((int) $shopItem->item_set_id === (int) $itemSet->id)>{{ $itemSet->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </td>
                 <td>
                     <form id="shop-item-form-{{ $shopItem->id }}"

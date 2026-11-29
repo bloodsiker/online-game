@@ -12,7 +12,10 @@ use App\Modules\Structure\Shop\Application\Services\ShopCartService;
 use App\Modules\Structure\Shop\Application\Services\ShopItemFilter;
 use App\Modules\Structure\Shop\Application\Services\StructureShopAccessService;
 use App\Modules\Structure\Shop\Domain\Contracts\ShopReadRepository;
+use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItemClass;
+use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItemSet;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
+use Illuminate\Support\Collection;
 
 class GetBuyPage
 {
@@ -55,6 +58,15 @@ class GetBuyPage
             $requirementItemIds,
         );
 
+        // Класс и комплект действуют только в категории, где такие значения есть:
+        // фильтр хранится в сессии и иначе скрыл бы товары других категорий.
+        $classOptions = $this->tagOptions($items->pluck('itemClass'));
+        $setOptions = $this->tagOptions($items->pluck('itemSet'));
+        $filter = $filter->withTags(
+            $this->validTag($filter->classId, $classOptions),
+            $this->validTag($filter->setId, $setOptions),
+        );
+
         $page = $this->mapper->map(
             $user,
             $shop,
@@ -90,6 +102,29 @@ class GetBuyPage
             totalItemsCount: count($page->items),
             playerLevel: $playerLevel,
             ownedRequirementCounts: collect($backpackShareItemCounts)->map(static fn ($count): int => (int) $count)->all(),
+            classOptions: $classOptions,
+            setOptions: $setOptions,
         );
+    }
+
+    /**
+     * Значения фильтра, реально присутствующие в категории (по порядку справочника).
+     *
+     * @param  Collection<int, ShopItemClass|ShopItemSet|null>  $tags
+     * @return list<array{id: int, name: string}>
+     */
+    private function tagOptions(Collection $tags): array
+    {
+        return $tags->filter()->unique('id')
+            ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
+            ->map(static fn ($tag): array => ['id' => (int) $tag->id, 'name' => (string) $tag->name])
+            ->values()
+            ->all();
+    }
+
+    /** @param  list<array{id: int, name: string}>  $options */
+    private function validTag(?int $id, array $options): ?int
+    {
+        return $id !== null && in_array($id, array_column($options, 'id'), true) ? $id : null;
     }
 }

@@ -47,6 +47,8 @@ final readonly class ShopFilterDTO
         public ?int $levelTo = null,
         public array $rarities = [],
         public string $sort = self::SORT_DEFAULT,
+        public ?int $classId = null,
+        public ?int $setId = null,
     ) {}
 
     public function isActive(): bool
@@ -55,7 +57,25 @@ final readonly class ShopFilterDTO
             || $this->availableOnly
             || $this->levelMode !== self::LEVEL_ANY
             || ($this->rarities !== [] && count($this->rarities) < count(ItemRarity::cases()))
+            || $this->classId !== null
+            || $this->setId !== null
             || $this->sort !== self::SORT_DEFAULT;
+    }
+
+    /** Копия фильтра с другими значениями класса и комплекта. */
+    public function withTags(?int $classId, ?int $setId): self
+    {
+        return new self(
+            search: $this->search,
+            availableOnly: $this->availableOnly,
+            levelMode: $this->levelMode,
+            levelFrom: $this->levelFrom,
+            levelTo: $this->levelTo,
+            rarities: $this->rarities,
+            sort: $this->sort,
+            classId: $classId,
+            setId: $setId,
+        );
     }
 
     public function allowsRarity(string $rarity): bool

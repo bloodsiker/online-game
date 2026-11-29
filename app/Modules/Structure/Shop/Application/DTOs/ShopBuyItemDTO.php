@@ -25,5 +25,7 @@ final readonly class ShopBuyItemDTO
         public int $minReputationPoints = 0,
         public string $rarity = 'common',
         public int $basePrice = 0,
+        public ?int $classId = null,
+        public ?int $setId = null,
     ) {}
 }
