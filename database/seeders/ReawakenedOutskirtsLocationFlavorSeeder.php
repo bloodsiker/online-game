@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -90,10 +91,10 @@ class ReawakenedOutskirtsLocationFlavorSeeder extends Seeder
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, int>  $locationIds
+     * @param  Collection<int, int>  $locationIds
      * @param  array<int, array{name: string, description: string}>  $pool
      */
-    private function applyPool(\Illuminate\Support\Collection $locationIds, array $pool): int
+    private function applyPool(Collection $locationIds, array $pool): int
     {
         $poolSize = count($pool);
         $updated = 0;

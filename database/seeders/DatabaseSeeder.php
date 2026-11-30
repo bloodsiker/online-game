@@ -47,5 +47,6 @@ class DatabaseSeeder extends Seeder
         $this->call(LibraryClanBossesSeeder::class);
         $this->call(TreasureMapCaseSeeder::class);
         $this->call(MushroomBasketSeeder::class);
+        $this->call(ResourceContainersSeeder::class);
     }
 }

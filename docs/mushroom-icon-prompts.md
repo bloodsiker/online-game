@@ -59,3 +59,15 @@ Fantasy RPG inventory icon, a small round wicker basket woven from honey-brown w
 ## Футляр для карт сокровищ (контейнер)
 
 Fantasy RPG inventory icon, an elegant cylindrical scroll case of dark weathered leather with polished brass end caps and brass bands engraved with a compass rose, a carry strap wrapped around it, the lid slightly open with the edge of an old yellowed parchment map peeking out (faint dotted path and a small red X visible), a tiny brass clasp in the shape of a key, hand-painted semi-realistic style, warm adventurous lighting from top-left, soft golden rim light, centered, lying diagonally, square 1:1, transparent background, no text, no frame, no border.
+
+## Короб травника (контейнер)
+
+Fantasy RPG inventory icon, a small oval birch-bark carry box with a woven rope handle and a loose leather strap, soft green moss lining visible inside, overflowing with fresh herbs and wildflowers: purple irises, pale yarrow clusters, a clover sprig and a glowing moon-white flower, a few morning dew drops, hand-painted semi-realistic style, warm soft lighting from top-left, gentle rim light, centered, slight three-quarter view, square 1:1, transparent background, no text, no frame, no border.
+
+## Мешочек самоцветов (контейнер)
+
+Fantasy RPG inventory icon, a sturdy drawstring pouch of dark suede leather tied with a braided cord, slightly open at the top so a few cut gemstones spill out and sparkle (a ruby, an emerald, a sapphire), tiny glints of light, stitched seams and a small brass bead on the cord, hand-painted semi-realistic style, warm soft lighting from top-left, gentle rim light, centered, square 1:1, transparent background, no text, no frame, no border.
+
+## Вязанка лесоруба (контейнер)
+
+Fantasy RPG inventory icon, a tight bundle of split logs and straight poles bound with two thick leather straps and a carry loop, fresh pale wood with visible grain and bark, a few curly wood shavings and a drop of amber resin, one small green leaf sprig tucked into a strap, hand-painted semi-realistic style, warm soft lighting from top-left, gentle rim light, centered, lying diagonally, square 1:1, transparent background, no text, no frame, no border.

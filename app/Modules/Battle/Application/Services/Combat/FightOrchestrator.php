@@ -21,6 +21,7 @@ use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterActiveEffect;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Player\Application\Services\FatigueService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
+use App\Modules\Quest\Application\UseCases\AutoCompleteClanQuest;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -247,6 +248,16 @@ readonly class FightOrchestrator
         $locationMonster->save();
 
         $this->attackService->checkLevelUp($player, $playerLog);
+
+        // Клановый квест сдаётся сам, как только добит последний монстр (после всех сохранений игрока).
+        if ($locationMonster->hp_now <= 0 && ($completedQuest = app(AutoCompleteClanQuest::class)->execute($user)) !== null) {
+            $playerLog->logSide(BattleLogTranslator::format(
+                "<p style='margin:2px 0;'><span style='background:#d4edda; border-left:3px solid #28a745; padding:2px 6px; display:inline-block;'>✅ 🏰 Клановый квест <b>«%s»</b> выполнен — награда получена!</span></p>",
+                e($completedQuest),
+            ));
+            $player->refresh();
+            $this->attackService->checkLevelUp($player, $playerLog);
+        }
 
         $finishDTO = $this->finishService->checkAndFinish($battle, $battleLocation, $user);
 

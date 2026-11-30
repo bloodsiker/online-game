@@ -10,6 +10,7 @@ use App\Modules\Item\Infrastructure\Persistence\Models\ItemContainerEntry;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use Database\Seeders\MushroomBasketSeeder;
+use Database\Seeders\ResourceContainersSeeder;
 use Database\Seeders\TreasureMapCaseSeeder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -254,5 +255,19 @@ final class ItemContainerTest extends TestCase
         $this->assertTrue(ItemContainerEntry::contentsAllow(201, 'is_give'));
         $this->assertFalse(ItemContainerEntry::contentsAllow(201, 'is_clan_warehouse_allowed'));
         $this->assertTrue(ItemContainerEntry::contentsAllow(999, 'is_clan_warehouse_allowed'));
+    }
+
+    public function test_resource_containers_seeder_creates_one_container_per_gathering_type(): void
+    {
+        $seeder = app(ResourceContainersSeeder::class);
+        $seeder->run();
+        $seeder->run();
+
+        $this->assertSame(
+            ['Вязанка лесоруба' => 'wood', 'Короб травника' => 'plant', 'Мешочек самоцветов' => 'precious_gem'],
+            ShareItem::query()->where('type', ShareItemType::CONTAINER)->where('container_capacity', 20)->get()
+                ->mapWithKeys(fn (ShareItem $item): array => [$item->getTranslation('name', 'ru') => $item->container_allowed_types[0]])
+                ->sortKeys()->all(),
+        );
     }
 }

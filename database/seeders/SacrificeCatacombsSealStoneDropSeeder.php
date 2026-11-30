@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -104,7 +105,7 @@ class SacrificeCatacombsSealStoneDropSeeder extends Seeder
     }
 
     /** @param  array<string, array{0:int,1:int}>  $counts */
-    private function seedZone(\Illuminate\Support\Collection $monsterIds, array $counts): void
+    private function seedZone(Collection $monsterIds, array $counts): void
     {
         foreach ($monsterIds as $monsterId) {
             foreach (self::STONE_ITEM_IDS as $color => $itemId) {
