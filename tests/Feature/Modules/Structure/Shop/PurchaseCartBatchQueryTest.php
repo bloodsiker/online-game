@@ -39,6 +39,7 @@ class PurchaseCartBatchQueryTest extends TestCase
         Schema::create('locations', function (Blueprint $table): void {
             $table->id();
         });
+        Schema::create('festival_settings', fn (Blueprint $table) => $table->boolean('is_active'));
         Schema::create('structures', function (Blueprint $table): void {
             $table->id();
             $table->string('type');
@@ -66,6 +67,7 @@ class PurchaseCartBatchQueryTest extends TestCase
             $table->integer('additional_attack')->default(0);
             $table->integer('count_use')->default(0);
             $table->boolean('is_open')->default(false);
+            $table->unsignedInteger('quiver_arrow_count')->default(0);
             $table->timestamps();
         });
         Schema::create('backpacks', function (Blueprint $table): void {

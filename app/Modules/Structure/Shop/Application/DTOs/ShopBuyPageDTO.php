@@ -21,7 +21,6 @@ final readonly class ShopBuyPageDTO
         public array $categories,
         public ?int $activeCategoryId,
         public ShopCartDTO $cart,
-        public string $itemTooltipScript,
         public ShopFilterDTO $filter = new ShopFilterDTO,
         public int $totalItemsCount = 0,
         public int $playerLevel = 0,
@@ -31,5 +30,6 @@ final readonly class ShopBuyPageDTO
         public array $classOptions = [],
         /** @var list<array{id: int, name: string}> Комплекты, представленные в текущей категории */
         public array $setOptions = [],
+        public array $tooltips = [],
     ) {}
 }

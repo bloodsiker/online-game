@@ -97,13 +97,13 @@ class GetBuyPage
             categories: $page->categories,
             activeCategoryId: $page->activeCategoryId,
             cart: $page->cart,
-            itemTooltipScript: $page->itemTooltipScript,
             filter: $filter,
             totalItemsCount: count($page->items),
             playerLevel: $playerLevel,
             ownedRequirementCounts: collect($backpackShareItemCounts)->map(static fn ($count): int => (int) $count)->all(),
             classOptions: $classOptions,
             setOptions: $setOptions,
+            tooltips: $page->tooltips,
         );
     }
 

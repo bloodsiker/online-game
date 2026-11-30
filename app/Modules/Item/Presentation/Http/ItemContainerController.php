@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Item\Presentation\Http;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
-use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
+use App\Modules\Item\Application\Mappers\ItemContainerPageViewMapper;
 use App\Modules\Item\Application\Services\ItemContainerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -15,16 +14,15 @@ use Illuminate\View\View;
 
 final class ItemContainerController extends Controller
 {
-    public function __construct(private readonly ItemContainerService $containers) {}
+    public function __construct(
+        private readonly ItemContainerService $containers,
+        private readonly ItemContainerPageViewMapper $pageMapper,
+    ) {}
 
-    public function show(Request $request, int $id, ItemTooltipCollector $tooltips): View
+    public function show(Request $request, int $id): View
     {
-        $page = $this->containers->contents($request->user(), $id);
-        $items = $page['entries']->pluck('item')->merge($page['candidates']->pluck('item'));
-        $tooltips->collectFrom(new ItemModelTooltipStrategy($items));
-
-        return view('item::container', $page + [
-            'itemTooltipScript' => $tooltips->renderScript(),
+        return view('item::container', [
+            'state' => $this->pageMapper->map($this->containers->contents($request->user(), $id)),
             'modal' => $request->boolean('modal'),
         ]);
     }
@@ -35,7 +33,7 @@ final class ItemContainerController extends Controller
         $refreshHotbar = $this->containers->deposit($request->user(), $id, (int) $data['item_id'], (int) $data['quantity']);
 
         if ($request->expectsJson()) {
-            return response()->json(['ok' => true, 'message' => __('item-container.deposited'), 'hotbar_refresh' => $refreshHotbar]);
+            return $this->updatedState(request: $request, id: $id, message: __('item-container.deposited'), refreshHotbar: $refreshHotbar);
         }
 
         return redirect()->route('items.container.show', $id, status: 303)
@@ -49,10 +47,20 @@ final class ItemContainerController extends Controller
         $this->containers->withdraw($request->user(), $id, $itemId, (int) $data['quantity']);
 
         if ($request->expectsJson()) {
-            return response()->json(['ok' => true, 'message' => __('item-container.withdrawn'), 'hotbar_refresh' => false]);
+            return $this->updatedState(request: $request, id: $id, message: __('item-container.withdrawn'));
         }
 
         return redirect()->route('items.container.show', $id, status: 303)
             ->with('container_status', __('item-container.withdrawn'));
+    }
+
+    private function updatedState(Request $request, int $id, string $message, bool $refreshHotbar = false): JsonResponse
+    {
+        return response()->json([
+            'ok' => true,
+            'message' => $message,
+            'hotbar_refresh' => $refreshHotbar,
+            'state' => $this->pageMapper->map($this->containers->contents($request->user(), $id)),
+        ])->header('Cache-Control', 'private, no-store');
     }
 }

@@ -21,6 +21,6 @@ final readonly class ReputationShopPageDTO
         public ?string $message,
         public string $messageType,
         public Player $player,
-        public string $itemTooltipScript = '',
+        public array $tooltips = [],
     ) {}
 }

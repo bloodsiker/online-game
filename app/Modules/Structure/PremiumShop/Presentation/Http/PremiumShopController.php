@@ -14,6 +14,8 @@ use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\PremiumShop\Application\UseCases\GetShopItems;
 use App\Modules\Structure\PremiumShop\Application\UseCases\PurchaseCart;
 use App\Modules\Structure\Shop\Application\Services\ShopCartService;
+use App\Modules\Structure\Shop\Presentation\Http\ShopResponse;
+use App\Modules\Structure\Shop\Presentation\ViewData\ShopPagePayload;
 use App\Modules\User\Domain\Contracts\PublicCharacterReader;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -34,16 +36,16 @@ class PremiumShopController extends Controller
         private readonly ItemTooltipCollector $collector,
         private readonly PurchaseCart $purchaseCart,
         private readonly GetShopItems $getShopItems,
+        private readonly ShopPagePayload $payload,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
-        $shop = Structure::with('shopItems.item', 'shopItems.requirements.item')->find(self::SHOP_ID);
+        $shop = Structure::with('categories')->findOrFail(self::SHOP_ID);
 
-        $firstCategory = $shop->categories()->first();
-        $activeCategoryId = $request->integer('category_id', $firstCategory->id);
+        $activeCategoryId = $request->integer('category_id', $shop->categories->first()?->id ?? 0);
 
         $items = $this->getShopItems->execute($shop->id, $activeCategoryId);
         $cart = $this->shopCartService->getCart($user, $shop->id);
@@ -54,16 +56,23 @@ class PremiumShopController extends Controller
         $this->collector->collectFrom(new PremiumShopItemTooltipStrategy(
             $cart->getItems()->map(fn ($cartItem) => $cartItem->shopItem)
         ));
-        $itemTooltipScript = $this->collector->renderScript();
 
-        return view('premium_shop::buy', compact('user', 'shop', 'activeCategoryId', 'items', 'cart', 'itemTooltipScript'));
+        return ShopResponse::page(
+            $request,
+            'premium_shop::buy',
+            $this->payload->premium($user, $shop, $activeCategoryId, $items, $cart, $this->collector),
+        );
     }
 
-    public function buy(Request $request): RedirectResponse
+    public function buy(Request $request): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         $result = $this->purchaseCart->execute($user, self::SHOP_ID);
+
+        if ($request->expectsJson()) {
+            return ShopResponse::action($result->ok, $result->message);
+        }
 
         if (! $result->ok) {
             session()->flash('message', $result->message);
@@ -72,7 +81,7 @@ class PremiumShopController extends Controller
         return redirect()->back();
     }
 
-    public function addCart(Request $request): RedirectResponse
+    public function addCart(Request $request): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -83,16 +92,16 @@ class PremiumShopController extends Controller
             self::SHOP_ID,
         );
 
-        return redirect()->back();
+        return $request->expectsJson() ? ShopResponse::action() : redirect()->back();
     }
 
-    public function deleteCart(int $id): RedirectResponse
+    public function deleteCart(int $id): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         $this->shopCartService->removeItem($user, $id, self::SHOP_ID);
 
-        return redirect()->back();
+        return request()->expectsJson() ? ShopResponse::action() : redirect()->back();
     }
 
     public function updateCart(Request $request): JsonResponse
@@ -119,13 +128,13 @@ class PremiumShopController extends Controller
         ]);
     }
 
-    public function clearCart(): RedirectResponse
+    public function clearCart(): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         $this->shopCartService->clearCart($user, self::SHOP_ID);
 
-        return redirect()->back();
+        return request()->expectsJson() ? ShopResponse::action() : redirect()->back();
     }
 
     public function topup(PublicCharacterReader $characters): View

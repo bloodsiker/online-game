@@ -47,6 +47,8 @@ final class HotbarMagicSkillTest extends TestCase
             $table->unsignedBigInteger('effect_id');
             $table->unsignedInteger('chance')->default(100);
             $table->unsignedInteger('duration_seconds')->default(0);
+            $table->decimal('power_percent', 8, 2)->nullable();
+            $table->string('power_basis')->nullable();
         });
         Schema::create('player_slots', function (Blueprint $table): void {
             $table->id();

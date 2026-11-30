@@ -39,11 +39,23 @@ class ReputationShopCartService
     }
 
     /** Удалить одну строку корзины (по её id). */
-    public function removeItem(User $user, int $cartId): bool
+    public function removeItem(User $user, int $cartId, ?int $reputationId = null): bool
     {
         return ReputationShopCart::where('user_id', $user->id)
             ->where('id', $cartId)
+            ->when($reputationId !== null, fn ($query) => $query->whereHas('shopItem', fn ($offer) => $offer->where('reputation_id', $reputationId)))
             ->delete() > 0;
+    }
+
+    public function updateQuantity(User $user, int $reputationId, int $shopItemId, int $quantity): void
+    {
+        DB::transaction(function () use ($user, $reputationId, $shopItemId, $quantity): void {
+            $line = ReputationShopCart::query()->where('user_id', $user->id)
+                ->where('reputation_shop_item_id', $shopItemId)
+                ->whereHas('shopItem', fn ($offer) => $offer->where('reputation_id', $reputationId))
+                ->lockForUpdate()->firstOrFail();
+            $line->update(['quantity' => $quantity]);
+        }, attempts: 3);
     }
 
     /** Корзина только по товарам данной репутации. */

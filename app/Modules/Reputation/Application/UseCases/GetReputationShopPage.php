@@ -47,7 +47,7 @@ class GetReputationShopPage
             message: session('shop_error') ?? session('shop_success'),
             messageType: session()->has('shop_success') ? 'success' : 'error',
             player: $user->player,
-            itemTooltipScript: $this->tooltipCollector->renderScript(),
+            tooltips: $this->tooltipCollector->all(),
         );
     }
 

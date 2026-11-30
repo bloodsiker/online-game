@@ -1,0 +1,52 @@
+@php
+    $hotbarPage = [
+        'pickSlot' => $pickSlot,
+        'slots' => $hotbarData['slots'],
+        'setUrl' => route('hotbar.set'),
+        'clearBaseUrl' => url('/hotbar/clear'),
+        'emptyImage' => asset('img/bg/empty_slot.gif'),
+        'items' => $usableItems->map(fn ($backpack) => [
+            'id' => (int) $backpack->item_id,
+            'name' => $backpack->item->itemInfo->name,
+            'image' => $backpack->item->itemInfo->image,
+            'count' => (int) $backpack->count,
+        ])->values()->all(),
+        'skills' => $activeSkills->map(fn ($skill) => [
+            'id' => (int) $skill->id,
+            'name' => $skill->name,
+            'image' => $skill->image,
+            'kind' => match ($skill->type) {
+                'attack' => __('Боевое заклинание'),
+                'buff' => __('Усиление'),
+                'heal' => __('Лечение'),
+                'debuff' => __('Ослабление'),
+                default => __('Заклинание'),
+            },
+            'description' => $skill->description,
+            'effectsHtml' => view('magic-skill::partials.skill-effects', ['skill' => $skill])->render(),
+            'mana' => (int) $skill->mana_cost,
+            'cooldown' => (int) $skill->cooldown,
+            'damage' => $skill->min_damage || $skill->max_damage ? $skill->min_damage.'–'.$skill->max_damage : '',
+            'healing' => (int) $skill->base_healing,
+        ])->values()->all(),
+        'labels' => [
+            'add' => __('Добавление'),
+            'remove' => __('Убрать из панели'),
+            'close' => __('Закрыть'),
+            'search' => __('Поиск по названию'),
+            'searchPlaceholder' => __('Введите название'),
+            'reset' => __('Сбросить фильтр'),
+            'noItems' => __('Нет подходящих предметов'),
+            'noSkills' => __('Нет изученных активных заклинаний'),
+            'notFound' => __('Ничего не найдено.'),
+            'noDescription' => __('Описание отсутствует.'),
+            'mana' => __('Расход маны'),
+            'cooldown' => __('Перезарядка:'),
+            'seconds' => __('сек.'),
+            'damage' => __('Урон:'),
+            'healing' => __('Лечение:'),
+            'error' => __('Не удалось выполнить действие.'),
+        ],
+    ];
+@endphp
+<script>window.hotbarSlotsPage = @js($hotbarPage);</script>

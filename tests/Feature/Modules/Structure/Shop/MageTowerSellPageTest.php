@@ -34,25 +34,39 @@ final class MageTowerSellPageTest extends TestCase
         ]);
         Auth::setUser((new User)->forceFill(['id' => 1]));
         $page = \Mockery::mock(GetSellPage::class);
-        $page->shouldReceive('execute')->andReturnUsing(fn ($user, int $id): ShopSellPageDTO => new ShopSellPageDTO($id, 100, 0, [], ''));
+        $page->shouldReceive('execute')->andReturnUsing(fn ($user, int $id): ShopSellPageDTO => new ShopSellPageDTO($id, 100, 0, []));
         $this->app->instance(GetSellPage::class, $page);
     }
 
     public function test_tower_sale_page_opens_and_purchase_tab_returns_to_mage_tower(): void
     {
+        $this->withoutVite();
         $view = app(ShopController::class)->sellItem(40);
         $html = $view->render();
+        $payload = $view->getData()['shopPage'];
         $this->assertSame('mage_tower', $view->getData()['indexRoute']);
-        $this->assertStringContainsString('href="'.route('mage_tower', ['id' => 40]).'"', $html);
-        $this->assertStringContainsString('href="'.route('shop.sell_item', ['id' => 40]).'"', $html);
-        $this->assertStringContainsString('action="'.route('shop.sell_item.cart_add', ['id' => 40]).'"', $html);
-        $this->assertStringNotContainsString('href="'.route('shop', ['id' => 40]).'"', $html);
+        $this->assertStringContainsString('id="shop-app"', $html);
+        $this->assertSame(route('mage_tower', ['id' => 40]), $payload['navigation'][0]['url']);
+        $this->assertSame(route('shop.sell_item', ['id' => 40]), $payload['navigation'][1]['url']);
+        $this->assertSame(route('shop.sell_item.cart_add', ['id' => 40]), $payload['routes']['add']);
     }
 
     public function test_normal_shop_still_uses_its_purchase_route(): void
     {
         $view = app(ShopController::class)->sellItem(8);
         $this->assertSame('shop', $view->getData()['indexRoute']);
+    }
+
+    public function test_sale_tab_can_be_loaded_as_json_in_the_game_frame(): void
+    {
+        $this->withoutMiddleware()->actingAs(Auth::user());
+
+        $this->getJson(route('shop.sell_item', ['id' => 40]))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('kind', 'sell')
+            ->assertJsonPath('navigation.0.url', route('mage_tower', ['id' => 40]))
+            ->assertJsonPath('routes.checkout', route('shop.sell_item.cart_checkout', ['id' => 40]));
     }
 
     public function test_unrelated_structure_has_no_sale_page(): void

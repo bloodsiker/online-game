@@ -10,6 +10,7 @@ use App\Modules\Structure\PremiumShop\Application\UseCases\PurchaseCart;
 use App\Modules\Structure\PremiumShop\Presentation\Http\PremiumShopController;
 use App\Modules\Structure\Shop\Application\Services\ShopCartService;
 use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopCart;
+use App\Modules\Structure\Shop\Presentation\ViewData\ShopPagePayload;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Schema\Blueprint;
@@ -80,6 +81,7 @@ final class PremiumShopCartQuantityTest extends TestCase
             Mockery::mock(ItemTooltipCollector::class),
             Mockery::mock(PurchaseCart::class),
             Mockery::mock(GetShopItems::class),
+            app(ShopPagePayload::class),
         );
     }
 

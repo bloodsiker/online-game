@@ -115,16 +115,37 @@ final class ItemContainerTest extends TestCase
     public function test_ajax_deposit_and_withdraw_return_json_and_update_the_backpack(): void
     {
         $this->withoutMiddleware()->actingAs($this->economyUser());
+        $tooltips = $this->mock(ItemTooltipCollector::class);
+        $tooltips->shouldReceive('collectFrom')->times(3)->andReturnSelf();
+        $tooltips->shouldReceive('all')->times(3)->andReturn([]);
 
         $this->postJson(route('items.container.deposit', 201), ['item_id' => 1, 'quantity' => 4])
-            ->assertOk()->assertJson(['ok' => true]);
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('state.capacity', __('item-container.capacity', ['used' => 1, 'total' => 1]))
+            ->assertJsonPath('state.panels.contents.items.0.count', 4)
+            ->assertJsonPath('state.panels.backpack.items.0.count', 6)
+            ->assertJsonPath('state.tooltips', []);
         $this->assertDatabaseHas('backpacks', ['item_id' => 1, 'count' => 6]);
         $entry = ItemContainerEntry::query()->sole();
 
         $this->postJson(route('items.container.withdraw', ['id' => 201, 'itemId' => $entry->item_id]), ['quantity' => 4])
-            ->assertOk()->assertJson(['ok' => true, 'hotbar_refresh' => false]);
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('hotbar_refresh', false)
+            ->assertJsonPath('state.capacity', __('item-container.capacity', ['used' => 0, 'total' => 1]))
+            ->assertJsonPath('state.panels.contents.items', [])
+            ->assertJsonPath('state.panels.backpack.items.0.count', 10);
         $this->assertDatabaseCount('item_container_entries', 0);
         $this->assertEquals(10, DB::table('backpacks')->where('item_id', '!=', 201)->sum('count'));
+
+        DB::table('player_slots')->insert(['player_id' => 1, 'slot_number' => 1, 'entity_type' => 'item', 'entity_id' => 1]);
+        $this->postJson(route('items.container.deposit', 201), ['item_id' => 1, 'quantity' => 10])
+            ->assertOk()
+            ->assertJsonPath('hotbar_refresh', true)
+            ->assertJsonPath('state.panels.contents.items.0.actionUrl', route('items.container.withdraw', ['id' => 201, 'itemId' => 1]))
+            ->assertJsonPath('state.panels.backpack.items', []);
+        $this->assertDatabaseCount('player_slots', 0);
     }
 
     public function test_expired_contents_do_not_block_capacity(): void
@@ -162,10 +183,10 @@ final class ItemContainerTest extends TestCase
     {
         $user = $this->economyUser();
         $user->player->setRelation('skills', collect());
-        $this->withoutMiddleware()->actingAs($user);
+        $this->withoutMiddleware()->withoutVite()->actingAs($user);
         $tooltips = $this->mock(ItemTooltipCollector::class);
         $tooltips->shouldReceive('collectFrom')->once()->andReturnSelf();
-        $tooltips->shouldReceive('renderScript')->once()->andReturn('');
+        $tooltips->shouldReceive('all')->once()->andReturn([]);
         View::share('errors', new ViewErrorBag);
 
         $this->get(route('items.container.show', 201))
@@ -173,6 +194,7 @@ final class ItemContainerTest extends TestCase
             ->assertSee('Лукошко')
             ->assertSee('Агат')
             ->assertSee('action="'.route('items.container.deposit', 201).'" method="post"', false)
+            ->assertSee('id="item-container-app"', false)
             ->assertSee('name="_token"', false);
     }
 

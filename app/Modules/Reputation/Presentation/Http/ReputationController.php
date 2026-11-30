@@ -14,8 +14,11 @@ use App\Modules\Reputation\Application\UseCases\GetReputationShopPage;
 use App\Modules\Reputation\Application\UseCases\PurchaseReputationCart;
 use App\Modules\Reputation\Application\UseCases\TakeReputationQuest;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
+use App\Modules\Structure\Shop\Presentation\Http\ShopResponse;
+use App\Modules\Structure\Shop\Presentation\ViewData\ShopPagePayload;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,6 +34,7 @@ class ReputationController extends Controller
         private readonly AddReputationCartItem $addReputationCartItem,
         private readonly PurchaseReputationCart $purchaseReputationCart,
         private readonly ReputationShopCartService $cartService,
+        private readonly ShopPagePayload $payload,
     ) {}
 
     public function list(): View
@@ -72,7 +76,7 @@ class ReputationController extends Controller
         return redirect()->route('npc', $npcId);
     }
 
-    public function shop(int $id, Request $request): View|RedirectResponse
+    public function shop(int $id, Request $request): View|RedirectResponse|JsonResponse
     {
         $structure = Structure::where('reputation_id', $id)->where('type', Structure::TYPE_SHOP)->first();
         if ($structure !== null) {
@@ -83,12 +87,12 @@ class ReputationController extends Controller
         $user = Auth::user();
         $categoryId = $request->has('category_id') ? $request->integer('category_id') : null;
 
-        return view('reputation::shop', [
-            'page' => $this->getReputationShopPage->execute($user, $id, $categoryId),
-        ]);
+        $page = $this->getReputationShopPage->execute($user, $id, $categoryId);
+
+        return ShopResponse::page($request, 'reputation::shop', $this->payload->reputation($user, $page));
     }
 
-    public function addCart(int $id, Request $request): RedirectResponse
+    public function addCart(int $id, Request $request): RedirectResponse|JsonResponse
     {
         $structure = Structure::where('reputation_id', $id)->where('type', Structure::TYPE_SHOP)->first();
         if ($structure !== null) {
@@ -104,6 +108,10 @@ class ReputationController extends Controller
             $request->integer('quantity', 1),
         );
 
+        if ($request->expectsJson()) {
+            return ShopResponse::action($result->ok, $result->message);
+        }
+
         $redirect = redirect()->back();
         if (! $result->ok) {
             $redirect->with('shop_error', $result->message);
@@ -112,25 +120,37 @@ class ReputationController extends Controller
         return $redirect;
     }
 
-    public function deleteCart(int $id, int $cartId): RedirectResponse
+    public function updateCart(int $id, Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'shop_item_id' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:10000'],
+        ]);
+        $user = $request->user();
+        $this->cartService->updateQuantity($user, $id, (int) $data['shop_item_id'], (int) $data['quantity']);
+
+        return response()->json(['cart' => $this->payload->reputationCart($id, $this->cartService->getCart($user, $id))]);
+    }
+
+    public function deleteCart(int $id, int $cartId): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
-        $this->cartService->removeItem($user, $cartId);
+        $this->cartService->removeItem($user, $cartId, $id);
 
-        return redirect()->back();
+        return request()->expectsJson() ? ShopResponse::action() : redirect()->back();
     }
 
-    public function clearCart(int $id): RedirectResponse
+    public function clearCart(int $id): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         $this->cartService->clearCart($user, $id);
 
-        return redirect()->back();
+        return request()->expectsJson() ? ShopResponse::action() : redirect()->back();
     }
 
-    public function buy(int $id): RedirectResponse
+    public function buy(int $id): RedirectResponse|JsonResponse
     {
         $structure = Structure::where('reputation_id', $id)->where('type', Structure::TYPE_SHOP)->first();
         if ($structure !== null) {
@@ -140,6 +160,10 @@ class ReputationController extends Controller
         /** @var User $user */
         $user = Auth::user();
         $result = $this->purchaseReputationCart->execute($user, $id);
+
+        if (request()->expectsJson()) {
+            return ShopResponse::action($result->ok, $result->message);
+        }
 
         return redirect()->route('reputation.shop', $id)
             ->with($result->ok ? 'shop_success' : 'shop_error', $result->message);

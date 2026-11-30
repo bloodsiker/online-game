@@ -14,6 +14,7 @@ use App\Modules\Structure\Shop\Application\UseCases\GetBuyPage;
 use App\Modules\Structure\Shop\Application\UseCases\GetSellPage;
 use App\Modules\Structure\Shop\Application\UseCases\PurchaseCart;
 use App\Modules\Structure\Shop\Domain\Contracts\ShopReadRepository;
+use App\Modules\Structure\Shop\Presentation\ViewData\ShopPagePayload;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -30,22 +31,23 @@ class ShopController extends Controller
         private readonly PurchaseCart $purchaseCart,
         private readonly ShopSellCartService $sellCartService,
         private readonly ShopReadRepository $sellableItems,
+        private readonly ShopPagePayload $payload,
     ) {}
 
-    public function index(Request $request, int $id): mixed
+    public function index(Request $request, int $id): View|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
 
-        return view('shop::buy', [
-            'page' => $this->getBuyPage->execute(
-                $user,
-                $id,
-                $request->integer('category_id') ?: null,
-                $this->expectedType(),
-                $this->filterFromRequest($request, $id),
-            ),
-        ]);
+        $page = $this->getBuyPage->execute(
+            $user,
+            $id,
+            $request->integer('category_id') ?: null,
+            $this->expectedType(),
+            $this->filterFromRequest($request, $id),
+        );
+
+        return ShopResponse::page($request, 'shop::buy', $this->payload->buy($page));
     }
 
     /**
@@ -95,7 +97,7 @@ class ShopController extends Controller
         );
     }
 
-    public function addCart(Request $request, int $id): RedirectResponse
+    public function addCart(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $this->ensureStructureType($id);
 
@@ -108,7 +110,7 @@ class ShopController extends Controller
             $id,
         );
 
-        return redirect()->back();
+        return $request->expectsJson() ? ShopResponse::action() : redirect()->back();
     }
 
     /** Изменение количества строки корзины покупки без перезагрузки (как в премиум-магазине). */
@@ -148,7 +150,7 @@ class ShopController extends Controller
         ]);
     }
 
-    public function deleteCart(int $id, int $cartId): RedirectResponse
+    public function deleteCart(int $id, int $cartId): RedirectResponse|JsonResponse
     {
         $this->ensureStructureType($id);
 
@@ -156,10 +158,10 @@ class ShopController extends Controller
         $user = Auth::user();
         $this->shopCartService->removeItem($user, $cartId, $id);
 
-        return redirect()->back();
+        return request()->expectsJson() ? ShopResponse::action() : redirect()->back();
     }
 
-    public function clearCart(int $id): RedirectResponse
+    public function clearCart(int $id): RedirectResponse|JsonResponse
     {
         $this->ensureStructureType($id);
 
@@ -167,16 +169,20 @@ class ShopController extends Controller
         $user = Auth::user();
         $this->shopCartService->clearCart($user, $id);
 
-        return redirect()->back();
+        return request()->expectsJson() ? ShopResponse::action() : redirect()->back();
     }
 
-    public function purchase(int $id): RedirectResponse
+    public function purchase(int $id): RedirectResponse|JsonResponse
     {
         $this->ensureStructureType($id);
 
         /** @var User $user */
         $user = Auth::user();
         $result = $this->purchaseCart->execute($user, $id, $this->expectedType());
+
+        if (request()->expectsJson()) {
+            return ShopResponse::action($result->ok, $result->message);
+        }
 
         if (! $result->ok) {
             session()->flash('message', $result->message);
@@ -186,26 +192,29 @@ class ShopController extends Controller
     }
 
     /** Продажа: предметы ячейками как в сумке, справа — корзина на продажу. */
-    public function sellItem(int $id): View
+    public function sellItem(int $id): View|JsonResponse
     {
         $shop = $this->ensureStructureType($id, [Structure::TYPE_SHOP, Structure::TYPE_MAGE_TOWER]);
 
         /** @var User $user */
         $user = Auth::user();
 
-        return view('shop::sell', [
-            'page' => $this->getSellPage->execute($user, $id),
-            'indexRoute' => $shop->isMageTower() ? 'mage_tower' : 'shop',
-        ]);
+        $indexRoute = $shop->isMageTower() ? 'mage_tower' : 'shop';
+        $page = $this->getSellPage->execute($user, $id);
+
+        return ShopResponse::page(request(), 'shop::sell', $this->payload->sell($page, $indexRoute), compact('indexRoute'));
     }
 
-    public function sellCartAdd(Request $request, int $id): RedirectResponse
+    public function sellCartAdd(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $this->ensureStructureType($id, [Structure::TYPE_SHOP, Structure::TYPE_MAGE_TOWER]);
         /** @var User $user */
         $user = Auth::user();
 
         $result = $this->sellCartService->add($user, $id, $request->integer('item_id'), $request->integer('quantity'));
+        if ($request->expectsJson()) {
+            return ShopResponse::action($result->ok, $result->message);
+        }
         if (! $result->ok) {
             session()->flash('message', $result->message);
         }
@@ -237,31 +246,35 @@ class ShopController extends Controller
         ]);
     }
 
-    public function sellCartDelete(int $id, int $cartId): RedirectResponse
+    public function sellCartDelete(int $id, int $cartId): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         $this->sellCartService->remove($user, $id, $cartId);
 
-        return redirect()->route('shop.sell_item', ['id' => $id]);
+        return request()->expectsJson() ? ShopResponse::action() : redirect()->route('shop.sell_item', ['id' => $id]);
     }
 
-    public function sellCartClear(int $id): RedirectResponse
+    public function sellCartClear(int $id): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         $this->sellCartService->clear($user, $id);
 
-        return redirect()->route('shop.sell_item', ['id' => $id]);
+        return request()->expectsJson() ? ShopResponse::action() : redirect()->route('shop.sell_item', ['id' => $id]);
     }
 
-    public function sellCartCheckout(int $id): RedirectResponse
+    public function sellCartCheckout(int $id): RedirectResponse|JsonResponse
     {
         $this->ensureStructureType($id, [Structure::TYPE_SHOP, Structure::TYPE_MAGE_TOWER]);
         /** @var User $user */
         $user = Auth::user();
 
-        session()->flash('message', $this->sellCartService->checkout($user, $id)->message);
+        $result = $this->sellCartService->checkout($user, $id);
+        if (request()->expectsJson()) {
+            return ShopResponse::action($result->ok, $result->message);
+        }
+        session()->flash('message', $result->message);
 
         return redirect()->route('shop.sell_item', ['id' => $id]);
     }

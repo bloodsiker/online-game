@@ -1,9 +1,13 @@
+@php
+    $characterStats = \App\Modules\Player\Presentation\ViewData\CharacterStatsViewData::from($character);
+@endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ __('Персонаж') }}</title>
+    @vite('resources/js/character-stats/app.js')
     <style>
         html {
             height: 100%;
@@ -249,6 +253,22 @@
                                 white-space: nowrap;
                             }
                             .char-stat-label { color: #6c5c51; }
+                            .char-stat-row[hidden] { display: none; }
+                            .char-stat-modifier { font-size: 11px; }
+                            .char-stat-modifier--bonus { color: #5e7654; }
+                            .char-stat-modifier--penalty { color: #8a5550; }
+                            .char-stat-modifier--buff { color: #2e7d32; }
+                            .char-stat-modifier--debuff { color: #c0392b; }
+                            .char-stat-modifier--annotation { color: #7a8696; }
+                            .char-resource-label { font-size: 11px; margin-bottom: 2px; }
+                            .char-resource-current--hp { color: #8d4f49; }
+                            .char-resource-current--mp { color: #526f8d; }
+                            .char-resource-max { color: #59483d; }
+                            .char-resource-bar { height: 10px; margin-bottom: 8px; }
+                            .char-save-status { min-height: 14px; margin-top: 3px; color: #5e7654; text-align: center; font-size: 11px; }
+                            @@media (prefers-reduced-motion: reduce) {
+                                .char-bar-fill { transition: none; }
+                            }
                             /* Знак вопроса с подсказкой — тот же тултип, что в настройках (js/settings-tooltips.js) */
                             .char-stat-help-wrap { display: inline-block; vertical-align: 1px; margin-left: 3px; }
                             .char-stat-help {
@@ -341,8 +361,10 @@
                                         </div>
                                         <div style="margin-top:5px;">
                                             <span style="font-size:11px; color:#75665b;">{{ __('Класс:') }} </span>
-                                            <span class="char-class-badge" style="--class-accent:{{ $character->stats->getDisplayCombatClassColor() }};">
-                                                {{ $character->stats->getDisplayCombatClassLabel() }}
+                                            <span id="character-class-badge">
+                                                <span class="char-class-badge" data-character-fallback style="--class-accent:{{ $characterStats['class']['color'] }};">
+                                                    {{ $characterStats['class']['label'] }}
+                                                </span>
                                             </span>
                                         </div>
                                     </div>
@@ -410,217 +432,67 @@
                             {{-- ════ СРЕДНЯЯ КОЛОНКА: характеристики ════ --}}
                             <div class="char-col char-col-mid">
 
-                                {{-- Основные характеристики --}}
+                                @php
+                                    $primaryStats = [
+                                        'strength' => [__('Сила'), __('Каждое очко даёт +1 к броне и увеличивает урон оружия в процентах. Основная характеристика класса «Танк».')],
+                                        'intuition' => [__('Интуиция'), __('Каждое очко даёт +1 к шансу критического удара и увеличивает силу крит. удара. Основная характеристика класса «Крит».')],
+                                        'agility' => [__('Ловкость'), __('Каждое очко даёт +1 к увороту — шансу избежать удара. Основная характеристика класса «Уворот».')],
+                                        'intelligence' => [__('Интеллект'), __('Увеличивает силу заклинаний: урон и лечение магией.')],
+                                        'wisdom' => [__('Мудрость'), __('Каждое очко даёт +3 к запасу маны и +1 к сопротивлению магии.')],
+                                        'endurance' => [__('Выносливость'), __('Каждое очко даёт +3 к максимальному здоровью.')],
+                                    ];
+                                    $physicalStats = [
+                                        'class' => [__('Класс'), __('Определяется соотношением базовых Силы, Ловкости и Интуиции. Классы сильны друг против друга по кругу: Танк побеждает Уворот, Уворот — Крит, Крит — Танка.')],
+                                        'damage' => [__('Урон'), __('Урон оружия за раунд: одно оружие (включая двуручное) бьёт одной рукой, два оружия — суммарно. Растёт от Силы.')],
+                                        'armor' => [__('Броня'), __('Снижает получаемый физический урон. Цифра в скобках — примерное снижение урона от монстра вашего уровня; от более сильных монстров оно меньше, от более слабых — больше. Каждое следующее очко даёт чуть меньше, чем предыдущее. Растёт от Силы и экипировки.')],
+                                        'critical' => [__('Крит'), __('Шанс нанести критический удар. Сравнивается с критом противника: чем больше перевес, тем выше шанс. Растёт от Интуиции и экипировки.')],
+                                        'crit_damage' => [__('Сила крит. удара'), __('Во сколько процентов от обычного урона наносится физический критический удар. Растёт от Интуиции и экипировки.')],
+                                        'dodge' => [__('Уворот'), __('Шанс полностью избежать удара. Сравнивается с уворотом противника: чем больше перевес, тем выше шанс. Растёт от Ловкости и экипировки.')],
+                                        'block_chance' => [__('Шанс блока щитом'), __('Вероятность срабатывания блока при экипированном щите.')],
+                                        'block_flat' => [__('Блок щитом (фикс.)'), __('Фиксированная часть урона, которую блок поглощает и отражает атакующему.')],
+                                        'block_percent' => [__('Блок щитом'), __('Процент урона, который блок поглощает и отражает атакующему.')],
+                                        'mana_barrier' => [__('Магический барьер'), __('Доля входящего физического урона, которую поглощает мана вместо здоровья (1 урона = 0,5 маны). Когда мана кончается, барьер перестаёт работать.')],
+                                    ];
+                                    $magicStats = [
+                                        'magic_attack' => [__('Магическая атака'), __('Прибавляется к силе заклинаний вместе с Интеллектом: увеличивает урон и лечение магией. Даёт экипировка.')],
+                                        'magic_resistance' => [__('Магическое сопротивление'), __('Снижает получаемый магический урон. Каждое следующее очко даёт чуть меньше, чем предыдущее. Растёт от Мудрости и экипировки.')],
+                                        'magic_critical' => [__('Магический крит'), __('Вероятность критического срабатывания атакующего заклинания.')],
+                                    ];
+                                @endphp
+
                                 <x-game.inset-frame class="char-card">
                                     <div class="char-card-title">
                                         <a href="/b/use.php?bid=14" style="color:#563e2f;text-decoration:none;">{{ __('Основные характеристики') }}</a>
                                     </div>
                                     <div class="char-card-body">
-                                        {{-- Подсказки соответствуют PlayerStatFormulas / PlayerStatService --}}
-                                        @foreach([
-                                            [__('Сила'),       $character->baseStrength,       $character->stats->getStrength(),     __('Каждое очко даёт +1 к броне и увеличивает урон оружия в процентах. Основная характеристика класса «Танк».'), 'strength'],
-                                            [__('Интуиция'),   $character->baseIntuition,      $character->stats->getInt(),          __('Каждое очко даёт +1 к шансу критического удара и увеличивает силу крит. удара. Основная характеристика класса «Крит».'), 'intuition'],
-                                            [__('Ловкость'),   $character->baseAgility,        $character->stats->getAgility(),      __('Каждое очко даёт +1 к увороту — шансу избежать удара. Основная характеристика класса «Уворот».'), 'agility'],
-                                            [__('Интеллект'),  $character->baseIntelligence,   $character->stats->getIntelligence(), __('Увеличивает силу заклинаний: урон и лечение магией.'), 'intelligence'],
-                                            [__('Мудрость'),   $character->baseWisdom,         $character->stats->getMud(),          __('Каждое очко даёт +3 к запасу маны и +1 к сопротивлению магии.'), 'wisdom'],
-                                            [__('Выносливость'), $character->baseEndurance,    $character->stats->getEndurance(),    __('Каждое очко даёт +3 к максимальному здоровью.'), 'endurance'],
-                                        ] as [$label, $base, $total, $hint, $statKey])
-                                            @php
-                                                $statDebuff = $character->stats->getDebuffReduction($statKey);
-                                                $bonus = $total + $statDebuff - $base;
-                                            @endphp
-                                            <div class="char-stat-row">
-                                                <span class="char-stat-label">
-                                                    {{ $label }}
-                                                    <span class="char-stat-help-wrap" data-setting-hint="{{ $hint }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => $label]) }}">?</button></span>
-                                                </span>
-                                                <span class="char-stat-val">
-                                                    {{ $base }}
-                                                    @if($bonus > 0)
-                                                        <span style="color:#5e7654;font-size:11px">(+{{ $bonus }})</span>
-                                                    @elseif($bonus < 0)
-                                                        <span style="color:#8a5550;font-size:11px">({{ $bonus }})</span>
-                                                    @endif
-                                                    @if($statDebuff > 0)
-                                                        <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $statDebuff }})</span>
-                                                    @endif
-                                                </span>
-                                            </div>
-                                        @endforeach
-                                        @if($character->freeStats)
-                                            <div class="char-freepoints">
-                                                {{ __('Свободных очков:') }} <b id="pts-free-count">{{ $character->freeStats }}</b>
-                                                &nbsp;<a href="#" id="pts-open-modal" onclick="openPtsModal();return false;">{{ __('Распределить »') }}</a>
-                                            </div>
-                                        @endif
+                                        @include('player::partials.character-stat-rows', ['rows' => $primaryStats])
+                                        <div id="character-allocation">
+                                            @if($characterStats['allocation']['free'] > 0)
+                                                <div data-character-fallback>
+                                                    <div class="char-freepoints">
+                                                        {{ __('Свободных очков:') }} <b>{{ $characterStats['allocation']['free'] }}</b>
+                                                        <a href="{{ route('character.point') }}">{{ __('Распределить »') }}</a>
+                                                    </div>
+                                                    <div class="char-save-status"></div>
+                                                </div>
+                                            @endif
+                                        </div>
                                     </div>
                                 </x-game.inset-frame>
 
-                                {{-- Физические характеристики --}}
                                 <x-game.inset-frame class="char-card">
                                     <div class="char-card-title">{{ __('Физические характеристики') }}</div>
                                     <div class="char-card-body">
-                                        <div style="font-size:11px; margin-bottom:2px;">
-                                            {{ __('Здоровье:') }}
-                                            <b style="color:#8d4f49">{{ $character->hpNow }}</b>
-                                            / <b style="color:#59483d">{{ $character->stats->getHpMax() }}</b>
-                                            @if($character->stats->getBuffBonus('hp_max') > 0)
-                                            <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('hp_max') }})</span>
-                                            @endif
-                                            @if($character->stats->getDebuffReduction('hp_max') > 0)
-                                                <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('hp_max') }})</span>
-                                            @endif
-                                        </div>
-                                        @php $hpPct = $character->stats->getHpMax() > 0 ? min(round($character->hpNow * 100 / $character->stats->getHpMax()), 100) : 0; @endphp
-                                        <div class="char-bar-wrap" style="height:10px; margin-bottom:8px;">
-                                            <div class="char-bar-fill char-bar-hp" style="width:{{ $hpPct }}%"></div>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Класс') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Определяется соотношением базовых Силы, Ловкости и Интуиции. Классы сильны друг против друга по кругу: Танк побеждает Уворот, Уворот — Крит, Крит — Танка.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Класс')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">
-                                                {{ $character->stats->getDisplayCombatClassLabel() }}
-                                            </span>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Урон') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Урон оружия за раунд: одно оружие (включая двуручное) бьёт одной рукой, два оружия — суммарно. Растёт от Силы.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Урон')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">
-                                                {{ format_money($character->weaponDamage['min']) }} – {{ format_money($character->weaponDamage['max']) }}
-                                                @php $dmgBuffAvg = (int) round(($character->weaponDamageBuff['min'] + $character->weaponDamageBuff['max']) / 2); @endphp
-                                                @if($dmgBuffAvg > 0)
-                                                    <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $dmgBuffAvg }})</span>
-                                                @endif
-                                                @php $dmgDebuffAvg = (int) round(($character->weaponDamageDebuff['min'] + $character->weaponDamageDebuff['max']) / 2); @endphp
-                                                @if($dmgDebuffAvg > 0)
-                                                    <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $dmgDebuffAvg }})</span>
-                                                @endif
-                                            </span>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Броня') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Снижает получаемый физический урон. Цифра в скобках — примерное снижение урона от монстра вашего уровня; от более сильных монстров оно меньше, от более слабых — больше. Каждое следующее очко даёт чуть меньше, чем предыдущее. Растёт от Силы и экипировки.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Броня')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">
-                                                {{ $character->stats->getArmor() }}
-                                                @if($character->stats->getBuffBonus('armor') > 0)
-                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('armor') }})</span>
-                                                @endif
-                                                @php $armorCut = (int) round(\App\Modules\Battle\Application\Services\Combat\HitCalculator::armorMitigation((float) $character->stats->getArmor(), (int) $character->level, (int) $character->level) * 100); @endphp
-                                                <span style="color:#7a8696;font-size:11px" title="{{ __('Примерное снижение физического урона от монстра вашего уровня') }}">(−{{ $armorCut }}%)</span>
-                                                @if($character->stats->getDebuffReduction('armor') > 0)
-                                                    <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('armor') }})</span>
-                                                @endif
-                                            </span>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Крит') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Шанс нанести критический удар. Сравнивается с критом противника: чем больше перевес, тем выше шанс. Растёт от Интуиции и экипировки.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Крит')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">
-                                                {{ $character->stats->getCritical() }}
-                                                @if($character->stats->getBuffBonus('critical') > 0)
-                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('critical') }})</span>
-                                                @endif
-                                                @if($character->stats->getDebuffReduction('critical') > 0)
-                                                    <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('critical') }})</span>
-                                                @endif
-                                            </span>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Сила крит. удара') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Во сколько процентов от обычного урона наносится физический критический удар. Растёт от Интуиции и экипировки.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Сила крит. удара')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">
-                                                {{ $character->stats->getCritDamage() }}%
-                                                @if($character->stats->getBuffBonus('crit_damage') > 0)
-                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('crit_damage') }}%)</span>
-                                                @endif
-                                                @if($character->stats->getDebuffReduction('crit_damage') > 0)
-                                                    <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('crit_damage') }}%)</span>
-                                                @endif
-                                            </span>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Уворот') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Шанс полностью избежать удара. Сравнивается с уворотом противника: чем больше перевес, тем выше шанс. Растёт от Ловкости и экипировки.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Уворот')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">
-                                                {{ $character->stats->getDodge() }}
-                                                @if($character->stats->getBuffBonus('dodge') > 0)
-                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('dodge') }})</span>
-                                                @endif
-                                                @if($character->stats->getDebuffReduction('dodge') > 0)
-                                                    <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('dodge') }})</span>
-                                                @endif
-                                            </span>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Шанс блока щитом') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Вероятность срабатывания блока при экипированном щите.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Шанс блока щитом')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">{{ $character->stats->getBlockChance() }}%</span>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Блок щитом (фикс.)') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Фиксированная часть урона, которую блок поглощает и отражает атакующему.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Блок щитом (фикс.)')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">{{ $character->stats->getBlockFlat() }}</span>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Блок щитом') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Процент урона, который блок поглощает и отражает атакующему.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Блок щитом')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">{{ $character->stats->getBlockPercent() }}%</span>
-                                        </div>
-                                        @if($character->stats->getManaBarrier() > 0)
-                                            <div class="char-stat-row">
-                                                <span class="char-stat-label">{{ __('Магический барьер') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Доля входящего физического урона, которую поглощает мана вместо здоровья (1 урона = 0,5 маны). Когда мана кончается, барьер перестаёт работать.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Магический барьер')]) }}">?</button></span></span>
-                                                <span class="char-stat-val">{{ min(60, $character->stats->getManaBarrier()) }}%</span>
-                                            </div>
-                                        @endif
+                                        @include('player::partials.character-stat-resource', ['resource' => 'hp', 'label' => __('Здоровье:')])
+                                        @include('player::partials.character-stat-rows', ['rows' => $physicalStats])
                                     </div>
                                 </x-game.inset-frame>
 
-                                {{-- Магические характеристики --}}
                                 <x-game.inset-frame class="char-card">
                                     <div class="char-card-title">{{ __('Магические характеристики') }}</div>
                                     <div class="char-card-body">
-                                        <div style="font-size:11px; margin-bottom:2px;">
-                                            {{ __('Мана:') }}
-                                            <b style="color:#526f8d">{{ $character->mpNow }}</b>
-                                            / <b style="color:#59483d">{{ $character->stats->getMpMax() }}</b>
-                                            @if($character->stats->getBuffBonus('mp_max') > 0)
-                                            <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('mp_max') }})</span>
-                                            @endif
-                                            @if($character->stats->getDebuffReduction('mp_max') > 0)
-                                                <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('mp_max') }})</span>
-                                            @endif
-                                        </div>
-                                        @php $mpPct = $character->stats->getMpMax() > 0 ? min(round($character->mpNow * 100 / $character->stats->getMpMax()), 100) : 0; @endphp
-                                        <div class="char-bar-wrap" style="height:10px; margin-bottom:8px;">
-                                            <div class="char-bar-fill char-bar-mp" style="width:{{ $mpPct }}%"></div>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Магическая атака') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Прибавляется к силе заклинаний вместе с Интеллектом: увеличивает урон и лечение магией. Даёт экипировка.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Магическая атака')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">
-                                                {{ $character->stats->getMagicAttack() }}
-                                                @if($character->stats->getBuffBonus('magic_attack') > 0)
-                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('magic_attack') }})</span>
-                                                @endif
-                                                @if($character->stats->getDebuffReduction('magic_attack') > 0)
-                                                    <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('magic_attack') }})</span>
-                                                @endif
-                                            </span>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Магическое сопротивление') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Снижает получаемый магический урон. Каждое следующее очко даёт чуть меньше, чем предыдущее. Растёт от Мудрости и экипировки.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Магическое сопротивление')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">
-                                                {{ $character->stats->getMagicResistance() }}
-                                                @if($character->stats->getBuffBonus('magic_resistance') > 0)
-                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('magic_resistance') }})</span>
-                                                @endif
-                                                @if($character->stats->getDebuffReduction('magic_resistance') > 0)
-                                                    <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('magic_resistance') }})</span>
-                                                @endif
-                                            </span>
-                                        </div>
-                                        <div class="char-stat-row">
-                                            <span class="char-stat-label">{{ __('Магический крит') }} <span class="char-stat-help-wrap" data-setting-hint="{{ __('Вероятность критического срабатывания атакующего заклинания.') }}"><button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Магический крит')]) }}">?</button></span></span>
-                                            <span class="char-stat-val">
-                                                {{ $character->stats->getMagicCriticalChance() }}%
-                                                @if($character->stats->getBuffBonus('magic_critical') > 0)
-                                                <span style="color:#2e7d32;font-size:11px" title="{{ __('Усилено активным баффом') }}">(+{{ $character->stats->getBuffBonus('magic_critical') }}%)</span>
-                                                @endif
-                                                @if($character->stats->getDebuffReduction('magic_critical') > 0)
-                                                    <span style="color:#c0392b;font-size:11px" title="{{ __('Снижено активным дебаффом') }}">(-{{ $character->stats->getDebuffReduction('magic_critical') }})</span>
-                                                @endif
-                                            </span>
-                                        </div>
+                                        @include('player::partials.character-stat-resource', ['resource' => 'mp', 'label' => __('Мана:')])
+                                        @include('player::partials.character-stat-rows', ['rows' => $magicStats])
                                     </div>
                                 </x-game.inset-frame>
 
@@ -714,59 +586,30 @@
 
 
 
+<div id="character-stats-app"></div>
 <script>
-
-    let hp = {
-        current: parseInt('{{ $character->hpNow }}'),
-        max: parseInt('{{ $character->stats->getHpMax() }}')
+    window.characterStatsPage = {
+        state: @js($characterStats),
+        pointsUrl: @js(route('character.point')),
+        saveUrl: @js(route('character.point_save')),
+        labels: @js([
+            'free' => __('Свободных очков:'),
+            'allocate' => __('Распределить »'),
+            'hp' => __('Здоровье:'),
+            'mp' => __('Мана:'),
+        ]),
     };
-    let mp = {
-        current: parseInt('{{ $character->mpNow }}'),
-        max: parseInt('{{ $character->stats->getMpMax() }}')
-    };
-    let experience = parseFloat('{{ $character->expPercent }}');
-    let lvl = parseInt('{{ $character->level }}');
 
-    function playerAction() {
-        parent.sendToFrame('character-frame', { hp, mp, experience, lvl });
-    }
-    playerAction();
+    window.parent.sendToFrame?.('character-frame', {
+        hp: { current: @js($characterStats['hp']['current']), max: @js($characterStats['hp']['max']) },
+        mp: { current: @js($characterStats['mp']['current']), max: @js($characterStats['mp']['max']) },
+        experience: @js($character->expPercent),
+        lvl: @js($character->level),
+    }, window.location.origin);
 
     @if (session()->has('message'))
-        window.parent.showErrorIframe(@js(session('message')))
+        window.parent.showErrorIframe?.(@js(session('message')));
     @endif
-
-    const _ptsMsg = sessionStorage.getItem('pts-message');
-    if (_ptsMsg) {
-        sessionStorage.removeItem('pts-message');
-        window.parent.showErrorIframe(_ptsMsg);
-    }
-</script>
-
-<script>
-    function openPtsModal() {
-        parent.openPtsModal({
-            free:  {{ $character->freeStats }},
-            bases: {
-                strength:     {{ $character->baseStrength }},
-                intuition:    {{ $character->baseIntuition }},
-                agility:      {{ $character->baseAgility }},
-                intelligence: {{ $character->baseIntelligence }},
-                wisdom:       {{ $character->baseWisdom }},
-                endurance:    {{ $character->baseEndurance }},
-            },
-            full: {
-                strength:     {{ $character->stats->getStrength() }},
-                intuition:    {{ $character->stats->getInt() }},
-                agility:      {{ $character->stats->getAgility() }},
-                intelligence: {{ $character->stats->getIntelligence() }},
-                wisdom:       {{ $character->stats->getMud() }},
-                endurance:    {{ $character->stats->getEndurance() }},
-            },
-            saveUrl: '{{ route('character.point_save') }}',
-            csrf:    '{{ csrf_token() }}',
-        });
-    }
 </script>
 <script src="{{ asset('js/settings-tooltips.js') }}?v={{ filemtime(public_path('js/settings-tooltips.js')) }}" defer></script>
 

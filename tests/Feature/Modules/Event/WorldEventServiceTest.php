@@ -369,11 +369,10 @@ final class WorldEventServiceTest extends TestCase
 
     public function test_player_can_add_and_remove_event_from_favorites(): void
     {
-        $user = new User;
-        $user->id = 1;
+        $user = (new User)->forceFill(['id' => 1, 'active_login_token' => 'event-favorites-test', 'email_verified_at' => now()]);
         $user->exists = true;
-        $this->actingAs($user);
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->actingAs($user)->withSession([ActivateLoginSession::SESSION_KEY => 'event-favorites-test']);
+        $this->withoutMiddleware([ApplyGameLocale::class, ValidateCsrfToken::class]);
 
         $this->postJson(route('events.favorite', 1), ['favorite' => true])
             ->assertOk()
@@ -566,6 +565,7 @@ final class WorldEventServiceTest extends TestCase
             $table->unsignedInteger('upgrade_fail_streak')->default(0);
             $table->unsignedInteger('socket_count')->default(0);
             $table->unsignedInteger('rune_slot_count')->default(0);
+            $table->unsignedInteger('quiver_arrow_count')->default(0);
             $table->integer('additional_attack')->default(0);
             $table->unsignedInteger('count_use')->default(0);
             $table->boolean('is_open')->default(false);

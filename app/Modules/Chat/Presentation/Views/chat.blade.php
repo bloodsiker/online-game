@@ -2,6 +2,7 @@
 <html lang="{{ app()->getLocale() }}">
 <head>
     @include('interface::partials.game-translations')
+    @vite('resources/js/world-event-widget/app.js')
     <meta charset="UTF-8">
     <title>{{ __('Чат') }}</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -98,106 +99,6 @@
         .chat-clan-icon   { vertical-align: middle; margin-right: 3px; }
         .chat-level       { color: #666; font-weight: normal; }
 
-        .world-event-widget {
-            position: fixed;
-            z-index: 100;
-            top: 6px;
-            right: 20px;
-            width: 270px;
-            max-height: calc(100vh - 20px);
-            box-sizing: border-box;
-            overflow-y: auto;
-            padding: 7px 9px;
-            border: 1px solid rgba(255, 255, 255, .28);
-            border-radius: 4px;
-            background: rgba(0, 0, 0, .76);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
-            color: #fff;
-            scrollbar-width: none;
-        }
-        .world-event-widget[hidden] { display: none; }
-        .world-event-widget::-webkit-scrollbar { display: none; }
-        .world-event-widget__heading {
-            display: block;
-            padding-bottom: 4px;
-            border-bottom: 1px solid rgba(255, 255, 255, .3);
-            text-align: center;
-            cursor: pointer;
-            list-style: none;
-            user-select: none;
-        }
-        .world-event-widget__heading::-webkit-details-marker { display: none; }
-        .world-event-widget__heading::after {
-            content: "";
-            display: inline-block;
-            width: 6px;
-            height: 6px;
-            margin-left: 7px;
-            border-right: 2px solid currentColor;
-            border-bottom: 2px solid currentColor;
-            transform: translateY(-2px) rotate(45deg);
-            transition: transform .15s;
-        }
-        .world-event-widget__heading:focus-visible { outline: 1px solid #ffd88a; outline-offset: 2px; }
-        .world-event-widget__panel:not([open]) > .world-event-widget__heading {
-            padding-bottom: 0;
-            border-bottom: 0;
-        }
-        .world-event-widget__panel:not([open]) > .world-event-widget__heading::after {
-            transform: translateY(1px) rotate(-45deg);
-        }
-        .world-event-widget__count { display: none; color: #ffd88a; }
-        .world-event-widget__panel:not([open]) .world-event-widget__count { display: inline; }
-        .world-event-widget__event {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding-top: 5px;
-        }
-        .world-event-widget__event + .world-event-widget__event {
-            margin-top: 5px;
-            border-top: 1px solid rgba(255, 255, 255, .2);
-        }
-        .world-event-widget__details {
-            flex: 1 1 auto;
-            min-width: 0;
-        }
-        .world-event-widget__title {
-            display: block;
-            overflow: hidden;
-            color: #ffd88a;
-            font-style: italic;
-            text-align: left;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .world-event-widget__progress {
-            margin-top: 3px;
-            color: #fff;
-            font-size: 11px;
-            text-align: left;
-        }
-        .world-event-widget__timer {
-            flex: 0 0 66px;
-            box-sizing: border-box;
-            padding: 4px 3px;
-            border: 1px solid rgba(255, 255, 255, .25);
-            border-radius: 3px;
-            background: rgba(255, 255, 255, .09);
-            color: #fff;
-            font-size: 11px;
-            font-weight: bold;
-            text-align: center;
-        }
-        .world-event-widget__timer-label,
-        .world-event-widget__timer-value { display: block; }
-        .world-event-widget__timer-label {
-            color: #ccc;
-            font-size: 10px;
-            font-weight: normal;
-        }
-        .world-event-widget__timer-value { margin-top: 2px; }
-
         /* Clan channel */
         .msg-ch-clan small         { color: #007a03; }
         .msg-ch-clan .player-link  { color: #007a03; }
@@ -222,7 +123,7 @@
     </style>
 </head>
 <body>
-<aside id="world-event-widget" class="world-event-widget" aria-live="polite" hidden></aside>
+<div id="world-event-widget-app"></div>
 <table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0">
     <tbody>
     <tr>
@@ -322,8 +223,12 @@
     var channel   = '{{ $channel->value }}';
     var pollUrl   = '{{ route('chat.messages') }}';
     var worldEventsUrl = '{{ route('chat.world-events') }}';
-    var worldEventsPageUrl = @json(route('events', ['mode' => 'events']));
-    var activeWorldEvents = @json($activeWorldEvents ?? []);
+    var worldEventWidget = window.chatWorldEventWidget = {
+        events: @js($activeWorldEvents ?? []),
+        pageUrl: @js(route('events', ['mode' => 'events'])),
+        updates: new EventTarget(),
+        refresh: scheduleWorldEventSync,
+    };
     var ignoreUrl = '{{ route('chat.ignore.add') }}';
     var csrfToken = '{{ csrf_token() }}';
     var lastMessageId = getLastMessageId();
@@ -341,126 +246,11 @@
     var realtimeReconnectRequired = false;
     var messageExpirationTimer = null;
     var worldEventSyncTimer = null;
-    var worldEventCountdownTimer = null;
-
-    function openWorldEvent(runId) {
-        var url = worldEventsPageUrl + '#event-run-' + parseInt(runId, 10);
-        try {
-            window.top.toggleMap(false);
-            window.top.toLocation(url, true);
-        } catch (e) {
-            window.location.href = url;
-        }
-
-        return false;
-    }
-
-    function worldEventWidgetCollapsed() {
-        try { return window.localStorage.getItem('worldEventWidgetCollapsed') === '1'; } catch (error) { return false; }
-    }
-
-    function saveWorldEventWidgetCollapsed(collapsed) {
-        try { window.localStorage.setItem('worldEventWidgetCollapsed', collapsed ? '1' : '0'); } catch (error) {}
-    }
-
-    function renderWorldEventWidget(events) {
-        var widget = document.getElementById('world-event-widget');
-        widget.innerHTML = '';
-
-        if (!Array.isArray(events) || events.length === 0) {
-            widget.hidden = true;
-            return;
-        }
-
-        // Нативный details/summary: сворачивание работает с клавиатуры и читалками, состояние помним в localStorage.
-        var panel = document.createElement('details');
-        panel.className = 'world-event-widget__panel';
-        panel.open = !worldEventWidgetCollapsed();
-        panel.addEventListener('toggle', function () { saveWorldEventWidgetCollapsed(!panel.open); });
-
-        var heading = document.createElement('summary');
-        heading.className = 'world-event-widget__heading';
-        heading.appendChild(document.createTextNode(gameTranslate('Активные события')));
-        var count = document.createElement('span');
-        count.className = 'world-event-widget__count';
-        count.textContent = ' (' + events.length + ')';
-        heading.appendChild(count);
-        panel.appendChild(heading);
-        widget.appendChild(panel);
-
-        events.forEach(function (event) {
-            var item = document.createElement('div');
-            item.className = 'world-event-widget__event';
-
-            var details = document.createElement('div');
-            details.className = 'world-event-widget__details';
-
-            var title = document.createElement('a');
-            title.className = 'world-event-widget__title';
-            title.href = worldEventsPageUrl + '#event-run-' + parseInt(event.run_id, 10);
-            title.textContent = '«' + event.title + '»';
-            title.onclick = function () { return openWorldEvent(event.run_id); };
-
-            var progress = document.createElement('div');
-            progress.className = 'world-event-widget__progress';
-            progress.textContent = gameTranslate('Этап') + ' ' + parseInt(event.stage_position, 10) + ': '
-                + event.stage_title + '. ' + event.progress_label + ': '
-                + parseInt(event.collected_count, 10) + ' / '
-                + parseInt(event.global_limit, 10);
-
-            var timer = document.createElement('div');
-            timer.className = 'world-event-widget__timer';
-            timer.dataset.deadline = String(Date.now() + Math.max(0, parseInt(event.remaining_seconds, 10)) * 1000);
-
-            var timerLabel = document.createElement('span');
-            timerLabel.className = 'world-event-widget__timer-label';
-            timerLabel.textContent = gameTranslate('Осталось:');
-
-            var timerValue = document.createElement('span');
-            timerValue.className = 'world-event-widget__timer-value';
-
-            details.appendChild(title);
-            details.appendChild(progress);
-            timer.appendChild(timerLabel);
-            timer.appendChild(timerValue);
-            item.appendChild(details);
-            item.appendChild(timer);
-            panel.appendChild(item);
-        });
-
-        widget.hidden = false;
-        updateWorldEventTimers();
-    }
-
-    function formatWorldEventRemaining(totalSeconds) {
-        var days = Math.floor(totalSeconds / 86400);
-        var hours = Math.floor((totalSeconds % 86400) / 3600);
-        var minutes = Math.floor((totalSeconds % 3600) / 60);
-        var seconds = totalSeconds % 60;
-        var parts = [];
-
-        if (days > 0) parts.push(days + gameTranslate('д'));
-        if (days > 0 || hours > 0) parts.push(hours + gameTranslate('ч'));
-        parts.push(minutes + gameTranslate('м'));
-        parts.push(seconds + gameTranslate('с'));
-
-        return parts.join(' ');
-    }
-
-    function updateWorldEventTimers() {
-        document.querySelectorAll('.world-event-widget__timer').forEach(function (timer) {
-            var remaining = Math.max(0, Math.ceil((parseInt(timer.dataset.deadline, 10) - Date.now()) / 1000));
-            var value = timer.querySelector('.world-event-widget__timer-value');
-            if (value) value.textContent = formatWorldEventRemaining(remaining);
-
-            if (remaining === 0 && timer.dataset.syncRequested !== '1') {
-                timer.dataset.syncRequested = '1';
-                scheduleWorldEventSync();
-            }
-        });
-    }
+    var worldEventRequestNumber = 0;
+    var worldEventAppliedRequest = 0;
 
     function syncActiveWorldEvents() {
+        var requestNumber = ++worldEventRequestNumber;
         fetch(worldEventsUrl, {
             credentials: 'same-origin',
             headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
@@ -470,8 +260,10 @@
                 return response.json();
             })
             .then(function (events) {
-                activeWorldEvents = events;
-                renderWorldEventWidget(events);
+                if (!Array.isArray(events) || requestNumber < worldEventAppliedRequest) return;
+                worldEventAppliedRequest = requestNumber;
+                worldEventWidget.events = events;
+                worldEventWidget.updates.dispatchEvent(new CustomEvent('update', { detail: events }));
                 try { window.top.dispatchEvent(new Event('world-event-state-changed')); } catch (error) {}
             })
             .catch(function () {});
@@ -496,7 +288,6 @@
 
     // Scroll to bottom on load
     window.addEventListener('load', scrollToBottom);
-    renderWorldEventWidget(activeWorldEvents);
 
     function escapeHtml(str) {
         return String(str)
@@ -1069,7 +860,6 @@
     initializeRealtime();
     removeExpiredMessages();
     messageExpirationTimer = window.setInterval(removeExpiredMessages, 1000);
-    worldEventCountdownTimer = window.setInterval(updateWorldEventTimers, 1000);
 
     // Switch channel without reloading the iframe
     window.addEventListener('message', function (event) {
@@ -1093,7 +883,6 @@
         if (realtimeSyncTimer) window.clearTimeout(realtimeSyncTimer);
         if (worldEventSyncTimer) window.clearTimeout(worldEventSyncTimer);
         if (messageExpirationTimer) window.clearInterval(messageExpirationTimer);
-        if (worldEventCountdownTimer) window.clearInterval(worldEventCountdownTimer);
 
         if (realtimePersonalChannel) {
             realtimePersonalChannel.stopListening('.player.notification.available', notificationDelivery.sync);

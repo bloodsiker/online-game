@@ -106,7 +106,7 @@ class ShopBuyPageViewMapper
             )->all(),
             activeCategoryId: $activeCategoryId,
             cart: $cart,
-            itemTooltipScript: $this->collector->renderScript(),
+            tooltips: $this->collector->all(),
         );
     }
 }

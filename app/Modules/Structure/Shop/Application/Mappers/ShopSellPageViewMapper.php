@@ -24,9 +24,7 @@ class ShopSellPageViewMapper
      */
     public function map(User $user, int $shopId, Collection $items, ShopSellCartDTO $sellCart = new ShopSellCartDTO, int $bagUsed = 0, int $bagCapacity = 0): ShopSellPageDTO
     {
-        $itemTooltipScript = $this->collector
-            ->collectFrom(new BackpackItemTooltipStrategy($items))
-            ->renderScript();
+        $this->collector->collectFrom(new BackpackItemTooltipStrategy($items));
 
         return new ShopSellPageDTO(
             shopId: $shopId,
@@ -45,10 +43,10 @@ class ShopSellPageViewMapper
                     infoUrl: route('items.info', ['id' => $item->item->id]),
                 )
             )->all(),
-            itemTooltipScript: $itemTooltipScript,
             sellCart: $sellCart,
             bagUsed: $bagUsed,
             bagCapacity: $bagCapacity,
+            tooltips: $this->collector->all(),
         );
     }
 }

@@ -34,6 +34,30 @@
             font-size: 14px;
         }
 
+        .pts-form__free { text-align: center; margin-bottom: 8px; font-size: 11px; color: #2a1a0e; }
+        .pts-form__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid #e8d4c0; }
+        .pts-form__row label { width: 82px; flex-shrink: 0; font-weight: bold; color: #2a1a0e; }
+        .pts-form__base { width: 56px; flex-shrink: 0; font-size: 12px; }
+        .pts-form__base b, .pts-form__free b { color: #8b2000; }
+        .pts-form__bonus { color: #2a7a2a; font-size: 11px; }
+        .pts-form__bonus.is-negative { color: #8b2020; }
+        .pts-form__field { display: flex; align-items: center; gap: 5px; }
+        .pts-form__field button {
+            width: 24px; height: 24px; border: 1px solid #a07040; border-radius: 3px;
+            background: url(/img/bg/table-header.jpg) repeat-x top left #c8924a; color: #461c0b;
+            font-weight: bold; font-size: 15px; cursor: pointer; padding: 0; line-height: 1;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, .4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+        }
+        .pts-form__field button:disabled { opacity: .55; cursor: default; }
+        .pts-form__field input {
+            width: 34px; text-align: center; border: 1px solid #cebbaa; border-radius: 3px; padding: 3px 0;
+            font: bold 12px Tahoma, sans-serif; color: #461c0b; background: #fffaf3;
+        }
+        .pts-form__total { margin-left: 4px; font-size: 12px; color: #555; }
+        .pts-form__total b { color: #2a1a0e; }
+        .pts-form__error { margin-top: 8px; padding: 5px 8px; background: #feefb6; border: 1px solid #e0d080; border-radius: 4px; font-size: 11px; color: #5a4a00; }
+        .pts-form__actions { display: flex; gap: 8px; margin: 12px 0 6px; justify-content: center; }
+
         #pts-modal > .popup_global_container {
             width: 400px;
         }
@@ -2806,17 +2830,7 @@
         <div class="popup-left-center">
             <div class="popup-right-center">
                 <div class="popup_global_content" id="pts-modal-content" style="padding:10px 18px 4px;">
-                    <div id="pts-modal-points-content">
-                    <div style="text-align:center;margin-bottom:8px;font-size:11px;color:#2a1a0e;">
-                        {{ __('Свободно очков:') }} <b id="pts-modal-free" style="color:#8b2000;"></b>
-                    </div>
-                    <div id="pts-rows"></div>
-                    <div id="pts-msg" style="display:none;margin-top:8px;padding:5px 8px;background:#FEEFB6;border:1px solid #e0d080;border-radius:4px;font-size:11px;color:#5a4a00;"></div>
-                    <div style="display:flex;gap:8px;margin:12px 0 6px;justify-content:center;">
-                        <b class="butt1 pointer" onclick="ptsSave()"><b><input value="{{ __('ui.save') }}" type="button"></b></b>
-                        <b class="butt1 pointer" onclick="closePtsModal()"><b><input value="{{ __('ui.cancel') }}" type="button"></b></b>
-                    </div>
-                    </div>
+                    <div id="pts-modal-points-content"></div>
                     <div id="pts-modal-map-monsters-content" style="display:none;max-height:min(480px,calc(100vh - 150px));overflow:auto;"></div>
                 </div>
             </div>
@@ -2884,55 +2898,57 @@
 </div>
 
 <script>
-    let _ptsData = {};
-    let _ptsAmounts = {};
     const ptsModal = document.getElementById('pts-modal');
+    const ptsMountPoint = document.getElementById('pts-modal-points-content');
+    let ptsOpenVersion = 0;
+    let unmountPtsForm;
 
-    function openPtsModal(data) {
-        _ptsData = data;
+    function resetPtsForm() {
+        ptsOpenVersion++;
+        unmountPtsForm?.();
+        unmountPtsForm = undefined;
+        ptsMountPoint.replaceChildren();
+    }
+
+    async function openPtsModal(data) {
+        resetPtsForm();
+        const version = ptsOpenVersion;
         ptsModal.dataset.mode = 'points';
         document.getElementById('pts-modal-title').textContent = gameTranslate('Распределение очков');
-        document.getElementById('pts-modal-points-content').style.display = '';
+        ptsMountPoint.style.display = '';
         document.getElementById('pts-modal-map-monsters-content').style.display = 'none';
 
-        document.getElementById('pts-modal-free').textContent = data.free;
-        document.getElementById('pts-msg').style.display = 'none';
-
-        const labels = { strength: gameTranslate('Сила'), intuition: gameTranslate('Интуиция'), agility: gameTranslate('Ловкость'), intelligence: gameTranslate('Интеллект'), wisdom: gameTranslate('Мудрость'), endurance: gameTranslate('Выносливость') };
-        _ptsAmounts = Object.fromEntries(Object.keys(labels).map(key => [key, 0]));
-        const rows   = document.getElementById('pts-rows');
-        const btnStyle = 'width:24px;height:24px;border:1px solid #a07040;background:url(/img/bg/table-header.jpg) repeat-x top left #c8924a;color:#461c0b;font-weight:bold;font-size:15px;cursor:pointer;border-radius:3px;padding:0;line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);';
-        const inpStyle = 'width:34px;text-align:center;border:1px solid #CEBBAA;border-radius:3px;padding:3px 0;font-family:Tahoma;font-size:12px;color:#461c0b;font-weight:bold;background:#fffaf3;';
-
-        rows.innerHTML = Object.keys(labels).map((k) => {
-            const base  = data.bases[k];
-            const bonus = data.full[k] - base;
-            const bonusHtml = bonus > 0
-                ? `<span style="color:#2a7a2a;font-size:11px">(+${bonus})</span>`
-                : (bonus < 0 ? `<span style="color:#8b2020;font-size:11px">(${bonus})</span>` : '');
-            return `
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #e8d4c0;">
-                <label for="ptsi-${k}" style="width:82px;flex-shrink:0;font-weight:bold;color:#2a1a0e;">${labels[k]}</label>
-                <span style="width:56px;flex-shrink:0;font-size:12px;">
-                    <b style="color:#8b2000;" id="ptsr-${k}">${base}</b> ${bonusHtml}
-                </span>
-                <div style="display:flex;align-items:center;gap:5px;">
-                    <button type="button" onclick="ptsAdjust('${k}', -1)" style="${btnStyle}">−</button>
-                    <input type="text" inputmode="numeric" id="ptsi-${k}" value="0" style="${inpStyle}">
-                    <button type="button" onclick="ptsAdjust('${k}', 1)" style="${btnStyle}">+</button>
-                </div>
-                <span style="margin-left:4px;font-size:12px;color:#555;">= <b id="ptsf-${k}" style="color:#2a1a0e;">${data.full[k]}</b></span>
-            </div>`;
-        }).join('');
-
-        for (const key of Object.keys(labels)) {
-            const input = document.getElementById('ptsi-' + key);
-            input.addEventListener('input', () => ptsSetAmount(key, input.value, false));
-            input.addEventListener('blur', () => ptsSetAmount(key, input.value));
-        }
-
+        ptsMountPoint.textContent = gameTranslate('Загрузка…');
         document.getElementById('pts-overlay').style.display = 'block';
-        document.getElementById('pts-modal').style.display   = 'block';
+        ptsModal.style.display = 'block';
+
+        try {
+            await import(@js(\Illuminate\Support\Facades\Vite::asset('resources/js/stat-points/app.js')));
+            if (version !== ptsOpenVersion) return;
+
+            unmountPtsForm = window.mountStatPoints(ptsMountPoint, data, {
+                close: closePtsModal,
+                saved: result => {
+                    if (version === ptsOpenVersion) closePtsModal();
+                    const message = gameTranslate(result.message);
+                    const game = document.getElementById('game-frame')?.contentWindow;
+                    const stats = result.character_stats;
+                    if (stats) {
+                        const { hp, mp } = stats;
+                        sendToFrame('character-frame', {
+                            hp: { current: hp.current, max: hp.max },
+                            mp: { current: mp.current, max: mp.max },
+                        }, window.location.origin);
+                        if (game?.updateCharacterStats?.(stats, message)) return;
+                    }
+                    showErrorIframe(message);
+                },
+            });
+        } catch {
+            if (version === ptsOpenVersion) {
+                ptsMountPoint.textContent = gameTranslate('Не удалось выполнить действие.');
+            }
+        }
     }
 
     function closePtsModal() {
@@ -2941,6 +2957,7 @@
             return;
         }
 
+        resetPtsForm();
         document.getElementById('pts-overlay').style.display = 'none';
         document.getElementById('pts-modal').style.display   = 'none';
     }
@@ -3036,6 +3053,7 @@
     }
 
     function openMapMonstersModal(data) {
+        resetPtsForm();
         const title = document.getElementById('pts-modal-title');
         const pointsContent = document.getElementById('pts-modal-points-content');
         const monstersContent = document.getElementById('pts-modal-map-monsters-content');
@@ -3124,6 +3142,7 @@
     }
 
     function openMapResourcesModal(data) {
+        resetPtsForm();
         const title = document.getElementById('pts-modal-title');
         const pointsContent = document.getElementById('pts-modal-points-content');
         const resourcesContent = document.getElementById('pts-modal-map-monsters-content');
@@ -3313,57 +3332,6 @@
             message: @json(session('clan_success') ?? session('clan_error')),
         });
     @endif
-
-    function ptsSetAmount(key, value, commit = true) {
-        const allocated = Object.values(_ptsAmounts).reduce((sum, amount) => sum + amount, 0);
-        const available = _ptsData.free - allocated + _ptsAmounts[key];
-        const text = String(value).trim();
-        const entered = /^\d+$/.test(text) ? Number(text) : 0;
-        const added = Math.min(entered, available);
-        _ptsAmounts[key] = added;
-
-        if (commit || entered > available) {
-            document.getElementById('ptsi-' + key).value = added;
-        }
-        document.getElementById('ptsr-' + key).textContent = _ptsData.bases[key] + added;
-        document.getElementById('ptsf-' + key).textContent = _ptsData.full[key] + added;
-        document.getElementById('pts-modal-free').textContent = available - added;
-    }
-
-    function ptsAdjust(key, delta) {
-        ptsSetAmount(key, _ptsAmounts[key] + delta);
-    }
-
-    function ptsSave() {
-        const body = {
-            ..._ptsAmounts,
-            ostrength:     _ptsData.bases.strength,
-            ointuition:    _ptsData.bases.intuition,
-            oagility:      _ptsData.bases.agility,
-            ointelligence: _ptsData.bases.intelligence,
-            owisdom:       _ptsData.bases.wisdom,
-            oendurance:    _ptsData.bases.endurance,
-        };
-
-        fetch(_ptsData.saveUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': _ptsData.csrf, 'Accept': 'application/json' },
-            body: JSON.stringify(body),
-        })
-        .then(r => r.json())
-        .then(data => {
-            if (data.status === 'error') {
-                const msg = document.getElementById('pts-msg');
-                msg.textContent = data.message;
-                msg.style.display = 'block';
-                return;
-            }
-            closePtsModal();
-            showErrorIframe(data.message);
-            document.getElementById('game-frame').contentWindow.location.reload();
-            document.getElementById('character-frame').contentWindow.location.reload();
-        });
-    }
 
     document.getElementById('pts-overlay').addEventListener('click', closePtsModal);
 </script>

@@ -29,6 +29,7 @@ use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItem;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Database\Seeders\MoveTreasureHunterShopToStructureSeeder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,7 @@ class ShopPurchaseLimitTest extends TestCase
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
         DB::purge('sqlite');
+        Schema::create('festival_settings', fn (Blueprint $table) => $table->boolean('is_active'));
         Schema::create('users', function (Blueprint $table): void {
             $table->id();
             $table->integer('money')->default(100);
@@ -65,6 +67,31 @@ class ShopPurchaseLimitTest extends TestCase
     private function user(int $id = 1): User
     {
         return User::without('player')->findOrFail($id);
+    }
+
+    public function test_legacy_reputation_cart_quantity_is_scoped_to_the_player_and_shop(): void
+    {
+        Schema::table('reputation_shop_items', fn (Blueprint $table) => $table->unsignedBigInteger('reputation_id'));
+        Schema::create('reputation_shop_carts', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('reputation_shop_item_id');
+            $table->integer('quantity');
+            $table->timestamps();
+        });
+        DB::table('reputation_shop_items')->insert(['id' => 10, 'reputation_id' => 3]);
+        DB::table('reputation_shop_carts')->insert([
+            ['user_id' => 1, 'reputation_shop_item_id' => 10, 'quantity' => 1],
+            ['user_id' => 2, 'reputation_shop_item_id' => 10, 'quantity' => 4],
+        ]);
+
+        $cart = app(ReputationShopCartService::class);
+        $cart->updateQuantity($this->user(), 3, 10, 2);
+        $this->assertDatabaseHas('reputation_shop_carts', ['user_id' => 1, 'quantity' => 2]);
+        $this->assertDatabaseHas('reputation_shop_carts', ['user_id' => 2, 'quantity' => 4]);
+
+        $this->expectException(ModelNotFoundException::class);
+        $cart->updateQuantity($this->user(), 4, 10, 9);
     }
 
     private function reserve(ShopItem $offer, int $quantity = 1, int $user = 1): void

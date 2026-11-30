@@ -53,12 +53,13 @@ class ReputationShopCartTooltipTest extends TestCase
 
             return $collector;
         });
-        $collector->shouldReceive('renderScript')->once()->andReturn('<script>tooltips</script>');
+        $tooltips = [20 => ['title' => 'Предмет в корзине']];
+        $collector->shouldReceive('all')->once()->andReturn($tooltips);
 
         $page = (new GetReputationShopPage($repository, $reputationService, $cartService, $collector))->execute($user, 2, 1);
 
         $this->assertSame([10, 20], $collectedIds);
         $this->assertSame($cart, $page->cart);
-        $this->assertSame('<script>tooltips</script>', $page->itemTooltipScript);
+        $this->assertSame($tooltips, $page->tooltips);
     }
 }

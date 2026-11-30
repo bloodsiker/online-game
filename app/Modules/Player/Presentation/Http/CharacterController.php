@@ -13,6 +13,7 @@ use App\Modules\Location\Infrastructure\Persistence\Models\Map;
 use App\Modules\Player\Application\UseCases\AllocateStats;
 use App\Modules\Player\Application\UseCases\GetCharacter;
 use App\Modules\Player\Application\UseCases\GetProfessionsPage;
+use App\Modules\Player\Presentation\ViewData\CharacterStatsViewData;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -116,7 +117,8 @@ class CharacterController extends Controller
                 'intelligence' => $result->intelligence,
                 'wisdom' => $result->wisdom,
                 'endurance' => $result->endurance,
-            ]);
+                'character_stats' => CharacterStatsViewData::from($this->getCharacter->execute($player)),
+            ])->header('Cache-Control', 'private, no-store');
         }
 
         session()->flash('message', 'Характеристики изменены.');
