@@ -1,8 +1,7 @@
 <html lang="{{ app()->getLocale() }}">
 <head>
-    <title>{{ __('Карта') }}</title>
+    @include('partials.seo', $seo ?? ['title' => __('Карта')])
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <meta name="Description" content=""/>
     <script type="text/javascript">
         var art_alt = new Array();
         top.obj = null;

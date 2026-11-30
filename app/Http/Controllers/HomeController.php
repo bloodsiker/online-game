@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
 use App\Modules\Location\Infrastructure\Persistence\Models\MapGatheringResource;
 use App\Modules\Monster\Domain\Services\MapMonstersCache;
@@ -30,8 +31,24 @@ class HomeController extends Controller
         $currentLocation = Auth::user()?->loadMissing('currentLocation.map')->currentLocation;
         $currentMap = $currentLocation?->map;
 
+        $location = Location::query()
+            ->where('map_id', $map->id)
+            ->whereKey((int) request()->query('highlight_location'))
+            ->first(['id', 'name']);
+        $mapName = (string) $map->name;
+
         return view($view, [
             'map' => $map,
+            'seo' => [
+                'title' => $location
+                    ? __('map-seo.title_location', ['location' => (string) $location->name, 'map' => $mapName])
+                    : __('map-seo.title', ['map' => $mapName]),
+                'description' => $location
+                    ? __('map-seo.description_location', ['location' => (string) $location->name, 'map' => $mapName])
+                    : __('map-seo.description', ['map' => $mapName]),
+                'keywords' => __('map-seo.keywords', ['map' => $mapName]),
+                'url' => route('map.public', ['slug' => $map->slug]),
+            ],
             'currentMapUrl' => $currentMap?->slug !== null
                 ? route('map.public', ['slug' => $currentMap->slug]).'#'.$currentLocation->id
                 : null,

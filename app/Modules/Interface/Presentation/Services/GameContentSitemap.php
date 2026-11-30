@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Interface\Presentation\Services;
 
 use App\Modules\Clan\Domain\Models\Clan;
+use App\Modules\Location\Infrastructure\Persistence\Models\Map;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
 use App\Modules\Npc\Infrastructure\Persistence\Models\Npc;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
@@ -21,12 +22,27 @@ final class GameContentSitemap
     public function entries(): array
     {
         return [
+            ...$this->maps(),
             ...$this->items(),
             ...$this->monsters(),
             ...$this->npcs(),
             ...$this->clans(),
             ...$this->players(),
         ];
+    }
+
+    /** @return list<array{url: string, lastmod: ?string}> Публичные страницы карт (без ?highlight_location — это дубли с canonical). */
+    private function maps(): array
+    {
+        $entries = [];
+        foreach (Map::query()->whereNotNull('slug')->where('folder', '!=', '')->orderBy('id')->get(['id', 'slug', 'folder', 'updated_at']) as $map) {
+            if (! view()->exists('maps.'.str_replace('/', '.', trim((string) $map->folder, '/')).'.map')) {
+                continue;
+            }
+            $entries[] = $this->entry(route('map.public', ['slug' => $map->slug]), $map->updated_at);
+        }
+
+        return $entries;
     }
 
     /** @return list<array{url: string, lastmod: ?string}> */
