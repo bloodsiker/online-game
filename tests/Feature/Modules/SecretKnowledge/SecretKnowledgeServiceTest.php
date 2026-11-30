@@ -10,9 +10,12 @@ use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatService;
 use App\Modules\Party\Domain\Contracts\PartyRepositoryInterface;
 use App\Modules\SecretKnowledge\Application\Services\SecretKnowledgeService;
+use App\Modules\SecretKnowledge\Infrastructure\Persistence\Models\BossKnowledgeManual;
+use App\Modules\SecretKnowledge\Presentation\Http\SecretKnowledgeController;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -80,9 +83,16 @@ final class SecretKnowledgeServiceTest extends TestCase
         }
 
         DB::table('player_secret_knowledge')->where('player_id', 1)->update(['points' => 10]);
-        $studied = $this->service()->studyManual($this->user(1), npcId: 1, manualId: 1);
+        $request = Request::create('/npc/1/secret-knowledge/study/1', 'POST', server: ['HTTP_ACCEPT' => 'application/json']);
+        $request->setUserResolver(fn (): User => $this->user(1));
+        $response = app(SecretKnowledgeController::class)->study(
+            request: $request,
+            npc: 1,
+            manual: BossKnowledgeManual::query()->findOrFail(1),
+        );
 
-        $this->assertSame(1, $studied->id);
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame([['id' => 1, 'studied' => true, 'owned' => true]], $response->getData(true)['manuals']);
         $this->assertDatabaseHas('player_studied_boss_manuals', ['player_id' => 1, 'boss_knowledge_manual_id' => 1]);
         $this->assertDatabaseHas('backpacks', ['user_id' => 1, 'count' => 1]);
     }
@@ -94,6 +104,11 @@ final class SecretKnowledgeServiceTest extends TestCase
         DB::table('player_studied_boss_manuals')->insert([
             ['player_id' => 1, 'boss_knowledge_manual_id' => 1, 'studied_at' => now()],
             ['player_id' => 2, 'boss_knowledge_manual_id' => 1, 'studied_at' => now()],
+        ]);
+        DB::table('battle_monster_damage')->insert([
+            ['battle_id' => 11, 'location_monster_id' => 22, 'user_id' => 1, 'damage' => 10],
+            ['battle_id' => 11, 'location_monster_id' => 22, 'user_id' => 2, 'damage' => 10],
+            ['battle_id' => 11, 'location_monster_id' => 22, 'user_id' => 3, 'damage' => 10],
         ]);
 
         $party = Mockery::mock(PartyRepositoryInterface::class);
@@ -257,6 +272,12 @@ final class SecretKnowledgeServiceTest extends TestCase
             $table->unsignedBigInteger('share_item_id');
             $table->timestamp('created_at');
             $table->unique(['battle_id', 'monster_on_location_id', 'user_id']);
+        });
+        Schema::create('battle_monster_damage', function (Blueprint $table): void {
+            $table->unsignedBigInteger('battle_id');
+            $table->unsignedBigInteger('location_monster_id');
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedInteger('damage');
         });
         Schema::create('items', function (Blueprint $table): void {
             $table->id();

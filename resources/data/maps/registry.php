@@ -1,0 +1,17 @@
+<?php
+
+// Папка карты (maps.folder) → файл сетки в resources/data/maps. Подземелья строятся из БД.
+return [
+    'carrigmore/main' => 'carrigmore.php',
+    'carrigmore/podskalnaya_doroga' => 'podskalnaya_doroga.php',
+    'carrigmore/zavalennaya_stolnya' => 'zavalennaya_stolnya.php',
+    'catacomb_sacrifice' => 'catacomb_sacrifice.php',
+    'city/main' => 'city/main.php',
+    'city/sewers' => 'city/sewers.php',
+    'subcity/ash_foothills' => 'ash_foothills.php',
+    'subcity/granite_pass' => 'granite_pass.php',
+    'subcity/main' => 'subcity/main.php',
+    'subcity/overgrown_road' => 'overgrown_road.php',
+    'subcity/watch_hills' => 'watch_hills.php',
+    'subcity/zabytiy_kurgan' => 'subcity/zabytiy_kurgan.php',
+];

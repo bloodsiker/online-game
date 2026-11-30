@@ -49,7 +49,6 @@ class TakeItemsPageViewMapper
                 }
             )->all(),
             backUrl: route('location'),
-            itemTooltipScript: '',
         );
     }
 }

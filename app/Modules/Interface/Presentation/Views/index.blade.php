@@ -1436,7 +1436,13 @@
             tooltip.style.display = 'none';
             tooltip.removeAttribute('data-id');
         }
-        if (isAction) return GameActionRequest.submit(destination, gameFrame.name);
+        if (isAction) {
+            const travel = gameFrame.contentWindow.travelToLocation;
+            if (destination.pathname.startsWith('/location/') && typeof travel === 'function') {
+                return travel(destination.href);
+            }
+            return GameActionRequest.submit(destination, gameFrame.name);
+        }
 
         gameFrame.contentWindow.location.href = destination.href;
 
@@ -1512,6 +1518,7 @@
     let onlinePresenceReady = false;
     let onlinePresenceLocationId = @js((int) (auth()->user()?->location_id ?? 0));
     const onlinePresenceUsers = new Map();
+    const positionsUpdatedDuringSync = new Set();
 
     function applyPlayerState(state) {
         if (!state) return;
@@ -1651,6 +1658,7 @@
             name: String(user.name || ''),
             lvl: Number(user.lvl || 0),
             location_id: Number(user.location_id || 0),
+            location_scope: user.location_scope ?? null,
             time: String(user.time || ''),
             is_online: true,
             clan_id: user.clan_id ? Number(user.clan_id) : null,
@@ -1694,7 +1702,7 @@
             // Фрейм списка ещё не загрузился; он запросит снимок после загрузки.
         }
 
-        // Окна, запросившие снимок (карты — maps/partials/live-players), получают и все обновления.
+        // Окна, запросившие снимок (боковая карта — resources/js/map-frame), получают и все обновления.
         onlinePresenceSubscribers.forEach(function (subscriber) {
             try {
                 if (subscriber.closed) {
@@ -1717,28 +1725,57 @@
         }
     }
 
+    function applyOnlineLocation(event) {
+        const movedId = Number(event.user_id);
+        const locationId = Number(event.location_id);
+        const onlineUser = onlinePresenceUsers.get(movedId);
+        if (!onlineUser) return;
+
+        onlineUser.location_id = locationId;
+        onlineUser.location_scope = event.location_scope ?? null;
+        if (movedId === Number(userId) && locationId > 0) onlinePresenceLocationId = locationId;
+    }
+
     function subscribeToOnlinePresence() {
         if (!window.Echo || userId <= 0 || onlinePresenceChannel) return;
 
         onlinePresenceChannel = window.Echo.join('online')
             .here(function (users) {
+                onlinePresenceReady = false;
                 onlinePresenceUsers.clear();
+                positionsUpdatedDuringSync.clear();
                 users.forEach(function (user) {
                     const normalized = normalizeOnlineUser(user);
                     if (normalized) onlinePresenceUsers.set(normalized.id, normalized);
                 });
-                onlinePresenceReady = true;
-                sendOnlinePresenceSnapshot();
-                syncPublicOnlineCount();
+                onlinePresenceChannel.whisper('online-location-sync', {});
             })
             .joining(function (user) {
                 const normalized = normalizeOnlineUser(user);
-                if (normalized) onlinePresenceUsers.set(normalized.id, normalized);
+                if (normalized) {
+                    onlinePresenceUsers.set(normalized.id, normalized);
+                    if (!onlinePresenceReady) positionsUpdatedDuringSync.add(normalized.id);
+                }
                 sendOnlinePresenceSnapshot();
                 syncPublicOnlineCount();
             })
             .leaving(function (user) {
                 onlinePresenceUsers.delete(Number(user.id));
+                sendOnlinePresenceSnapshot();
+                syncPublicOnlineCount();
+            })
+            .listen('.online.player.moved', function (event) {
+                if (!onlinePresenceReady) positionsUpdatedDuringSync.add(Number(event.user_id));
+                applyOnlineLocation(event);
+                sendOnlinePresenceSnapshot();
+            })
+            .listen('.online.locations.snapshot', function (event) {
+                if (onlinePresenceReady || !Array.isArray(event.locations)) return;
+                for (const location of event.locations) {
+                    if (!positionsUpdatedDuringSync.has(Number(location.user_id))) applyOnlineLocation(location);
+                }
+                positionsUpdatedDuringSync.clear();
+                onlinePresenceReady = true;
                 sendOnlinePresenceSnapshot();
                 syncPublicOnlineCount();
             })
@@ -1772,13 +1809,7 @@
         if (nextLocationId <= 0 || nextLocationId === onlinePresenceLocationId) return;
 
         onlinePresenceLocationId = nextLocationId;
-        if (window.Echo && onlinePresenceChannel) {
-            window.Echo.leave('online');
-            onlinePresenceChannel = null;
-            onlinePresenceReady = false;
-            onlinePresenceUsers.clear();
-        }
-        subscribeToOnlinePresence();
+        sendOnlinePresenceSnapshot();
     }
 
     window.addEventListener('message', function (event) {
@@ -1812,8 +1843,13 @@
 
     function attackMonster(id, monsterId, action) {
         let target = null;
+        let gameWindow = null;
         try {
-            target = document.getElementById('game-frame')?.contentWindow?.battleTarget ?? null;
+            gameWindow = document.getElementById('game-frame')?.contentWindow;
+            target = gameWindow?.battleTarget ?? null;
+            if (typeof gameWindow?.submitBattleAttack === 'function') {
+                return gameWindow.submitBattleAttack(id, monsterId, action);
+            }
         } catch (e) {}
 
         let routeTemplate = target?.attackUrlTemplate || "{{ route('fight.attack', ['id' => ':id', 'monsterId' => ':monsterId', 'action' => ':action']) }}";
@@ -3002,6 +3038,11 @@
     function refreshGameFrameAfterLockpicking() {
         const gameFrame = document.getElementById('game-frame');
         if (gameFrame?.contentWindow) {
+            const refresh = gameFrame.contentWindow.refreshLocationLoot;
+            if (typeof refresh === 'function') {
+                refresh();
+                return;
+            }
             gameFrame.contentWindow.location.reload();
         }
     }

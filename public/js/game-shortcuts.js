@@ -4,7 +4,13 @@
     function isEditableTarget(target) {
         return target
             && (target.isContentEditable || (typeof target.closest === 'function'
-                && target.closest('form, input, textarea, select, button, [role="textbox"], [role="combobox"], [contenteditable]:not([contenteditable="false"])')));
+                && target.closest('form, input, textarea, select, [role="textbox"], [role="combobox"], [contenteditable]:not([contenteditable="false"])')));
+    }
+
+    // Кнопка в фокусе (после клика мышью) не должна глушить горячие клавиши — кроме Enter/Space, которыми она нажимается сама.
+    function isFocusedButtonKey(event) {
+        const button = typeof event.target?.closest === 'function' ? event.target.closest('button') : null;
+        return Boolean(button) && ['Enter', 'NumpadEnter', 'Space'].includes(event.code || (event.key === ' ' ? 'Space' : event.key));
     }
 
     // Клавиши по умолчанию; игрок переопределяет их в настройках (window.gameSettings.hotkeys).
@@ -61,7 +67,8 @@
     actionByCode = buildBindings(null, null);
 
     function handleShortcut(event, routes, navigate, actionDocument, openMap, useHotbarSlot) {
-        if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || isEditableTarget(event.target)) {
+        if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || isEditableTarget(event.target)
+            || isFocusedButtonKey(event)) {
             return;
         }
 

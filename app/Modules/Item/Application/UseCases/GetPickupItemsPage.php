@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Item\Application\UseCases;
 
 use App\Modules\Item\Application\DTOs\PickupItemsPageDTO;
+use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
+use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Item\Application\Mappers\PickupItemsPageViewMapper;
 use App\Modules\Item\Domain\Contracts\ItemReadRepository;
 use App\Modules\Item\Domain\Services\ItemService;
@@ -16,16 +18,22 @@ class GetPickupItemsPage
         private readonly ItemService $itemService,
         private readonly ItemReadRepository $readRepository,
         private readonly PickupItemsPageViewMapper $mapper,
+        private readonly ItemTooltipCollector $tooltipCollector,
     ) {}
 
     public function execute(User $user, int $itemId): PickupItemsPageDTO
     {
         $message = $this->itemService->pickUpFromLocation($user, $itemId);
+        $items = $this->readRepository->getLocationItems($user);
+        $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy(
+            $items->map(static fn ($entry) => $entry->item->itemInfo),
+        ));
 
         return $this->mapper->map(
-            $this->readRepository->getLocationItems($user),
-            $message,
-            (int) $user->money,
+            items: $items,
+            message: $message,
+            money: (int) $user->money,
+            tooltips: $this->tooltipCollector->all(),
         );
     }
 }

@@ -16,5 +16,5 @@ Route::post('/player/heartbeat', [InterfaceController::class, 'heartbeat'])
     ->name('player.heartbeat');
 
 Route::get('/player/csrf-token', [InterfaceController::class, 'csrfToken'])
-    ->middleware(['auth', 'throttle:12,1'])
+    ->middleware(['auth', 'throttle:12,1,game-csrf:'])
     ->name('player.csrf-token');

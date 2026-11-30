@@ -7,6 +7,7 @@ namespace App\Modules\Interface\Application\UseCases;
 use App\Modules\Interface\Application\DTOs\WhoPageDTO;
 use App\Modules\Interface\Application\Mappers\WhoPageViewMapper;
 use App\Modules\Interface\Domain\Contracts\InterfaceReadRepository;
+use App\Modules\Location\Domain\Contracts\LocationReadRepository;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Carbon\Carbon;
 
@@ -15,6 +16,7 @@ class GetWhoPage
     public function __construct(
         private readonly InterfaceReadRepository $readRepository,
         private readonly WhoPageViewMapper $mapper,
+        private readonly LocationReadRepository $locations,
     ) {}
 
     public function execute(User $user): WhoPageDTO
@@ -22,7 +24,7 @@ class GetWhoPage
         $threshold = Carbon::now()->subMinutes((int) config('game.online_timeout_minutes', 30));
 
         return $this->mapper->map(
-            $this->readRepository->getUsersOnLocation($user->location_id),
+            $this->locations->getLocationUsers(locationId: $user->location_id, user: $user),
             $this->readRepository->getOnlineUsers($threshold),
             $threshold,
         );

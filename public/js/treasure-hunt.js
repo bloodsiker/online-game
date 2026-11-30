@@ -1,8 +1,9 @@
 (() => {
     'use strict';
-    document.querySelectorAll('[data-treasure-search]').forEach(root => {
+    window.initTreasureSearch = root => {
         if (root.dataset.initialized) return;
         root.dataset.initialized = '1';
+        const lifetime = new AbortController();
         const config = JSON.parse(root.dataset.config);
         const find = name => root.querySelector('[data-treasure-' + name + ']');
         let state = config.state;
@@ -21,16 +22,16 @@
         };
         async function request(url, body = {}) {
             let response = await fetch(url, {
-                method: 'POST', credentials: 'same-origin',
+                method: 'POST', credentials: 'same-origin', signal: lifetime.signal,
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': config.csrf },
                 body: JSON.stringify(body)
             });
             if (response.status === 419) {
-                const token = await fetch(config.refreshTokenUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(r => r.json());
+                const token = await fetch(config.refreshTokenUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: lifetime.signal }).then(r => r.json());
                 if (token.token) {
                     config.csrf = token.token;
                     response = await fetch(url, {
-                        method: 'POST', credentials: 'same-origin',
+                        method: 'POST', credentials: 'same-origin', signal: lifetime.signal,
                         headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': config.csrf }, body: JSON.stringify(body)
                     });
                 }
@@ -71,6 +72,7 @@
             }
         }
         function run(data) {
+            if (lifetime.signal.aborted) return;
             stop();
             if (data !== state || clockOffset === null) clockOffset = data.server_time - Date.now();
             state = data;
@@ -141,6 +143,10 @@
             } catch (_) { window.location.href = chestUrl.replace('modal=1', 'modal=0'); }
         }
         find('chest').addEventListener('click', openChest);
-        window.addEventListener('pagehide', stop, { once: true });
-    });
+        window.addEventListener('pagehide', stop, { signal: lifetime.signal });
+        return () => {
+            stop();
+            lifetime.abort();
+        };
+    };
 })();

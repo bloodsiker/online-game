@@ -2,6 +2,8 @@
 <html lang="{{ app()->getLocale() }}">
 <head>
     @include('partials.image-tabs-fix')
+    @include('auth::session-guard')
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ __('secret_knowledge.title') }}</title>
@@ -10,6 +12,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Glagolitic&family=Noto+Sans+Runic&display=swap">
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
+    <script defer src="{{ asset('js/secret-knowledge.js') }}?v={{ filemtime(public_path('js/secret-knowledge.js')) }}"></script>
+    @vite('resources/js/secret-knowledge/app.js')
     <style>
         html, body { min-height: 100%; margin: 0; font-family: Tahoma, Arial, sans-serif; font-size: 11px; color: #000; }
         table.coll { border-collapse: collapse; border-spacing: 0; }
@@ -21,6 +26,10 @@
         .pointer, .pointer input { cursor: pointer; }
 
         .knowledge-summary { margin-bottom: 10px; }
+        .knowledge-tab-current, .knowledge-tab-exit { padding: 0 2px 4px; white-space: nowrap; }
+        .knowledge-tab-current { background: url('/img/bg/btn/btn-cent2.gif') center top repeat-x; }
+        .knowledge-tab-exit { background: url('/img/bg/btn/btn-cent1.gif') center top repeat-x; }
+        .knowledge-body { padding: 8px 10px; text-align: center; }
         .knowledge-hint { margin: 0 0 10px; color: #49382d; text-align: center; }
         .upgrade-icon { display: inline-block; width: 60px; height: 60px; padding: 5px 6px 6px; background: url('/main/images/user-reward-frame.png') no-repeat; cursor: pointer; }
         .upgrade-icon img { width: 60px; height: 60px; object-fit: contain; }
@@ -66,265 +75,21 @@
         .knowledge-card__reqs-title { color: #553e20; font-weight: bold; text-align: center; }
         .knowledge-card__req { display: flex; justify-content: space-between; gap: 6px; }
         .knowledge-card__action { flex: 0 0 auto; min-width: 120px; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
-        .knowledge-card__action input[type=number] { width: 60px; text-align: center; }
         .knowledge-card__done { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; color: #1e5e1e; font-weight: bold; background: #e3f3d9; border: 1px solid #7fa865; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
         .knowledge-card__done::before { content: '✓'; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; color: #fff; font-size: 10px; font-weight: bold; background: #4c8f2f; border-radius: 50%; }
         .knowledge-section { margin: 4px 0 10px; color: #8d2616; font-size: 12px; font-weight: bold; text-align: center; }
-    </style>
-</head>
-<body>
-@php
-    $btnLeft1 = 'img/bg/btn/btn-left1.gif';
-    $btnCenter1 = 'img/bg/btn/btn-cent1.gif';
-    $btnRight1 = 'img/bg/btn/btn-right1.gif';
-    $btnLeft2 = 'img/bg/btn/btn-left2.gif';
-    $btnCenter2 = 'img/bg/btn/btn-cent2.gif';
-    $btnRight2 = 'img/bg/btn/btn-right2.gif';
-    $bundle = $settings?->bundle;
-    $itemLink = static fn (int $id): string => route('items.info.share', ['id' => $id]);
-@endphp
-
-<table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0">
-    <tbody>
-    <tr height="22">
-        <td width="20" align="right" valign="bottom" class="tbl-shp-sml lt"><b></b></td>
-        <td class="tbl-shp-sml tt" valign="top" align="left">
-            <table border="0" cellspacing="0" cellpadding="0" width="100%" style="position: relative; top: 0px;">
-                <tbody>
-                <tr height="21">
-                    <td width="19"><img src="{{ asset($btnLeft2) }}" width="19" height="21" alt=""></td>
-                    <td width="130" align="center" style="background: url({{ asset($btnCenter2) }}) center top repeat-x; padding: 0px 2px 4px;">
-                        <a href="{{ route('secret_knowledge.index', ['npc' => $npcId]) }}" class="btn_2">{{ __('secret_knowledge.title') }}</a>
-                    </td>
-                    <td width="19"><img src="{{ asset($btnRight2) }}" width="19" height="21" alt=""></td>
-
-                    <td></td>
-
-                    <td width="19"><img src="{{ asset($btnLeft1) }}" width="19" height="21" alt=""></td>
-                    <td width="2%" align="center" style="background: url({{ asset($btnCenter1) }}) center top repeat-x; padding: 0px 2px 4px;">
-                        <a href="{{ route('location') }}" class="btn_1">{{ __('Выход') }}</a>
-                    </td>
-                    <td width="19"><img src="{{ asset($btnRight1) }}" width="19" height="21" alt=""></td>
-                </tr>
-                </tbody>
-            </table>
-        </td>
-        <td width="20" align="left" valign="bottom" class="tbl-shp-sml rt"><b></b></td>
-    </tr>
-    <tr>
-        <td class="tbl-shp-sides ls">&nbsp;</td>
-        <td class="tbl-usi_bg" valign="top" style="padding:8px 10px; text-align:center;">
-            <table class="coll brd2-all bg_l p10h p2v knowledge-summary" width="100%">
-                <tbody><tr>
-                    <td align="left"><b>{{ __('secret_knowledge.npc_name') }}</b></td>
-                    <td align="right" style="color:#955c4a;">
-                        <b>{{ __('secret_knowledge.points_short') }}:</b>
-                        <b class="redd" data-knowledge-points>{{ number_format($points, 0, '', ' ') }}</b>
-                        @if($bundle)
-                            &nbsp;&nbsp;<b>{{ __('secret_knowledge.bundles_short') }}:</b>
-                            <b class="redd" data-knowledge-bundles>{{ $bundleCount }}</b>
-                        @endif
-                    </td>
-                </tr></tbody>
-            </table>
-
-            @if(session('message'))<div class="message ok">{{ session('message') }}</div>@endif
-            @if($errors->any())<div class="message">{{ $errors->first() }}</div>@endif
-
-            <table class="knowledge-container" border="0" cellspacing="0" cellpadding="0">
-                <tbody>
-                <tr>
-                    <td width="10" height="10" class="common-inner-block-tl"></td>
-                    <td height="10" class="common-inner-block-t"></td>
-                    <td width="10" height="10" class="common-inner-block-tr"></td>
-                </tr>
-                <tr>
-                    <td class="common-inner-block-l"><img src="{{ asset('main/images/blank.gif') }}" width="10" alt=""></td>
-                    <td class="common-inner-block-bg">
-                        <div class="knowledge-hint">{{ __('secret_knowledge.explain') }}</div>
-
-                        {{-- Изучение ворохов --}}
-                        <div class="knowledge-section">{{ __('secret_knowledge.analyze_title') }}</div>
-                        @if($bundle)
-                            <table class="knowledge-card" width="100%" border="0" cellspacing="0" cellpadding="0">
-                                <tbody>
-                                <tr><td width="8" height="10" class="gp-frame-tl"></td><td height="10" class="gp-frame-t"></td><td width="8" height="10" class="gp-frame-tr"></td></tr>
-                                <tr>
-                                    <td width="8" class="gp-frame-l"><img src="{{ asset('img/bg/blank.gif') }}" width="8" alt=""></td>
-                                    <td class="gp-frame-bg" align="center">
-                                        <div class="knowledge-card__title" style="color:{{ $bundle->rarity?->color() }}">{{ $bundle->name }}</div>
-                                        <div class="knowledge-card__row">
-                                            <div class="knowledge-card__operand">
-                                                <a class="upgrade-icon" href="{{ $itemLink((int) $bundle->id) }}"
-                                                   data-id="{{ $bundle->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)"
-                                                   onclick="window.open(this.href, '', 'width=730,height=700,resizable=yes,scrollbars=yes'); return false;">
-                                                    <img src="{{ $bundle->image }}" alt="{{ $bundle->name }}">
-                                                </a>
-                                                <span class="knowledge-card__count" data-knowledge-bundle-count>×{{ $bundleCount }}</span>
-                                            </div>
-
-                                            <span class="knowledge-card__symbol" aria-hidden="true">→</span>
-
-                                            <div class="knowledge-card__text">
-                                                <div>{{ __('secret_knowledge.analyze_hint') }}</div>
-                                                <div>{{ __('secret_knowledge.gain_per_success') }}:
-                                                    <b>{{ $settings->knowledge_gain_min === $settings->knowledge_gain_max ? $settings->knowledge_gain_min : $settings->knowledge_gain_min.'–'.$settings->knowledge_gain_max }}</b>
-                                                </div>
-                                            </div>
-
-                                            <div class="knowledge-card__action">
-                                                <span class="butt1 pointer {{ $bundleCount < 1 && ! $activeStudy ? 'disabled' : '' }}"><span>
-                                                    <input type="button" class="grnn" data-study-open value="{{ __('secret_knowledge.analyze_button') }}" @disabled($bundleCount < 1 && ! $activeStudy)>
-                                                </span></span>
-                                                @if($bundleCount < 1)
-                                                    <span class="req-fail">{{ __('secret_knowledge.no_bundles') }}</span>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td width="8" class="gp-frame-r"><img src="{{ asset('img/bg/blank.gif') }}" width="8" alt=""></td>
-                                </tr>
-                                <tr><td width="8" height="10" class="gp-frame-bl"></td><td height="10" class="gp-frame-b"></td><td width="8" height="10" class="gp-frame-br"></td></tr>
-                                </tbody>
-                            </table>
-                        @else
-                            <div class="empty-list"><b>{{ __('secret_knowledge.no_bundle_config') }}</b></div>
-                        @endif
-
-                        {{-- Пособия о боссах --}}
-                        <div class="knowledge-section">{{ __('secret_knowledge.manuals_title') }}</div>
-                        <div class="knowledge-hint">{{ __('secret_knowledge.manuals_hint') }}</div>
-
-                        @forelse($manuals as $manual)
-                            @php
-                                $book = $manual->manual;
-                                $part = $manual->bossPart;
-                                $enough = $points >= $manual->required_knowledge;
-                                $canStudy = ! $manual->is_studied && $manual->in_backpack && $enough;
-                            @endphp
-                            <table class="knowledge-card" width="100%" border="0" cellspacing="0" cellpadding="0">
-                                <tbody>
-                                <tr><td width="8" height="10" class="gp-frame-tl"></td><td height="10" class="gp-frame-t"></td><td width="8" height="10" class="gp-frame-tr"></td></tr>
-                                <tr>
-                                    <td width="8" class="gp-frame-l"><img src="{{ asset('img/bg/blank.gif') }}" width="8" alt=""></td>
-                                    <td class="gp-frame-bg" align="center">
-                                        <div class="knowledge-card__title" style="color:{{ $book?->rarity?->color() }}">{{ $book?->name ?? __('secret_knowledge.boss_manual_type') }}</div>
-                                        <div class="knowledge-card__row">
-                                            @if($book)
-                                                <div class="knowledge-card__operand">
-                                                    <a class="upgrade-icon" href="{{ $itemLink((int) $book->id) }}"
-                                                       data-id="{{ $book->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)"
-                                                       onclick="window.open(this.href, '', 'width=730,height=700,resizable=yes,scrollbars=yes'); return false;">
-                                                        <img src="{{ $book->image }}" alt="{{ $book->name }}">
-                                                    </a>
-                                                </div>
-                                            @endif
-
-                                            <span class="knowledge-card__symbol" aria-hidden="true">→</span>
-
-                                            @if($part)
-                                                <div class="knowledge-card__operand">
-                                                    <a class="upgrade-icon" href="{{ $itemLink((int) $part->id) }}"
-                                                       data-id="{{ $part->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)"
-                                                       onclick="window.open(this.href, '', 'width=730,height=700,resizable=yes,scrollbars=yes'); return false;">
-                                                        <img src="{{ $part->image }}" alt="{{ $part->name }}">
-                                                    </a>
-                                                </div>
-                                            @endif
-
-                                            <div class="knowledge-card__text">
-                                                <div>{{ __('secret_knowledge.boss') }}:
-                                                    @if($manual->monster)
-                                                        <a href="{{ route('info.monster.catalog', ['id' => $manual->monster->id]) }}" target="_blank"><b>{{ $manual->monster->name }}</b> [{{ $manual->monster->lvl }}]</a>
-                                                    @else
-                                                        <b>—</b>
-                                                    @endif
-                                                </div>
-                                                @if($part)
-                                                    <div>{{ __('secret_knowledge.boss_part') }}: <b style="color:{{ $part->rarity?->color() }}">{{ $part->name }}</b></div>
-                                                @endif
-                                                <div class="knowledge-card__desc">{{ __('secret_knowledge.manual_effect') }}</div>
-                                            </div>
-
-                                            <div class="knowledge-card__reqs">
-                                                <div class="knowledge-card__reqs-title">{{ __('Требования') }}</div>
-                                                <div class="knowledge-card__req">
-                                                    <span>{{ __('secret_knowledge.points_short') }}</span>
-                                                    <span class="{{ $enough ? 'req-ok' : 'req-fail' }}">{{ number_format($points, 0, '', ' ') }} / {{ number_format($manual->required_knowledge, 0, '', ' ') }}</span>
-                                                </div>
-                                                <div class="knowledge-card__req">
-                                                    <span>{{ __('secret_knowledge.manual_in_backpack') }}</span>
-                                                    <span class="{{ $manual->in_backpack || $manual->is_studied ? 'req-ok' : 'req-fail' }}">{{ $manual->in_backpack || $manual->is_studied ? __('Да') : __('Нет') }}</span>
-                                                </div>
-                                            </div>
-
-                                            <div class="knowledge-card__action">
-                                                @if($manual->is_studied)
-                                                    <span class="knowledge-card__done">{{ __('secret_knowledge.studied') }}</span>
-                                                @else
-                                                    <form method="post" action="{{ route('secret_knowledge.study', ['npc' => $npcId, 'manual' => $manual->id]) }}">
-                                                        @csrf
-                                                        <span class="butt1 pointer {{ $canStudy ? '' : 'disabled' }}"><span>
-                                                            <input type="submit" class="grnn" value="{{ __('secret_knowledge.study') }}" @disabled(! $canStudy)>
-                                                        </span></span>
-                                                    </form>
-                                                    @if(! $manual->in_backpack)
-                                                        <span class="req-fail">{{ __('secret_knowledge.not_owned') }}</span>
-                                                    @endif
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td width="8" class="gp-frame-r"><img src="{{ asset('img/bg/blank.gif') }}" width="8" alt=""></td>
-                                </tr>
-                                <tr><td width="8" height="10" class="gp-frame-bl"></td><td height="10" class="gp-frame-b"></td><td width="8" height="10" class="gp-frame-br"></td></tr>
-                                </tbody>
-                            </table>
-                        @empty
-                            <div class="empty-list"><b>{{ __('secret_knowledge.no_manuals') }}</b></div>
-                        @endforelse
-                    </td>
-                    <td class="common-inner-block-r"><img src="{{ asset('main/images/blank.gif') }}" width="10" alt=""></td>
-                </tr>
-                <tr>
-                    <td width="10" height="10" class="common-inner-block-bl"></td>
-                    <td height="10" class="common-inner-block-b"></td>
-                    <td width="10" height="10" class="common-inner-block-br"></td>
-                </tr>
-                </tbody>
-            </table>
-        </td>
-        <td class="tbl-shp-sides rs">&nbsp;</td>
-    </tr>
-    <tr height="18">
-        <td width="20" class="tbl-shp-sml lb"><b></b></td>
-        <td class="tbl-shp-sml bb">&nbsp;</td>
-        <td width="20" class="tbl-shp-sml rb"><b></b></td>
-    </tr>
-    </tbody>
-</table>
-
-@if($bundle)
-    @php
-        $studyConfig = [
-            'state' => $activeStudy,
-            'bundles' => $bundleCount,
-            'startUrl' => route('secret_knowledge.bundle.start', ['npc' => $npcId]),
-            'completeUrl' => route('secret_knowledge.bundle.complete', ['npc' => $npcId]),
-            'cancelUrl' => route('secret_knowledge.bundle.cancel', ['npc' => $npcId]),
-            'csrf' => csrf_token(),
-            'refreshTokenUrl' => route('player.csrf-token'),
-            'labels' => ['running' => __('secret_knowledge.study_running'), 'error' => __('secret_knowledge.network_error')],
-        ];
-    @endphp
-    <style>
-        .study-modal { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; background: rgba(24,18,12,.58); }
-        .study-modal[hidden], [data-study] [hidden] { display: none !important; }
-        .study-modal__body { width: 440px; max-width: calc(100% - 24px); }
+        .study-modal { width: 440px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); margin: auto; padding: 0; border: 0; background: transparent; }
+        .study-modal:modal { overscroll-behavior: contain; }
+        .study-modal::backdrop { background: rgba(24,18,12,.58); overscroll-behavior: contain; }
+        .study-modal__body { width: 100%; }
+        button.popup_global_close_btn { border: 0; padding: 0; background-color: transparent; cursor: pointer; }
+        .study-script:empty { visibility: hidden; }
+        .knowledge-message { min-height: 32px; }
+        .study-modal :is(button, input):focus-visible { outline: 2px solid #7d390e; outline-offset: 2px; }
         .study-modal__content { padding: 12px 18px 8px; color: #5c351d; text-align: center; }
         .study-modal__item { position: relative; width: 72px; height: 71px; margin: 4px auto 10px; background: url('{{ asset('main/images/user-reward-frame.png') }}') no-repeat; }
         .study-modal__item img { position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; }
-        .study-modal__message { min-height: 16px; margin: 6px 0; font-weight: bold; }
+        .study-modal__message { min-height: 28px; margin: 6px 0; font-weight: bold; line-height: 14px; }
         /* «Манускрипт», который Финко читает вслух: строки на латыни и иврите печатаются по буквам. */
         .study-script { height: 34px; margin: 0 4px 6px; overflow: hidden; padding: 4px 8px; border: 1px solid #d8b781; border-radius: 4px; background: rgba(255, 248, 225, .7); box-shadow: inset 0 1px 3px rgba(92, 53, 29, .25); color: #6b3f1d; font: 13px/26px Georgia, 'Times New Roman', 'Noto Sans Runic', 'Noto Sans Glagolitic', serif; white-space: nowrap; text-overflow: clip; }
         .study-script[data-italic='1'] { font-style: italic; }
@@ -334,7 +99,7 @@
         @keyframes study-caret { 50% { opacity: 0; } }
         @media (prefers-reduced-motion: reduce) { .study-script::after { animation: none; } }
         .study-modal__message.is-found { color: #247327; }
-        .study-modal__actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .study-modal__actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; min-height: 38px; margin-top: 10px; }
         .study-progress { position: relative; height: 31px; margin: 4px 0 8px; overflow: hidden; }
         .study-progress__bg { height: 27px; margin: 2px 5px 0; overflow: hidden; background: url('{{ asset('img/progressbar/progress-bar-1-bg.png') }}') 0 -54px repeat-x; }
         .study-progress__fill { width: 0; height: 27px; background: url('{{ asset('img/progressbar/progress-bar-1-bg.png') }}') 0 -27px repeat-x; }
@@ -345,37 +110,14 @@
         .study-progress__center { position: absolute; inset: 0 20px; background: url('{{ asset('img/progressbar/progress-bar-1-border.png') }}') 0 -62px repeat-x; }
         .study-progress__text { position: absolute; inset: 0; line-height: 31px; font-weight: bold; color: #fff; text-shadow: 0 1px 2px #321a11; }
     </style>
-    <div data-study data-config="{{ json_encode($studyConfig, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}">
-        <div class="study-modal" data-study-modal hidden role="dialog" aria-modal="true" aria-label="{{ __('secret_knowledge.study_title') }}">
-            <div class="study-modal__body popup_global_container">
-                <div class="popup-top-left">
-                    <div class="popup-top-right"><div class="popup-top-center"><div class="popup_global_title">{{ __('secret_knowledge.study_title') }}</div></div></div>
-                    <div class="popup_global_close_btn" data-study-dismiss role="button" tabindex="0" aria-label="{{ __('secret_knowledge.close') }}"></div>
-                </div>
-                <div class="popup-left-center"><div class="popup-right-center"><div class="popup_global_content" style="padding:8px 12px 3px;">
-                    <div class="study-modal__content">
-                        <div class="study-modal__item"><img src="{{ $bundle->image }}" width="60" height="60" alt="{{ $bundle->name }}"></div>
-                        <div class="study-progress" data-study-progress hidden>
-                            <div class="study-progress__bg"><div class="study-progress__fill" data-study-fill></div></div>
-                            <div class="study-progress__border"><div class="study-progress__center"></div></div>
-                            <div class="study-progress__text" data-study-percent>0%</div>
-                        </div>
-                        <div class="study-modal__message" data-study-message role="status"></div>
-                        <div class="study-script" data-study-script aria-hidden="true" hidden></div>
-                        <div class="study-modal__actions">
-                            <span class="butt1 pointer" data-study-again-wrap hidden><span><input type="button" class="grnn" data-study-again value="{{ __('secret_knowledge.study_again') }}"></span></span>
-                            <span class="butt1 pointer" data-study-cancel-wrap hidden><span><input type="button" class="grnn" data-study-cancel value="{{ __('secret_knowledge.study_cancel') }}"></span></span>
-                            <span class="butt1 pointer" data-study-close-wrap hidden><span><input type="button" class="grnn" data-study-close value="{{ __('secret_knowledge.close') }}"></span></span>
-                        </div>
-                    </div>
-                </div></div></div>
-                <div class="popup-left-bottom"><div class="popup-right-bottom"><div class="popup-bottom-center"></div></div></div>
-            </div>
-        </div>
-    </div>
-    <script src="{{ asset('js/secret-knowledge.js') }}?v={{ filemtime(public_path('js/secret-knowledge.js')) }}" defer></script>
-@endif
-
+</head>
+<body>
+@php
+    $page['initialMessage'] = $errors->first() ?: session('message');
+    $page['initialError'] = $errors->any();
+@endphp
+<div id="secret-knowledge-app"></div>
+<script id="secret-knowledge-data" type="application/json">{!! \Illuminate\Support\Js::encode($page) !!}</script>
 {!! $itemTooltipScript !!}
 <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
 </body>

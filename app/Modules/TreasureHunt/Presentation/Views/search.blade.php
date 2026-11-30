@@ -68,4 +68,3 @@
         </div>
     </div>
 </div>
-<script src="{{ asset('js/treasure-hunt.js') }}?v={{ filemtime(public_path('js/treasure-hunt.js')) }}" defer></script>

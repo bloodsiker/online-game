@@ -497,7 +497,13 @@
         if (!destination) return false;
 
         const frame = document.getElementById('game-frame');
-        if (GameActionRequest.isAction(destination)) return GameActionRequest.submit(destination, frame.name);
+        if (GameActionRequest.isAction(destination)) {
+            const travel = frame.contentWindow.travelToLocation;
+            if (destination.pathname.startsWith('/location/') && typeof travel === 'function') {
+                return travel(destination.href);
+            }
+            return GameActionRequest.submit(destination, frame.name);
+        }
 
         frame.contentWindow.location.href = destination.href;
         return true;
@@ -537,8 +543,13 @@
 
     function attackMonster(id, monsterId, action) {
         let target = null;
+        let gameWindow = null;
         try {
-            target = document.getElementById('game-frame')?.contentWindow?.battleTarget ?? null;
+            gameWindow = document.getElementById('game-frame')?.contentWindow;
+            target = gameWindow?.battleTarget ?? null;
+            if (typeof gameWindow?.submitBattleAttack === 'function') {
+                return gameWindow.submitBattleAttack(id, monsterId, action);
+            }
         } catch (e) {}
 
         let routeTemplate = target?.attackUrlTemplate || "{{ route('fight.attack', ['id' => ':id', 'monsterId' => ':monsterId', 'action' => ':action']) }}";

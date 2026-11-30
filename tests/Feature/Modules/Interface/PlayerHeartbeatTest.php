@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Interface;
 
+use App\Modules\Auth\Application\Listeners\ActivateLoginSession;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleRound;
@@ -18,6 +19,7 @@ use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
 use App\Modules\Race\Infrastructure\Persistence\Models\Race;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
+use App\Modules\User\Presentation\Http\Middleware\ApplyGameLocale;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -25,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Reverb\Application;
 use Laravel\Reverb\Connection;
@@ -168,8 +171,9 @@ class PlayerHeartbeatTest extends TestCase
         $this->postJson(route('player.heartbeat'))->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_refresh_csrf_token(): void
+    public function test_authenticated_user_can_refresh_csrf_token_after_shared_limit_is_exhausted(): void
     {
+        $this->withoutMiddleware(ApplyGameLocale::class);
         $user = (new User)->forceFill([
             'name' => 'CSRF Token Tester',
             'email' => 'csrf-token@example.test',
@@ -177,10 +181,19 @@ class PlayerHeartbeatTest extends TestCase
         ]);
         $user->save();
 
-        $this->actingAs($user)
-            ->getJson(route('player.csrf-token'))
+        Route::get('/test-throttled-request', fn () => response()->noContent())
+            ->middleware('throttle:12,1');
+        $user->forceFill(['active_login_token' => 'test-login', 'email_verified_at' => now()]);
+        $this->actingAs($user)->withSession([ActivateLoginSession::SESSION_KEY => 'test-login']);
+        for ($i = 0; $i < 12; $i++) {
+            $this->getJson('/test-throttled-request')->assertNoContent();
+        }
+        $this->getJson('/test-throttled-request')->assertTooManyRequests();
+
+        $this->getJson(route('player.csrf-token'))
             ->assertOk()
-            ->assertJsonStructure(['token']);
+            ->assertJsonStructure(['token'])
+            ->assertHeader('X-RateLimit-Remaining', '11');
     }
 
     public function test_server_tick_processes_due_poison_and_broadcasts_private_player_state(): void

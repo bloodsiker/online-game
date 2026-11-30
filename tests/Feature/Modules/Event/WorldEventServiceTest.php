@@ -92,9 +92,7 @@ final class WorldEventServiceTest extends TestCase
         DB::table('world_event_player_progress')->insert(['world_event_run_id' => 1, 'world_event_stage_id' => 1, 'user_id' => 1, 'collected_count' => 1]);
         $cards = collect($query->execute($user))->keyBy('run_id');
         $this->assertTrue($cards[1]['limit_reached']);
-        $html = view('event::location-cards', ['locationEvents' => $cards->values()->all()])->render();
-        $this->assertStringContainsString(__('local-events.limit'), $html);
-        $this->assertStringContainsString('#event-run-1', $html);
+        $this->assertStringEndsWith('#event-run-1', $cards[1]['url']);
     }
 
     public function test_local_events_hide_finished_expired_and_inactive_stages(): void
@@ -119,7 +117,7 @@ final class WorldEventServiceTest extends TestCase
             ActivateLoginSession::SESSION_KEY => 'local-events-test',
         ])->getJson(route('events.location'));
         $response->assertOk()->assertJsonCount(2, 'events');
-        $this->assertStringContainsString('Знайдіть і зберіть:', $response->json('html'));
+        $this->assertContains('Знайдіть і зберіть:', array_column($response->json('events'), 'instruction'));
         $response->assertHeader('Cache-Control', 'no-store, private');
     }
 

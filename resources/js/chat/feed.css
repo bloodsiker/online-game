@@ -1,0 +1,113 @@
+html {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+html::-webkit-scrollbar { display: none; }
+body {
+    margin: 0;
+    background-color: #ffe4aa;
+    color: #000;
+    font-family: Tahoma;
+    font-size: 12px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+body::-webkit-scrollbar { display: none; }
+.chat-area {
+    width: 100%;
+    min-height: 100vh;
+    padding: 5px;
+    box-sizing: border-box;
+}
+.message {
+    margin-bottom: 0px;
+    line-height: 1.4;
+    word-break: break-word;
+}
+/* Обычные сообщения переносятся по словам; в одну строку остаются только приглашения на обмен (кнопка рядом с текстом). */
+.message.msg-message { white-space: normal; overflow-wrap: anywhere; }
+.message.msg-player_trade_invite { white-space: nowrap; }
+.msg-player_trade_invite img { vertical-align: middle; }
+.chat-smile { vertical-align: middle; }
+small { font-size: 11px; color: #666; }
+a { color: navy; text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.n { text-decoration: none; }
+a.chat-url-title { font-weight: 600; }
+
+/* Message type styles */
+.msg-message,
+.msg-rand,
+.msg-player_trade_invite { border-left: 2px solid transparent; padding-left: 3px; }
+.msg-private   { border-left: 2px solid #cc6600; padding-left: 3px; }
+.msg-system    { border-left: 2px solid #006600; padding-left: 3px; }
+.msg-mention   { border-left: 2px solid #cc9900; padding-left: 3px; }
+
+.msg-system            { border-left: 2px solid #cc00ff; padding-left: 3px; color: #cc00ff; font-weight: bold; }
+.msg-system small      { color: #cc00ff; }
+.msg-system-icon       { font-weight: bold; }
+.msg-information       { border-left: 2px solid #df5d03; padding-left: 3px; color: #df5d03; font-weight: bold; }
+.msg-information small { color: #df5d03; }
+.msg-information-icon  { font-weight: bold; }
+.msg-world_event       { border-left: 2px solid #000; padding-left: 3px; color: #000; font-weight: bold; }
+.msg-world_event small { color: #000; }
+.msg-world_event em    { font-style: italic; }
+.msg-clan_boss         { border-left: 2px solid #007a03; padding-left: 3px; color: #007a03; font-style: italic; }
+.msg-clan_boss small   { color: #007a03; }
+.msg-party_invite      { border-left: 2px solid #000; padding-left: 3px; color: #000; font-style: italic; }
+.msg-party_invite small { color: #000; }
+.msg-party_invite .party-invite-action { font-weight: bold; }
+.msg-party_notice      { border-left: 2px solid #000; padding-left: 3px; color: #000; font-style: italic; }
+.msg-party_notice small { color: #000; }
+.msg-clan_invite      { border-left: 2px solid #000; padding-left: 3px; color: #000; font-style: italic; }
+.msg-clan_invite small { color: #000; }
+.msg-clan_invite .clan-invite-action { font-weight: bold; }
+.msg-clan_invite .clan-invite-clan { color: #000; font-weight: bold; white-space: nowrap; }
+/* Синим выделен только текст броска; ник игрока выводится как обычно. */
+.msg-rand .msg-rand-text { color: #0033cc; font-weight: bold; font-style: italic; }
+.msg-quest             { border-left: 2px solid #000000; padding-left: 3px; color: #000000; font-style: italic; }
+.msg-quest small       { color: #000000; font-style: normal; }
+.msg-quest_item            { border-left: 2px solid #009900; padding-left: 3px; color: #009900; font-weight: bold; }
+.msg-quest_item small      { color: #009900; }
+.msg-quest_item-icon       { font-weight: bold; }
+.msg-loot                  { border-left: 2px solid #000; padding-left: 3px; color: #000; font-style: italic; }
+.msg-loot small            { color: #000; }
+.msg-news                  { border-left: 2px solid #000; padding-left: 3px; color: #000; font-style: italic; }
+.msg-news small            { color: #000; }
+.prv-name         { color: #ff0000; font-weight: bold; }
+.msg-time-reply   { cursor: pointer; text-decoration: underline dotted #999; color: #ff0000; }
+.msg-time-reply:hover { opacity: 0.75; }
+.chat-to          { color: #996600; font-weight: bold; }
+.chat-to .chat-to-recipient { color: inherit; font-weight: inherit; }
+.chat-item        { color: #006699; font-weight: bold; cursor: pointer; text-decoration: underline; }
+.chat-item:hover  { text-decoration: underline; }
+.chat-item-unknown{ color: #999; }
+.chat-user        { color: inherit; text-decoration: underline; }
+.chat-user:hover  { color: #990000; }
+.player-link      { color: #990000; font-weight: bold; }
+.player-link:hover { text-decoration: underline; }
+a.player-link.prv-name { color: #ff0000; }
+.chat-clan-icon   { vertical-align: middle; margin-right: 3px; }
+.chat-level       { color: #666; font-weight: normal; }
+
+/* Clan channel */
+.msg-ch-clan small         { color: #007a03; }
+.msg-ch-clan .player-link  { color: #007a03; }
+.msg-ch-clan .msg-time-reply { color: #007a03; }
+
+/* Trade channel */
+.msg-ch-trade small        { color: #ff7800; }
+.msg-ch-trade .player-link { color: #ff7800; }
+
+/* Location channel */
+.msg-ch-location small        { color: #0055cc; }
+.msg-ch-location .player-link { color: #0055cc; }
+
+/* Party channel */
+.msg-ch-party small            { color: #009999; }
+.msg-ch-party .player-link     { color: #009999; }
+.msg-ch-party .msg-time-reply  { color: #009999; }
+
+.lgb       { background-image: url(/img/bg/lgb.gif); background-repeat: repeat; }
+.lgb-left  { background-image: url(/img/icon/lgb-left.gif); background-repeat: repeat-y; width: 14px; }
+.lgb-right { background-image: url(/img/icon/lgb-right.gif); background-repeat: repeat-y; width: 15px; }

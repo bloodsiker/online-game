@@ -1,6 +1,6 @@
 {{--
-    Общий скрипт фрейма карты — одинаков для всех карт, поэтому вынесен сюда
-    вместо копии в каждом maps/*/frame.blade.php.
+    Скрипт сетки карты на публичных страницах /map (maps/partials/grid).
+    Боковой фрейм /on-map рисуется Vue (resources/js/map-frame) и этот скрипт не использует.
 
     Карта задаётся ТОЛЬКО разметкой; скрипт работает по id ячеек:
       u{id} — обёртка ячейки (подсветка текущей позиции игрока)
@@ -180,12 +180,6 @@
 
         var locationElement = document.getElementById('u' + lid);
         if (locationElement === null) {
-            {{-- Если /on-map открыт без конкретного слага, возвращаем iframe на
-                 карту игрока. При явном ?s= пользователь просматривает выбранную
-                 карту, поэтому отсутствие на ней текущей позиции — нормально. --}}
-            @if(request()->routeIs('on_map') && ! request()->filled('s'))
-                document.location.href = '{{ route('on_map', ['hide' => 1]) }}';
-            @endif
             return;
         }
 
@@ -240,15 +234,6 @@
             } catch (e) {
             }
             storeLid(currentLocationId);
-            @if(request()->routeIs('on_map') && request()->filled('s'))
-                {{-- Открыта чужая карта: при реальном перемещении (смене локации)
-                     возвращаемся на карту игрока, а не остаёмся на просматриваемой. --}}
-                if (previousLid !== null && String(previousLid) !== String(currentLocationId)
-                    && document.getElementById('u' + currentLocationId) === null) {
-                    document.location.href = '{{ route('on_map', ['hide' => 1]) }}';
-                    return;
-                }
-            @endif
             ulocation(currentLocationId);
         }
     });

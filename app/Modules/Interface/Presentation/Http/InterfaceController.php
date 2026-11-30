@@ -6,12 +6,14 @@ namespace App\Modules\Interface\Presentation\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Friend\Domain\Contracts\FriendRelationshipRepository;
+use App\Modules\Interface\Application\DTOs\HeroEffectDTO;
 use App\Modules\Interface\Application\Services\PlayerOnlinePresenceService;
 use App\Modules\Interface\Application\UseCases\GetHeroPage;
 use App\Modules\Interface\Application\UseCases\GetOnMapPage;
 use App\Modules\Interface\Application\UseCases\GetWhoPage;
 use App\Modules\Interface\Application\UseCases\HeartbeatPlayer;
 use App\Modules\Post\Application\UseCases\GetMailbox;
+use App\Modules\Premium\Application\Services\PremiumBonusService;
 use App\Modules\Race\Infrastructure\Persistence\Models\Race;
 use App\Modules\Race\Infrastructure\Persistence\Models\RaceAvatar;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
@@ -62,7 +64,29 @@ class InterfaceController extends Controller
         /** @var ?User $user */
         $user = Auth::user();
 
-        return view($this->getOnMapPage->execute($request->string('s')->toString(), $user)->view);
+        $page = $this->getOnMapPage->execute($request->string('s')->toString(), $user);
+
+        return view('interface::on-map', [
+            'mapFrame' => [
+                'grid' => $page->grid?->toArray(),
+                'showHeader' => ! $request->has('hide'),
+                'explicitSlug' => $page->explicitSlug,
+                'mapSlug' => $page->mapSlug,
+                'liveMap' => $page->liveMap,
+                'hideOtherPlayers' => $page->hideOtherPlayers,
+                'relations' => $page->relations,
+                'viewerId' => (int) ($user?->id ?? 0),
+                'locationId' => (int) ($user?->location_id ?? 0),
+                'locale' => app()->getLocale(),
+                'homeUrl' => route('on_map', ['hide' => 1]),
+                'labels' => [
+                    'enemy' => __('враг'),
+                    'clan' => __('соклан'),
+                    'friend' => __('друг'),
+                    'notInDungeon' => __('Вы не в подземелье'),
+                ],
+            ],
+        ]);
     }
 
     public function menu()
@@ -77,6 +101,7 @@ class InterfaceController extends Controller
 
         return view('interface::who', [
             'page' => $this->getWhoPage->execute($user),
+            'viewerLocationId' => (int) $user->location_id,
             'ignoredUserIds' => $friendRepository->getIgnoredUserIdsByPlayerId((int) $user->player_id),
         ]);
     }
@@ -86,8 +111,31 @@ class InterfaceController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
+        $page = $this->getHeroPage->execute($user);
+        $player = $page->player;
+        $premiumService = app(PremiumBonusService::class);
+        $premiumPeriod = $premiumService->period((int) $player->user_id);
+        $premiumLevel = $premiumPeriod ? ($premiumService->level((int) $player->user_id)?->level ?? 0) : null;
+
         return view('interface::hero', [
-            'page' => $this->getHeroPage->execute($user),
+            'hero' => [
+                'isAdmin' => (bool) $player->user->is_admin,
+                'level' => (int) $player->lvl,
+                'hp' => ['current' => (int) $player->hp_now, 'max' => (int) $page->playerDecorator->getHpMax(), 'percent' => (float) $player->getPercentHp()],
+                'mp' => ['current' => (int) $player->mp_now, 'max' => (int) $page->playerDecorator->getMpMax(), 'percent' => (float) $player->getPercentMp()],
+                'experience' => $player->getPercentExp(),
+                'money' => (int) $player->user->money,
+                'diamond' => (int) $player->user->diamond,
+                'avatar' => public_media_url($user->profile?->avatar, fallback: 'img/avatar/dark_elf.jpg'),
+                'effects' => array_map(static fn (HeroEffectDTO $effect): array => $effect->toArray(), $page->activeEffects),
+                'premium' => $premiumPeriod === null ? null : [
+                    'level' => $premiumLevel,
+                    'remaining' => max(0, (int) now()->diffInSeconds($premiumPeriod->expires_at, false)),
+                    'title' => __('premium.level', ['level' => $premiumLevel]).' — '.$premiumPeriod->expires_at->format('d.m.Y H:i'),
+                    'url' => route('premium.status', absolute: false),
+                ],
+                'urls' => ['character' => route('character')],
+            ],
         ]);
     }
 

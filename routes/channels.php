@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Interface\Application\Services\OnlineLocationScope;
 use App\Modules\Party\Infrastructure\Persistence\Models\PartyMember;
 use App\Modules\PlayerTrade\Infrastructure\Persistence\Models\PlayerTradeSession;
 use Illuminate\Support\Facades\Broadcast;
@@ -30,6 +31,7 @@ Broadcast::channel('online', function ($user) {
         'name' => (string) $user->name,
         'lvl' => (int) ($user->player?->lvl ?? 0),
         'location_id' => (int) ($user->location_id ?? 0),
+        'location_scope' => app(OnlineLocationScope::class)->forUser($user),
         'time' => now()->format('H:i'),
         'is_online' => true,
         'clan_id' => $clan?->id,

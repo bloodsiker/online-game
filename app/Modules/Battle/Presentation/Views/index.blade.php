@@ -4,7 +4,10 @@
     @include('interface::partials.game-translations')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ __("Игра") }}</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $title ?? __('Игра') }}</title>
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
+    @vite('resources/js/battle/app.js')
     <style>
         html {
             height: 100%;
@@ -319,149 +322,17 @@
             background-position: 100% 100%;
         }
 
-</style>
+
+        #battle-app { min-height: 100%; }
+        .battle-message:not(:empty) { margin-block: 0.7em; }
+        .msg-levelup { border-left: 3px solid #cff44f; background: #f9ffe8; padding: 3px 6px; color: #3a5200; font-weight: bold; }
+        .battle-col-participants .fight-window { width: 100%; }
+        .bp-leave { margin-top: 6px; }
+    </style>
     @include('battle::partials.fight_styles')
 </head>
-<body data-sound-context="battle" data-sound-battle="{{ $battle && $battle->status->isActive() ? $battle->id : '' }}">
-
-<div class="battle-layout">
-    @if($battle)
-        @if($battle->status->isActive())
-            <div class="battle-col-actions">
-                @if($randomAttackedMonster)
-                    <p><u><b>{{ __("Раунд N") }} {{ $battle->rounds + 1 }}</b></u> - <a href="{{ route('info.monster', ['id' => $randomAttackedMonster->locationMonster->id]) }}" onclick="window.open(this.href,'','width=730,height=550,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;">{{ $randomAttackedMonster->locationMonster->monster->name }}</a> {{ $randomAttackedMonster->locationMonster->monster->lvl }} ({{ $randomAttackedMonster->locationMonster->hp_now }}/{{ $randomAttackedMonster->locationMonster->hp_max }})</p>
-
-                    @include('battle::partials.action_panel')
-                @else
-                    <p><a href="{{ route('location') }}">{{ __("Бой завершён... Далее") }}</a> »</p>
-                @endif
-            </div>
-
-            <div class="battle-col-log">
-                @if(session('message'))
-                    <p class="color-debuff"><b>{{ session('message') }}</b></p>
-                @endif
-                {!! $dummyPanel ?? '' !!}
-            </div>
-
-            <aside class="battle-col-participants">
-                @include('battle::partials.side_panel')
-            </aside>
-        @else
-            <div class="battle-col-finished">
-                @if($lastRound)
-                    <p>
-                        <u><b>{{ __("Раунд N") }} {{ $lastRound->round_number }}</b></u>
-                        @if($lastRound->locationMonster?->monster)
-                            - <a href="{{ route('info.monster', ['id' => $lastRound->locationMonster->id]) }}" onclick="window.open(this.href,'','width=730,height=550,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;">{{ $lastRound->locationMonster->monster->name }}</a> {{ $lastRound->locationMonster->monster->lvl }}
-                        @endif
-                    </p>
-
-                    {!! \App\Modules\Battle\Application\Services\BattleLogTranslator::render($lastRound->action) !!}
-                @endif
-
-                <p><a href="{{ route('location') }}" id="finish-fight">{{ __("Сражение завершено... Далее") }}</a> »</p>
-            </div>
-        @endif
-    @else
-        <div class="battle-col-finished">
-            <p><a href="{{ route('location') }}" id="finish-fight">{{ __("Сражение завершено... Далее") }}</a> »</p>
-        </div>
-    @endif
-</div>
-
-<script>
-</script>
-
-
-<script>
-    let hp = {
-        current: parseInt('{{ $player->hp_now }}'),
-        max: parseInt('{{ $playerDecorator->getHpMax() }}')
-    };
-    let mp = {
-        current: parseInt('{{ $player->mp_now }}'),
-        max: parseInt('{{ $playerDecorator->getMpMax() }}')
-    };
-    let experience = parseFloat('{{ $player->getPercentExp() }}');
-    let lvl = parseInt('{{ $player->lvl }}');
-    let money = parseInt('{{ $player->user->money }}');
-    let diamond = parseInt('{{ $player->user->diamond }}');
-
-    function playerAction() {
-        parent.sendToFrame('character-frame', { hp, mp, experience, lvl, money, diamond });
-    }
-    playerAction();
-
-    window.addEventListener('message', function(e) {
-        if (!e.data || !e.data.hp || !e.data.mp) return;
-
-        hp.current = e.data.hp.current;
-        hp.max     = e.data.hp.max;
-        mp.current = e.data.mp.current;
-        mp.max     = e.data.mp.max;
-
-        const hpPct = hp.max > 0 ? Math.round(hp.current / hp.max * 100) : 0;
-        const mpPct = mp.max > 0 ? Math.round(mp.current / mp.max * 100) : 0;
-
-        // Основной блок статов персонажа
-        document.querySelector('.act-stat-hp').style.width = hpPct + '%';
-        document.querySelector('.act-stat-mp').style.width = mpPct + '%';
-
-        const vals = document.querySelectorAll('.act-stat-val');
-        if (vals[0]) vals[0].textContent = hp.current + '/' + hp.max;
-        if (vals[1]) vals[1].textContent = mp.current + '/' + mp.max;
-
-        // Блок союзника (текущий игрок)
-        const meUnit = document.getElementById('bp-unit-me');
-        if (meUnit) {
-            const fills = meUnit.querySelectorAll('.bp-hp-fill, .bp-mp-fill');
-            const texts = meUnit.querySelectorAll('.bp-hp-text');
-            if (fills[0]) fills[0].style.width = hpPct + '%';
-            if (fills[1]) fills[1].style.width = mpPct + '%';
-            if (texts[0]) texts[0].textContent = hp.current + '/' + hp.max;
-            if (texts[1]) texts[1].textContent = mp.current + '/' + mp.max;
-        }
-    });
-</script>
-
-<script>
-    function actionAttack(action) {
-        // Родительская страница /game живёт всю сессию и может быть старее
-        // этого фрейма: боевой iframe перезагружается каждый раунд, а вкладку
-        // никто не обновлял. Тогда parent.queueAttack ещё не существует —
-        // работаем по-старому, иначе кнопка и клавиша Q молча падают.
-        if (typeof parent.queueAttack === 'function') {
-            parent.queueAttack(action);
-
-            return;
-        }
-
-        if (parent.isCooldown || !window.battleTarget) return;
-
-        if (parent.attackMonster(window.battleTarget.battleId, window.battleTarget.monsterId, action) !== false) {
-            parent.startCooldown();
-        }
-    }
-</script>
-
-@if($battle && $battle->status->isActive() && $randomAttackedMonster)
-<script>
-    (function() {
-        try {
-            var chatFrame = window.parent.document.getElementById('chat-frame');
-            var chatLogWin = chatFrame && chatFrame.contentWindow && chatFrame.contentWindow.frames['chat_log'];
-            if (chatLogWin && typeof chatLogWin.addBattleEntry === 'function') {
-                chatLogWin.addBattleEntry({
-                    battleId: {{ $battle->id }},
-                    battleUrl: '{{ route('fight.log', ['id' => $battle->id]) }}',
-                    monsterName: '{{ addslashes($randomAttackedMonster->locationMonster->monster->name) }}',
-                });
-            }
-        } catch(e) {}
-    })();
-</script>
-@endif
-
+<body data-sound-context="battle" data-sound-battle="{{ $page['active'] ? $page['id'] : '' }}">
+    <div id="battle-app"></div>
+    <script type="application/json" id="battle-data">{!! \Illuminate\Support\Js::encode($page) !!}</script>
 </body>
 </html>

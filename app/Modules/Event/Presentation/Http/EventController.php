@@ -29,10 +29,7 @@ final class EventController
     {
         $locationEvents = $events->execute($request->user());
 
-        return response()->json([
-            'events' => $locationEvents,
-            'html' => view('event::location-cards', compact('locationEvents'))->render(),
-        ])->header('Cache-Control', 'no-store');
+        return response()->json(['events' => $locationEvents])->header('Cache-Control', 'no-store');
     }
 
     public function index(Request $request): View

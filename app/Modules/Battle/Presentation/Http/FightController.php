@@ -13,6 +13,7 @@ use App\Modules\Battle\Application\UseCases\RunAway;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleRound;
+use App\Modules\Battle\Presentation\ViewData\BattlePageData;
 use App\Modules\Dungeon\Application\Services\ClanBossService;
 use App\Modules\Dungeon\Application\UseCases\ExpireDungeonSession;
 use App\Modules\Player\Application\Services\FatigueService;
@@ -21,6 +22,7 @@ use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\Prison\Application\Services\DetentionService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -36,6 +38,7 @@ class FightController extends Controller
         protected readonly ExpireDungeonSession $expireDungeonSession,
         protected readonly LeaveClanBossBattle $leaveClanBossBattle,
         protected readonly ClanBossService $clanBossService,
+        private readonly BattlePageData $pageData,
     ) {}
 
     public function index($id)
@@ -77,7 +80,9 @@ class FightController extends Controller
             ? app(TrainingDummyService::class)->summaryTable($battle, $player)
             : '';
 
-        return view('battle::index', compact('battle', 'randomAttackedMonster', 'lastRound', 'player', 'playerDecorator', 'hitsLeft', 'dummyPanel'));
+        return $this->renderBattle('index', $this->pageData->battle(
+            $battle, $player, $playerDecorator, $randomAttackedMonster, $lastRound, hitsLeft: $hitsLeft, trainingHtml: $dummyPanel,
+        ));
     }
 
     private function isTrainingDummyBattle(Battle $battle): bool
@@ -87,7 +92,7 @@ class FightController extends Controller
             ->exists();
     }
 
-    public function clanBoss(int $id): View|RedirectResponse
+    public function clanBoss(int $id): View|JsonResponse
     {
         $user = Auth::user();
         $battle = Battle::query()->findOrFail($id);
@@ -113,10 +118,10 @@ class FightController extends Controller
             return $this->attackClanBoss($id, $monsterId, $action);
         }
 
-        return $this->performAttack($id, $monsterId, $action, false);
+        return $this->actionResponse($this->performAttack($id, $monsterId, $action, false));
     }
 
-    public function attackClanBoss(int $id, int $monsterId, int $action): View|RedirectResponse
+    public function attackClanBoss(int $id, int $monsterId, int $action): View|RedirectResponse|JsonResponse
     {
         $context = $this->clanBossAttackContext($id, $monsterId);
         abort_if($context === null, 404);
@@ -125,10 +130,10 @@ class FightController extends Controller
         $run = $context['detail']->locationMonster?->clanBossStageState?->run;
         abort_unless($run !== null && (int) $membership?->clan_id === (int) $run->clan_id, 404);
 
-        return $this->performAttack($id, $monsterId, $action, true);
+        return $this->actionResponse($this->performAttack($id, $monsterId, $action, true));
     }
 
-    private function performAttack(int $id, int $monsterId, int $action, bool $isClanBoss): View|RedirectResponse
+    private function performAttack(int $id, int $monsterId, int $action, bool $isClanBoss): View|RedirectResponse|JsonResponse
     {
         $user = Auth::user();
         if (! Cache::add('cd:fight:'.$user->id, 1, 1)) {
@@ -176,9 +181,7 @@ class FightController extends Controller
         $player->loadMissing(['user' => static fn ($query) => $query->without('player')]);
 
         if ($fightDTO->isPlayerDead()) {
-            $attackedMonster = $fightDTO->getAttackedMonster();
-
-            return view('battle::death', compact('battle', 'player', 'playerDecorator', 'round', 'attackedMonster', 'fightDTO'));
+            return $this->renderBattle('death', $this->pageData->battle($battle, $player, $playerDecorator, round: $round, result: $fightDTO));
         }
 
         // Учасники для side_panel одним заходом: інакше кожен моб тягне
@@ -203,10 +206,12 @@ class FightController extends Controller
             return $this->renderClanBossBattle($battle, $user, $context['lair'], $round, $fightDTO);
         }
 
-        return view('battle::attack', compact('battle', 'round', 'randomAttackedMonster', 'player', 'playerDecorator', 'fightDTO', 'hitsLeft'));
+        return $this->renderBattle('attack', $this->pageData->battle(
+            $battle, $player, $playerDecorator, $randomAttackedMonster, $round, $fightDTO, hitsLeft: $hitsLeft,
+        ));
     }
 
-    public function attackMonster($id): View|RedirectResponse
+    public function attackMonster($id): View|RedirectResponse|JsonResponse
     {
         $user = Auth::user();
         if (! Cache::add('cd:fight:'.$user->id, 1, 1)) {
@@ -234,7 +239,9 @@ class FightController extends Controller
 
         $hitsLeft = $this->hitsLeftForClanBoss($randomAttackedMonster, $user);
 
-        return view('battle::index', compact('battle', 'randomAttackedMonster', 'player', 'playerDecorator', 'hitsLeft'));
+        return $this->renderBattle('index', $this->pageData->battle(
+            $battle, $player, $playerDecorator, $randomAttackedMonster, hitsLeft: $hitsLeft,
+        ));
     }
 
     public function log(int $id): View
@@ -248,7 +255,12 @@ class FightController extends Controller
         return view('battle::log', compact('battle', 'rounds'));
     }
 
-    public function leaveClanBoss(int $id): RedirectResponse
+    public function leaveClanBoss(int $id): RedirectResponse|JsonResponse
+    {
+        return $this->actionResponse($this->performLeaveClanBoss($id));
+    }
+
+    private function performLeaveClanBoss(int $id): RedirectResponse
     {
         try {
             $structureId = $this->leaveClanBossBattle->execute(Auth::user(), $id);
@@ -260,7 +272,12 @@ class FightController extends Controller
             ->with('success', __('Вы вышли из боя. Оставшиеся удары сохранены; клановый поход продолжается.'));
     }
 
-    public function runAway($id)
+    public function runAway($id): View|RedirectResponse|JsonResponse
+    {
+        return $this->actionResponse($this->performRunAway($id));
+    }
+
+    private function performRunAway($id): View|RedirectResponse|JsonResponse
     {
         $user = Auth::user();
         if ($detentionMessage = app(DetentionService::class)->blockLeaving($user)) {
@@ -284,9 +301,7 @@ class FightController extends Controller
             $player->loadMissing(['user' => static fn ($query) => $query->without('player')]);
 
             if ($fightDTO->isPlayerDead()) {
-                $attackedMonster = $fightDTO->getAttackedMonster();
-
-                return view('battle::death', compact('battle', 'player', 'playerDecorator', 'round', 'attackedMonster', 'fightDTO'));
+                return $this->renderBattle('death', $this->pageData->battle($battle, $player, $playerDecorator, round: $round, result: $fightDTO));
             }
 
             $battle->loadMissing(['detailsWithMonsters.locationMonster.monster', 'detailsWithUsers.user']);
@@ -294,7 +309,9 @@ class FightController extends Controller
                 fn (BattleDetail $detail) => $detail->status->isLife() && $detail->locationMonster?->hp_now > 0,
             );
 
-            return view('battle::attack', compact('battle', 'round', 'randomAttackedMonster', 'player', 'playerDecorator', 'fightDTO'));
+            return $this->renderBattle('attack', $this->pageData->battle(
+                $battle, $player, $playerDecorator, $randomAttackedMonster, $round, $fightDTO,
+            ));
         }
 
         $trainingEnded = BattleDetail::where('battle_id', (int) $id)
@@ -303,7 +320,7 @@ class FightController extends Controller
 
         $escapeMessage = $runAway->escapeMessage ?? 'Вы отступили...';
 
-        return view('battle::run_away', compact('trainingEnded', 'escapeMessage'));
+        return $this->renderBattle('run_away', $this->pageData->escaped($trainingEnded, $escapeMessage));
     }
 
     private function hitsLeftForClanBoss(?BattleDetail $randomAttackedMonster, User $user): ?int
@@ -317,7 +334,7 @@ class FightController extends Controller
         Structure $lair,
         ?BattleRound $round = null,
         ?FightDTO $fightDTO = null,
-    ): View {
+    ): View|JsonResponse {
         $player = $user->player;
         $playerDecorator = $this->statService->resolve($player);
         $player->loadMissing(['user' => static fn ($query) => $query->without('player')]);
@@ -343,10 +360,28 @@ class FightController extends Controller
         $lastRound?->loadMissing('locationMonster.monster');
         $hitsLeft = $this->hitsLeftForClanBoss($randomAttackedMonster, $user);
 
-        return view('battle::clan_boss', compact(
-            'battle', 'round', 'lastRound', 'randomAttackedMonster', 'player', 'playerDecorator',
-            'fightDTO', 'hitsLeft', 'lair',
+        return $this->renderBattle('clan_boss', $this->pageData->battle(
+            $battle, $player, $playerDecorator, $randomAttackedMonster, $lastRound, $fightDTO, $lair, $hitsLeft,
         ));
+    }
+
+    private function renderBattle(string $view, array $page): View|JsonResponse
+    {
+        if (request()->expectsJson()) {
+            return response()->json(['battle' => $page])->header('Cache-Control', 'no-store');
+        }
+
+        return view('battle::'.$view, ['page' => $page]);
+    }
+
+    private function actionResponse(View|RedirectResponse|JsonResponse $response): View|RedirectResponse|JsonResponse
+    {
+        if ($response instanceof RedirectResponse && request()->expectsJson()) {
+            // Preserve redirect destinations and their session flash messages for the iframe.
+            return response()->json(['redirect' => $response->getTargetUrl()])->header('Cache-Control', 'no-store');
+        }
+
+        return $response;
     }
 
     private function clanBossDetailForBattle(Battle $battle): ?BattleDetail

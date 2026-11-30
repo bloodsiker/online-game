@@ -92,6 +92,46 @@ class BattleTransactionsTest extends TestCase
         $this->assertDatabaseCount('battles', 0);
     }
 
+    public function test_attack_json_updates_the_round_and_removes_a_killed_target(): void
+    {
+        $this->withoutMiddleware()->withoutExceptionHandling();
+        $battleId = $this->enter();
+        $this->mock(PlayerStatService::class)->shouldReceive('resolve')->andReturn(new StatSheet);
+        Schema::create('magic_skills', function (Blueprint $table): void {
+            $table->id();
+            $table->boolean('is_passive')->default(false);
+        });
+        Schema::create('player_magic_skills', function (Blueprint $table): void {
+            $table->unsignedBigInteger('player_id');
+            $table->unsignedBigInteger('magic_skill_id');
+            $table->boolean('is_equipped')->default(false);
+            $table->integer('sort_order')->default(0);
+            $table->timestamp('cooldown_end_at')->nullable();
+        });
+
+        Auth::user()->player->setRelation('skills', collect());
+        $this->get(route('fight', $battleId))->assertOk()->assertViewIs('battle::index')
+            ->assertSee('id="battle-data"', false);
+
+        $url = route('fight.attack', ['id' => $battleId, 'monsterId' => 1, 'action' => 0]);
+        $this->postJson($url)->assertOk()
+            ->assertJsonPath('battle.active', true)
+            ->assertJsonPath('battle.target.hp.current', 10)
+            ->assertJsonPath('battle.enemies.0.hp.current', 10)
+            ->assertJsonPath('battle.round.number', 2);
+
+        $this->postJson($url)->assertOk()->assertJsonPath('redirect', route('fight', $battleId));
+        $this->assertDatabaseCount('battle_rounds', 2);
+
+        Cache::forget('cd:fight:1');
+        $this->postJson($url)->assertOk()
+            ->assertJsonPath('battle.active', false)
+            ->assertJsonPath('battle.target', null)
+            ->assertJsonPath('battle.enemies', [])
+            ->assertJsonPath('battle.round.number', 3)
+            ->assertJsonPath('battle.urls.exit', route('location'));
+    }
+
     public function test_movement_and_gate_show_attack_notice_before_opening_battle(): void
     {
         $this->withoutMiddleware()->withoutExceptionHandling();
@@ -100,24 +140,26 @@ class BattleTransactionsTest extends TestCase
         $user->player->setRelation('skills', collect());
         Auth::setUser($user);
 
-        $this->mock(MoveToLocation::class)->shouldReceive('execute')->once()->with($user, 'east');
-        $this->mock(PassThroughGate::class)->shouldReceive('execute')->once()->with($user, 1);
-        $this->mock(PlayerStatService::class)->shouldReceive('resolve')->twice()->andReturn(new StatSheet);
+        $this->mock(MoveToLocation::class)->shouldReceive('execute')->twice()->with($user, 'east');
+        $this->mock(PassThroughGate::class)->shouldReceive('execute')->twice()->with($user, 1);
+        $this->mock(PlayerStatService::class)->shouldReceive('resolve')->times(5)->andReturn(new StatSheet);
         Schema::table('players', fn (Blueprint $table) => $table->boolean('is_main')->default(true));
         Schema::table('locations', fn (Blueprint $table) => $table->unsignedBigInteger('map_id')->nullable());
         Schema::table('effects', fn (Blueprint $table) => $table->string('slug')->nullable());
+        Schema::create('player_skills', fn (Blueprint $table) => $table->unsignedBigInteger('player_id'));
         (require database_path('migrations/2026_07_22_000000_create_location_gates_table.php'))->up();
 
         $location = Location::findOrFail(1);
         $location->setRelation('npcs', collect())->setRelation('structures', collect());
         $repository = $this->mock(LocationReadRepository::class);
-        $repository->shouldReceive('findLocationOrFail')->twice()->with(1)->andReturn($location);
-        $repository->shouldReceive('findDungeonSessionByUserId')->twice()->with($user->id)->andReturnNull();
+        $repository->shouldReceive('findLocationOrFail')->times(5)->with(1)->andReturn($location);
+        $repository->shouldReceive('findDungeonSessionByUserId')->times(4)->with($user->id)->andReturnNull();
         $repository->shouldReceive('getMonstersOnLocation', 'getLocationUsers')->with(1, $user)->andReturn(collect());
-        $repository->shouldReceive('countItemsOnLocation')->twice()->with($user, 1)->andReturn(0);
+        $repository->shouldReceive('countItemsOnLocation')->times(4)->with($user, 1)->andReturn(0);
 
         $views = app('view');
         $views->getDispatcher()->forget('composing: location::index');
+        $views->getDispatcher()->forget('composing: location::context');
         $views->share(['resumableTrade' => null, 'locationEvents' => []]);
 
         $arrival = route('location', ['arrival' => 1]);
@@ -126,9 +168,16 @@ class BattleTransactionsTest extends TestCase
             $this->post($url)->assertStatus(303)->assertRedirect($arrival);
             $this->get($arrival)->assertOk()->assertViewIs('location::index')
                 ->assertSee(__('Вы атакованы!'))
-                ->assertSee('href="'.route('fight', ['id' => $battleId]).'" id="attack"', false);
+                ->assertSee('"hasBattle":true,"battleUrl":"'.route('fight', ['id' => $battleId]).'"', false);
+
+            Cache::forget('cd:move:'.$user->id);
+            $this->postJson($url)->assertOk()
+                ->assertJsonPath('scene.hasBattle', true)
+                ->assertJsonPath('scene.battleUrl', route('fight', ['id' => $battleId]))
+                ->assertJsonStructure(['scene' => ['users', 'playerFrame'], 'contextHtml', 'message']);
         }
 
+        $this->get(route('location'))->assertRedirect(route('fight', ['id' => $battleId]));
         $this->assertDatabaseHas('battle_details', ['battle_id' => $battleId, 'user_id' => $user->id, 'status' => 1]);
         $this->assertDatabaseCount('battles', 1);
         $this->assertDatabaseCount('battle_rounds', 2);

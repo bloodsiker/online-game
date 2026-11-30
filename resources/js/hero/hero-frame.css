@@ -1,0 +1,107 @@
+/* Стили фрейма персонажа поверх public/css/hero.css. */
+body {
+    margin: 0;
+    color: #f4d06e;
+    font-family: Tahoma;
+    font-size: 14px;
+}
+a {
+    color: #000000;
+}
+a:hover{
+    color: #353434
+}
+
+.card-money {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-image: url('/img/bg/bgg.gif');
+    padding: 3px 12px;
+    border-radius: 10px;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2);
+    font-size: 11px;
+}
+
+.avatar-frame {
+    cursor: pointer;
+}
+
+.influence-card__title {
+    position: relative;
+    display: table;
+    height: 22px;
+    margin: 5px auto 7px;
+    padding: 0 25px;
+    box-sizing: border-box;
+    background: url('/img/bg/info/tbl-usi_label-center.gif') repeat-x;
+    color: #ffe9ba;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 20px;
+    text-align: center;
+    text-shadow: 0 1px #4b160c;
+    white-space: nowrap;
+}
+.influence-card__title::before,
+.influence-card__title::after {
+    position: absolute;
+    top: 0;
+    width: 27px;
+    height: 22px;
+    content: '';
+}
+.influence-card__title::before {
+    left: -23px;
+    background: url('/img/bg/info/tbl-usi_label-left.gif') no-repeat;
+}
+.influence-card__title::after {
+    right: -23px;
+    background: url('/img/bg/info/tbl-usi_label-right.gif') no-repeat;
+}
+.influence-card__title a {
+    position: relative;
+    z-index: 1;
+    display: block;
+    color: #ffe9ba;
+    text-decoration: none;
+}
+
+.hero-premium {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 190px;
+    box-sizing: border-box;
+    margin: 0 auto 6px;
+    padding: 3px 10px;
+    border: 1px solid #7a4010;
+    border-radius: 10px;
+    background: url('/img/bg/bgg.gif');
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 0 0 1px rgba(240, 204, 136, .35);
+    color: #6c382c;
+    text-decoration: none;
+    cursor: pointer;
+}
+.hero-premium:hover, .hero-premium:focus { text-decoration: none; }
+.hero-premium:hover { border-color: #b07030; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 0 0 1px rgba(240, 204, 136, .6); }
+.hero-premium[hidden] { display: none; }
+.hero-premium__crown {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    background: url('/main/images/bank-premium-levels.png') no-repeat;
+    background-size: 32px auto;
+    background-position: 0 calc(var(--premium-level, 0) * -32px);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6));
+}
+.hero-premium__time {
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 1.2;
+    text-shadow: 0 1px rgba(255, 255, 255, .6);
+    font-variant-numeric: tabular-nums;
+}
+.hero-premium:hover .hero-premium__time { color: #4a1a00; }
+

@@ -334,7 +334,7 @@
                                                             <a href="{{ route('items.info.share', ['id' => $reward->itemInfo->id]) }}"
                                                                class="b"
                                                                style="color: {{ $reward->itemInfo->rarity?->color() ?? '#666666' }};"
-                                                               onclick="window.open(this.href, '', 'width=730,height=550,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no'); return false;">
+                                                               onclick="window.open(this.href, '', 'width=730,height=800,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no'); return false;">
                                                                 {{ $reward->itemInfo->name }}
                                                             </a>
                                                         @else

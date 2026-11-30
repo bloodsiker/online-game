@@ -5,6 +5,15 @@
  * bt/br/bb/bl отмечают закрытые стороны ячейки; отсутствие класса — проход.
  */
 return [
+    // Сетка: строки first_row..rows-1, колонки first_column..columns-1.
+    'rows' => 12,
+    'first_row' => 0,
+    'columns' => 10,
+    'first_column' => -1,
+    // Переходы на соседние карты: [клетка, сторона, slug карты, локация на ней].
+    'entries' => [
+        [1593, 'east', 'Pd4Kr8Lm2X', 1592],
+    ],
     'default_area' => 'main',
     'areas' => [
         'main' => [

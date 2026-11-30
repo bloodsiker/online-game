@@ -6,6 +6,16 @@
  * На исходной схеме есть 162 локации 1116–1278, номер 1127 отсутствует.
  */
 return [
+    // Сетка: строки first_row..rows-1, колонки first_column..columns-1.
+    'rows' => 13,
+    'first_row' => 0,
+    'columns' => 31,
+    'first_column' => 1,
+    // Переходы на соседние карты: [клетка, сторона, slug карты, локация на ней].
+    'entries' => [
+        [1116, 'north', 'Vr8Qm2Lp5Z', 1115],
+        [1278, 'south', 'Gx7Qm2Vp9L', 1279],
+    ],
     'default_area' => 'main',
     'areas' => [
         'main' => [

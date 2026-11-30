@@ -18,11 +18,27 @@
         return scheduleFlash();
     }
 
+    var activeWeather = null;
+    var weatherLifetime = null;
+    var layers = [];
+
+    function nextFrame(callback) {
+        var signal = weatherLifetime.signal;
+        requestAnimationFrame(function (time) {
+            if (!signal.aborted) callback(time);
+        });
+    }
+
+    function onResize(callback) {
+        window.addEventListener('resize', callback, { signal: weatherLifetime.signal });
+    }
+
     function makeLayer(tag) {
         var el = document.createElement(tag);
         el.setAttribute('aria-hidden', 'true');
         el.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:900;';
         document.body.appendChild(el);
+        layers.push(el);
         return el;
     }
 
@@ -104,7 +120,7 @@
             drift(0, 0, 1, 1, base * 0.13, 10);
             drift(w, 0, -1, 1, base * 0.13, 10);
         }
-        window.addEventListener('resize', draw);
+        onResize(draw);
         draw();
     }
 
@@ -147,7 +163,7 @@
         var canvas = makeLayer('canvas');
         var ctx = canvas.getContext('2d');
         var w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var list = [], raf = 0, flash = 0, flashes = 0, bolt = null, nextFlash = loadNextFlash();
+        var list = [], flash = 0, flashes = 0, bolt = null, nextFlash = loadNextFlash();
         var rain = type === 'storm';
         var flakes = rain ? [] : makeFlakes();
 
@@ -229,7 +245,7 @@
             ctx.restore();
         }
         function frame(t) {
-            if (document.hidden) { raf = requestAnimationFrame(frame); return; }
+            if (document.hidden) { nextFrame(frame); return; }
             ctx.clearRect(0, 0, w, h);
             if (rain) {
                 if (Date.now() > nextFlash) { flash = 1; flashes = 1; bolt = makeBolt(); nextFlash = scheduleFlash(); }
@@ -266,11 +282,11 @@
                     if (f.y > h + 20 || f.x > w + 20) list[j] = spawn(false);
                 }
             }
-            raf = requestAnimationFrame(frame);
+            nextFrame(frame);
         }
-        window.addEventListener('resize', init);
+        onResize(init);
         init();
-        raf = requestAnimationFrame(frame);
+        nextFrame(frame);
     }
 
     // Туман: клубящиеся облака из множества мягких «пуфов». Спрайт облака рисуется один раз
@@ -351,11 +367,11 @@
                 });
                 ctx.globalAlpha = 1;
             }
-            requestAnimationFrame(frame);
+            nextFrame(frame);
         }
-        window.addEventListener('resize', build);
+        onResize(build);
         build();
-        requestAnimationFrame(frame);
+        nextFrame(frame);
     }
 
     // Ветер: светлые штрихи и летящие листья. Попутный ветер спокойный, ураган — быстрый и густой.
@@ -643,11 +659,11 @@
                     if (lf.x > w + 40) leaves[i] = newLeaf(false);
                 });
             }
-            requestAnimationFrame(frame);
+            nextFrame(frame);
         }
-        window.addEventListener('resize', init);
+        onResize(init);
         init();
-        requestAnimationFrame(frame);
+        nextFrame(frame);
     }
 
     // Радуга: полупрозрачная дуга в верхней части экрана, плавно проявляется.
@@ -672,9 +688,9 @@
                 g.stroke();
             });
         }
-        window.addEventListener('resize', draw);
+        onResize(draw);
         draw();
-        requestAnimationFrame(function () { requestAnimationFrame(function () { canvas.style.opacity = '1'; }); });
+        nextFrame(function () { nextFrame(function () { canvas.style.opacity = '1'; }); });
     }
 
     // Зной: дальний план — свечение солнца и дымка у земли; средний — неровные волны марева и столбы
@@ -807,19 +823,22 @@
                     if (m.y < -10) motes[i] = newMote(false);
                 });
             }
-            requestAnimationFrame(frame);
+            nextFrame(frame);
         }
-        window.addEventListener('resize', init);
+        onResize(init);
         init();
-        requestAnimationFrame(frame);
+        nextFrame(frame);
     }
 
     window.WeatherFx = {
         start: function (type) {
-            if (document.getElementById('weather-fx-on')) return;
-            var mark = document.createElement('meta');
-            mark.id = 'weather-fx-on';
-            document.head.appendChild(mark);
+            if (type === activeWeather) return;
+            if (weatherLifetime) weatherLifetime.abort();
+            layers.forEach(function (layer) { layer.remove(); });
+            layers = [];
+            activeWeather = type;
+            if (!type) return;
+            weatherLifetime = new AbortController();
             if (type === 'storm' || type === 'blizzard') particles(type);
             if (type === 'blizzard') snowCorners();
             else if (type === 'fog') fog();

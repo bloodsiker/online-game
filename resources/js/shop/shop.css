@@ -80,7 +80,7 @@ body { margin: 0; font: 11px Tahoma, Geneva, sans-serif; color: #49382d; }
 .shop-page b.butt2, .shop-page b.butt2 b { height: 20px; }
 .shop-product-controls input[type=submit] { width: 63px; }
 .shop-amount { float: none; display: inline-block; margin: 0 10px; height: 23px; line-height: 23px; white-space: nowrap; }
-.shop-amount .arrow { padding: 0; border: 0; }
+.shop-amount .arrow { top: 2px; padding: 0; border: 0; }
 .shop-amount input[type=text] { box-sizing: content-box; width: 31px; height: 21px; padding: 0; margin: 0; text-align: center; }
 .shop-amount .b-input, .shop-amount .b-input__inner { display: inline-block; }
 .shop-cost { display: inline-block; color: #942218; font-weight: bold; white-space: nowrap; }

@@ -97,6 +97,10 @@ class QuestController extends Controller
         $targetInfo = $tab === 'completed'
             ? ['objectives' => [], 'turnIn' => []]
             : $this->questTargetInfoService->build($quests->getCollection());
+        // «Кто выдал квест» — на вкладках завершённых и повторяемых.
+        if (in_array($tab, ['completed', 'repeatable'], true)) {
+            $targetInfo['givers'] = $this->questTargetInfoService->givers($quests->getCollection());
+        }
 
         return view('quest::list', compact('quests', 'questIds', 'tab', 'targetInfo')
             + ['clanQuests' => collect(), 'clanQuestProgress' => null]);

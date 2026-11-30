@@ -1,6 +1,6 @@
 {{--
     Настройки текущей карты (шестерёнка #map-settings-btn на боковой карте).
-    Боковая карта (maps/partials/live-players) кладёт в window.liveMapInfo {id, name, hidden}; оболочка читает его
+    Боковая карта (resources/js/map-frame) кладёт в window.liveMapInfo {id, name, hidden}; оболочка читает его
     при загрузке фрейма и по сообщению 'mapPlayersInfo'. При переходе на другую карту фрейм перезагружается,
     и окно настраивает уже новую карту. Подземелья liveMapInfo не задают — шестерёнка скрыта.
 --}}

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Location\Application\UseCases;
 
+use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
+use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Location\Application\DTOs\TakeItemsPageDTO;
 use App\Modules\Location\Application\Mappers\TakeItemsPageViewMapper;
 use App\Modules\Location\Domain\Contracts\LocationReadRepository;
-use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
-use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class GetTakeItemsPage
@@ -32,7 +32,7 @@ class GetTakeItemsPage
             count: $page->count,
             items: $page->items,
             backUrl: $page->backUrl,
-            itemTooltipScript: $this->tooltipCollector->renderScript(),
+            tooltips: $this->tooltipCollector->all(),
         );
     }
 }

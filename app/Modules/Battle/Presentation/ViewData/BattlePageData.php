@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Battle\Presentation\ViewData;
+
+use App\Modules\Battle\Application\DTOs\FightDTO;
+use App\Modules\Battle\Application\Services\BattleLogTranslator;
+use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
+use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
+use App\Modules\Battle\Infrastructure\Persistence\Models\BattleRound;
+use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
+use App\Modules\Player\Domain\DTO\StatSheet;
+use App\Modules\Player\Infrastructure\Persistence\Models\Player;
+use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
+use App\Modules\User\Application\Services\GameSettingsService;
+use App\Modules\User\Domain\Settings\HotkeyActions;
+
+final class BattlePageData
+{
+    public function __construct(private readonly GameSettingsService $settings) {}
+
+    public function battle(
+        Battle $battle,
+        Player $player,
+        StatSheet $stats,
+        ?BattleDetail $target = null,
+        ?BattleRound $round = null,
+        ?FightDTO $result = null,
+        ?Structure $lair = null,
+        ?int $hitsLeft = null,
+        string $trainingHtml = '',
+    ): array {
+        $dead = $result?->isPlayerDead() ?? false;
+        $active = ! $dead && $battle->status->isActive();
+        $targetMonster = $active ? $this->monster($target?->locationMonster) : null;
+        $location = route('location');
+        $exitUrl = $lair && ! $dead ? route('clan_boss', $lair->id) : $location;
+        $playerState = [
+            'hp' => ['current' => (int) $player->hp_now, 'max' => (int) $stats->getHpMax()],
+            'mp' => ['current' => (int) $player->mp_now, 'max' => (int) $stats->getMpMax()],
+            'experience' => (float) $player->getPercentExp(),
+            'lvl' => (int) $player->lvl,
+            'money' => (int) $player->user->money,
+            'diamond' => (int) $player->user->diamond,
+        ];
+
+        if ($result) {
+            $playerState['appliedEffects'] = $result->getPlayerEffects();
+        }
+
+        return [
+            'id' => $battle->id,
+            'active' => $active,
+            'dead' => $dead,
+            'nextRound' => $battle->rounds + 1,
+            'target' => $targetMonster,
+            'round' => $round ? [
+                'number' => $round->round_number,
+                'monster' => $this->monster($dead ? $result->getAttackedMonster()?->locationMonster : $round->locationMonster),
+                'html' => BattleLogTranslator::render($round->action).BattleLogTranslator::render($result?->getSideLog()),
+            ] : null,
+            'player' => $playerState,
+            'currentLocation' => $dead ? $player->user->currentLocation?->name : null,
+            'currentLocationId' => $dead ? $player->user->location_id : null,
+            'enemies' => $active ? $battle->detailsWithMonsters
+                ->filter(fn (BattleDetail $detail) => $detail->status->isLife() && $detail->locationMonster?->hp_now > 0)
+                ->sortByDesc(fn (BattleDetail $detail) => $detail->location_monster_id === ($targetMonster['id'] ?? null))
+                ->map(fn (BattleDetail $detail) => $this->monster($detail->locationMonster))
+                ->filter()->values()->all() : [],
+            'allies' => $active ? $this->allies($battle, $player, $playerState) : [],
+            'spells' => $targetMonster ? $this->spells($player) : [],
+            'hitsLeft' => $hitsLeft,
+            'trainingHtml' => $trainingHtml,
+            'message' => session('message'),
+            'urls' => [
+                'page' => route($lair ? 'fight.clan-boss' : 'fight', $battle->id),
+                'attack' => $targetMonster ? route($lair ? 'fight.clan-boss.attack' : 'fight.attack', [
+                    'id' => $battle->id,
+                    'monsterId' => $targetMonster['id'],
+                    'action' => '__ACTION__',
+                ]) : null,
+                'flee' => $active && ! $lair ? route('fight.run-away', $battle->id) : null,
+                'leave' => $active && $lair && $targetMonster ? route('fight.leave-clan-boss', $battle->id) : null,
+                'log' => route('fight.log', $battle->id),
+                'exit' => $exitUrl,
+            ],
+            'exitLabel' => $dead ? __('Описание местности') : ($lair ? __('Вернуться к походу') : __('Сражение завершено... Далее')),
+            'noTargetLabel' => $lair ? __('Босс побеждён. Вернуться к походу.') : __('Бой завершён... Далее'),
+        ];
+    }
+
+    public function escaped(bool $trainingEnded, string $message): array
+    {
+        return [
+            'active' => false,
+            'escaped' => true,
+            'message' => $trainingEnded ? __('Вы закончили тренировку.') : __($message),
+            'urls' => ['exit' => route('location')],
+            'exitLabel' => $trainingEnded ? __('Далее') : __('Сражение завершено... Далее'),
+        ];
+    }
+
+    private function monster(?MonsterOnLocation $instance): ?array
+    {
+        if (! $instance?->monster) {
+            return null;
+        }
+
+        return [
+            'id' => $instance->id,
+            'name' => $instance->monster->name,
+            'level' => $instance->monster->lvl,
+            'image' => $instance->monster->image,
+            'url' => route('info.monster', $instance->id),
+            'hp' => ['current' => $instance->hp_now, 'max' => $instance->hp_max],
+        ];
+    }
+
+    private function allies(Battle $battle, Player $player, array $state): array
+    {
+        return $battle->detailsWithUsers->map(function (BattleDetail $detail) use ($player, $state) {
+            $user = $detail->user;
+            $isMe = $user?->id === $player->user_id;
+            $ally = $isMe ? $player : $user?->player;
+            if (! $ally) {
+                return null;
+            }
+
+            return [
+                'id' => $user->id,
+                'me' => $isMe,
+                'name' => $user->name,
+                'level' => $ally->lvl,
+                'time' => $detail->updated_at?->format('H:i:s'),
+                'url' => route('info.user', $user->id),
+                'hp' => $isMe ? $state['hp'] : ['current' => $ally->hp_now, 'max' => $ally->hp_max],
+                'mp' => $isMe ? $state['mp'] : ['current' => $ally->mp_now, 'max' => $ally->mp_max],
+            ];
+        })->filter()->values()->all();
+    }
+
+    private function spells(Player $player): array
+    {
+        $spells = $player->activeMagicSkills;
+        if ($spells->isEmpty()) {
+            return [];
+        }
+
+        $hotkeys = HotkeyActions::normalizeMagic($this->settings->get((int) $player->user_id)['magic_hotkeys'] ?? []);
+
+        return $spells->map(fn ($skill) => [
+            'id' => $skill->id,
+            'name' => $skill->name,
+            'mana' => $skill->mana_cost,
+            'key' => isset($hotkeys[$skill->id]) ? HotkeyActions::label($hotkeys[$skill->id]) : null,
+        ])->values()->all();
+    }
+}

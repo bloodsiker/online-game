@@ -27,7 +27,7 @@ final class TreasureHuntServiceProvider extends ServiceProvider
         }
         $this->loadViewsFrom(__DIR__.'/Presentation/Views', 'treasure');
         Route::middleware('web')->group(__DIR__.'/Presentation/Http/Route/web.php');
-        View::composer('location::index', function ($view): void {
+        View::composer('location::context', function ($view): void {
             $view->with('treasureHunt', Auth::check() ? app(TreasureHuntService::class)->activeAtLocation(Auth::user()) : null);
         });
         User::updated(static function (User $user): void {

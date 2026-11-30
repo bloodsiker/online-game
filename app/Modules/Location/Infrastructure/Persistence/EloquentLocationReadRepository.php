@@ -50,7 +50,12 @@ class EloquentLocationReadRepository implements LocationReadRepository
     {
         $session = $user !== null ? DungeonSession::query()->where('user_id', $user->id)->first() : null;
         $runId = $session?->dungeon_run_id;
-        $cacheKey = 'who:users_on_location:'.$locationId.($runId !== null ? ':run:'.$runId : '');
+        $scope = match (true) {
+            $runId !== null => ':run:'.$runId,
+            $session !== null => ':session:'.$session->monsterSessionId(),
+            default => '',
+        };
+        $cacheKey = 'who:users_on_location:'.$locationId.$scope;
 
         // Тот же список, что и в InterfaceReadRepository::getUsersOnLocation —
         // используем общий ключ кэша, чтобы не дублировать запросы.

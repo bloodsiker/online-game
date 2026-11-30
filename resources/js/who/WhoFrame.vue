@@ -1,0 +1,127 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import WhoPlayer from './WhoPlayer.vue';
+
+const props = defineProps({
+    page: { type: Object, required: true },
+});
+const { icons, urls, viewerId } = props.page;
+const t = window.gameTranslate;
+const now = ref(Date.now());
+const snapshot = shallowRef(null);
+const localSnapshot = shallowRef({
+    locationId: props.page.viewerLocationId,
+    users: props.page.locationUsers.map(normalize),
+});
+const initialOnline = props.page.onlineUsers.map(normalize);
+const online = computed(() => snapshot.value?.users ?? initialOnline);
+const local = computed(() => {
+    if (!snapshot.value) return localSnapshot.value.users;
+
+    const viewer = online.value.find(user => user.id === viewerId);
+    if (viewer?.isDetained) return [];
+    const { viewerLocationId } = snapshot.value;
+    const lastLocal = localSnapshot.value.locationId === viewerLocationId ? localSnapshot.value.users : [];
+    if (viewer?.locationId !== viewerLocationId) return lastLocal;
+    if (!viewer.locationScope) return [];
+
+    const present = online.value.filter(user =>
+        !user.isDetained && user.locationId === viewerLocationId && user.locationScope === viewer.locationScope,
+    );
+    const connectedIds = new Set(online.value.map(user => user.id));
+    const offline = lastLocal.filter(user => !user.isOnline && !connectedIds.has(user.id));
+    return [...present, ...offline];
+});
+const locationCount = computed(() => local.value.filter(user => user.isOnline).length);
+let timer;
+
+function normalize(user) {
+    return {
+        id: Number(user.id),
+        name: user.name,
+        lvl: Number(user.lvl || 0),
+        time: user.time || '--:--',
+        locationId: Number(user.location_id || 0),
+        locationScope: user.location_scope ?? null,
+        isOnline: user.is_online ?? user.isOnline,
+        clanName: user.clan_name ?? user.clanName,
+        clanIcon: user.clan_icon ?? user.clanIcon,
+        clanId: user.clan_id ?? user.clanId,
+        chatMuteTitle: user.chat_mute_title ?? user.chatMuteTitle,
+        chatMuteExpiresAt: user.chat_mute_expires_at ?? user.chatMuteExpiresAt,
+        isDetained: user.is_detained ?? user.isDetained,
+        detentionReleaseAt: user.detention_release_at ?? user.detentionReleaseAt,
+        injuryExpiresAt: user.injury_expires_at ?? user.injuryExpiresAt,
+        infoUrl: urls.infoBase + Number(user.id),
+    };
+}
+
+function receive(event) {
+    if (event.origin !== window.location.origin || !Array.isArray(event.data?.users)) return;
+    if (event.data.type === 'onlinePresenceSnapshot' && event.source === window.top) {
+        snapshot.value = {
+            viewerLocationId: Number(event.data.viewerLocationId),
+            users: event.data.users.map(normalize),
+        };
+    } else if (event.data.type === 'locationUsers' && event.source?.frameElement?.id === 'game-frame') {
+        localSnapshot.value = {
+            locationId: Number(event.data.locationId),
+            users: event.data.users.map(normalize),
+        };
+    }
+}
+
+function sendPrivate(name) {
+    const bottom = window.parent.document.getElementById('bottom-frame');
+    bottom?.contentWindow?.postMessage({ type: 'insertPrivate', name }, window.location.origin);
+}
+
+onMounted(() => {
+    window.addEventListener('message', receive);
+    window.top.postMessage({ type: 'requestOnlinePresence' }, window.location.origin);
+    timer = setInterval(() => { now.value = Date.now(); }, 30000);
+    window.initPlayerMenu({
+        myUserId: viewerId,
+        csrfToken: document.querySelector('meta[name="csrf-token"]').content,
+        ignoredIds: props.page.ignoredIds,
+        friendsAddUrl: urls.friendsAdd,
+        ignoreAddUrl: urls.ignoreAdd,
+        ignoreRemoveBase: urls.ignoreRemoveBase,
+        infoUrlBase: urls.infoBase,
+        tradeInviteUrl: urls.tradeInvite,
+        sendPrivate,
+        selector: 'a.pnick[data-uid]',
+    });
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('message', receive);
+    clearInterval(timer);
+});
+</script>
+
+<template>
+    <table cellpadding="0" cellspacing="0" width="100%" height="100%" border="0" role="presentation">
+        <tbody>
+            <tr class="lgb" style="vertical-align: top">
+                <td width="1%" class="lgb-left" style="background-position-y: -5px"><img :src="icons.spacer" width="15" height="1" alt=""></td>
+                <td>
+                    <h2 class="who-counter">{{ t('На локации:') }} <span id="location-count">{{ locationCount }}</span></h2>
+                    <div id="location-users">
+                        <WhoPlayer v-for="user in local" :key="user.id" :user="user" :icons="icons" :urls="urls" :now="now" @private="sendPrivate" />
+                    </div>
+                    <br>
+                    <div class="rep-divider" aria-hidden="true"></div>
+                    <h2 class="who-counter">{{ t('Онлайн:') }} <span id="global-online-count">{{ online.length }}</span></h2>
+                    <div id="online-users">
+                        <WhoPlayer v-for="user in online" :key="user.id" :user="user" :icons="icons" :urls="urls" :now="now" global @private="sendPrivate" />
+                    </div>
+                </td>
+                <td width="1%" class="lgb-right" style="background-position-y: -5px"><img :src="icons.spacer" width="15" height="1" alt=""></td>
+            </tr>
+        </tbody>
+    </table>
+    <footer id="td_user_count" class="who-footer">
+        <b>{{ t('Онлайн:') }}</b> <b id="chat_user_count" style="color:#f00">{{ online.length }}</b>
+    </footer>
+</template>

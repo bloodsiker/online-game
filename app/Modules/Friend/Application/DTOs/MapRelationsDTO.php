@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Friend\Application\DTOs;
 
-/** Связи игрока для раскраски других игроков на карте (maps/partials/live-players). */
+/** Связи игрока для раскраски других игроков на карте (resources/js/map-frame). */
 final readonly class MapRelationsDTO
 {
     /**

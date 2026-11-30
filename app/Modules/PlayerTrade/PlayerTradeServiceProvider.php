@@ -21,7 +21,7 @@ class PlayerTradeServiceProvider extends ServiceProvider
         PlayerTradeSession::observe(PlayerTradeSessionObserver::class);
         Event::listen(UserLocationChanged::class, UpdateTradeAfterMovement::class);
         $this->loadViewsFrom(__DIR__.'/Presentation/Views', 'player-trade');
-        View::composer('location::index', PlayerTradeLinkComposer::class);
+        View::composer('location::context', PlayerTradeLinkComposer::class);
         Route::middleware(['web', 'auth', 'prison.context'])->group(__DIR__.'/Presentation/Http/Route/web.php');
     }
 }

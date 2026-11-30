@@ -125,7 +125,7 @@
         } catch (error) { /* Cross-origin or still-loading frames are not game audio sources. */ }
     }
 
-    window.GameAudio = { chat, event, message, watchChat, stop };
+    window.GameAudio = { chat, event, message, watchChat, stop, syncContext: inspectContext };
     window.playChatNotification = chat;
     bindFrames(window);
 

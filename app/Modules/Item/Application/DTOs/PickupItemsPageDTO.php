@@ -16,5 +16,6 @@ final readonly class PickupItemsPageDTO
         public int $money,
         public string $locationUrl,
         public string $backpackUrl,
+        public array $tooltips = [],
     ) {}
 }

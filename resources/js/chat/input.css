@@ -1,0 +1,46 @@
+body {
+    margin: 0;
+    font-family: tahoma;
+    font-size: 14px;
+    overflow: hidden;
+}
+form { margin: 0; }
+.tbl-main_chat-btn { padding-top: 9px; }
+.game-time {
+    position: relative;
+    color: rgb(249, 223, 161);
+    font-size: 10px;
+    font-weight: bold;
+    top: 3px;
+    left: -3px;
+}
+.channel-badge {
+    display: inline-block;
+    color: #ffe4aa;
+    font-size: 10px;
+    font-weight: bold;
+    background: rgba(0,0,0,0.3);
+    border-radius: 3px;
+    padding: 1px 4px;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+#chat-error {
+    display: block;
+    position: fixed;
+    bottom: 48px;
+    left: 0;
+    right: 0;
+    background: #6a0000;
+    color: #ffcccc;
+    font-size: 11px;
+    padding: 3px 8px;
+    z-index: 99;
+}
+#message {
+    width: 100%;
+    color: #ffffcc;
+    background: transparent;
+    border: 0;
+    cursor: text;
+}

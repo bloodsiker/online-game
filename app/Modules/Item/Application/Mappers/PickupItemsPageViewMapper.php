@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 
 class PickupItemsPageViewMapper
 {
-    public function map(Collection $items, string $message, int $money): PickupItemsPageDTO
+    public function map(Collection $items, string $message, int $money, array $tooltips = []): PickupItemsPageDTO
     {
         return new PickupItemsPageDTO(
             count: $items->count(),
@@ -51,6 +51,7 @@ class PickupItemsPageViewMapper
             money: $money,
             locationUrl: route('location'),
             backpackUrl: route('backpack'),
+            tooltips: $tooltips,
         );
     }
 }

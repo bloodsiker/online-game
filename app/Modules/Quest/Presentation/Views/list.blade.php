@@ -462,9 +462,19 @@
                                                     @if($turnIn && $quest->status->isProgress())
                                                         <div class="quest-turn-in">
                                                             <b>{{ __('Сдать:') }}</b>
-                                                            <a href="{{ $turnIn['url'] }}" onclick="window.open(this.href,'','width=730,height=550,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;">{{ $turnIn['name'] }}</a>
+                                                            <a href="{{ $turnIn['url'] }}" onclick="window.open(this.href,'','width=730,height=800,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;">{{ $turnIn['name'] }}</a>
                                                             @if($turnIn['map'])
                                                                 (<a href="{{ $turnIn['map']['url'] }}" target="_blank">{{ $turnIn['map']['name'] }}</a>)
+                                                            @endif
+                                                        </div>
+                                                    @endif
+                                                    @php $giver = $targetInfo['givers'][$quest->id] ?? null; @endphp
+                                                    @if($giver)
+                                                        <div class="quest-turn-in">
+                                                            <b>{{ __('Выдал квест:') }}</b>
+                                                            <a href="{{ $giver['url'] }}" onclick="window.open(this.href,'','width=730,height=800,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;">{{ $giver['name'] }}</a>
+                                                            @if($giver['map'])
+                                                                (<a href="{{ $giver['map']['url'] }}" target="_blank">{{ $giver['map']['name'] }}</a>)
                                                             @endif
                                                         </div>
                                                     @endif

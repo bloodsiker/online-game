@@ -57,7 +57,7 @@
         .tbl-usi_left { width: 20px; background: url('{{ asset('main/images/tbl-usi_left.gif') }}') right top repeat-y; }
         .tbl-usi_right { width: 20px; background: url('{{ asset('main/images/tbl-usi_right.gif') }}') repeat-y; }
         .tbl-usi_bg { background: url('{{ asset('main/images/tbl-usi_bg.gif') }}') repeat; }
-        .tbl-usi_label-center { height: 22px; padding: 0 10px 3px; color: #fcf5b7; font-weight: bold; background: url('{{ asset('img/bg/info/tbl-usi_label-center.gif') }}') repeat-x; }
+        .tbl-usi_label-center { height: 19px; padding: 0 10px 3px; color: #fcf5b7; font-weight: bold; background: url('{{ asset('img/bg/info/tbl-usi_label-center.gif') }}') repeat-x; }
 
         .btn_1 { color: #461c0b !important; font-weight: bold; }
         .btn_2 { color: #ffe9ba !important; font-weight: bold; }

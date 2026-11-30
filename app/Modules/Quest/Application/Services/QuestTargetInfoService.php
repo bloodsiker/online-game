@@ -162,6 +162,25 @@ final class QuestTargetInfoService
         return array_values($maps);
     }
 
+    /**
+     * NPC, выдавший квест (quests.start_npc_id), по id прогресса игрока.
+     *
+     * @param  Collection<int, QuestPlayer>  $questPlayers
+     * @return array<int, ?array{name: string, url: string, map: ?array{name: string, url: string}}>
+     */
+    public function givers(Collection $questPlayers): array
+    {
+        $npcs = Npc::query()
+            ->whereIn('id', $questPlayers->pluck('quest.start_npc_id')->filter()->unique()->values())
+            ->with('location.map')
+            ->get()
+            ->keyBy('id');
+
+        return $questPlayers->mapWithKeys(fn (QuestPlayer $qp): array => [
+            $qp->id => $this->npc($npcs->get((int) $qp->quest->start_npc_id)),
+        ])->all();
+    }
+
     /** @return ?array{name: string, url: string, map: ?array{name: string, url: string}} */
     private function npc(?Npc $npc): ?array
     {

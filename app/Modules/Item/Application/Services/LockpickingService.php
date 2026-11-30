@@ -177,7 +177,9 @@ class LockpickingService
 
             return new LockpickingActionResultDTO(true, __('Взлом начат.'), 200, [
                 'status' => 'started',
+                'started_at' => $attempt->started_at->toIso8601String(),
                 'completes_at' => $attempt->completes_at->toIso8601String(),
+                'server_time_ms' => now()->getTimestampMs(),
                 'duration_seconds' => $duration,
                 'success_chance' => $chance,
                 'lockpick_share_item_id' => $lockpickInfo->id,
@@ -205,6 +207,7 @@ class LockpickingService
             if (now()->lt($attempt->completes_at)) {
                 return new LockpickingActionResultDTO(false, __('Замок ещё не вскрыт.'), 425, [
                     'completes_at' => $attempt->completes_at->toIso8601String(),
+                    'server_time_ms' => now()->getTimestampMs(),
                 ]);
             }
             if (now()->gt($attempt->expires_at)) {
@@ -259,8 +262,8 @@ class LockpickingService
                 }
                 $this->writeLog($attempt, $item, 'failure', $trapTriggered, $lockpickBroken, $trapAvoided);
                 $attempt->delete();
-                $hasLockpick = collect($this->availableLockpicks($lockedUser, $config, (int) $attempt->skill_snapshot))
-                    ->contains('canUse', true);
+                $lockpicks = $this->availableLockpicks($lockedUser, $config, (int) $attempt->skill_snapshot);
+                $hasLockpick = collect($lockpicks)->contains('canUse', true);
 
                 $message = $lockpickBroken ? __('Замок не поддался, отмычка сломана.') : __('Замок не поддался, но отмычка сохранилась.');
                 if ($trapAvoided) {
@@ -281,6 +284,7 @@ class LockpickingService
                     'trap_damage' => $trapResult['damage'],
                     'trap_effect' => $trapResult['effect'],
                     'has_lockpick' => $hasLockpick,
+                    'lockpicks' => $lockpicks,
                     'lockpick_broken' => $lockpickBroken,
                     'trap_avoided' => $trapAvoided,
                 ]);

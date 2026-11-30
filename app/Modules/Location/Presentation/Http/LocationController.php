@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Location\Presentation\Http;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Dungeon\Application\Services\ClanBossService;
+use App\Modules\Location\Application\DTOs\LocationResultDTO;
 use App\Modules\Location\Application\UseCases\GetGatheringPage;
 use App\Modules\Location\Application\UseCases\GetLocationPage;
 use App\Modules\Location\Application\UseCases\GetMapsPage;
@@ -13,6 +13,8 @@ use App\Modules\Location\Application\UseCases\GetTakeItemsPage;
 use App\Modules\Location\Application\UseCases\MoveToLocation;
 use App\Modules\Location\Application\UseCases\PassThroughGate;
 use App\Modules\Location\Domain\Services\GatheringService;
+use App\Modules\Location\Presentation\ViewData\LocationLoot;
+use App\Modules\Location\Presentation\ViewData\LocationScene;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use App\Modules\Weather\Application\Services\WeatherService;
 use Illuminate\Http\JsonResponse;
@@ -30,34 +32,29 @@ class LocationController extends Controller
         private readonly GetTakeItemsPage $getTakeItemsPage,
         private readonly PassThroughGate $passThroughGate,
         private readonly GatheringService $gatheringService,
-        private readonly ClanBossService $clanBossService,
     ) {}
 
     public function index(Request $request): mixed
     {
         /** @var User $user */
         $user = Auth::user();
-        try {
-            app(WeatherService::class)->applyOnView((int) $user->id);
-        } catch (\Throwable $e) {
-            report($e);
+        $result = $this->locationFor(user: $user, arrival: $request->boolean('arrival'));
+
+        if ($request->expectsJson()) {
+            return response()->json(
+                data: $result->page !== null ? LocationScene::fromPage(page: $result->page) : ['reload' => true],
+                headers: ['Cache-Control' => 'no-store'],
+            );
         }
-        $result = $this->getLocationPage->execute($user, showAttackNotice: $request->boolean('arrival'));
 
         if ($result->fight !== null) {
-            return view('battle::index', [
-                'battle' => $result->fight->battle,
-                'player' => $result->fight->player,
-                'playerDecorator' => $result->fight->playerDecorator,
-                'randomAttackedMonster' => $result->fight->randomAttackedMonster,
-                'hitsLeft' => $this->clanBossService->hitsLeftForBattleDetail($result->fight->randomAttackedMonster, $user),
-            ]);
+            return redirect()->route('fight', ['id' => $result->fight->battle->id])->with(session()->only(['message']));
         }
 
         return view('location::index', ['page' => $result->page]);
     }
 
-    public function moveTo(string $direction): mixed
+    public function moveTo(Request $request, string $direction): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -65,10 +62,10 @@ class LocationController extends Controller
             $this->moveToLocation->execute($user, $direction);
         }
 
-        return redirect()->route('location', ['arrival' => 1], status: 303);
+        return $this->arrivalResponse(request: $request, user: $user);
     }
 
-    public function passGate(int $gateId): mixed
+    public function passGate(Request $request, int $gateId): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -76,17 +73,49 @@ class LocationController extends Controller
             $this->passThroughGate->execute($user, $gateId);
         }
 
-        return redirect()->route('location', ['arrival' => 1], status: 303);
+        return $this->arrivalResponse(request: $request, user: $user);
     }
 
-    public function takeItems(): mixed
+    private function locationFor(User $user, bool $arrival): LocationResultDTO
+    {
+        try {
+            app(WeatherService::class)->applyOnView((int) $user->id);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $this->getLocationPage->execute(user: $user, showAttackNotice: $arrival);
+    }
+
+    private function arrivalResponse(Request $request, User $user): mixed
+    {
+        if (! $request->expectsJson()) {
+            return redirect()->route('location', ['arrival' => 1], status: 303);
+        }
+
+        $user->refresh();
+        $page = $this->locationFor(user: $user, arrival: true)->page;
+        if ($page === null) {
+            return response()->json(data: ['reload' => true], headers: ['Cache-Control' => 'no-store']);
+        }
+
+        return response()->json(data: [
+            'scene' => LocationScene::fromPage(page: $page),
+            'contextHtml' => view('location::context', ['page' => $page])->render(),
+            'message' => session()->pull('message'),
+        ], headers: ['Cache-Control' => 'no-store']);
+    }
+
+    public function takeItems(Request $request): mixed
     {
         /** @var User $user */
         $user = Auth::user();
 
-        return view('location::take_items', [
-            'page' => $this->getTakeItemsPage->execute($user),
-        ]);
+        $page = LocationLoot::fromPage(page: $this->getTakeItemsPage->execute($user));
+
+        return $request->expectsJson()
+            ? response()->json($page, headers: ['Cache-Control' => 'no-store'])
+            : view('location::take_items', ['page' => $page]);
     }
 
     public function gathering(): mixed

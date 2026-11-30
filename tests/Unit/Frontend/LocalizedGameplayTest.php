@@ -98,38 +98,16 @@ class LocalizedGameplayTest extends TestCase
     public function test_attack_button_translates_and_keeps_its_hotkey_contract(): void
     {
         app()->setLocale('uk');
-        $player = new class
-        {
-            public int $hp_now = 50;
 
-            public int $mp_now = 20;
+        $html = view('battle::index', ['page' => ['active' => true, 'id' => 10]])->render();
+        $actions = file_get_contents(resource_path('js/battle/BattleActions.vue'));
+        $page = file_get_contents(resource_path('js/battle/BattlePage.vue'));
 
-            public function hasEquippedMagicSkill(): bool
-            {
-                return false;
-            }
-        };
-        $decorator = new class
-        {
-            public function getHpMax(): int
-            {
-                return 100;
-            }
-
-            public function getMpMax(): int
-            {
-                return 40;
-            }
-        };
-        $html = view('battle::partials.action_panel', [
-            'player' => $player, 'playerDecorator' => $decorator,
-            'battle' => (object) ['id' => 10],
-            'randomAttackedMonster' => (object) ['locationMonster' => (object) ['id' => 20]],
-        ])->render();
         $this->assertStringContainsString('Атакувати зброєю (Q)', $html);
         $this->assertStringContainsString('Ваш хід', $html);
-        $this->assertStringContainsString('id="weapon-attack" data-q-repeat="true"', $html);
-        $this->assertStringContainsString('window.availableMoves = []', $html);
+        $this->assertStringContainsString('id="weapon-attack"', $actions);
+        $this->assertStringContainsString('data-q-repeat="true"', $actions);
+        $this->assertStringContainsString('window.availableMoves = []', $page);
     }
 
     public function test_all_affected_blade_templates_compile_to_valid_php(): void
@@ -202,12 +180,14 @@ class LocalizedGameplayTest extends TestCase
         );
         $html = view('location::index', ['page' => $page])->render();
         $this->assertStringContainsString('Вас атаковано!', $html);
-        $this->assertStringContainsString('>Продовжити</a>', $html);
+        $this->assertStringContainsString('"Продолжить":"Продовжити"', $html);
+        $this->assertStringContainsString('"battleUrl":"/fight/1"', $html);
         $this->assertStringContainsString('Город Нейрин', $html);
         $page = new LocationPageDTO(...[...get_object_vars($page), 'hasBattle' => false]);
         $html = view('location::index', ['page' => $page])->render();
         $this->assertStringContainsString('північ', $html);
         $this->assertStringContainsString('Шукати тут', $html);
+        $this->assertStringContainsString('"takeItemsUrl":"/items"', $html);
     }
 
     public function test_translating_loot_buttons_does_not_change_the_open_chest_branch(): void

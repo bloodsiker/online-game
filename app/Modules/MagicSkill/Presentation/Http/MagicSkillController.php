@@ -12,6 +12,7 @@ use App\Modules\MagicSkill\Application\UseCases\UpdateEquippedMagicSkills;
 use App\Modules\MagicSkill\Application\UseCases\UpdateMagicSkillOrder;
 use App\Modules\MagicSkill\Application\UseCases\UseMagicSkill;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
+use App\Modules\MagicSkill\Presentation\ViewData\MagicSkillPageData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,13 +28,16 @@ class MagicSkillController extends Controller
         private readonly GetMageTrainerPage $getMageTrainerPage,
     ) {}
 
-    public function index(Request $request)
+    public function index(Request $request, MagicSkillPageData $viewData)
     {
+        $page = $this->getMagicSkillPage->execute(
+            Auth::user(),
+            (string) $request->get('group', 'magic_skill'),
+        );
+
         return view('magic-skill::index', [
-            'page' => $this->getMagicSkillPage->execute(
-                Auth::user(),
-                (string) $request->get('group', 'magic_skill'),
-            ),
+            'page' => $page,
+            'skillPage' => $viewData->make($page),
         ]);
     }
 

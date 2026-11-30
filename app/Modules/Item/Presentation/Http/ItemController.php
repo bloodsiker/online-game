@@ -30,6 +30,7 @@ use App\Modules\Item\Domain\Exceptions\ItemUseBlockedException;
 use App\Modules\Item\Domain\Services\ItemService;
 use App\Modules\Item\Domain\Services\ItemUsagePolicyService;
 use App\Modules\Location\Domain\Contracts\LocationReadRepository;
+use App\Modules\Location\Presentation\ViewData\LocationLoot;
 use App\Modules\Player\Domain\Events\PlayerChangeStat;
 use App\Modules\Player\Domain\Services\PlayerRevivalService;
 use App\Modules\Player\Domain\Services\PlayerStatService;
@@ -75,14 +76,16 @@ class ItemController extends Controller
         private readonly ?MapInfluenceRequirementService $influenceRequirements = null,
     ) {}
 
-    public function pickUp(int $id): mixed
+    public function pickUp(Request $request, int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
 
-        return view('item::pickup_items', [
-            'page' => $this->getPickupItemsPage->execute($user, $id),
-        ]);
+        $page = LocationLoot::fromPage(page: $this->getPickupItemsPage->execute(user: $user, itemId: $id));
+
+        return $request->expectsJson()
+            ? response()->json($page, headers: ['Cache-Control' => 'no-store'])
+            : view('item::pickup_items', ['page' => $page]);
     }
 
     public function dropItem(Request $request, int $id): RedirectResponse|JsonResponse
@@ -158,10 +161,12 @@ class ItemController extends Controller
         return redirect()->back();
     }
 
-    public function openChest(int $id): RedirectResponse
+    public function openChest(Request $request, int $id): RedirectResponse|JsonResponse
     {
         if ($redirect = $this->lockedChestRedirect($id)) {
-            return $redirect;
+            return $request->expectsJson()
+                ? response()->json(['redirect_url' => $redirect->getTargetUrl()])
+                : $redirect;
         }
 
         /** @var User $user */
@@ -169,10 +174,18 @@ class ItemController extends Controller
         try {
             $itemId = $this->openChest->execute($user, $id);
         } catch (ChestUnavailableException $unavailable) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $unavailable->getMessage(), 'unavailable' => true], 409);
+            }
+
             return $this->backWithMessage($unavailable->getMessage());
         }
 
-        return redirect()->route('items.view_chest', ['id' => $itemId]);
+        $destination = route('items.view_chest', ['id' => $itemId]);
+
+        return $request->expectsJson()
+            ? response()->json(['redirect_url' => $destination])
+            : redirect()->to($destination);
     }
 
     public function viewChest(int $id): mixed
@@ -192,21 +205,34 @@ class ItemController extends Controller
         ]);
     }
 
-    public function pickUpInChest(int $chest, int $id): mixed
+    public function pickUpInChest(Request $request, int $chest, int $id): mixed
     {
         if ($redirect = $this->lockedChestRedirect($chest)) {
+            if ($request->expectsJson()) {
+                return response()->json(['redirect_url' => $redirect->getTargetUrl()], 409);
+            }
+
             return $redirect;
         }
 
         /** @var User $user */
         $user = Auth::user();
         if ($this->itemService->accessibleChest($user, $chest) === null) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => __('Сундука здесь уже нет — кто-то успел открыть его раньше вас.'),
+                    'unavailable' => true,
+                ], 409);
+            }
+
             return $this->chestGoneRedirect();
         }
 
-        return view('item::chest_items', [
-            'page' => $this->pickUpInChest->execute($user, $chest, $id),
-        ]);
+        $page = $this->pickUpInChest->execute(user: $user, chestId: $chest, itemId: $id);
+
+        return $request->expectsJson()
+            ? response()->json($page, headers: ['Cache-Control' => 'no-store'])
+            : view('item::chest_items', ['page' => $page]);
     }
 
     // Публичные страницы (ссылки из библиотеки): гость и боты открывают их без авторизации.

@@ -82,7 +82,7 @@
         return tokenRefresh;
     }
 
-    async function request(url, options = {}) {
+    async function request(url, { refreshWhenIdle = false, ...options } = {}) {
         const action = sameOriginUrl(url);
         if (!action) throw new TypeError('Invalid game action URL');
 
@@ -91,6 +91,10 @@
             headers.set('X-CSRF-TOKEN', csrfMeta()?.content || '');
             return fetch(action.href, { ...options, headers, credentials: 'same-origin', redirect: 'error' });
         };
+        if (refreshWhenIdle && (tokenRefresh || Date.now() - lastFormSubmission >= idleBeforeTokenCheck)) {
+            if (!await refreshToken()) throw new Error('Could not refresh the game session');
+        }
+        if (refreshWhenIdle) lastFormSubmission = Date.now();
         const response = await send();
         if (response.status !== 419 || !await refreshToken()) return response;
 

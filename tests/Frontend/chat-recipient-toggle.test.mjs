@@ -1,17 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import vm from 'node:vm';
+import { applyRecipient } from '../../resources/js/chat/recipient.js';
 
-const source = fs.readFileSync(new URL('../../app/Modules/Chat/Presentation/Views/chat-action.blade.php', import.meta.url), 'utf8');
-const start = source.indexOf('    function setChatRecipient(');
-const end = source.indexOf('    // ---- Receive messages', start);
-assert.ok(start >= 0 && end > start);
 function setup(value = '') {
-    const input = { value, focus() {}, setSelectionRange(start, end) { this.selection = [start, end]; } };
-    const context = { gebi: () => input };
-    vm.runInNewContext(source.slice(start, end), context);
-    return { input, set: context.setChatRecipient };
+    const input = { value };
+    return {
+        input,
+        set(name, mode) {
+            const next = applyRecipient(input.value, name, mode);
+            if (next !== null) input.value = next;
+        },
+    };
 }
 
 test('clicks alternate public/private prefixes without losing the message', () => {
@@ -22,7 +21,6 @@ test('clicks alternate public/private prefixes without losing the message', () =
     assert.equal(input.value, 'prv[BlooDSikeR] Привет! [[item_1]]');
     set('BlooDSikeR');
     assert.equal(input.value, 'to[BlooDSikeR] Привет! [[item_1]]');
-    assert.deepEqual(input.selection, [input.value.length, input.value.length]);
 });
 
 test('switching recipient replaces the prefix and preserves text and dash separator', () => {

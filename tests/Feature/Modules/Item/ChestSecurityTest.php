@@ -124,9 +124,14 @@ class ChestSecurityTest extends TestCase
         DB::table('items')->insert(['id' => 200, 'share_item_id' => 20, 'is_open' => false]);
         DB::table('item_in_chest')->insert(['chest_id' => 100, 'item_id' => 200, 'count' => 275]);
 
-        $message = $this->service()->pickUpFromChest(User::query()->findOrFail(1), 100, 200);
-
-        $this->assertSame('Вы получили 275 монет.', $message);
+        $this->app->instance(ItemService::class, $this->service());
+        $this->withoutMiddleware()->actingAs(User::query()->findOrFail(1));
+        $pickup = route('items.pickup_chest', ['chest' => 100, 'id' => 200]);
+        $this->postJson($pickup)->assertOk()
+            ->assertJsonPath('message', 'Вы получили 275 монет.')
+            ->assertJsonPath('money', 375)
+            ->assertJsonPath('items', []);
+        $this->postJson($pickup)->assertConflict()->assertJsonPath('unavailable', true);
         $this->assertSame(375, (int) DB::table('users')->where('id', 1)->value('money'));
         $this->assertDatabaseMissing('backpacks', ['user_id' => 1, 'item_id' => 200]);
         $this->assertDatabaseMissing('items', ['id' => 200]);
@@ -181,9 +186,13 @@ class ChestSecurityTest extends TestCase
 
         $this->assertNull($this->service()->openChest($user, 100));
 
-        $message = $this->service()->pickUpFromLocation($user, 100);
-
-        $this->assertSame('Вы подняли предмет "Трофейная шкатулка"', $message);
+        $this->app->instance(ItemService::class, $this->service());
+        $this->withoutMiddleware()->actingAs($user);
+        $this->postJson(route('items.pick_up', ['id' => 100]))
+            ->assertOk()
+            ->assertJsonPath('message', 'Вы подняли предмет "Трофейная шкатулка"')
+            ->assertJsonPath('items', [])
+            ->assertJsonPath('count', 0);
         $this->assertDatabaseHas('backpacks', ['user_id' => 1, 'item_id' => 100]);
         $this->assertDatabaseMissing('item_on_locations', ['item_id' => 100]);
     }
@@ -209,7 +218,10 @@ class ChestSecurityTest extends TestCase
         $this->assertSame('Этот сундук нужно открыть прямо на локации.', $message);
         $this->assertDatabaseMissing('backpacks', ['user_id' => 1, 'item_id' => 100]);
         $this->assertDatabaseHas('item_on_locations', ['item_id' => 100]);
-        $this->assertSame(100, $this->service()->openChest($user, 100));
+        $this->app->instance(ItemService::class, $this->service());
+        $this->withoutMiddleware()->actingAs($user);
+        $this->postJson(route('items.open_chest', ['id' => 100]))
+            ->assertOk()->assertJsonPath('redirect_url', route('items.view_chest', ['id' => 100]));
         $this->assertTrue((bool) Item::query()->findOrFail(100)->is_open);
     }
 

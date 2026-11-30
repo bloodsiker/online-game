@@ -9,6 +9,7 @@ use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\SecretKnowledge\Application\Services\SecretKnowledgeService;
 use App\Modules\SecretKnowledge\Infrastructure\Persistence\Models\BossKnowledgeManual;
+use App\Modules\SecretKnowledge\Presentation\ViewData\SecretKnowledgePage;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,13 +40,15 @@ final class SecretKnowledgeController extends Controller
             ->values()));
 
         return view('secret-knowledge::index', [
-            'npcId' => $npc,
-            'settings' => $settings,
-            'points' => $page['points'],
-            'bundleCount' => $page['bundleCount'],
-            'manuals' => $page['manuals'],
+            'page' => SecretKnowledgePage::make(
+                npc: $npc,
+                settings: $settings,
+                points: $page['points'],
+                bundles: $page['bundleCount'],
+                manuals: $page['manuals'],
+                activeStudy: $this->knowledge->activeStudy($user),
+            ),
             'itemTooltipScript' => $this->tooltipCollector->renderScript(),
-            'activeStudy' => $this->knowledge->activeStudy($user),
         ]);
     }
 
@@ -76,13 +79,21 @@ final class SecretKnowledgeController extends Controller
         return response()->json(['ok' => true, 'message' => __('secret_knowledge.study_cancelled')]);
     }
 
-    public function study(Request $request, int $npc, BossKnowledgeManual $manual): RedirectResponse
+    public function study(Request $request, int $npc, BossKnowledgeManual $manual): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
         $studied = $this->knowledge->studyManual($user, $npc, (int) $manual->id);
+        $message = __('secret_knowledge.study_result', ['manual' => $studied->manual->name]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'manuals' => $this->knowledge->pageData($user)['manuals']->map(SecretKnowledgePage::manualState(...))->values(),
+            ])->header('Cache-Control', 'no-store');
+        }
 
         return redirect()->route('secret_knowledge.index', ['npc' => $npc])
-            ->with('message', __('secret_knowledge.study_result', ['manual' => $studied->manual->name]));
+            ->with('message', $message);
     }
 }
