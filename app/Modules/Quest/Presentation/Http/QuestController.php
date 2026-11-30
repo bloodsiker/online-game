@@ -505,10 +505,24 @@ class QuestController extends Controller
             ->where('quest_id', $quest->id)
             ->first();
 
+        // Репутационные задания выдаются снова и снова (между ними — кулдаун репутации), поэтому ранее
+        // выполненный квест берётся заново так же, как повторяемый. Подвиг (feat) — разовый.
+        $isReputationRerun = $existingQuestPlayer?->status === QuestPlayerStatus::COMPLETED
+            && $quest->type->isReputation()
+            && ! $featTier;
+
+        if ($isReputationRerun) {
+            $reputation = ReputationTierQuest::query()->where('quest_id', $quest->id)->with('tier.reputation')->first()?->tier?->reputation;
+            if ($reputation !== null && ! $this->reputationService->canTakeQuest($player, $reputation)) {
+                return redirect()->route('npc', ['id' => $npcId])
+                    ->with('quest_error', 'Задания этой репутации сейчас недоступны.');
+            }
+        }
+
         // Repeatable quest on cooldown
         if ($existingQuestPlayer
             && $existingQuestPlayer->status === QuestPlayerStatus::COMPLETED
-            && $quest->isRepeatable()
+            && ($quest->isRepeatable() || $isReputationRerun)
         ) {
             if ($existingQuestPlayer->reset_at && now()->lt($existingQuestPlayer->reset_at)) {
                 $diff = now()->diffForHumans($existingQuestPlayer->reset_at, ['parts' => 2]);
