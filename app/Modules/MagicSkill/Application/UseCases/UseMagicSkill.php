@@ -13,6 +13,7 @@ use App\Modules\MagicSkill\Application\Services\MagicCastGuard;
 use App\Modules\MagicSkill\Application\Services\MagicCastTransaction;
 use App\Modules\MagicSkill\Domain\Contracts\MagicSkillReadRepository;
 use App\Modules\MagicSkill\Domain\Contracts\MagicSkillWriteRepository;
+use App\Modules\Player\Domain\Services\PlayerSkillService;
 use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerSkill;
@@ -31,6 +32,7 @@ class UseMagicSkill
         private readonly MagicCastGuard $castGuard,
         private readonly MagicHitCalculator $magicHitCalc,
         private readonly MagicCastTransaction $castTransaction,
+        private readonly ?PlayerSkillService $skillService = null,
     ) {}
 
     public function execute(User $user, int $skillId, ?int $targetPlayerId): MagicSkillActionResultDTO
@@ -96,6 +98,7 @@ class UseMagicSkill
             : [];
 
         $this->writeRepository->savePlayers($caster, $target);
+        ($this->skillService ?? app(PlayerSkillService::class))->gainSpellExperience($caster, $skill);
 
         $freshCaster = $caster->fresh();
         $freshSheet = $this->statService->resolve($freshCaster);

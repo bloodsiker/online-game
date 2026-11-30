@@ -16,7 +16,7 @@
         <div class="card-body">
             @forelse($quests as $quest)
                 <div class="mb-4">
-                    <h5 class="mb-1"><a href="{{ route('admin.quest.info', $quest->quest_id) }}">{{ $quest->quest_title }}</a> <span class="badge badge-secondary">{{ $quest->type }}</span></h5>
+                    <h5 class="mb-1"><a href="{{ route('admin.quest.info', $quest->quest_id) }}">{{ $quest->quest_title }}</a> <span class="badge {{ match ($quest->type) { 'clan' => 'badge-primary', 'reputation' => 'badge-warning', 'main' => 'badge-success', default => 'badge-secondary' } }}">{{ $quest->type_label }}</span></h5>
                     <p class="mb-1 text-muted">
                         Этап {{ $quest->stage_order }}@if($quest->stage_title): {{ $quest->stage_title }}@endif
                         · взят {{ \Illuminate\Support\Carbon::parse($quest->created_at)->format('d.m.Y H:i') }}

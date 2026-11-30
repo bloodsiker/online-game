@@ -98,6 +98,9 @@ readonly class AttackService
 
             // Бафф-хит (damage=0): применяем эффекты на себя и выходим
             if ($hit->getDamage() === 0) {
+                if ($hit->getMagicSkill() !== null) {
+                    $this->playerSkillService->gainSpellExperience($player, $hit->getMagicSkill());
+                }
                 if ($hit->getMessage()) {
                     $result->log(sprintf('<p class="color-buff">%s</p>', $hit->getMessage()));
                 }
@@ -146,7 +149,9 @@ readonly class AttackService
             $this->awardMonsterExperience($player, $locMonster->monster, $exp);
             $this->applyMonsterReflectPassive($locMonster->monster, $player, $damage, $result);
 
-            $this->playerSkillService->gainExperienceSkill($player, $hit->getSkill(), $hit->getWeapon());
+            $hit->getMagicSkill() !== null
+                ? $this->playerSkillService->gainSpellExperience($player, $hit->getMagicSkill())
+                : $this->playerSkillService->gainExperienceSkill($player, $hit->getSkill(), $hit->getWeapon());
 
             $result->log($this->hitLog($hit, $locMonster, damage: $damage, exp: $exp));
 

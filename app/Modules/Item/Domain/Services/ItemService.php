@@ -24,6 +24,7 @@ use App\Modules\Player\Infrastructure\Persistence\Models\PlayerInjury;
 use App\Modules\Quest\Domain\Services\QuestProgressService;
 use App\Modules\Share\Domain\Enums\ShareItemSlot;
 use App\Modules\Share\Domain\Enums\ShareItemType;
+use App\Modules\Skill\Infrastructure\Persistence\Models\Skill;
 use App\Modules\TreasureHunt\Infrastructure\Persistence\Models\TreasureHunt;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -489,6 +490,17 @@ class ItemService
 
             if ($playerEquip->handLeft?->itemInfo?->is_two_hand) {
                 return __('Слот занят двуручным оружием');
+            }
+
+            // Два магических оружия одного вида (сфера+сфера, фолиант+фолиант — любой редкости и комплекта)
+            // складывали бы крит/силу магии вдвое; разрешены только разные: фолиант + сфера.
+            $magicSkillId = in_array((int) $shareItem->skill_id, Skill::MAGIC_WEAPON_SKILL_IDS, true) ? (int) $shareItem->skill_id : null;
+            if ($magicSkillId !== null) {
+                foreach ([$playerEquip->handLeft, $playerEquip->handRight] as $held) {
+                    if ($held !== null && (int) $held->id !== $itemId && (int) $held->itemInfo?->skill_id === $magicSkillId) {
+                        return __('Нельзя держать в руках два магических оружия одного вида.');
+                    }
+                }
             }
 
             if ($shareItem->is_two_hand) {

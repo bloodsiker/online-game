@@ -14,6 +14,7 @@ use App\Modules\Moderation\Domain\Models\UserCommunicationMute;
 use App\Modules\Player\Domain\Services\PlayerLevelUpService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Premium\Application\Services\PremiumBonusService;
+use App\Modules\Quest\Domain\Enums\QuestType;
 use App\Modules\Reputation\Application\Services\ReputationService;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
@@ -217,7 +218,15 @@ class PlayerController extends Controller
             ->where('qp.player_id', $player->id)
             ->where('qp.status', 'in_progress')
             ->orderByDesc('qp.updated_at')
-            ->get(['qp.id', 'qp.quest_id', 'qp.current_stage_id', 'qp.current_stage_started_at', 'qp.created_at', 'q.title as quest_title', 'q.type', 'st.title as stage_title', 'st.order as stage_order']);
+            ->select(['qp.id', 'qp.quest_id', 'qp.current_stage_id', 'qp.current_stage_started_at', 'qp.created_at', 'q.title as quest_title', 'q.type', 'st.title as stage_title', 'st.order as stage_order'])
+            // Репутационный квест привязан к ступени репутации (обычный — reputation_tier_quests, подвиг — feat_quest_id)
+            ->selectSub(\DB::table('reputations as r')
+                ->join('reputation_tiers as rt', 'rt.reputation_id', '=', 'r.id')
+                ->leftJoin('reputation_tier_quests as rtq', 'rtq.tier_id', '=', 'rt.id')
+                ->where(fn ($q) => $q->whereColumn('rtq.quest_id', 'qp.quest_id')->orWhereColumn('rt.feat_quest_id', 'qp.quest_id'))
+                ->limit(1)
+                ->select('r.name'), 'reputation_name')
+            ->get();
 
         $progress = \DB::table('quest_player_objectives')
             ->whereIn('quest_player_id', $active->pluck('id'))
@@ -225,6 +234,9 @@ class PlayerController extends Controller
 
         $quests = $active->map(function (object $row) use ($ru, $progress): object {
             $row->quest_title = $ru($row->quest_title);
+            $type = QuestType::tryFrom((string) $row->type);
+            $row->type_label = ($type?->label() ?? (string) $row->type)
+                .($row->reputation_name !== null ? ' — «'.$ru($row->reputation_name).'»' : '');
             $row->stage_title = $ru($row->stage_title);
             $row->objectives = \DB::table('quest_objectives')
                 ->where('quest_id', $row->quest_id)

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Domain\Services;
 
+use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerSkill;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
@@ -50,6 +51,27 @@ class PlayerSkillService
 
             $playerSkill->save();
         });
+    }
+
+    /**
+     * Заклинание (атака или бафф) качает «Колдовство» и навык каждого магического оружия в руках
+     * (посох / фолиант / сфера) — как физический удар качает навык оружия, которым нанесён.
+     */
+    public function gainSpellExperience(Player $player, MagicSkill $spell): void
+    {
+        if ($spell->is_passive) {
+            return;
+        }
+
+        $this->gainExperienceSkill($player, $spell->skill);
+
+        $equip = $player->playerEquip;
+        foreach ([$equip?->handLeft, $equip?->handRight] as $item) {
+            $info = $item?->itemInfo;
+            if ($info !== null && in_array((int) $info->skill_id, Skill::MAGIC_WEAPON_SKILL_IDS, true)) {
+                $this->gainExperienceSkill($player, $info->skill, $info);
+            }
+        }
     }
 
     private function getRequirement(int $skillId, int $level): ?object

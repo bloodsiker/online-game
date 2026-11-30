@@ -23,5 +23,14 @@ class Skill extends Model
     /** «Колдовство» — навык, усиливающий силу заклинаний и снижающий их стоимость маны, см. HitCalculator::weaponSkillMultiplier(). */
     public const SKILL_MAGIC_ID = 27;
 
+    /** Навыки магического оружия: качаются заклинаниями, пока предмет в руках (см. PlayerSkillService::gainSpellExperience()). */
+    public const SKILL_STAFF_ID = 10;
+
+    public const SKILL_TOME_ID = 11;
+
+    public const SKILL_SPHERE_ID = 12;
+
+    public const MAGIC_WEAPON_SKILL_IDS = [self::SKILL_STAFF_ID, self::SKILL_TOME_ID, self::SKILL_SPHERE_ID];
+
     protected $fillable = ['name', 'description', 'type'];
 }

@@ -340,6 +340,36 @@ class PeacefulProfessionFlowTest extends TestCase
         ]);
     }
 
+    public function test_two_magic_weapons_of_the_same_kind_cannot_be_held_together(): void
+    {
+        $this->seedGatheringResource();
+        DB::table('player_equipments')->where('player_id', 1)->update(['hand_left' => null, 'hand_right' => null]);
+        $base = (array) DB::table('share_items')->where('id', 21)->first();
+        foreach ([31 => 12, 32 => 12, 33 => 11] as $id => $skillId) {
+            DB::table('share_items')->insert(['id' => $id, 'type' => 'weapon', 'skill_id' => $skillId] + array_diff_key($base, ['id' => 1, 'type' => 1, 'skill_id' => 1]));
+            DB::table('items')->insert(['id' => $id * 10, 'share_item_id' => $id]);
+            DB::table('backpacks')->insert(['user_id' => 1, 'item_id' => $id * 10, 'equipped' => false, 'count' => 1]);
+        }
+
+        $requirements = Mockery::mock(ItemRequirementService::class);
+        $requirements->shouldReceive('check')->andReturnNull();
+        $service = new ItemService(
+            Mockery::mock(BackpackService::class),
+            Mockery::mock(HotbarService::class),
+            new PlayerInjuryService(Mockery::mock(RandomizerInterface::class)),
+            $requirements,
+            Mockery::mock(QuestProgressService::class),
+            Mockery::mock(ItemActionLogger::class),
+            new InstantItemRewardService,
+        );
+        $user = fn (): User => User::query()->findOrFail(1);
+
+        $this->assertNull($service->equip($user(), 310));
+        $this->assertSame('Нельзя держать в руках два магических оружия одного вида.', $service->equip($user(), 320));
+        $this->assertNull($service->equip($user(), 330));
+        $this->assertDatabaseHas('player_equipments', ['player_id' => 1, 'hand_left' => 310, 'hand_right' => 330]);
+    }
+
     public function test_item_cannot_be_equipped_into_hands_blocked_by_injuries(): void
     {
         config()->set('injuries.enabled', true);
