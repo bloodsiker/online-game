@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../../public/js/game-shortcuts.js', import.meta.url), 'utf8');
 
-function setup() {
+function setup(hotkeys) {
     function doc() {
         return {
             documentElement: { dataset: {} }, handlers: {}, frames: [],
@@ -23,10 +23,14 @@ function setup() {
     main.getElementById = () => gameFrame;
     const calls = [];
     const navigations = [];
+    let attacks = 0;
+    const attackButton = { dataset: { qRepeat: 'true' }, click() { attacks++; } };
+    game.getElementById = id => id === 'weapon-attack' ? attackButton : null;
     const window = {};
     vm.runInNewContext(source, { window, document: main });
     window.GameShortcuts.init({
-        frameId: 'game-frame', routes: { backpack: '/backpack' },
+        frameId: 'game-frame', routes: { backpack: '/backpack', location: '/location' },
+        hotkeys,
         navigate: url => navigations.push(url),
         useHotbarSlot: slot => { calls.push(slot); return true; },
     });
@@ -41,7 +45,7 @@ function setup() {
         document.handlers.keydown(event);
         return event;
     }
-    return { main, game, chat, calls, navigations, press };
+    return { main, game, chat, calls, navigations, press, get attacks() { return attacks; } };
 }
 
 test('digits 1–9 select matching slots and zero selects the tenth slot in every game frame', () => {
@@ -58,14 +62,24 @@ test('digits 1–9 select matching slots and zero selects the tenth slot in ever
 
 test('numpad digits work with Num Lock and do not activate slots with Num Lock off', () => {
     const ui = setup();
+    assert.equal(ui.press(ui.game, { code: 'Numpad7', key: '7' }).prevented, true);
+    assert.equal(ui.press(ui.game, { code: 'Numpad0', key: '0' }).prevented, true);
+    assert.equal(ui.press(ui.game, { code: 'Numpad1', key: 'End' }).prevented, false);
+    assert.equal(ui.press(ui.game, { code: 'Numpad0', key: 'Insert' }).prevented, false);
+    assert.deepEqual(ui.calls, [7, 10]);
+});
+
+test('a configured numpad slot takes priority over the corresponding digit binding', () => {
+    const ui = setup({ hotbar_1: 'Numpad7' });
     ui.press(ui.game, { code: 'Numpad7', key: '7' });
-    ui.press(ui.game, { code: 'Numpad1', key: 'End' });
-    assert.deepEqual(ui.calls, [7]);
+    ui.press(ui.game, { code: 'Digit7', key: '7' });
+    assert.equal(ui.press(ui.game, { code: 'Numpad7', key: 'Home' }).prevented, false);
+    assert.deepEqual(ui.calls, [1, 7]);
 });
 
 test('form controls and their children, including editable regions, never activate hotbar slots', () => {
     const ui = setup();
-    for (const tag of ['form', 'input', 'textarea', 'select', 'button', 'contenteditable', 'textbox', 'combobox']) {
+    for (const tag of ['form', 'input', 'textarea', 'select', 'contenteditable', 'textbox', 'combobox']) {
         const event = ui.press(ui.chat, { target: { closest: selector => {
             assert.ok(selector.includes(tag));
             return {};
@@ -74,6 +88,23 @@ test('form controls and their children, including editable regions, never activa
     }
     ui.press(ui.game, { target: { isContentEditable: true } });
     assert.deepEqual(ui.calls, []);
+});
+
+test('button focus blocks slots and preserves native activation and repeated Q attacks', () => {
+    const ui = setup();
+    const button = { closest: selector => selector === 'button' ? button : null };
+    const child = { closest: selector => button.closest(selector) };
+    for (const target of [button, child]) {
+        assert.equal(ui.press(ui.game, { target }).prevented, false);
+        assert.equal(ui.press(ui.game, { code: 'Numpad1', key: '1', target }).prevented, false);
+        assert.equal(ui.press(ui.game, { code: 'Enter', key: 'Enter', target }).prevented, false);
+        assert.equal(ui.press(ui.game, { code: 'Space', key: ' ', target }).prevented, false);
+    }
+    ui.press(ui.game, { key: 'q', code: 'KeyQ', target: button });
+    ui.press(ui.game, { key: 'q', code: 'KeyQ', target: button, repeat: true });
+    assert.equal(ui.attacks, 2);
+    assert.deepEqual(ui.calls, []);
+    assert.deepEqual(ui.navigations, []);
 });
 
 test('modifiers, held keys, composition and previously handled events do not use items', () => {

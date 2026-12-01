@@ -7,12 +7,6 @@
                 && target.closest('form, input, textarea, select, [role="textbox"], [role="combobox"], [contenteditable]:not([contenteditable="false"])')));
     }
 
-    // Кнопка в фокусе (после клика мышью) не должна глушить горячие клавиши — кроме Enter/Space, которыми она нажимается сама.
-    function isFocusedButtonKey(event) {
-        const button = typeof event.target?.closest === 'function' ? event.target.closest('button') : null;
-        return Boolean(button) && ['Enter', 'NumpadEnter', 'Space'].includes(event.code || (event.key === ' ' ? 'Space' : event.key));
-    }
-
     // Клавиши по умолчанию; игрок переопределяет их в настройках (window.gameSettings.hotkeys).
     const DEFAULT_HOTKEYS = {
         move_north: 'ArrowUp', move_south: 'ArrowDown', move_west: 'ArrowLeft', move_east: 'ArrowRight',
@@ -67,8 +61,7 @@
     actionByCode = buildBindings(null, null);
 
     function handleShortcut(event, routes, navigate, actionDocument, openMap, useHotbarSlot) {
-        if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || isEditableTarget(event.target)
-            || isFocusedButtonKey(event)) {
+        if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || isEditableTarget(event.target)) {
             return;
         }
 
@@ -77,7 +70,16 @@
             const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
             code = /^[0-9]$/.test(key) ? 'Digit' + key : (CODE_BY_KEY[key] || '');
         }
-        const action = actionByCode[code];
+        const onButton = Boolean(event.target?.closest?.('button'));
+        // Enter и пробел активируют кнопку в фокусе.
+        if (onButton && ['Enter', 'NumpadEnter', 'Space'].includes(code || event.key)) {
+            return;
+        }
+
+        const numpadDigit = /^Numpad([0-9])$/.exec(code)?.[1];
+        const numericNumpad = numpadDigit !== undefined && event.key === numpadDigit;
+        const digitAction = numericNumpad ? actionByCode['Digit' + numpadDigit] : undefined;
+        const action = actionByCode[code] ?? (digitAction?.startsWith('hotbar_') ? digitAction : undefined);
         if (!action) {
             return;
         }
@@ -95,7 +97,7 @@
 
         const hotbarSlot = /^hotbar_(\d+)$/.exec(action)?.[1];
         if (hotbarSlot !== undefined) {
-            if (event.shiftKey || event.repeat || !useHotbarSlot) return;
+            if (onButton || (numpadDigit !== undefined && !numericNumpad) || event.shiftKey || event.repeat || !useHotbarSlot) return;
             if (useHotbarSlot(Number(hotbarSlot)) === false) return;
             event.preventDefault();
             event.stopImmediatePropagation();
