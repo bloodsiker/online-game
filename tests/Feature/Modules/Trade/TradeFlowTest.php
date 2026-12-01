@@ -4,20 +4,26 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Trade;
 
+use App\Modules\Auth\Presentation\Http\Middleware\EnsureEmailIsVerified;
+use App\Modules\Auth\Presentation\Http\Middleware\EnsureSingleLoginSession;
 use App\Modules\Backpack\Domain\DTO\BackpackDTO;
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\BackpackService;
+use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Npc\Application\DTOs\NpcPageDTO;
 use App\Modules\Npc\Application\UseCases\GetNpcPage;
 use App\Modules\Npc\Infrastructure\Persistence\Models\Npc;
 use App\Modules\Npc\Presentation\Http\NpcController;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Localization\LocalizedContentSeederQuery;
+use App\Modules\Structure\Prison\Presentation\Http\Middleware\EnsurePrisonContext;
 use App\Modules\Trade\Application\Services\TradeAdminService;
 use App\Modules\Trade\Application\Services\TradeService;
 use App\Modules\Trade\Domain\Services\TradeBalance;
 use App\Modules\Trade\Infrastructure\Persistence\Models\TradePost;
+use App\Modules\Trade\Presentation\ViewData\TradePagePayload;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
+use App\Modules\User\Presentation\Http\Middleware\ApplyGameLocale;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +39,7 @@ class TradeFlowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutVite();
         config()->set('database.default', 'sqlite');
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
@@ -88,6 +95,47 @@ class TradeFlowTest extends TestCase
         $this->assertSame(9900, (int) DB::table('users')->value('money'));
         $this->assertSame(0, DB::table('backpacks')->count());
         $this->assertSame(1, DB::table('trade_logs')->count());
+    }
+
+    public function test_vue_trade_endpoints_return_current_state_and_keep_json_mutations_idempotent(): void
+    {
+        $this->withoutMiddleware([EnsureEmailIsVerified::class, EnsureSingleLoginSession::class, ApplyGameLocale::class, EnsurePrisonContext::class]);
+        $this->mock(ItemTooltipCollector::class)
+            ->shouldReceive('collectFrom')->andReturnSelf()
+            ->shouldReceive('all')->andReturn([]);
+        $this->actingAs(User::query()->findOrFail(1));
+
+        $this->getJson('/trade/1?tab=purchase')->assertOk()
+            ->assertJsonPath('tab', 'purchase')
+            ->assertJsonPath('items.0.name', 'Холстина')
+            ->assertJsonPath('items.0.canTrade', false);
+        $this->postJson('/trade/1/license', ['request_key' => (string) Str::uuid(), 'quantity' => 1])
+            ->assertOk()->assertJsonPath('money', 9900);
+
+        $purchase = ['trade_good_id' => 1, 'quantity' => 3, 'request_key' => (string) Str::uuid()];
+        for ($i = 0; $i < 2; $i++) {
+            $this->postJson('/trade/1/purchase', $purchase)->assertOk()->assertJsonPath('money', 9780);
+        }
+        $this->getJson('/trade/1?tab=purchase')->assertOk()
+            ->assertJsonPath('items.0.available', 27)
+            ->assertJsonPath('items.0.max', 7)
+            ->assertJsonPath('cargoCount', 3);
+        $this->postJson('/trade/1/purchase', array_replace($purchase, [
+            'quantity' => 8, 'request_key' => (string) Str::uuid(),
+        ]))->assertUnprocessable()->assertJsonValidationErrors('trade');
+
+        DB::table('users')->update(['location_id' => 102]);
+        $this->actingAs(User::query()->findOrFail(1));
+        $this->postJson('/trade/2/license', ['request_key' => (string) Str::uuid(), 'quantity' => 1])->assertOk();
+        $this->getJson('/trade/2?tab=sale')->assertOk()
+            ->assertJsonPath('items.0.available', 3)
+            ->assertJsonPath('items.0.experience', 5);
+        $this->postJson('/trade/2/sale', ['trade_good_id' => 1, 'quantity' => 3, 'request_key' => (string) Str::uuid()])
+            ->assertOk()->assertJsonPath('money', 9606);
+        $this->getJson('/trade/2?tab=sale')->assertOk()
+            ->assertJsonCount(0, 'items')
+            ->assertJsonPath('cargoCount', 0)
+            ->assertJsonPath('skillProgress', 15);
     }
 
     public function test_location_license_skill_and_capacity_guards(): void
@@ -154,7 +202,7 @@ class TradeFlowTest extends TestCase
         DB::table('trade_post_stocks')->update(['current_quantity' => 0, 'last_restock_at' => now()->subMinutes(65)]);
         $page = app(TradeService::class)->page(User::query()->findOrFail(1), 1);
         $this->assertSame(10, (int) $page['goods']->first()->stock->current_quantity);
-        $this->assertStringContainsString('Холстина', view('trade::index', $page + ['errors' => new ViewErrorBag])->render());
+        $this->assertStringContainsString('Холстина', $this->renderTradePage($page, 'purchase'));
         $this->assertSame(10, TradeBalance::capacity(1));
         $this->assertSame(30, TradeBalance::capacity(300));
         $this->assertSame(42, TradeBalance::salePrice(40, 42, 1));
@@ -189,14 +237,14 @@ class TradeFlowTest extends TestCase
     {
         DB::table('users')->update(['location_id' => 102]);
         $page = app(TradeService::class)->page(User::query()->findOrFail(1), 2);
-        $this->assertStringNotContainsString('Холстина', view('trade::index', $page + ['errors' => new ViewErrorBag, 'activeTab' => 'sale'])->render());
+        $this->assertStringNotContainsString('Холстина', $this->renderTradePage($page, 'sale'));
 
         DB::table('users')->update(['location_id' => 2]);
         $this->act(1, 'license', null, 1);
         $this->act(1, 'purchase', 1, 1);
         DB::table('users')->update(['location_id' => 102]);
         $page = app(TradeService::class)->page(User::query()->findOrFail(1), 2);
-        $this->assertStringContainsString('Холстина', view('trade::index', $page + ['errors' => new ViewErrorBag, 'activeTab' => 'sale'])->render());
+        $this->assertStringContainsString('Холстина', $this->renderTradePage($page, 'sale'));
     }
 
     public function test_npc_trade_entry_uses_shop_row_design(): void
@@ -244,7 +292,7 @@ class TradeFlowTest extends TestCase
     {
         $page = app(TradeService::class)->page(User::query()->findOrFail(1), 1);
         foreach (['purchase', 'sale'] as $tab) {
-            $html = view('trade::index', $page + ['errors' => new ViewErrorBag, 'activeTab' => $tab])->render();
+            $html = $this->renderTradePage($page, $tab);
             $this->assertStringContainsString('Купить товар', $html);
             $this->assertStringContainsString('Продать товар', $html);
             $this->assertStringContainsString('data-trade-section="'.$tab.'"', $html);
@@ -307,6 +355,15 @@ class TradeFlowTest extends TestCase
     private function act(int $post, string $action, ?int $good, int $quantity, ?string $key = null): array
     {
         return app(TradeService::class)->act(User::query()->findOrFail(1), $post, $action, $good, $quantity, $key ?? (string) Str::uuid());
+    }
+
+    private function renderTradePage(array $page, string $tab): string
+    {
+        return view('trade::index', [
+            'post' => $page['post'],
+            'tradePage' => app(TradePagePayload::class)->build($page, $tab) + ['tooltips' => []],
+            'errors' => new ViewErrorBag,
+        ])->render();
     }
 
     private function schema(): void
@@ -374,7 +431,7 @@ class TradeFlowTest extends TestCase
         Schema::create('items', function (Blueprint $t): void {
             $t->id();
             $t->integer('share_item_id');
-            foreach (['upgrade_lvl', 'upgrade_pity', 'upgrade_fail_streak', 'socket_count', 'rune_slot_count', 'additional_attack', 'count_use', 'is_open'] as $c) {
+            foreach (['upgrade_lvl', 'upgrade_pity', 'upgrade_fail_streak', 'socket_count', 'rune_slot_count', 'additional_attack', 'count_use', 'is_open', 'quiver_arrow_count'] as $c) {
                 $t->integer($c)->default(0);
             } $t->timestamps();
         });

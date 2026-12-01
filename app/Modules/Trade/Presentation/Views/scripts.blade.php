@@ -19,7 +19,11 @@
         input.value = (parseInt(input.value, 10) || 1) + Number(arrow.dataset.tradeStep);
         updateTradeCounter(input);
     }));
-    document.querySelectorAll('form').forEach(form => form.addEventListener('submit', () => {
+    document.querySelectorAll('#trade-app a[data-id]').forEach(link => {
+        link.addEventListener('mouseenter', event => showItemInfo(link, event, 2));
+        link.addEventListener('mouseleave', event => showItemInfo(link, event, 0));
+    });
+    document.querySelectorAll('#trade-app form').forEach(form => form.addEventListener('submit', () => {
         form.querySelector('input[type="submit"]').disabled = true;
     }));
     @if(session('trade_result'))

@@ -8,17 +8,24 @@ use App\Http\Controllers\Controller;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Trade\Application\Services\TradeService;
+use App\Modules\Trade\Presentation\ViewData\TradePagePayload;
 use Illuminate\Http\Request;
 
 class TradeController extends Controller
 {
-    public function show(Request $request, int $post, TradeService $service, ItemTooltipCollector $tooltips)
+    public function show(Request $request, int $post, TradeService $service, TradePagePayload $payload, ItemTooltipCollector $tooltips)
     {
         $page = $service->page($request->user(), $post);
-        $page['activeTab'] = $request->query('tab') === 'sale' ? 'sale' : 'purchase';
-        $page['itemTooltipScript'] = $tooltips->collectFrom(new ShareItemTooltipStrategy($page['items']))->renderScript();
+        $tab = $request->query('tab') === 'sale' ? 'sale' : 'purchase';
+        $tradePage = $payload->build($page, $tab);
+        $visibleItems = $page['items']->only(array_column($tradePage['items'], 'itemId'));
+        $tradePage['tooltips'] = $tooltips->collectFrom(new ShareItemTooltipStrategy($visibleItems))->all();
 
-        return view('trade::index', $page);
+        if ($request->expectsJson()) {
+            return response()->json($tradePage)->header('Cache-Control', 'no-store, private');
+        }
+
+        return view('trade::index', ['post' => $page['post'], 'tradePage' => $tradePage]);
     }
 
     public function act(Request $request, int $post, string $action, TradeService $service)
@@ -32,6 +39,10 @@ class TradeController extends Controller
         $result = $service->act($request->user(), $post, $action,
             $action === 'license' ? null : (int) $data['trade_good_id'],
             $action === 'license' ? 1 : (int) $data['quantity'], $data['request_key']);
+
+        if ($request->expectsJson()) {
+            return response()->json($result);
+        }
 
         return redirect()->route('trade.show', [
             'post' => $post,

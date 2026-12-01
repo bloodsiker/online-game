@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Location;
 
+use App\Modules\Interface\Domain\Contracts\InterfaceReadRepository;
 use App\Modules\Location\Infrastructure\Persistence\EloquentLocationReadRepository;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -59,5 +60,51 @@ class EloquentLocationReadRepositoryTest extends TestCase
         $this->assertSame(2, $count);
         $this->assertCount(1, $queries);
         $this->assertStringContainsString('count(*) as aggregate', strtolower($queries[0]['query']));
+    }
+
+    public function test_location_presence_excludes_users_after_ten_days_even_with_a_warm_cache(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        Schema::create('users', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('location_id');
+            $table->unsignedBigInteger('player_id')->nullable();
+            $table->dateTime('last_online_at')->nullable();
+        });
+        Schema::create('clan_members', function (Blueprint $table): void {
+            $table->unsignedBigInteger('user_id');
+        });
+        Schema::create('user_communication_mutes', function (Blueprint $table): void {
+            $table->unsignedBigInteger('user_id');
+            $table->string('scope');
+            $table->dateTime('starts_at');
+            $table->dateTime('expires_at');
+            $table->dateTime('revoked_at')->nullable();
+        });
+        Schema::create('player_detentions', function (Blueprint $table): void {
+            $table->unsignedBigInteger('user_id');
+            $table->dateTime('release_at')->nullable();
+            $table->dateTime('released_at')->nullable();
+        });
+
+        DB::table('users')->insert([
+            ['id' => 1, 'location_id' => 10, 'last_online_at' => now()->subMinutes(5)],
+            ['id' => 2, 'location_id' => 10, 'last_online_at' => now()->subDays(5)],
+            ['id' => 3, 'location_id' => 10, 'last_online_at' => now()->subDays(10)],
+            ['id' => 4, 'location_id' => 10, 'last_online_at' => now()->subDays(10)->subSecond()],
+            ['id' => 5, 'location_id' => 10, 'last_online_at' => null],
+            ['id' => 6, 'location_id' => 11, 'last_online_at' => now()],
+        ]);
+
+        $repository = app(EloquentLocationReadRepository::class);
+        $users = $repository->getLocationUsers(10);
+        $this->assertSame([1, 2, 3], $users->pluck('id')->all());
+        $this->assertSame(now()->timestamp, $users->last()->locationPresenceExpiresAt());
+
+        $this->travel(1)->second();
+        DB::enableQueryLog();
+
+        $this->assertSame([1, 2], app(InterfaceReadRepository::class)->getUsersOnLocation(10)->pluck('id')->all());
+        $this->assertSame([], DB::getQueryLog());
     }
 }

@@ -56,15 +56,15 @@ class EloquentLocationReadRepository implements LocationReadRepository
             default => '',
         };
         $cacheKey = 'who:users_on_location:'.$locationId.$scope;
+        $lastSeenSince = now()->subSeconds(User::LOCATION_PRESENCE_SECONDS)->startOfSecond();
 
-        // Тот же список, что и в InterfaceReadRepository::getUsersOnLocation —
-        // используем общий ключ кэша, чтобы не дублировать запросы.
         return Cache::remember(
             $cacheKey,
             now()->addSeconds(60),
-            function () use ($locationId, $user, $session, $runId): Collection {
+            function () use ($locationId, $user, $session, $runId, $lastSeenSince): Collection {
                 $query = User::with(['player', 'clanMembership.clan', 'activeChatMute'])
                     ->where('location_id', $locationId)
+                    ->where('last_online_at', '>=', $lastSeenSince)
                     ->whereNotIn('id', PlayerDetention::query()
                         ->select('user_id')
                         ->whereNotNull('user_id')
@@ -84,7 +84,7 @@ class EloquentLocationReadRepository implements LocationReadRepository
 
                 return $query->orderByDesc('last_online_at')->get();
             },
-        );
+        )->filter(static fn (User $candidate): bool => $candidate->last_online_at?->gte($lastSeenSince) ?? false)->values();
     }
 
     public function findDungeonSessionByUserId(int $userId): ?DungeonSession

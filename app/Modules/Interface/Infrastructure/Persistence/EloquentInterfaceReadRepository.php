@@ -7,9 +7,9 @@ namespace App\Modules\Interface\Infrastructure\Persistence;
 use App\Modules\Battle\Domain\Enums\BattleStatus;
 use App\Modules\Effect\Domain\Enums\ActiveEffectType;
 use App\Modules\Interface\Domain\Contracts\InterfaceReadRepository;
+use App\Modules\Location\Domain\Contracts\LocationReadRepository;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
-use App\Modules\Structure\Prison\Infrastructure\Persistence\Models\PlayerDetention;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\View;
 
 class EloquentInterfaceReadRepository implements InterfaceReadRepository
 {
+    public function __construct(private readonly LocationReadRepository $locations) {}
+
     public function findMapBySlug(string $slug): ?Map
     {
         return Map::where('slug', $slug)->first();
@@ -30,18 +32,7 @@ class EloquentInterfaceReadRepository implements InterfaceReadRepository
 
     public function getUsersOnLocation(int $locationId): Collection
     {
-        return Cache::remember(
-            'who:users_on_location:'.$locationId,
-            now()->addSeconds(60),
-            fn (): Collection => User::with(['player', 'clanMembership.clan', 'activeChatMute'])
-                ->where('location_id', $locationId)
-                ->whereNotIn('id', PlayerDetention::query()
-                    ->select('user_id')
-                    ->whereNotNull('user_id')
-                    ->active())
-                ->orderByDesc('last_online_at')
-                ->get(),
-        );
+        return $this->locations->getLocationUsers($locationId);
     }
 
     public function getOnlineUsers(Carbon $threshold): Collection

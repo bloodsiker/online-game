@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
 /**
  * @property string $name
@@ -33,7 +34,7 @@ use Illuminate\Notifications\Notifiable;
  * @property int $location_id
  * @property int $prev_location_id
  * @property bool $is_admin
- * @property string $last_online_at
+ * @property Carbon|null $last_online_at
  * @property string $email_verified_at
  * @property string $password
  * @property string $remember_token
@@ -57,6 +58,8 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory;
     use Notifiable;
+
+    public const LOCATION_PRESENCE_SECONDS = 10 * 24 * 60 * 60;
 
     /**
      * @var array<int, string>
@@ -109,6 +112,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function currentLocation(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'location_id');
+    }
+
+    public function locationPresenceExpiresAt(): ?int
+    {
+        return $this->last_online_at === null ? null : $this->last_online_at->timestamp + self::LOCATION_PRESENCE_SECONDS;
     }
 
     public function prevLocation(): BelongsTo

@@ -300,6 +300,7 @@ class LocationPageViewMapper
                     'lvl' => $user->player->lvl,
                     'name' => $user->name,
                     'time' => $user->last_online_at?->format('H:i') ?? '',
+                    'location_presence_expires_at' => $user->locationPresenceExpiresAt(),
                 ];
             })->values(),
             JSON_UNESCAPED_UNICODE,

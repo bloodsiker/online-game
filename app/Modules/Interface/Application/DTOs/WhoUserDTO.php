@@ -20,5 +20,6 @@ final readonly class WhoUserDTO
         public bool $isDetained = false,
         public ?string $detentionReleaseAt = null,
         public ?string $injuryExpiresAt = null,
+        public ?int $locationPresenceExpiresAt = null,
     ) {}
 }

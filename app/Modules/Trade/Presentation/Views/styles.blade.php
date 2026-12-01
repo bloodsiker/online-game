@@ -30,6 +30,7 @@
     .tbl-usi_bg { background: url('{{ asset('img/bg/tbl-usi_bg.gif') }}') repeat; }
     .trade-content { padding: 10px 6px; }
     .trade-summary td { padding-top: 6px; padding-bottom: 6px; }
+    .trade-cargo { margin-inline-start: 10px; white-space: nowrap; }
     .rep-progress-bar--trade { display: inline-block; position: relative; width: 220px; height: 17px; margin-left: 7px; vertical-align: middle; }
     .rep-progress-bar--trade .rep-progress-bar__bg { position: absolute; inset: 0 3px; height: 17px; overflow: hidden; background: url('{{ asset('img/bg/progress-bar.png') }}') 0 -51px repeat-x; }
     .rep-progress-bar--trade .rep-progress-bar__fill { height: 17px; background: url('{{ asset('img/bg/progress-bar.png') }}') 0 -68px repeat-x; }
@@ -58,6 +59,8 @@
     .pointer, .pointer input { cursor: pointer; }
     .cart-amount-sell-price.disabled, .trade-action.disabled { opacity: .45; cursor: default; }
     .trade-action.disabled input { cursor: default; }
+    .trade-row .shop-amount .arrow { border: 0; padding: 0; }
+    .trade-row .shop-amount .arrow:disabled { cursor: default; }
     form { margin: 0; }
     .aa-table { font-size: 11px; }
     .aa-tl { background: url('/img/bg/item_info/tbl-pop_corner-top-left.gif') no-repeat; width: 14px; height: 24px; }

@@ -16,12 +16,16 @@ const localSnapshot = shallowRef({
 const initialOnline = props.page.onlineUsers.map(normalize);
 const online = computed(() => snapshot.value?.users ?? initialOnline);
 const local = computed(() => {
-    if (!snapshot.value) return localSnapshot.value.users;
+    const nowSeconds = Math.floor(now.value / 1000);
+    const recentLocalUsers = localSnapshot.value.users.filter(user =>
+        user.locationPresenceExpiresAt === null || user.locationPresenceExpiresAt >= nowSeconds,
+    );
+    if (!snapshot.value) return recentLocalUsers;
 
     const viewer = online.value.find(user => user.id === viewerId);
     if (viewer?.isDetained) return [];
     const { viewerLocationId } = snapshot.value;
-    const lastLocal = localSnapshot.value.locationId === viewerLocationId ? localSnapshot.value.users : [];
+    const lastLocal = localSnapshot.value.locationId === viewerLocationId ? recentLocalUsers : [];
     if (viewer?.locationId !== viewerLocationId) return lastLocal;
     if (!viewer.locationScope) return [];
 
@@ -41,6 +45,7 @@ function normalize(user) {
         name: user.name,
         lvl: Number(user.lvl || 0),
         time: user.time || '--:--',
+        locationPresenceExpiresAt: user.location_presence_expires_at ?? user.locationPresenceExpiresAt ?? null,
         locationId: Number(user.location_id || 0),
         locationScope: user.location_scope ?? null,
         isOnline: user.is_online ?? user.isOnline,
