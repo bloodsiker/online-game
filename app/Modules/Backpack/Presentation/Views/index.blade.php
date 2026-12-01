@@ -39,20 +39,21 @@
 </table>
 
 <script>
-    // Кросс-фреймовая синхронизация: после «одеть» рюкзак просит обновить экипировку, после «снять» — наоборот
     function reloadEquip() {
-        document.getElementById('equip-frame').contentWindow.location.reload();
+        const equipment = document.getElementById('equip-frame').contentWindow;
+        return equipment.refreshEquipment?.();
     }
 
     function reloadBag() {
-        document.getElementById('bag-frame').contentWindow.location.reload();
+        const bag = document.getElementById('bag-frame').contentWindow;
+        return bag.refreshBackpackItems?.();
     }
 
-    // Сообщения от игрового окна (backpack_update и т.п.) пробрасываем внутрь фрейма рюкзака
-    window.addEventListener('message', function (e) {
-        try {
-            document.getElementById('bag-frame').contentWindow.postMessage(e.data, '*');
-        } catch (err) {}
+    window.addEventListener('message', function (event) {
+        if (event.origin !== window.location.origin
+            || (event.source !== window.parent && event.source !== window.top)
+            || !event.data?.backpack_update) return;
+        document.getElementById('bag-frame').contentWindow.postMessage(event.data, window.location.origin);
     });
 </script>
 

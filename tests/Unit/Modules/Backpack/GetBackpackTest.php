@@ -65,7 +65,7 @@ class GetBackpackTest extends TestCase
 
         $collector = Mockery::mock(ItemTooltipCollector::class);
         $collector->shouldReceive('collectFrom')->once()->andReturnSelf();
-        $collector->shouldReceive('renderScript')->once()->andReturn('');
+        $collector->shouldReceive('all')->once()->andReturn([]);
 
         $locationReadRepository = Mockery::mock(LocationReadRepository::class);
         $locationReadRepository->shouldReceive('getTeleportUseShareItemIds')

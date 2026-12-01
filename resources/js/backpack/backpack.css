@@ -1,0 +1,193 @@
+#backpack-app,
+#equipment-app {
+    block-size: 100%;
+}
+
+.backpack-inner {
+    padding: 4px 6px;
+}
+
+.backpack-tabs {
+    position: relative;
+    top: -2px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.backpack-tabs a {
+    --tab-left: url(/img/bg/btn/btn-left1.gif);
+    --tab-center: url(/img/bg/btn/btn-cent1.gif);
+    --tab-right: url(/img/bg/btn/btn-right1.gif);
+    display: grid;
+    grid-template-columns: 19px auto 19px;
+    height: 21px;
+    white-space: nowrap;
+}
+
+.backpack-tabs a[aria-current="page"] {
+    --tab-left: url(/img/bg/btn/btn-left2.gif);
+    --tab-center: url(/img/bg/btn/btn-cent2.gif);
+    --tab-right: url(/img/bg/btn/btn-right2.gif);
+}
+
+.backpack-tabs a::before,
+.backpack-tabs a::after {
+    content: '';
+}
+
+.backpack-tabs a::before {
+    background: var(--tab-left) left top no-repeat;
+}
+
+.backpack-tabs a > span {
+    display: grid;
+    place-items: center;
+    padding: 0 2px 4px;
+    color: inherit;
+    background: var(--tab-center) center top repeat-x;
+}
+
+.backpack-tabs a::after {
+    background: var(--tab-right) right top no-repeat;
+}
+
+.backpack-item {
+    position: absolute;
+    top: 5px;
+    left: 6px;
+    z-index: 1;
+    display: block;
+    padding: 0;
+    border: 0;
+    width: 60px;
+    height: 60px;
+    cursor: pointer;
+    background: transparent;
+}
+
+.backpack-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.backpack-item .bpdig {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+}
+
+#item-ctx-menu {
+    position: fixed;
+    inset: auto;
+    z-index: 9999;
+    margin: 0;
+    padding: 0;
+    min-width: 130px;
+    max-height: 100vh;
+    overflow: auto;
+    border: 2px solid #cebbab;
+    border-radius: 4px;
+    box-shadow: 2px 2px 6px rgba(0, 0, 0, .35);
+    background: #f5e9d0;
+}
+
+.ctx-item {
+    display: block;
+    width: 100%;
+    padding: 6px 14px;
+    border: 0;
+    border-bottom: 1px solid #e0ccb0;
+    color: #461c0b;
+    text-align: left;
+    white-space: nowrap;
+    background: transparent;
+    cursor: pointer;
+}
+
+.ctx-item:last-child { border-bottom: 0; }
+.ctx-item:hover, .ctx-item:focus-visible { background: #e8c06a; }
+.ctx-item.ctx-danger { color: #a00; }
+
+.inventory-dialog {
+    padding: 0;
+    border: 0;
+    width: 380px;
+    max-width: calc(100% - 16px);
+    color: #461c0b;
+    background: transparent;
+}
+
+.inventory-dialog:modal { overscroll-behavior: contain; }
+.inventory-dialog::backdrop {
+    background: rgb(0 0 0 / 55%);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.inventory-dialog h1 { margin: 0; }
+
+.inventory-dialog__item, .inventory-dialog__buttons, .inventory-quantity {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.inventory-dialog__item img {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+}
+
+.inventory-quantity {
+    flex-wrap: wrap;
+    margin: 12px 0;
+}
+
+.inventory-quantity input { width: 42px; }
+.inventory-dialog__buttons { margin-top: 12px; }
+
+.inventory-gift {
+    display: grid;
+    gap: 7px;
+}
+
+.inventory-gift input[type="text"], .inventory-gift textarea {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 3px 0;
+    padding: 4px 6px;
+    border: 1px solid #baa276;
+    border-radius: 4px;
+    color: #6c382c;
+    background: #f9e4ab;
+}
+
+.equipment-accessories { padding: 0; }
+.equipment-accessories .equip-grid { margin: 0 auto; }
+.equipment-artifacts { margin: 15px 0 10px; }
+.equipment-artifacts .bag-section__heading { margin: 0 auto; }
+
+.equipped-item { position: relative; }
+.equipped-item__image {
+    background: linear-gradient(0deg, #cebbaa, #e9e1d9);
+    border-color: #cebbaa;
+}
+.equipped-item__image--mirror { opacity: .6; }
+
+.equipped-item .item-put-off {
+    display: block;
+    visibility: visible;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.item-hero:hover .item-put-off, .item-put-off:focus-visible { opacity: 1; }
+
+@media (hover: none) {
+    .equipped-item .item-put-off { opacity: 1; }
+}

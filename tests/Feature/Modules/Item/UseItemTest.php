@@ -98,6 +98,45 @@ class UseItemTest extends TestCase
         $this->assertHotbarPotionLimit('heal_mp', 'mp_now');
     }
 
+    public function test_equipment_and_artifact_actions_return_json_and_update_inventory(): void
+    {
+        Schema::table('share_items', fn (Blueprint $table) => $table->string('slot')->nullable());
+        Schema::table('player_equipments', function (Blueprint $table): void {
+            $table->unsignedBigInteger('hand_left')->nullable();
+            $table->unsignedBigInteger('hand_right')->nullable();
+        });
+        Schema::create('share_item_requirements', fn (Blueprint $table) => $table->unsignedBigInteger('share_item_id'));
+        DB::table('player_equipments')->insert(['player_id' => 1]);
+        DB::table('share_items')->insert([
+            ['id' => 11, 'name' => 'Меч', 'type' => 'weapon', 'slot' => 'hand'],
+            ['id' => 12, 'name' => 'Кулон', 'type' => 'artifact', 'slot' => null],
+        ]);
+        DB::table('items')->insert([
+            ['id' => 11, 'share_item_id' => 11],
+            ['id' => 12, 'share_item_id' => 12],
+        ]);
+        DB::table('backpacks')->insert([
+            ['user_id' => 1, 'item_id' => 11],
+            ['user_id' => 1, 'item_id' => 12],
+        ]);
+        $this->mock(PlayerStatService::class, function ($mock): void {
+            $mock->shouldReceive('resolve')->andReturn(new StatSheet);
+            $mock->shouldReceive('invalidate', 'scaleHp');
+        });
+
+        $this->postJson(route('items.put_on', 11))->assertOk()->assertJsonPath('ok', true);
+        $this->postJson(route('items.put_on', 12))->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseHas('player_equipments', ['player_id' => 1, 'hand_left' => 11]);
+        $this->assertDatabaseHas('player_artifacts', ['player_id' => 1, 'item_id' => 12]);
+        $this->assertSame(2, DB::table('backpacks')->where('equipped', true)->count());
+
+        $this->postJson(route('items.put_off', 11))->assertOk()->assertJsonPath('ok', true);
+        $this->postJson(route('items.put_off', 12))->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseHas('player_equipments', ['player_id' => 1, 'hand_left' => null]);
+        $this->assertDatabaseMissing('player_artifacts', ['player_id' => 1, 'item_id' => 12]);
+        $this->assertSame(2, DB::table('backpacks')->where('equipped', false)->count());
+    }
+
     private function assertHotbarPotionLimit(string $effectType, string $stat): void
     {
         Carbon::setTestNow('2026-11-02 12:00:00');

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Frontend;
 
-use App\Modules\Backpack\Domain\DTO\BackpackDTO;
 use App\Modules\Battle\Application\Services\BattleLogTranslator;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipDto;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipRenderer;
@@ -135,27 +134,12 @@ class LocalizedGameplayTest extends TestCase
     public function test_backpack_tabs_and_context_actions_render_in_ukrainian(): void
     {
         app()->setLocale('uk');
-        $user = new class
-        {
-            public int $money = 10;
-
-            public int $diamond = 0;
-
-            public function getBagCount(): int
-            {
-                return 30;
-            }
-        };
-        $html = view('backpack::bag', [
-            'user' => $user,
-            'data' => new BackpackDTO(backpack: new Collection, items: new Collection, countItems: 0, group: 'main'),
-            'itemTooltipScript' => '',
-        ])->render();
+        $html = view('backpack::bag', ['page' => ['group' => 'main']])->render();
         $this->assertStringContainsString('<html lang="uk">', $html);
-        $this->assertStringContainsString('>Речі</a>', $html);
-        $this->assertStringContainsString('>Подарунки</a>', $html);
-        $this->assertStringContainsString('>Використати</div>', $html);
-        $this->assertStringContainsString('>Надіслати в чат</div>', $html);
+        $this->assertStringContainsString('"Вещи":"Речі"', $html);
+        $this->assertStringContainsString('"Подарки":"Подарунки"', $html);
+        $this->assertStringContainsString('"Использовать":"Використати"', $html);
+        $this->assertStringContainsString('"Отправить в чат":"Надіслати в чат"', $html);
     }
 
     public function test_location_labels_translate_without_translating_content(): void

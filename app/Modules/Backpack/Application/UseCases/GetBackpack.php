@@ -25,7 +25,6 @@ class GetBackpack
     public function execute(User $user, array $filters = []): array
     {
         $data = $this->backpackService->getBackpackData($user, $filters);
-        $playerEquip = $user->player->playerEquip;
         $teleportUseShareItemIds = $this->locationReadRepository
             ->getTeleportUseShareItemIds((int) $user->location_id);
         $teleportUseKeyItemIds = $data->getBackpack()
@@ -118,8 +117,8 @@ class GetBackpack
             ->all();
 
         $this->collector->collectFrom(new BackpackItemTooltipStrategy($data->getBackpack()));
-        $itemTooltipScript = $this->collector->renderScript();
+        $tooltips = $this->collector->all();
 
-        return compact('data', 'user', 'playerEquip', 'itemTooltipScript', 'teleportUseKeyItemIds', 'droppableItemIds', 'debuffTargetItemIds', 'debuffTargets', 'renameItemIds', 'changeRaceItemIds', 'changeAvatarItemIds', 'bulkUseItemIds', 'learnableRecipeItemIds', 'lockedChestItemIds');
+        return compact('data', 'user', 'tooltips', 'teleportUseKeyItemIds', 'droppableItemIds', 'debuffTargetItemIds', 'debuffTargets', 'renameItemIds', 'changeRaceItemIds', 'changeAvatarItemIds', 'bulkUseItemIds', 'learnableRecipeItemIds', 'lockedChestItemIds');
     }
 }

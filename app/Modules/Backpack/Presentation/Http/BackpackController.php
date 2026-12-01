@@ -7,10 +7,8 @@ namespace App\Modules\Backpack\Presentation\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Backpack\Application\UseCases\GetBackpack;
 use App\Modules\Backpack\Application\UseCases\UpdateOrder;
-use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
-use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
-use App\Modules\Player\Application\ItemTooltip\PlayerInjuryTooltipStrategy;
-use App\Modules\Player\Domain\Services\PlayerInjuryService;
+use App\Modules\Backpack\Presentation\ViewData\BackpackPageData;
+use App\Modules\Backpack\Presentation\ViewData\EquipmentPageData;
 use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +21,6 @@ class BackpackController extends Controller
     public function __construct(
         private readonly GetBackpack $getBackpack,
         private readonly UpdateOrder $updateOrder,
-        private readonly PlayerInjuryService $injuryService,
         private readonly PlayerStatService $statService,
     ) {}
 
@@ -32,57 +29,32 @@ class BackpackController extends Controller
         return view('backpack::index');
     }
 
-    public function equip(ItemTooltipCollector $tooltipCollector): View
+    public function equip(Request $request, EquipmentPageData $viewData): View|JsonResponse
     {
-        /** @var User $user */
         $user = Auth::user();
-        $playerEquip = $user->player->playerEquip;
-        $equippedItems = collect([
-            ...$playerEquip->jewelryItems(),
-            $playerEquip->helmetSlot,
-            $playerEquip->shoulderSlot,
-            $playerEquip->forearmSlot,
-            $playerEquip->handLeft,
-            $playerEquip->handRight,
-            $playerEquip->armorSlot,
-            $playerEquip->leggingSlot,
-            $playerEquip->chainArmorSlot,
-            $playerEquip->shoesSlot,
-            $playerEquip->cloakSlot,
-            $playerEquip->beltFirstSlot,
-            $playerEquip->beltSecondSlot,
-            $playerEquip->bagFirstSlot,
-            $playerEquip->bagSecondSlot,
-        ])->filter();
-        $injuriesBySlot = $this->injuryService->activeByEquipmentColumn($user->player);
-        $playerArtifacts = $user->player->artifactsByRarity();
+        $page = $viewData->make($user);
+        $page['hpMp'] = $this->buildHpMp($user);
 
-        $tooltipCollector
-            ->collectFrom(new ItemModelTooltipStrategy($equippedItems->merge($playerArtifacts->pluck('item')->filter())))
-            ->collectFrom(new PlayerInjuryTooltipStrategy($injuriesBySlot));
-
-        return view('backpack::equip', [
-            'playerEquip' => $playerEquip,
-            'playerArtifacts' => $playerArtifacts,
-            'injuriesBySlot' => $injuriesBySlot,
-            'itemTooltipScript' => $tooltipCollector->renderScript(),
-            'hpMp' => $this->buildHpMp($user),
-        ]);
+        return $this->page($request, 'equip', $page);
     }
 
-    public function bag(Request $request): View
+    public function bag(Request $request, BackpackPageData $viewData): View|JsonResponse
     {
-        /** @var User $user */
-        $user = Auth::user();
-        $filters = [
+        $page = $viewData->make($this->getBackpack->execute(Auth::user(), [
             'sid' => $request->get('sid'),
             'group' => $request->get('group', 'main'),
-        ];
+        ]));
 
-        $viewData = $this->getBackpack->execute($user, $filters);
-        $viewData['hpMp'] = $this->buildHpMp($user);
+        return $this->page($request, 'bag', $page);
+    }
 
-        return view('backpack::bag', $viewData);
+    private function page(Request $request, string $view, array $page): View|JsonResponse
+    {
+        return $request->expectsJson()
+            ? response()->json($page, headers: ['Cache-Control' => 'no-store'])
+            : view('backpack::'.$view, ['page' => $page + [
+                'flash' => $request->session()->only(['message', 'hotbar_refresh', 'equip_changed']),
+            ]]);
     }
 
     /**

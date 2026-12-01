@@ -129,11 +129,18 @@ class ItemController extends Controller
         ]);
     }
 
-    public function putOn(int $id): RedirectResponse
+    public function putOn(Request $request, int $id): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         $result = $this->equipItem->execute($user, $id);
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => $result->ok,
+                'message' => $result->message,
+                'hotbar_refresh' => $result->hotbarRefresh,
+            ], $result->ok ? 200 : 422);
+        }
 
         if ($result->message !== '') {
             session()->flash('message', $result->message);
@@ -147,11 +154,18 @@ class ItemController extends Controller
         return redirect()->back();
     }
 
-    public function putOff(int $id): RedirectResponse
+    public function putOff(Request $request, int $id): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         $result = $this->unequipItem->execute($user, $id);
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => $result->ok,
+                'message' => $result->message,
+                'hotbar_refresh' => $result->hotbarRefresh,
+            ], $result->ok ? 200 : 422);
+        }
 
         session()->flash('equip_changed', true);
         if ($result->hotbarRefresh) {

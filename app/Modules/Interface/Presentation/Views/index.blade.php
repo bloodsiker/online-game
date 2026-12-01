@@ -3038,6 +3038,10 @@
     function refreshGameFrameAfterLockpicking() {
         const gameFrame = document.getElementById('game-frame');
         if (gameFrame?.contentWindow) {
+            if (gameFrame.contentDocument?.getElementById('bag-frame')
+                || typeof gameFrame.contentWindow.refreshBackpackItems === 'function') {
+                return refreshGameFrameAfterContainer();
+            }
             const refresh = gameFrame.contentWindow.refreshLocationLoot;
             if (typeof refresh === 'function') {
                 refresh();
