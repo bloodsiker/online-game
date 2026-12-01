@@ -103,9 +103,8 @@ class CraftProfessionItem
                 $this->professionExperienceService->award($player, $recipe->itemInfo->skill, $failureExperience);
 
                 return new WorkshopResultDTO(false, sprintf(
-                    'Неудача при создании «%s» (шанс успеха был %d%%). Ресурсы потрачены впустую. %s: опыт +%d.',
+                    'Неудача при создании «%s». Ресурсы потрачены впустую. %s: опыт +%d.',
                     $recipe->kraftItem->name,
-                    $chance,
                     $recipe->itemInfo->skill->name,
                     $failureExperience,
                 ));
@@ -117,10 +116,9 @@ class CraftProfessionItem
             $this->professionExperienceService->award($player, $recipe->itemInfo->skill, $experience);
 
             return new WorkshopResultDTO(true, sprintf(
-                'Создано: «%s» ×%d (шанс успеха был %d%%). %s: опыт +%d.',
+                'Создано: «%s» ×%d. %s: опыт +%d.',
                 $recipe->kraftItem->name,
                 $resultCount,
-                $chance,
                 $recipe->itemInfo->skill->name,
                 $experience,
             ));

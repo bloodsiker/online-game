@@ -42,6 +42,8 @@
                             <option value="{{ $effect->slug }}" @selected((string) $value === $effect->slug)>{{ $effect->name }} ({{ $effect->slug }})</option>
                         @endforeach
                     </select>
+                @elseif($field['kind'] === 'text')
+                    <textarea class="form-control" rows="2" maxlength="500" name="config[{{ $field['key'] }}]" data-type-field>{{ $value }}</textarea>
                 @else
                     <input type="number" step="{{ $field['step'] ?? 1 }}" min="0" class="form-control" name="config[{{ $field['key'] }}]" value="{{ $value }}" data-type-field>
                 @endif

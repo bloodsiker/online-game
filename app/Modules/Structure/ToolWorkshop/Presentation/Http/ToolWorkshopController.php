@@ -12,8 +12,6 @@ use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\Workshop\Application\UseCases\CraftProfessionItem;
 use App\Modules\Structure\Workshop\Application\UseCases\GetWorkshopPage;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
-use Illuminate\Contracts\View\View;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -51,67 +49,30 @@ class ToolWorkshopController extends Controller
         private readonly CraftProfessionItem $craftProfessionItem,
     ) {}
 
-    public function index(Request $request, int $id): View
+    public function index(Request $request, int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
         $tab = (string) $request->query('tab', self::TAB_UPGRADE);
         abort_unless($tab === self::TAB_UPGRADE || isset(self::PROFESSION_TABS[$tab]), 404);
 
-        if ($tab !== self::TAB_UPGRADE) {
-            $show = (string) $request->query('show', 'learned');
-            abort_unless(in_array($show, ['learned', 'all'], true), 404);
+        $show = (string) $request->query('show', 'learned');
+        abort_unless(in_array($show, ['learned', 'all'], true), 404);
+        $page = $this->pageData($user, $id, $tab, $show);
 
-            $page = $this->getWorkshopPage->execute(
-                user: $user,
-                structureId: $id,
-                expectedStructureType: Structure::TYPE_TOOL_WORKSHOP,
-                skillNames: self::PROFESSION_TABS[$tab],
-                learnedOnly: $show === 'learned',
-            );
-
-            return view('workshop::index', [
-                'workshop' => $page['workshop'],
-                'user' => $user,
-                'recipes' => $page['recipes'],
-                'tabs' => $this->tabs($id),
-                'activeTab' => $tab,
-                'craftRouteName' => 'tool_workshop.craft',
-                'isToolWorkshop' => true,
-                'showCraftButton' => $show !== 'all',
-                'itemTooltipScript' => $page['itemTooltipScript'],
-                'showFilter' => [
-                    'current' => $show,
-                    'learnedUrl' => route('tool_workshop', ['id' => $id, 'tab' => $tab]),
-                    'allUrl' => route('tool_workshop', ['id' => $id, 'tab' => $tab, 'show' => 'all']),
-                ],
-                'tabSuffix' => '?tab='.$tab.($show === 'all' ? '&show=all' : ''),
-            ]);
+        if ($request->expectsJson()) {
+            return response()->json($page);
         }
 
-        $page = $this->getRarityUpgradePage->execute(
-            user: $user,
-            structureId: $id,
-            expectedStructureType: Structure::TYPE_TOOL_WORKSHOP,
-            itemType: ShareItemType::TOOL,
-        );
-
-        return view('blacksmith::rarity-upgrade', [
-            'blacksmith' => $page->blacksmith,
-            'user' => $user,
-            'items' => $page->items,
-            'itemTooltipScript' => $page->itemTooltipScript,
-            'buildingTitle' => 'Мастерская инструментов',
-            'isToolWorkshop' => true,
-            'upgradeHint' => 'Выберите инструмент для повышения ранга. Инструмент должен находиться в рюкзаке.',
-            'upgradeProcessUrl' => route('tool_workshop.upgrade.process', ['id' => $id]),
-            'emptyListMessage' => 'В рюкзаке нет инструментов с настроенным апгрейдом ранга.',
-            'tabs' => $this->tabs($id),
-            'activeTab' => self::TAB_UPGRADE,
+        return view('workshop::vue-page', [
+            'initialPage' => $page,
+            'initialMessage' => session('message'),
+            'initialError' => session('error'),
+            'initialSuccess' => session('rarity_upgrade_success', false),
         ]);
     }
 
-    public function upgrade(Request $request, int $id): RedirectResponse
+    public function upgrade(Request $request, int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -125,13 +86,23 @@ class ToolWorkshopController extends Controller
             expectedItemType: ShareItemType::TOOL,
         );
 
+        if ($request->expectsJson()) {
+            $user->refresh();
+
+            return response()->json([
+                'message' => $result->message,
+                'success' => $result->success,
+                'page' => $this->pageData($user, $id, self::TAB_UPGRADE, 'learned'),
+            ]);
+        }
+
         session()->flash('message', $result->message);
         session()->flash('rarity_upgrade_success', $result->success);
 
         return redirect()->route('tool_workshop', ['id' => $id]);
     }
 
-    public function craft(Request $request, int $id, int $recipe): RedirectResponse
+    public function craft(Request $request, int $id, int $recipe): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -150,9 +121,81 @@ class ToolWorkshopController extends Controller
             $params['show'] = 'all';
         }
 
+        if ($request->expectsJson()) {
+            $user->refresh();
+
+            return response()->json([
+                'message' => $result->message,
+                'success' => $result->ok,
+                'page' => $this->pageData($user, $id, $tab, $params['show'] ?? 'learned'),
+            ]);
+        }
+
         return redirect()
             ->route('tool_workshop', $params)
             ->with($result->ok ? 'message' : 'error', $result->message);
+    }
+
+    private function pageData(User $user, int $id, string $tab, string $show): array
+    {
+        $tabs = $this->tabs($id);
+
+        if ($tab !== self::TAB_UPGRADE) {
+            $data = $this->getWorkshopPage->execute(
+                user: $user,
+                structureId: $id,
+                expectedStructureType: Structure::TYPE_TOOL_WORKSHOP,
+                skillNames: self::PROFESSION_TABS[$tab],
+                learnedOnly: $show === 'learned',
+            );
+
+            return [
+                'kind' => 'recipes',
+                'structureId' => $id,
+                'structureName' => (string) $data['workshop']->name,
+                'exitUrl' => route('location'),
+                'money' => (int) $user->money,
+                'diamonds' => (int) $user->diamond,
+                'tabs' => $tabs,
+                'activeTab' => $tab,
+                'activeTabLabel' => self::TAB_LABELS[$tab],
+                'show' => $show,
+                'filter' => [
+                    'learnedUrl' => route('tool_workshop', ['id' => $id, 'tab' => $tab]),
+                    'allUrl' => route('tool_workshop', ['id' => $id, 'tab' => $tab, 'show' => 'all']),
+                ],
+                'recipes' => $data['recipes'],
+                'tooltips' => $data['tooltips'],
+                'craftUrlTemplate' => route('tool_workshop.craft', ['id' => $id, 'recipe' => '__recipe__']),
+                'itemInfoShareUrlTemplate' => route('items.info.share', ['id' => '__item__']),
+            ];
+        }
+
+        $data = $this->getRarityUpgradePage->execute(
+            user: $user,
+            structureId: $id,
+            expectedStructureType: Structure::TYPE_TOOL_WORKSHOP,
+            itemType: ShareItemType::TOOL,
+        );
+
+        return [
+            'kind' => 'upgrade',
+            'structureId' => $id,
+            'structureName' => (string) $data->blacksmith->name,
+            'exitUrl' => route('location'),
+            'money' => (int) $user->money,
+            'diamonds' => (int) $user->diamond,
+            'tabs' => $tabs,
+            'activeTab' => self::TAB_UPGRADE,
+            'activeTabLabel' => self::TAB_LABELS[self::TAB_UPGRADE],
+            'items' => $data->items,
+            'tooltips' => $data->tooltips,
+            'upgradeUrl' => route('tool_workshop.upgrade.process', ['id' => $id]),
+            'itemInfoShareUrlTemplate' => route('items.info.share', ['id' => '__item__']),
+            'itemInfoUserUrlTemplate' => route('items.info', ['id' => '__item__']),
+            'emptyMessage' => 'В рюкзаке нет инструментов с настроенным апгрейдом ранга.',
+            'upgradeHint' => 'Выберите инструмент для повышения ранга. Инструмент должен находиться в рюкзаке.',
+        ];
     }
 
     /** @return list<array{key: string, label: string, route: string, width: int}> */

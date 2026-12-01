@@ -87,7 +87,7 @@ class LocationTrapController extends Controller
             }
             $config[$field['key']] = match ($field['kind']) {
                 'number' => is_numeric($value) ? $value + 0 : $field['default'],
-                default => (string) $value,
+                default => trim((string) $value),
             };
         }
 

@@ -13,5 +13,6 @@ final readonly class RarityUpgradePageDTO
         public Structure $blacksmith,
         public array $items,
         public string $itemTooltipScript,
+        public array $tooltips = [],
     ) {}
 }

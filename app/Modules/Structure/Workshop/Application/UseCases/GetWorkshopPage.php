@@ -100,11 +100,14 @@ class GetWorkshopPage
             ->unique('id')
             ->values();
 
-        $itemTooltipScript = $this->tooltipCollector
-            ->collectFrom(new ShareItemTooltipStrategy($tooltipItems))
-            ->renderScript();
+        $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy($tooltipItems));
 
-        return ['workshop' => $workshop, 'recipes' => $recipes, 'itemTooltipScript' => $itemTooltipScript];
+        return [
+            'workshop' => $workshop,
+            'recipes' => $recipes,
+            'itemTooltipScript' => $this->tooltipCollector->renderScript(),
+            'tooltips' => $this->tooltipCollector->all(),
+        ];
     }
 
     private function resourceCounts(User $user): array

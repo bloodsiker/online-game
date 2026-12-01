@@ -75,13 +75,15 @@ class GetRarityUpgradePage
             ->unique('id')
             ->values();
 
+        $this->collector
+            ->collectFrom(new BackpackItemTooltipStrategy($slots))
+            ->collectFrom(new ShareItemTooltipStrategy($shareItemsForTooltips));
+
         return new RarityUpgradePageDTO(
             blacksmith: $blacksmith,
             items: $items,
-            itemTooltipScript: $this->collector
-                ->collectFrom(new BackpackItemTooltipStrategy($slots))
-                ->collectFrom(new ShareItemTooltipStrategy($shareItemsForTooltips))
-                ->renderScript(),
+            itemTooltipScript: $this->collector->renderScript(),
+            tooltips: $this->collector->all(),
         );
     }
 

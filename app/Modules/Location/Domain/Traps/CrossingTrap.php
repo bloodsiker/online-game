@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  * После каждого провала (если игрок жив) может накладываться яд-эффект: `effect_slug`
  * на `effect_seconds` секунд, каждый тик отнимает `effect_percent` % от максимального HP.
  *
- * config: steps (3), chance (30), damage_percent (50), effect_slug, effect_seconds (60), effect_percent (1).
+ * config: steps (3), chance (30), damage_percent (50), effect_slug, effect_seconds (60), effect_percent (1),
+ * fall_message / death_message (+ суффикс _uk) — собственные тексты провала и гибели, плейсхолдер :damage.
  */
 final readonly class CrossingTrap implements TrapType
 {
@@ -43,6 +44,10 @@ final readonly class CrossingTrap implements TrapType
             ['key' => 'effect_slug', 'label' => 'Эффект при провале (необязательно)', 'kind' => 'effect', 'default' => '', 'hint' => 'Накладывается после урона, если игрок жив.'],
             ['key' => 'effect_seconds', 'label' => 'Длительность эффекта, сек', 'kind' => 'number', 'default' => 60],
             ['key' => 'effect_percent', 'label' => 'Урон эффекта за тик, % от макс. HP', 'kind' => 'number', 'default' => 1, 'step' => '0.1', 'hint' => 'Только для периодических эффектов (яд, ожог, кровотечение).'],
+            ['key' => 'fall_message', 'label' => 'Текст при провале (RU)', 'kind' => 'text', 'default' => '', 'hint' => 'Можно использовать :damage — полученный урон. Пусто — стандартный текст.'],
+            ['key' => 'fall_message_uk', 'label' => 'Текст при провале (UK)', 'kind' => 'text', 'default' => ''],
+            ['key' => 'death_message', 'label' => 'Текст при гибели (RU)', 'kind' => 'text', 'default' => ''],
+            ['key' => 'death_message_uk', 'label' => 'Текст при гибели (UK)', 'kind' => 'text', 'default' => ''],
         ];
     }
 
@@ -71,7 +76,7 @@ final readonly class CrossingTrap implements TrapType
                 }
 
                 $player->hp_now = max(0, (int) $player->hp_now - $damage);
-                $messages[] = __('Вы провалились! Получено урона: :damage.', ['damage' => $damage]);
+                $messages[] = $this->message($trap, 'fall_message', 'Доски с хрустом проламываются под ногами, и вы падаете вниз, ударившись о камни. Получено урона: :damage.', ['damage' => $damage]);
 
                 if ((int) $player->hp_now <= 0) {
                     $died = true;
@@ -85,7 +90,7 @@ final readonly class CrossingTrap implements TrapType
 
             if ($died) {
                 $died = $this->deathService->handle($player, (string) $trap->name);
-                $messages[] = __('Вы погибли при переправе.');
+                $messages[] = $this->message($trap, 'death_message', 'Тёмная вода смыкается над вами, и переправа становится последней в вашей жизни.');
             }
 
             if ($messages !== []) {
@@ -95,6 +100,15 @@ final readonly class CrossingTrap implements TrapType
 
             return new TrapOutcome($messages, $died);
         });
+    }
+
+    /** @param array<string, int|string> $replace */
+    private function message(LocationTrap $trap, string $key, string $default, array $replace = []): string
+    {
+        $custom = app()->getLocale() === 'uk' ? (string) $trap->setting($key.'_uk', '') : '';
+        $custom = $custom !== '' ? $custom : (string) $trap->setting($key, '');
+
+        return $custom !== '' ? strtr($custom, array_combine(array_map(static fn (string $name): string => ':'.$name, array_keys($replace)), $replace) ?: []) : __($default, $replace);
     }
 
     private function applyEffect(Player $player, LocationTrap $trap, int $hpMax): bool
