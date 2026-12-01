@@ -21,6 +21,7 @@
         .main-table { width: 100%; height: 100%; }
         .center { text-align: center; }
         .location-description { margin-top: 15px; margin-bottom: 10px; }
+        .location-warning { margin-bottom: 10px; }
         .battle-description { margin-top: 15px; }
         .side-move { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 15px; margin-top: 30px; }
         .color-red { color: red; }

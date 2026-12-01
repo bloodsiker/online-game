@@ -247,6 +247,9 @@ onUnmounted(() => {
             <img :src="scene.image" :alt="scene.name">
         </LocationFrame>
         <div class="location-description">{{ scene.description }}</div>
+        <div v-for="warning in scene.warnings || []" :key="warning" class="location-warning color-red" role="note">
+            <b>{{ t('Внимание!') }}</b> {{ warning }}
+        </div>
 
         <div id="location-dynamic">
             <div v-if="scene.hasBattle" class="battle-description">

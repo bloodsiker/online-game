@@ -25,14 +25,20 @@ final class TrapService
 
     /**
      * Проверяет ловушки локации при выходе в направление ($direction — north|south|east|west).
+     * Если у ловушки задан `to_location_id` (вектор «отсюда → туда»), она срабатывает только на переходе в эту локацию.
      */
-    public function onLeave(User $user, int $locationId, string $direction): TrapOutcome
+    public function onLeave(User $user, int $locationId, string $direction, ?int $targetLocationId = null): TrapOutcome
     {
         $traps = LocationTrap::query()
             ->where('location_id', $locationId)
             ->where('is_active', true)
             ->where(static fn ($query) => $query->whereNull('direction')->orWhere('direction', $direction))
-            ->get();
+            ->get()
+            ->filter(static function (LocationTrap $trap) use ($targetLocationId): bool {
+                $to = (int) $trap->setting('to_location_id', 0);
+
+                return $to === 0 || $to === $targetLocationId;
+            });
 
         $messages = [];
         foreach ($traps as $trap) {

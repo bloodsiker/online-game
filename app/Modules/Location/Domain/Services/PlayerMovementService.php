@@ -100,7 +100,7 @@ final readonly class PlayerMovementService
         $capacity = $user->getBagCount();
         $speedModifier = $this->getSpeedModifier($backpackUsed, $capacity);
 
-        $trap = app(TrapService::class)->onLeave($user, (int) $location->id, $direction);
+        $trap = app(TrapService::class)->onLeave($user, (int) $location->id, $direction, $location->$direction !== null ? (int) $location->$direction : null);
         if ($trap->died) {
             // Финализатор смерти уже перенёс игрока на точку возрождения карты — подтягиваем свежую локацию.
             $oldLocationId = (int) $user->location_id;

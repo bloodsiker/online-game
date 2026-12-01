@@ -15,6 +15,7 @@ final class LocationScene
             'locationId' => $page->locationId,
             'name' => $page->name,
             'description' => $page->description,
+            'warnings' => $page->warnings,
             'image' => $page->image,
             'hasBattle' => $page->hasBattle,
             'battleUrl' => $page->battleUrl,

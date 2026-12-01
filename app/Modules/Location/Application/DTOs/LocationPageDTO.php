@@ -12,6 +12,7 @@ final readonly class LocationPageDTO
      * @param  array<string, LocationMoveDirectionDTO>  $moves
      * @param  list<LocationStructureDTO>  $structures
      * @param  list<LocationStructureActionDTO>  $gateActions
+     * @param  list<string>  $warnings
      */
     public function __construct(
         public int $locationId,
@@ -32,5 +33,6 @@ final readonly class LocationPageDTO
         public string $locationUsersJson,
         public LocationPlayerFrameDTO $playerFrame,
         public bool $hasClanMembership,
+        public array $warnings = [],
     ) {}
 }
