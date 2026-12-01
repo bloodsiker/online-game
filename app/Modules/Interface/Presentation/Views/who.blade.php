@@ -159,7 +159,7 @@
         }
         .prv-btn {
             display: inline-block;
-            margin-inline-end: 3px;
+            margin-inline: 3px;
             padding: 0;
             border: 0;
             background: transparent;

@@ -6,6 +6,7 @@ namespace App\Modules\Clan\Presentation\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Clan\Application\UseCases\GetClanSkillsPage;
+use App\Modules\Clan\Presentation\ViewData\ClanPage;
 use Illuminate\Support\Facades\Auth;
 use RuntimeException;
 
@@ -13,6 +14,7 @@ class ClanSkillController extends Controller
 {
     public function __construct(
         protected readonly GetClanSkillsPage $getClanSkillsPage,
+        private readonly ClanPage $clanPage,
     ) {}
 
     public function index(): mixed
@@ -20,14 +22,11 @@ class ClanSkillController extends Controller
         try {
             $page = $this->getClanSkillsPage->execute(Auth::user());
         } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-
-            return redirect()->route('clan');
+            return $this->clanPage->unavailable($e->getMessage());
         }
 
-        return view('clan::skills', [
+        return $this->clanPage->respond('skills', [
             'clan' => $page->clan,
-            'membership' => $page->membership,
             'definitions' => $page->definitions,
             'learnedMap' => $page->learnedMap,
         ]);

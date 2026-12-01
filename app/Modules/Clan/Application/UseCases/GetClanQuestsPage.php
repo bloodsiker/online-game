@@ -22,12 +22,12 @@ class GetClanQuestsPage
 
         $activeQuests = QuestClanProgress::where('clan_id', $context->clan->id)
             ->where('status', QuestPlayerStatus::IN_PROGRESS)
-            ->with('objectives.questObjective', 'quest.rewards', 'user')
+            ->with('objectives.questObjective', 'quest.rewards.itemInfo', 'user')
             ->get();
 
         $availableQuests = Quest::where('type', 'clan')
             ->where('is_active', true)
-            ->with('objectives', 'rewards')
+            ->with('objectives', 'rewards.itemInfo')
             ->get();
 
         $history = QuestClanProgress::where('clan_id', $context->clan->id)

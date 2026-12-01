@@ -195,6 +195,16 @@ class ClanBossPageTest extends TestCase
         $this->assertSame(0, $page->hitsLeft);
         $this->assertNotNull($page->personalAvailableAt);
         $this->assertTrue($page->personalAvailableAt->gt(now()));
+
+        $this->actingAs($fighter)->withoutMiddleware()
+            ->getJson(route('clan.boss'))
+            ->assertOk()
+            ->assertJsonPath('data.run.hp', 700)
+            ->assertJsonPath('data.run.activeIndex', 1)
+            ->assertJsonPath('data.run.slides.2.name', 'Следующий босс')
+            ->assertJsonPath('data.run.damage.0.damage', '300')
+            ->assertJsonPath('data.run.hitsLeft', 0)
+            ->assertJsonPath('data.archived', null);
     }
 
     public function test_page_without_run_returns_empty_sections(): void
@@ -214,17 +224,21 @@ class ClanBossPageTest extends TestCase
         $this->assertTrue($page->archiveRuns->isEmpty());
         $this->assertNull($page->archivedRun);
 
-        $response = $this->actingAs($user)
+        $this->actingAs($user)
             ->withoutMiddleware()
+            ->withoutVite()
             ->get(route('clan.boss'))
-            ->assertOk();
+            ->assertOk()
+            ->assertViewIs('clan::vue-page')
+            ->assertViewHas('tabs', fn ($tabs) => count($tabs) === 8)
+            ->assertSee('id="clan-app"', false);
 
-        $document = new \DOMDocument;
-        @$document->loadHTML($response->getContent());
-        $xpath = new \DOMXPath($document);
-        $this->assertSame(1, $xpath->query('//table[@id="clan-boss-history"]/preceding-sibling::table[1][@id="clan-boss-current"]')->length);
-        $this->assertSame(1, $xpath->query('//table[@id="clan-boss-history"]//td[@class="tbl-usi_label-center"]')->length);
-        $this->assertSame(0, $xpath->query('//table[@id="clan-boss-current"]//table[@id="clan-boss-history"]')->length);
+        $this->getJson(route('clan.boss'))
+            ->assertOk()
+            ->assertJsonPath('tab', 'boss')
+            ->assertJsonPath('data.run', null)
+            ->assertJsonPath('data.archived', null)
+            ->assertJsonCount(0, 'data.history');
     }
 
     public function test_page_lists_and_displays_results_for_a_previous_clan_boss_run(): void
@@ -300,14 +314,12 @@ class ClanBossPageTest extends TestCase
             'started_at' => now(), 'expires_at' => now()->addDays(3),
         ]);
         $this->actingAs($fighter)->withoutMiddleware()
-            ->get(route('clan.boss', ['run' => $run->id]))
+            ->getJson(route('clan.boss', ['run' => $run->id]))
             ->assertOk()
-            ->assertSee(__('Результаты похода').' #'.$run->id)
-            ->assertSee('1 234 монет')
-            ->assertSee(route('info.monster.catalog', ['id' => $monster->id]))
-            ->assertDontSee(__('Босс сейчас недоступен.'))
-            ->assertDontSee(__('Урон по боссу за данж'))
-            ->assertDontSee(__('Поход не открыт.'));
+            ->assertJsonPath('data.archived.heading', __('Результаты похода').' #'.$run->id)
+            ->assertJsonPath('data.archived.rewards.0.rows.0.rewards.0.label', '1 234 монет')
+            ->assertJsonPath('data.archived.stages.0.url', route('info.monster.catalog', ['id' => $monster->id]))
+            ->assertJsonPath('data.run', null);
     }
 
     private function useCase(): GetClanBossPage
@@ -414,6 +426,7 @@ class ClanBossPageTest extends TestCase
             $table->integer('aggression')->default(0);
             $table->integer('exp')->default(0);
             $table->boolean('is_boss')->default(false);
+            $table->unsignedBigInteger('required_active_effect_id')->nullable();
             $table->timestamps();
         });
         Schema::create('monster_on_locations', function (Blueprint $table): void {

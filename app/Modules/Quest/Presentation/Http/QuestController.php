@@ -424,12 +424,20 @@ class QuestController extends Controller
 
         $clanMembership = $user->clanMembership;
         if (! $clanMembership) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('Вы не состоите в клане.')], 403);
+            }
+
             return redirect()->back()->with('quest_error', 'Вы не состоите в клане.');
         }
 
         $clan = $clanMembership->clan;
 
         if ((int) $clan->owner_id !== $user->id) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('Только лидер клана может отменить квест.')], 403);
+            }
+
             return redirect()->back()->with('quest_error', 'Только лидер клана может отменить квест.');
         }
 
@@ -460,6 +468,10 @@ class QuestController extends Controller
         });
 
         $redirectRoute = $npcId ? redirect()->route('npc', ['id' => $npcId]) : redirect()->route('quests', ['tab' => 'clan']);
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => __('Клановый квест отменён.')]);
+        }
 
         return $redirectRoute->with('quest_success', 'Клановый квест отменён.');
     }

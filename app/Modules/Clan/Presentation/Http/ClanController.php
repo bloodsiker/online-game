@@ -34,6 +34,7 @@ use App\Modules\Clan\Application\UseCases\SaveClanRoles;
 use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Models\ClanJoinRequest;
 use App\Modules\Clan\Domain\Models\ClanRole;
+use App\Modules\Clan\Presentation\ViewData\ClanPage;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -70,6 +71,7 @@ class ClanController extends Controller
         private readonly GetClanBossPage $getClanBossPage,
         private readonly GetClanLogsPage $getClanLogsPage,
         private readonly GetPublicClanPage $getPublicClanPage,
+        private readonly ClanPage $clanPage,
     ) {}
 
     public function membersFrame(): View
@@ -145,28 +147,14 @@ class ClanController extends Controller
         return redirect()->route('clan.rating');
     }
 
-    public function acceptApplication(ClanJoinRequest $application): RedirectResponse
+    public function acceptApplication(ClanJoinRequest $application): RedirectResponse|JsonResponse
     {
-        try {
-            $this->clanApplicationService->accept(Auth::user(), $application);
-            session()->flash('message', __('clan.application.accepted'));
-        } catch (RuntimeException $exception) {
-            session()->flash('message', $exception->getMessage());
-        }
-
-        return redirect()->route('clan.member');
+        return $this->action('clan.member', __('clan.application.accepted'), fn () => $this->clanApplicationService->accept(Auth::user(), $application));
     }
 
-    public function declineApplication(ClanJoinRequest $application): RedirectResponse
+    public function declineApplication(ClanJoinRequest $application): RedirectResponse|JsonResponse
     {
-        try {
-            $this->clanApplicationService->decline(Auth::user(), $application);
-            session()->flash('message', __('clan.application.declined'));
-        } catch (RuntimeException $exception) {
-            session()->flash('message', $exception->getMessage());
-        }
-
-        return redirect()->route('clan.member');
+        return $this->action('clan.member', __('clan.application.declined'), fn () => $this->clanApplicationService->decline(Auth::user(), $application));
     }
 
     public function withdrawApplication(ClanJoinRequest $application): RedirectResponse
@@ -181,17 +169,15 @@ class ClanController extends Controller
         return redirect()->route('clan.rating');
     }
 
-    public function member(): View|RedirectResponse
+    public function member(): View|RedirectResponse|JsonResponse
     {
         try {
             $page = $this->getClanMemberPage->execute(Auth::user());
         } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-
-            return redirect()->route('clan');
+            return $this->clanPage->unavailable($e->getMessage());
         }
 
-        return view('clan::member', [
+        return $this->clanPage->respond('member', [
             'clan' => $page->clan,
             'rows' => $page->rows,
             'membership' => $page->membership,
@@ -203,20 +189,16 @@ class ClanController extends Controller
         ]);
     }
 
-    public function role(): View|RedirectResponse
+    public function role(): View|RedirectResponse|JsonResponse
     {
         try {
             $page = $this->getClanRolePage->execute(Auth::user());
         } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-
-            return redirect()->route('clan');
+            return $this->clanPage->unavailable($e->getMessage());
         }
 
-        return view('clan::role', [
-            'clan' => $page->clan,
+        return $this->clanPage->respond('role', [
             'roles' => $page->roles,
-            'membership' => $page->membership,
             'permissions' => $page->permissions,
             'canChangePerms' => $page->canChangePerms,
         ]);
@@ -245,28 +227,14 @@ class ClanController extends Controller
         return redirect()->route('clan.member');
     }
 
-    public function cancelRequest(ClanJoinRequest $joinRequest): RedirectResponse
+    public function cancelRequest(ClanJoinRequest $joinRequest): RedirectResponse|JsonResponse
     {
-        try {
-            $this->cancelClanRequest->execute(Auth::user(), $joinRequest);
-            session()->flash('message', 'Заявка отменена.');
-        } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-        }
-
-        return redirect()->route('clan.member');
+        return $this->action('clan.member', __('Заявка отменена.'), fn () => $this->cancelClanRequest->execute(Auth::user(), $joinRequest));
     }
 
-    public function invite(Request $request): RedirectResponse
+    public function invite(Request $request): RedirectResponse|JsonResponse
     {
-        try {
-            $this->inviteToClan->execute(Auth::user(), $request->input('invite_nick'));
-            session()->flash('message', 'Приглашение в клан отправлено');
-        } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-        }
-
-        return redirect()->route('clan.member');
+        return $this->action('clan.member', __('Приглашение в клан отправлено'), fn () => $this->inviteToClan->execute(Auth::user(), $request->input('invite_nick')));
     }
 
     /** Принятие приглашения из чата (переход по ссылке из iframe чата). */
@@ -315,108 +283,60 @@ class ClanController extends Controller
         }
     }
 
-    public function leaveClan(): RedirectResponse
+    public function leaveClan(): RedirectResponse|JsonResponse
     {
-        try {
-            $this->leaveClan->execute(Auth::user());
-            session()->flash('message', 'Вы покинули клан.');
-        } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-        }
-
-        return redirect()->route('clan');
+        return $this->action('clan', __('Вы покинули клан.'), fn () => $this->leaveClan->execute(Auth::user()), redirectOnSuccess: true);
     }
 
-    public function kickMember(User $target): RedirectResponse
+    public function kickMember(User $target): RedirectResponse|JsonResponse
     {
-        try {
-            $this->kickClanMember->execute(Auth::user(), $target);
-            session()->flash('message', 'Игрок исключён из клана.');
-        } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-        }
-
-        return redirect()->route('clan.member');
+        return $this->action('clan.member', __('Игрок исключён из клана.'), fn () => $this->kickClanMember->execute(Auth::user(), $target));
     }
 
-    public function saveMemberRoles(Request $request): RedirectResponse
+    public function saveMemberRoles(Request $request): RedirectResponse|JsonResponse
     {
-        try {
-            $this->saveClanMemberRoles->execute(Auth::user(), $request->input('form.mem', []));
-            session()->flash('message', 'Звания участников сохранены.');
-        } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-        }
-
-        return redirect()->route('clan.member');
+        return $this->action('clan.member', __('Звания участников сохранены.'), fn () => $this->saveClanMemberRoles->execute(Auth::user(), $request->input('form.mem', [])));
     }
 
-    public function addRole(Request $request): RedirectResponse
+    public function addRole(Request $request): RedirectResponse|JsonResponse
     {
-        try {
-            $this->addClanRole->execute(Auth::user(), $request->input('name'));
-            session()->flash('message', 'Звание добавлено.');
-        } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-        }
-
-        return redirect()->route('clan.role');
+        return $this->action('clan.role', __('Звание добавлено.'), fn () => $this->addClanRole->execute(Auth::user(), $request->input('name')));
     }
 
-    public function deleteRole(ClanRole $role): RedirectResponse
+    public function deleteRole(ClanRole $role): RedirectResponse|JsonResponse
     {
-        try {
-            $this->deleteClanRole->execute(Auth::user(), $role);
-            session()->flash('message', 'Звание удалено.');
-        } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-        }
-
-        return redirect()->route('clan.role');
+        return $this->action('clan.role', __('Звание удалено.'), fn () => $this->deleteClanRole->execute(Auth::user(), $role));
     }
 
-    public function saveRoles(Request $request): RedirectResponse
+    public function saveRoles(Request $request): RedirectResponse|JsonResponse
     {
-        try {
-            $this->saveClanRoles->execute(Auth::user(), $request->input('form.grades', []));
-            session()->flash('message', 'Полномочия сохранены.');
-        } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-        }
-
-        return redirect()->route('clan.role');
+        return $this->action('clan.role', __('Полномочия сохранены.'), fn () => $this->saveClanRoles->execute(Auth::user(), $request->input('form.grades', [])));
     }
 
-    public function information(): View|RedirectResponse
+    public function information(): View|RedirectResponse|JsonResponse
     {
         try {
             $page = $this->getClanInformationPage->execute(Auth::user());
         } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-
-            return redirect()->route('clan');
+            return $this->clanPage->unavailable($e->getMessage());
         }
 
-        return view('clan::information', [
+        return $this->clanPage->respond('information', [
             'clan' => $page->clan,
-            'membership' => $page->membership,
             'canChangeNews' => $page->canChangeNews,
         ]);
     }
 
-    public function characteristics(): View|RedirectResponse
+    public function characteristics(): View|RedirectResponse|JsonResponse
     {
         try {
             $page = $this->getClanCharacteristicsPage->execute(Auth::user());
         } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-
-            return redirect()->route('clan');
+            return $this->clanPage->unavailable($e->getMessage());
         }
 
-        return view('clan::characteristics', [
+        return $this->clanPage->respond('characteristics', [
             'clan' => $page->clan,
-            'membership' => $page->membership,
             'nextLevel' => $page->nextLevel,
             'currentLevelExperience' => $page->currentLevelExperience,
             'experienceToNextLevel' => $page->experienceToNextLevel,
@@ -424,76 +344,53 @@ class ClanController extends Controller
         ]);
     }
 
-    public function saveDescription(Request $request): RedirectResponse
+    public function saveDescription(Request $request): RedirectResponse|JsonResponse
     {
-        try {
-            $this->saveClanDescription->execute(Auth::user(), $request->input('description', ''));
-            session()->flash('message', 'Описание клана сохранено.');
-        } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-        }
-
-        return redirect()->route('clan.information');
+        return $this->action('clan.information', __('Описание клана сохранено.'), fn () => $this->saveClanDescription->execute(Auth::user(), $request->input('description', '')));
     }
 
-    public function saveNews(Request $request): RedirectResponse
+    public function saveNews(Request $request): RedirectResponse|JsonResponse
     {
-        try {
-            $this->saveClanNews->execute(
-                Auth::user(),
-                $request->input('news_1', ''),
-                $request->input('news_2', ''),
-                $request->input('news_3', ''),
-            );
-            session()->flash('message', 'Новости клана сохранены.');
-        } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-        }
-
-        return redirect()->route('clan.information');
+        return $this->action('clan.information', __('Новости клана сохранены.'), fn () => $this->saveClanNews->execute(
+            Auth::user(),
+            $request->input('news_1', ''),
+            $request->input('news_2', ''),
+            $request->input('news_3', ''),
+        ));
     }
 
-    public function quests(Request $request): View|RedirectResponse
+    public function quests(): View|RedirectResponse|JsonResponse
     {
         try {
             $page = $this->getClanQuestsPage->execute(Auth::user());
         } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-
-            return redirect()->route('clan');
+            return $this->clanPage->unavailable($e->getMessage());
         }
 
-        return view('clan::quests', [
+        return $this->clanPage->respond('quests', [
             'clan' => $page->clan,
             'isLeader' => $page->isLeader,
             'activeQuests' => $page->activeQuests,
             'availableQuests' => $page->availableQuests,
             'history' => $page->history,
-            'membership' => $page->membership,
         ]);
     }
 
-    public function boss(Request $request): View|RedirectResponse
+    public function boss(Request $request): View|RedirectResponse|JsonResponse
     {
         try {
             $archiveRunId = $request->integer('run') ?: null;
             $page = $this->getClanBossPage->execute(Auth::user(), $archiveRunId);
         } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-
-            return redirect()->route('clan');
+            return $this->clanPage->unavailable($e->getMessage());
         }
 
-        return view('clan::boss', [
-            'clan' => $page->clan,
-            'membership' => $page->membership,
+        return $this->clanPage->respond('boss', [
             'run' => $page->run,
             'currentState' => $page->currentState,
             'previousBosses' => $page->previousBosses,
-            'nextBoss' => $page->nextBoss,
             'upcomingBosses' => $page->upcomingBosses,
             'damageRows' => $page->damageRows,
-            'myContribution' => $page->myContribution,
             'hitsLeft' => $page->hitsLeft,
             'personalAvailableAt' => $page->personalAvailableAt,
             'archiveRuns' => $page->archiveRuns,
@@ -506,7 +403,7 @@ class ClanController extends Controller
         ]);
     }
 
-    public function logs(Request $request): View|RedirectResponse
+    public function logs(Request $request): View|RedirectResponse|JsonResponse
     {
         try {
             $page = $this->getClanLogsPage->execute(
@@ -515,17 +412,35 @@ class ClanController extends Controller
                 $request->query('player'),
             );
         } catch (RuntimeException $e) {
-            session()->flash('message', $e->getMessage());
-
-            return redirect()->route('clan');
+            return $this->clanPage->unavailable($e->getMessage());
         }
 
-        return view('clan::logs', [
+        return $this->clanPage->respond('logs', [
             'logs' => $page->logs,
             'actions' => $page->actions,
-            'membership' => $page->membership,
             'filterAction' => $page->filterAction,
             'filterUser' => $page->filterUser,
         ]);
+    }
+
+    private function action(string $route, string $message, callable $operation, bool $redirectOnSuccess = false): RedirectResponse|JsonResponse
+    {
+        try {
+            $operation();
+        } catch (RuntimeException $e) {
+            return request()->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : redirect()->route($route)->with('message', $e->getMessage());
+        }
+
+        if (request()->expectsJson()) {
+            if ($redirectOnSuccess) {
+                session()->flash('message', $message);
+            }
+
+            return response()->json(['message' => $message, 'redirect' => $redirectOnSuccess ? route($route) : null]);
+        }
+
+        return redirect()->route($route)->with('message', $message);
     }
 }

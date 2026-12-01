@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Clan;
 
+use App\Modules\Auth\Presentation\Http\Middleware\EnsureEmailIsVerified;
+use App\Modules\Auth\Presentation\Http\Middleware\EnsureSingleLoginSession;
 use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatMessageTranslator;
 use App\Modules\Chat\Domain\Events\ChatMessageCreated;
@@ -19,6 +21,7 @@ use App\Modules\Clan\Domain\Enums\ClanPermission;
 use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Models\ClanJoinRequest;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
+use App\Modules\User\Presentation\Http\Middleware\ApplyGameLocale;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -283,6 +286,38 @@ class ClanInviteTest extends TestCase
         $this->assertDatabaseHas('clan_members', ['user_id' => $this->candidate->id, 'clan_id' => $otherClan->id]);
         $this->assertDatabaseMissing('clan_members', ['user_id' => $this->candidate->id, 'clan_id' => $this->clanId]);
         $this->assertSame(ClanJoinRequestStatus::REQUEST, $application->fresh()->status);
+
+        $this->withoutMiddleware([ApplyGameLocale::class, EnsureEmailIsVerified::class, EnsureSingleLoginSession::class])
+            ->actingAs($this->leader)
+            ->postJson(route('clan.application.accept', $application))
+            ->assertUnprocessable()
+            ->assertJsonPath('message', __('clan.application.already_in_another_clan'));
+    }
+
+    public function test_clan_vue_roster_refreshes_after_accepting_an_application(): void
+    {
+        $application = ClanJoinRequest::query()->create([
+            'clan_id' => $this->clanId, 'user_id' => $this->candidate->id,
+            'status' => ClanJoinRequestStatus::REQUEST,
+        ]);
+
+        $this->withoutMiddleware([ApplyGameLocale::class, EnsureEmailIsVerified::class, EnsureSingleLoginSession::class])
+            ->actingAs($this->leader)->getJson(route('clan.member'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.members')
+            ->assertJsonPath('data.requests.0.accept', route('clan.application.accept', $application));
+
+        $this->postJson(route('clan.application.accept', $application))->assertOk();
+
+        $this->getJson(route('clan.member'))
+            ->assertOk()
+            ->assertJsonCount(2, 'data.members')
+            ->assertJsonCount(0, 'data.requests');
+
+        $this->actingAs($this->candidate)->getJson(route('clan.role'))
+            ->assertOk()
+            ->assertJsonPath('data.save', null)
+            ->assertJsonPath('data.roles.0.editable', false);
     }
 
     private function createTables(): void
