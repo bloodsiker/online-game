@@ -181,6 +181,8 @@ onBeforeUnmount(() => {
                 :colspan="cell?.colspan > 1 ? cell.colspan : null" :rowspan="cell?.rowspan > 1 ? cell.rowspan : null">
                 <MapCell v-if="cell" :cell="cell" :marker="marker === cell.id" :arriving="arriving === cell.id"
                          :marked="marked.has(cell.id)" :counter="live.counters.value.get(cell.id) ?? null" />
+                <div v-else-if="grid.emptyAreas?.[rowIndex]?.[columnIndex]"
+                     :class="`a${grid.emptyAreas[rowIndex][columnIndex]} map-empty-area-fill`" aria-hidden="true"></div>
             </td>
         </tr>
         <tr><th :colspan="grid.columns" class="t0" align="left"></th></tr>

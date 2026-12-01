@@ -41,6 +41,7 @@ class DatabaseSeeder extends Seeder
         $this->call(OvergrownRoadLocationSeeder::class);
         $this->call(WatchHillsSeeder::class);
         $this->call(GranitePassSeeder::class);
+        $this->call(ZarechyeSeeder::class);
         $this->call(LibraryEquipmentSeeder::class);
         $this->call(LibraryEventsSeeder::class);
         $this->call(LibrarySkillsSeeder::class);

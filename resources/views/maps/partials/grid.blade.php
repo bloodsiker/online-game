@@ -22,9 +22,10 @@
     <tr style="@if(request()->has('hide')) display: none; @endif">
         <th colspan="{{ $mapGrid->columns }}" class="t0" align="left"></th>
     </tr>
-    @foreach($mapGrid->rows as $mapRow)
+    @foreach($mapGrid->rows as $rowIndex => $mapRow)
         <tr>
-            @foreach($mapRow as $cell)
+            @foreach($mapRow as $columnIndex => $cell)
+                @php($emptyArea = $cell === null ? ($mapGrid->emptyAreas[$rowIndex][$columnIndex] ?? null) : null)
                 <td width="48" height="48"@if($cell?->colspan > 1) colspan="{{ $cell->colspan }}"@endif @if($cell?->rowspan > 1) rowspan="{{ $cell->rowspan }}"@endif>
                     @if($cell)
                         <div class="a{{ $cell->area }}">
@@ -51,6 +52,8 @@
                                 </div>
                             </div>
                         </div>
+                    @elseif($emptyArea)
+                        <div class="a{{ $emptyArea }} map-empty-area-fill" aria-hidden="true"></div>
                     @endif
                 </td>
             @endforeach

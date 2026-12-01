@@ -457,6 +457,7 @@
                                                                                     <table class="coll w100 p10h p2v brd2-all">
                                                                                         <tbody>
                                                                                         @foreach($mapAreas as $areaId => $area)
+                                                                                        @continue(isset($area['show_in_legend']) && ! $area['show_in_legend'])
                                                                                         <tr class="bg_l">
                                                                                             <td class="brd2-top brd2-bt b">
                                                                                                 <span class="line-align"

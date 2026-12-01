@@ -395,6 +395,17 @@
                                                                                                         class="listloc">102</span></span>
                                                                                             </td>
                                                                                         </tr>
+                                                                                        <tr class="bg_l">
+                                                                                            <td class="brd2-top brd2-bt b">
+                                                                                                <span class="line-align" onclick="mark_l(35,2)"
+                                                                                                      onmouseover="mark_l(35,1)"
+                                                                                                      onmouseout="mark_l(35,0)"><span
+                                                                                                        class="listloc">35</span> <span
+                                                                                                        style="font-size:18px;">←</span> <a
+                                                                                                        href="{{ map_transition_url('W3stL4nd9X', 1705) }}">{{ __('Заречье') }}</a> <span
+                                                                                                        class="listloc">1705</span></span>
+                                                                                            </td>
+                                                                                        </tr>
                                                                                         </tbody>
                                                                                     </table>
                                                                                 </td>

@@ -16,12 +16,14 @@ final readonly class MapGrid
     /**
      * @param  list<list<?MapGridCell>>  $rows
      * @param  array<string, string>  $areaColors
+     * @param  list<list<?string>>  $emptyAreas
      */
     public function __construct(
         public int $width,
         public int $columns,
         public array $rows,
         public array $areaColors,
+        public array $emptyAreas = [],
     ) {}
 
     public function hasLocation(int $locationId): bool
@@ -44,6 +46,7 @@ final readonly class MapGrid
             'width' => $this->width,
             'columns' => $this->columns,
             'areas' => $this->areaColors,
+            'emptyAreas' => $this->emptyAreas,
             'rows' => array_map(
                 static fn (array $row): array => array_map(static fn (?MapGridCell $cell): ?array => $cell?->toArray(), $row),
                 $this->rows,

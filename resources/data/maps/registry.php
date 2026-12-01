@@ -13,5 +13,6 @@ return [
     'subcity/main' => 'subcity/main.php',
     'subcity/overgrown_road' => 'overgrown_road.php',
     'subcity/watch_hills' => 'watch_hills.php',
+    'subcity/zarechye' => 'zarechye.php',
     'subcity/zabytiy_kurgan' => 'subcity/zabytiy_kurgan.php',
 ];

@@ -92,6 +92,11 @@ a:active {
     box-sizing: border-box;
 }
 
+.map-empty-area-fill {
+    width: 48px;
+    height: 48px;
+}
+
 .s2box s {
     display: none;
 }

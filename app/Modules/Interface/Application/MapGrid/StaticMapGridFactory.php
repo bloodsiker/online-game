@@ -34,8 +34,10 @@ final class StaticMapGridFactory
 
         $covered = [];
         $rows = [];
+        $emptyAreas = [];
         for ($row = $firstRow; $row < $lastRow; $row++) {
             $line = [];
+            $emptyAreaLine = [];
             for ($column = $firstColumn; $column < $lastColumn; $column++) {
                 if (isset($covered[$row][$column])) {
                     continue;
@@ -48,8 +50,10 @@ final class StaticMapGridFactory
                     }
                 }
                 $line[] = $cell;
+                $emptyAreaLine[] = $cell === null ? ($data['empty_areas'][$row][$column] ?? null) : null;
             }
             $rows[] = $line;
+            $emptyAreas[] = $emptyAreaLine;
         }
 
         return new MapGrid(
@@ -57,6 +61,7 @@ final class StaticMapGridFactory
             columns: $columns,
             rows: $rows,
             areaColors: array_map(static fn (array $area): string => (string) ($area['color'] ?? 'rgba(210, 240, 185, 0.6)'), $data['areas']),
+            emptyAreas: $emptyAreas,
         );
     }
 
