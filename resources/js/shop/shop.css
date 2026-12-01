@@ -147,10 +147,22 @@ body { margin: 0; font: 11px Tahoma, Geneva, sans-serif; color: #49382d; }
 .shop-sell-grid { display: grid; grid-template-columns: repeat(auto-fill, 72px); padding: 0; margin: 0; list-style: none; }
 .shop-sell-grid .shop-item-frame { margin: 0; }
 .shop-sell-grid .bpdig { position: absolute; bottom: 6px; left: 6px; margin: 0; padding: 0 3px; background: #6e534c; color: #f6d9a6; }
-.shop-sell-dialog { width: min(380px, calc(100vw - 20px)); padding: 0; border: 0; background: transparent; }
+.shop-sell-dialog { width: 380px; max-width: calc(100vw - 20px); max-height: calc(100vh - 20px); padding: 0; border: 0; background: transparent; overflow: visible; }
 .shop-sell-dialog::backdrop { background: rgba(0, 0, 0, .45); }
-.shop-sell-dialog form { text-align: center; padding: 6px; }
-.shop-sell-dialog-qty { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0; }
+.shop-sell-dialog form { margin: 0; }
+.shop-sell-dialog .popup_global_content { padding: 16px 20px !important; }
+.sell-dialog__question { margin: 0 0 16px; line-height: 1.5; text-align: center; }
+.sell-dialog__item { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 16px; }
+.sell-dialog__frame { position: relative; flex: 0 0 72px; width: 72px; height: 71px; }
+.sell-dialog__frame img { position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; object-fit: cover; }
+.sell-dialog__frame::after { content: ''; position: absolute; inset: 0; background: url(/main/images/user-reward-frame.png) 0 0 no-repeat; pointer-events: none; }
+.coin-icon { display: inline-block; width: 11px; height: 11px; vertical-align: middle; border: 0; }
+.sell-dialog__name { font-weight: bold; line-height: 1.5; overflow-wrap: anywhere; }
+.sell-dialog__qty { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; margin: 0 0 12px; }
+.sell-dialog__qty .shop-amount { float: none; margin: 0 10px; height: 23px; line-height: 23px; }
+.sell-dialog__qty input[type=text] { box-sizing: content-box; width: 34px; margin: 0; }
+.sell-dialog__total { text-align: center; margin: 0 0 16px; }
+.sell-dialog__actions { display: flex; align-items: center; justify-content: center; gap: 12px; }
 @media (max-width: 670px) {
     .shop-page .shop-layout { grid-template-columns: minmax(0, 1fr); }
 }

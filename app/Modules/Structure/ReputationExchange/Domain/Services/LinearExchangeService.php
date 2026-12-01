@@ -45,6 +45,6 @@ readonly class LinearExchangeService implements ReputationExchangeStrategy
 
     public function viewName(): string
     {
-        return 'reputation_exchange::index';
+        return 'reputation_exchange::vue-page';
     }
 }

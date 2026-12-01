@@ -21,7 +21,7 @@ const availableItems = computed(() => page.items.map(item => ({ ...item, left: i
 
 async function choose(item) {
     selected.value = item;
-    quantity.value = 1;
+    quantity.value = item.left;
     window.hideItemTooltip?.();
     await nextTick();
     dialog.value.showModal();
@@ -58,23 +58,35 @@ function add() {
         <p v-else class="shop-empty">{{ t(search ? 'Ничего не найдено.' : 'Нет предметов, которые можно продать в магазин.') }}</p>
     </ShopPanel>
 
-    <dialog ref="dialog" class="shop-sell-dialog" aria-labelledby="shop-sell-title" @close="selected = null">
-        <ShopPanel v-if="selected" :title="t('Продать товар')">
-            <form method="post" :action="page.routes.add" @submit.prevent="add">
-                <p id="shop-sell-title" :style="{ color: selected.color }"><b>{{ selected.name }}</b></p>
-                <a class="shop-item-frame" :href="selected.infoUrl" target="_blank" rel="noopener">
-                    <img :src="selected.image" alt="">
-                </a>
-                <div class="shop-sell-dialog-qty">
-                    <ShopAmount v-model="quantity" :max="selected.left" />
-                    <button type="button" @click="quantity = selected.left">{{ t('Всё') }} ({{ selected.left }})</button>
-                </div>
-                <ShopCost :coins="selected.sellPrice * quantity" />
-                <div class="shop-cart-actions">
-                    <b class="butt1 pointer"><b><input type="submit" :value="t('В корзину')" :disabled="busy"></b></b>
-                    <b class="butt1 pointer"><b><input type="button" :value="t('Отменить')" @click="dialog.close()"></b></b>
-                </div>
-            </form>
-        </ShopPanel>
+    <dialog ref="dialog" class="shop-sell-dialog" aria-labelledby="shop-sell-title" @close="selected = null" @click.self="dialog.close()">
+        <form v-if="selected" method="post" :action="page.routes.add" autocomplete="off" @submit.prevent="add">
+            <div class="popup_global_container">
+                <div class="popup-top-left"><div class="popup-top-right"><div class="popup-top-center">
+                    <div class="popup_global_title" id="shop-sell-title">{{ t('Продажа предмета') }}</div>
+                </div></div><button type="button" class="popup_global_close_btn" :aria-label="t('Закрыть')" @click="dialog.close()"></button></div>
+                <div class="popup-left-center"><div class="popup-right-center"><div class="popup_global_content">
+                    <div class="sell-dialog__question redd">{{ t('Сколько штук добавить в корзину на продажу?') }}</div>
+                    <div class="sell-dialog__item">
+                        <span class="sell-dialog__frame"><img :src="selected.image" :alt="selected.name"></span>
+                        <div>
+                            <div class="sell-dialog__name" :style="{ color: selected.color }">{{ selected.name }}</div>
+                            <div>{{ t('Цена за 1 шт:') }} <b>{{ selected.sellPrice.toLocaleString('ru-RU') }}</b> <img class="coin-icon" src="/img/icon/m_game.gif" width="11" height="11" alt="Монеты"></div>
+                        </div>
+                    </div>
+                    <div v-if="selected.left > 1" class="sell-dialog__qty">
+                        <b>{{ t('Количество:') }}</b>
+                        <ShopAmount v-model="quantity" :max="selected.left" />
+                        <span>{{ t('из') }} {{ selected.left }}</span>
+                        <b class="butt1 pointer"><b><input type="button" :value="t('Все')" class="redd" style="width:60px" @click="quantity = selected.left"></b></b>
+                    </div>
+                    <div class="sell-dialog__total">{{ t('Вы получите:') }} <b class="redd">{{ (selected.sellPrice * quantity).toLocaleString('ru-RU') }}</b> <img class="coin-icon" src="/img/icon/m_game.gif" width="11" height="11" alt="Монеты"></div>
+                    <div class="sell-dialog__actions">
+                        <b class="butt1 pointer"><b><input type="submit" :value="t('В корзину')" class="redd" style="width:100px" :disabled="busy"></b></b>
+                        <b class="butt1 pointer"><b><input type="button" :value="t('Отмена')" class="redd" style="width:100px" @click="dialog.close()"></b></b>
+                    </div>
+                </div></div></div>
+                <div class="popup-left-bottom"><div class="popup-right-bottom"><div class="popup-bottom-center"></div></div></div>
+            </div>
+        </form>
     </dialog>
 </template>

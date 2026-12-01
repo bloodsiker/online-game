@@ -24,6 +24,7 @@ Wide cinematic panoramic landscape, strict 5:2 aspect ratio (2.5:1), painterly d
 | 16 | Пепельные Предгорья | Вход в Пепельные Предгорья, Выжженный Склон, Тропа Сухого Пепла, Серая Осыпь, Обугленная Роща. |
 | 17 | Пепельные Глубины | Вход в Пепельные Глубины (карта подготовлена, локаций пока нет). |
 | 18 | Подскальная дорога | Дорога у подножия скалы между Карригмором и Заваленной Штольней (локаций пока нет). |
+| 20 | Заречье | Каменистый выход от западных ворот Нейрина, полуразваленный мост через реку, маленький пригород за рекой. |
 
 Подземелья (карта «dungeon») в публичном профиле игрока не показываются — для них промпты не нужны.
 
@@ -121,4 +122,10 @@ Fantasy MMORPG location banner: interior of a vast underground cave system, no s
 
 ```text
 Fantasy MMORPG location banner: an old road running beneath a towering rock cliff: a narrow cobbled track hugging the base of a huge overhanging granite wall, loose boulders and fallen stones at the roadside, a cracked wooden cart wheel and a rotten signpost, thin waterfalls of meltwater trickling down the rock, cold blue shadow under the overhang with a warm glow of the town far behind, a dark mine entrance faintly visible at the far end of the road, heavy and slightly ominous mood. Wide cinematic panoramic landscape, strict 5:2 aspect ratio (2.5:1), painterly dark-fantasy MMORPG environment concept art, rich detail, atmospheric depth, warm gold light against deep shadows, one consistent art style for the whole series. Composition: the main subject sits in the upper two-thirds; the bottom 30% is a calm, darker foreground (ground, water, mist) with no important details, because the website overlays a dark gradient and the map name there. No characters, no creatures in the foreground, no text, no letters, no watermark, no frame, no border. --ar 5:2
+```
+
+## 20. Заречье
+
+```text
+Fantasy MMORPG location banner: the riverside suburb west of a fantasy capital: a stony road leaving the city's western gate, a half-ruined old stone-and-timber bridge with missing planks and sagging handrails crossing a calm dark river, a small humble suburb of a few cottages with smoking chimneys and warm lit windows on the far bank, reeds along the water, late afternoon sky with soft mist over the river, dangerous yet quietly welcoming mood. Wide cinematic panoramic landscape, strict 5:2 aspect ratio (2.5:1), painterly dark-fantasy MMORPG environment concept art, rich detail, atmospheric depth, warm gold light against deep shadows, one consistent art style for the whole series. Composition: the main subject sits in the upper two-thirds; the bottom 30% is a calm, darker foreground (ground, water, mist) with no important details, because the website overlays a dark gradient and the map name there. No characters, no creatures in the foreground, no text, no letters, no watermark, no frame, no border. --ar 5:2
 ```

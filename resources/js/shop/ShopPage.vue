@@ -127,10 +127,10 @@ function navigate(url, push = true) {
 
 function add(itemId, quantity) {
     const field = selling.value ? 'item_id' : 'shop_item_id';
-    mutate(page.value.routes.add, { [field]: itemId, quantity });
+    mutate(page.value.routes.add, { [field]: itemId, quantity }, false, selling.value);
 }
 
-function mutate(url, body, checkout = false) {
+function mutate(url, body, checkout = false, silentSuccess = false) {
     if (busy.value || needsRefresh.value) return;
     run(async () => {
         await queue.flush();
@@ -141,7 +141,7 @@ function mutate(url, body, checkout = false) {
             needsRefresh.value = true;
             throw error;
         }
-        showNotice(result.message || (checkout ? t('Товары куплены.') : ''));
+        showNotice(silentSuccess ? '' : (result.message || (checkout ? t('Товары куплены.') : '')));
         if (checkout) {
             window.parent.sendToFrame?.('character-frame', {
                 money: page.value.money,

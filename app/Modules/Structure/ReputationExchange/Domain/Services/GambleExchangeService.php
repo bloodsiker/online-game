@@ -173,6 +173,6 @@ readonly class GambleExchangeService implements ReputationExchangeStrategy
 
     public function viewName(): string
     {
-        return 'reputation_exchange::gamble';
+        return 'reputation_exchange::vue-page';
     }
 }
