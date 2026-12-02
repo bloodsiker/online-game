@@ -36,9 +36,11 @@ class GetMessages
     {
         $messages = $this->repository->getForChannel($user, $channel, $afterId, $limit);
 
-        $locale = $this->settings->get((int) $user->id)['language'];
+        $settings = $this->settings->get((int) $user->id);
+        $locale = $settings['language'];
+        $timezone = $settings['chat_time_mode'] === 'local' ? $settings['chat_timezone'] : 'UTC';
 
-        return array_map(fn (ChatMessage $msg) => $this->mapToDTO($msg, $user, $channel, $locale), $messages);
+        return array_map(fn (ChatMessage $msg) => $this->mapToDTO($msg, $user, $channel, $locale, $timezone), $messages);
     }
 
     public function filterValidIds(User $user, ChatChannel $channel, array $ids): array
@@ -46,7 +48,7 @@ class GetMessages
         return $this->repository->filterValidIds($user, $channel, $ids);
     }
 
-    public function mapToDTO(ChatMessage $msg, User $user, ChatChannel $viewChannel, string $locale): ChatMessageDTO
+    public function mapToDTO(ChatMessage $msg, User $user, ChatChannel $viewChannel, string $locale, string $timezone = 'UTC'): ChatMessageDTO
     {
         $senderName = $msg->sender?->name ?? 'Система';
         $targetName = $msg->targetName();
@@ -93,7 +95,7 @@ class GetMessages
             target_user_id: $msg->target_user_id === null ? null : (int) $msg->target_user_id,
             sender_id: $msg->user_id ?? 0,
             content: $content,
-            time: $msg->created_at->format('H:i'),
+            time: $msg->created_at->copy()->setTimezone($timezone)->format('H:i'),
             is_own: $isOwn,
             reply_to: $replyTo,
             sender_level: $msg->sender?->player?->lvl,

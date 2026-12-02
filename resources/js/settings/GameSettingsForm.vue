@@ -4,6 +4,7 @@ import SettingField from './SettingField.vue';
 import SettingsSelect from './SettingsSelect.vue';
 import HotkeysEditor from './HotkeysEditor.vue';
 import ChangePasswordModal from './ChangePasswordModal.vue';
+import { getTimezoneOptions } from '../chat/timezones.js';
 
 const props = defineProps({
     game: { type: Object, required: true },
@@ -16,6 +17,8 @@ const props = defineProps({
 const settings = props.game.settings;
 const form = reactive({
     language: settings.language ?? 'ru',
+    chat_time_mode: settings.chat_time_mode ?? 'server',
+    chat_timezone: settings.chat_timezone ?? 'Europe/Kyiv',
     chat_sound_enabled: Boolean(settings.chat_sound_enabled),
     volume: Number(settings.volume ?? 50),
     sound_mention: Number(settings.sound_mention ?? 0),
@@ -45,6 +48,11 @@ const mapSideOptions = computed(() => [
     { value: 'right', label: props.labels.map_right },
     { value: 'left', label: props.labels.map_left },
 ]);
+const chatTimeModeOptions = computed(() => [
+    { value: 'server', label: props.labels.server_time },
+    { value: 'local', label: props.labels.local_time },
+]);
+const timezoneOptions = computed(() => getTimezoneOptions(form.chat_timezone));
 const soundFields = [
     ['sound_mention', 'sound_mention'],
     ['sound_private', 'sound_private'],
@@ -88,6 +96,8 @@ function submit() {
     if (props.busy) return;
     const body = new URLSearchParams();
     body.set('language', form.language);
+    body.set('chat_time_mode', form.chat_time_mode);
+    body.set('chat_timezone', form.chat_timezone);
     const booleans = [
         'chat_sound_enabled', 'mute_open_chat', 'show_map', 'show_hotbar',
         'show_item_tooltips', 'weather_effects', 'catch_up_actions',
@@ -123,6 +133,16 @@ onBeforeUnmount(stopPreview);
         <section class="game-settings-section">
             <h2>{{ labels.chat }}</h2>
             <div class="game-settings-grid">
+                <SettingField :label="labels.chat_time_mode" label-for="setting-chat-time-mode" :hint="labels.chat_time_mode_hint">
+                    <SettingsSelect id="setting-chat-time-mode" v-model="form.chat_time_mode" name="chat_time_mode"
+                                    :label="labels.chat_time_mode" :options="chatTimeModeOptions" />
+                </SettingField>
+
+                <SettingField v-if="form.chat_time_mode === 'local'" :label="labels.chat_timezone" label-for="setting-chat-timezone" :hint="labels.chat_timezone_hint">
+                    <SettingsSelect id="setting-chat-timezone" v-model="form.chat_timezone" name="chat_timezone"
+                                    :label="labels.chat_timezone" :options="timezoneOptions" />
+                </SettingField>
+
                 <SettingField :label="labels.chat_sound_enabled" label-for="setting-chat-sound-enabled"
                               :hint="labels.chat_sound_enabled_hint">
                     <input id="setting-chat-sound-enabled" v-model="form.chat_sound_enabled" class="game-settings-checkbox" type="checkbox">

@@ -67,6 +67,10 @@
         .hit-hp { color: #555; font-weight: normal; }
         .hit-action { color: #201610; }
         .hit-action p { margin: 1px 0; }
+        .damage-summary { margin-bottom: 8px; }
+        .damage-summary th, .damage-summary td { padding: 4px 8px; border-bottom: 1px solid #e8d4bc; text-align: left; }
+        .damage-summary th { color: #8b2f16; background: url({{ asset('main/images/tbl-usi_bg-light.gif') }}) repeat; }
+        .damage-summary .damage-value { text-align: right; white-space: nowrap; font-weight: bold; }
 
         /* цвета {{ __("из") }} боёвки */
         .color-red    { color: red; }
@@ -129,6 +133,29 @@
             <td class="tbl-usi_left">&nbsp;</td>
             <td class="tbl-usi_bg" valign="top" align="left">
                 <img src="{{ asset('main/images/d.gif') }}" width="1" height="7" alt=""><br>
+
+                @if($participants->isNotEmpty())
+                    <table width="100%" border="0" cellspacing="0" cellpadding="0" class="tbl-ati_brd-all damage-summary" style="border-collapse:collapse" aria-label="{{ __('Урон персонажей за бой') }}">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ __('Персонаж') }}</th>
+                                <th scope="col" class="damage-value">{{ __('Нанесено урона') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($participants as $participant)
+                                <tr>
+                                    <td>
+                                        <a href="{{ route('info.user', ['id' => $participant['user']->id]) }}" target="_blank" rel="noopener" class="hit-who-player">
+                                            {{ $participant['user']->name }}@if($participant['user']->player?->lvl !== null) [{{ $participant['user']->player->lvl }}]@endif
+                                        </a>
+                                    </td>
+                                    <td class="damage-value">{{ number_format($participant['damage'], 0, '.', ' ') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
 
                 @if($rounds->isEmpty())
                     <table width="100%" border="0" cellspacing="0" cellpadding="0" class="tbl-ati_brd-all" style="border-collapse:collapse">

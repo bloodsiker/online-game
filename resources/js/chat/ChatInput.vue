@@ -153,6 +153,11 @@ function onMessage(event) {
     else if (type === 'insertPrivate') setRecipient(event.data.name, 'prv');
     else if (type === 'insertItem') insertAtCursor(event.data.code);
     else if (type === 'syncChatClock' && event.source === window.parent) clock.sync(event.data.serverTimeMs);
+    else if (type === 'updateChatClockTimezone' && event.source === window.parent) clock.setTimezone(event.data.timezone);
+}
+
+function openClockSettings() {
+    window.parent.postMessage({ type: 'openChatTimeSettings' }, window.location.origin);
 }
 
 onMounted(() => {
@@ -177,7 +182,9 @@ onBeforeUnmount(() => {
             <tbody>
             <tr valign="top">
                 <td width="106" id="chat_clock_container" style="background-image: url(/img/bg/chat/tbl-main_chat-clock-bg.gif)">
-                    <img src="/img/bg/chat/tbl-main_chat-clock-btn.gif" style="cursor: pointer; position: relative; top: 12px;" alt="">
+                    <button type="button" class="chat-clock-settings-button" aria-label="{{ labels.clockSettings }}" title="{{ labels.clockSettings }}" @click="openClockSettings">
+                        <img src="/img/bg/chat/tbl-main_chat-clock-btn.gif" style="cursor: pointer; position: relative; top: 12px;" alt="">
+                    </button>
                     <span id="chat_clock" class="game-time">{{ clock.text.value }}</span>
                 </td>
                 <td>

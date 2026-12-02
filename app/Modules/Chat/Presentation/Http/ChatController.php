@@ -13,6 +13,7 @@ use App\Modules\Chat\Domain\Enums\ChatChannel;
 use App\Modules\Event\Application\UseCases\GetActiveWorldEventWidget;
 use App\Modules\Friend\Domain\Contracts\FriendRelationshipRepository;
 use App\Modules\Party\Domain\Contracts\PartyRepositoryInterface;
+use App\Modules\User\Application\Services\GameSettingsService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -30,11 +31,12 @@ class ChatController extends Controller
         private readonly GetActiveWorldEventWidget $getActiveWorldEventWidget,
     ) {}
 
-    public function index(): View
+    public function index(GameSettingsService $settings): View
     {
         return view('chat::index', [
             'hasParty' => $this->partyRepository->findActiveByUser((int) auth()->id()) !== null,
             'hasClan' => $this->hasActiveClan(auth()->user()),
+            'gameSettings' => $settings->get((int) auth()->id()),
         ]);
     }
 
@@ -70,11 +72,12 @@ class ChatController extends Controller
         return view('chat::log');
     }
 
-    public function chatAction(Request $request): View
+    public function chatAction(Request $request, GameSettingsService $settings): View
     {
         $channel = $this->availableChannel($request);
+        $gameSettings = $settings->get((int) $request->user()->id);
 
-        return view('chat::chat-action', compact('channel'));
+        return view('chat::chat-action', compact('channel', 'gameSettings'));
     }
 
     public function send(Request $request): JsonResponse

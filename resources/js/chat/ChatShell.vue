@@ -20,11 +20,32 @@ const fightlogOpen = ref(false);
 const chatFrame = ref(null);
 const bottomFrame = ref(null);
 const whoFrame = ref(null);
+const clockMode = ref(props.page.chatTime?.mode ?? 'server');
+const clockTimezone = ref(props.page.chatTime?.timezone ?? 'Europe/Kyiv');
 const fightlogState = computed(() => (fightlogOpen.value ? 'act' : 'inact'));
 let availabilityTimer = null;
 
 function post(frame, message) {
     frame?.contentWindow?.postMessage(message, window.location.origin);
+}
+
+function onFrameMessage(event) {
+    if (event.origin !== window.location.origin) return;
+
+    if (event.source === window.top && event.data?.type === 'chatTimeSettingsUpdated') {
+        clockMode.value = event.data.mode;
+        clockTimezone.value = event.data.timezone;
+        post(chatFrame.value, { type: 'refreshChatMessageTimes' });
+        post(bottomFrame.value, {
+            type: 'updateChatClockTimezone',
+            timezone: clockMode.value === 'local' ? clockTimezone.value : 'UTC',
+        });
+        return;
+    }
+
+    if (event.source === bottomFrame.value?.contentWindow && event.data?.type === 'openChatTimeSettings') {
+        window.top.openChatTimeSettings?.({ mode: clockMode.value, timezone: clockTimezone.value });
+    }
 }
 
 function changePreset(code) {
@@ -69,10 +90,14 @@ onMounted(() => {
     window.chatChangePreset = changePreset;
     window.chatFrameSelect = selectWho;
     window.chatToggleFightlog = () => { fightlogOpen.value = !fightlogOpen.value; };
+    window.addEventListener('message', onFrameMessage);
     availabilityTimer = window.setInterval(refreshAvailability, 10000);
 });
 
-onBeforeUnmount(() => window.clearInterval(availabilityTimer));
+onBeforeUnmount(() => {
+    window.clearInterval(availabilityTimer);
+    window.removeEventListener('message', onFrameMessage);
+});
 </script>
 
 <template>

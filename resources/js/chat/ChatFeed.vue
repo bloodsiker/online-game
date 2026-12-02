@@ -46,9 +46,9 @@ function syncMessages(serverMessages) {
 
     const known = new Set(messages.value.map(msg => msg.id));
     const added = [...byId.keys()].some(id => !known.has(id));
-    // Уже показанные сообщения не пересоздаём — сохраняются подгруженные заголовки ссылок.
+    // Обновляем поля с сервера (например, локальное время), сохраняя клиентскую гидратацию ссылок.
     const current = new Map(messages.value.map(msg => [msg.id, msg]));
-    const next = sortById([...byId.values()].map(msg => current.get(msg.id) ?? msg));
+    const next = sortById([...byId.values()].map(msg => ({ ...(current.get(msg.id) ?? {}), ...msg })));
     lastMessageId = maxId(next);
     setMessages(next, { scroll: added && atBottom });
 }
@@ -187,7 +187,9 @@ async function changeChannel(next) {
 
 function onFrameMessage(event) {
     if (event.origin !== window.location.origin || !event.data?.type) return;
-    if (event.data.type === 'changeChannel') changeChannel(String(event.data.channel));
+    if (event.source !== window.parent) return;
+    if (event.data.type === 'refreshChatMessageTimes') fetchMessages(false);
+    else if (event.data.type === 'changeChannel') changeChannel(String(event.data.channel));
     // Кнопка «Очистить»: убираем показанное, новые сообщения продолжают приходить.
     else if (event.data.type === 'clearChat') messages.value = [];
 }

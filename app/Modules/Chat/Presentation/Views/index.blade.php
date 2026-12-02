@@ -11,11 +11,17 @@
     $chatShellData = [
         'hasParty' => $hasParty,
         'hasClan' => $hasClan,
+        'csrfToken' => csrf_token(),
+        'chatTime' => [
+            'mode' => $gameSettings['chat_time_mode'],
+            'timezone' => $gameSettings['chat_timezone'],
+        ],
         'urls' => [
             'chatText' => route('chat.text'),
             'chatLog' => route('chat.log'),
             'chatAction' => route('chat.action'),
             'partyAvailability' => route('chat.party-availability'),
+            'settingsUpdate' => route('settings.update'),
             'who' => [
                 'online' => route('who'),
                 'party' => route('who.party'),

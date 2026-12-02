@@ -14,9 +14,10 @@
         'urls' => ['send' => route('chat.send')],
         'clock' => [
             'serverTimeMs' => $chatClockTime->getTimestampMs(),
-            'timezone' => $chatClockTime->getTimezone()->getName(),
+            'timezone' => $gameSettings['chat_time_mode'] === 'local' ? $gameSettings['chat_timezone'] : 'UTC',
         ],
         'labels' => [
+            'clockSettings' => __('Настройки времени чата'),
             'placeholder' => __('Введите сообщение...'),
             'send' => __('Отправить сообщение в чат'),
             'clear' => __('Очистить окно чата'),

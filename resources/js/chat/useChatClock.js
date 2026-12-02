@@ -2,9 +2,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 // Игровые часы: серверное время + прошедшее локальное время, тикают ровно на смене секунды.
 export function useChatClock({ serverTimeMs, timezone }) {
-    const formatter = new Intl.DateTimeFormat('en-GB', {
-        timeZone: timezone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit',
-    });
+    let formatter = createFormatter(timezone);
     const text = ref('');
     let baseServerMs = serverTimeMs;
     let baseClientMs = performance.now();
@@ -24,6 +22,31 @@ export function useChatClock({ serverTimeMs, timezone }) {
         tick();
     }
 
+    function setTimezone(nextTimezone) {
+        try {
+            formatter = createFormatter(nextTimezone);
+            tick();
+        } catch {
+            // Ignore invalid timezone values; the server validates persisted settings.
+        }
+    }
+
+    function createFormatter(timeZone) {
+        const offset = /^([+-])(\d{2}):(\d{2})$/.exec(timeZone);
+        if (offset) {
+            const minutes = (Number(offset[2]) * 60 + Number(offset[3])) * (offset[1] === '-' ? -1 : 1);
+            const utcFormatter = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'UTC', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit',
+            });
+
+            return { format: value => utcFormatter.format(Number(value) + minutes * 60_000) };
+        }
+
+        return new Intl.DateTimeFormat('en-GB', {
+            timeZone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit',
+        });
+    }
+
     function onVisibilityChange() {
         if (!document.hidden) tick();
     }
@@ -35,5 +58,5 @@ export function useChatClock({ serverTimeMs, timezone }) {
         document.removeEventListener('visibilitychange', onVisibilityChange);
     });
 
-    return { text, sync };
+    return { text, sync, setTimezone };
 }

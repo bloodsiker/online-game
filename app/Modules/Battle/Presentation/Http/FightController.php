@@ -26,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class FightController extends Controller
@@ -252,7 +253,27 @@ class FightController extends Controller
             ->orderBy('round_number')
             ->get();
 
-        return view('battle::log', compact('battle', 'rounds'));
+        $damageByUser = DB::table('battle_monster_damage')
+            ->where('battle_id', $id)
+            ->selectRaw('user_id, SUM(damage) as total_damage')
+            ->groupBy('user_id')
+            ->pluck('total_damage', 'user_id');
+
+        $participants = BattleDetail::query()
+            ->with('user.player')
+            ->where('battle_id', $id)
+            ->whereNotNull('user_id')
+            ->get()
+            ->unique('user_id')
+            ->filter(static fn (BattleDetail $detail): bool => $detail->user !== null)
+            ->map(fn (BattleDetail $detail): array => [
+                'user' => $detail->user,
+                'damage' => (int) ($damageByUser[$detail->user_id] ?? 0),
+            ])
+            ->sortByDesc('damage')
+            ->values();
+
+        return view('battle::log', compact('battle', 'rounds', 'participants'));
     }
 
     public function leaveClanBoss(int $id): RedirectResponse|JsonResponse

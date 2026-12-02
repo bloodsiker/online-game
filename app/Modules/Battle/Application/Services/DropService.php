@@ -52,6 +52,8 @@ class DropService
 
         $monster = $locationMonster->monster;
         $killerMoney = null;
+        $distribution = [];
+        $total = null;
 
         if ($monster->min_money > 0 && $monster->max_money > 0) {
             $total = mt_rand($monster->min_money, $monster->max_money);
@@ -71,6 +73,7 @@ class DropService
                 if ($user->id === $killer->id) {
                     $killerMoney = $money;
                 }
+                $distribution[] = ['name' => (string) $user->name, 'money' => $money, 'percent' => (int) $share['percent']];
                 if ($monster->isBoss()) {
                     $this->chatService->sendLootToUser($user, new LocalizedChatMessage('chat.monster_money_share', [
                         'amount' => format_money($money),
@@ -81,7 +84,19 @@ class DropService
             }
         }
 
-        $result->log($this->deathLog($monster, $killerMoney));
+        // При дележе в строке гибели пишем весь выпавший пул, а ниже — кому сколько досталось.
+        $result->log($this->deathLog($monster, count($distribution) > 1 ? $total : $killerMoney));
+
+        // Монеты делятся по урону: если получателей несколько, в логе пишем, кому сколько досталось.
+        if (count($distribution) > 1) {
+            $result->log(BattleLogTranslator::format(
+                '<p style=\'margin:2px 0;\'>💰 Монеты разделены по урону: %s</p>',
+                implode('; ', array_map(
+                    static fn (array $row): string => e($row['name']).' — '.format_money($row['money']).' ('.$row['percent'].'%)',
+                    $distribution,
+                )),
+            ));
+        }
 
         $locationMonster->is_drop_money = 1;
         $locationMonster->save();

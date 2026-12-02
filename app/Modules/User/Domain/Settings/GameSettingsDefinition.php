@@ -9,6 +9,8 @@ final class GameSettingsDefinition
     /** Only implemented settings belong here. Add each new key with its type, default and validation. */
     private const DEFINITIONS = [
         'language' => ['default' => 'ru', 'type' => 'language', 'rules' => ['sometimes', 'required', 'string', 'in:ru,uk']],
+        'chat_time_mode' => ['default' => 'server', 'type' => 'chat_time_mode', 'rules' => ['sometimes', 'required', 'string', 'in:server,local']],
+        'chat_timezone' => ['default' => 'Europe/Kyiv', 'type' => 'timezone', 'rules' => ['sometimes', 'required', 'string', 'max:64']],
         'show_map' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'map_side' => ['default' => 'right', 'type' => 'map_side', 'rules' => ['sometimes', 'required', 'string', 'in:left,right']],
         'show_hotbar' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
@@ -49,6 +51,13 @@ final class GameSettingsDefinition
         $rules = [];
         foreach (self::DEFINITIONS as $key => $definition) {
             $rules[$key] = $definition['rules'];
+            if ($definition['type'] === 'timezone') {
+                $rules[$key][] = static function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! self::isValidTimezone($value)) {
+                        $fail(__('ui.chat_timezone_invalid'));
+                    }
+                };
+            }
             if (isset($definition['item_rules'])) {
                 $rules[$key.'.*'] = $definition['item_rules'];
             }
@@ -66,6 +75,8 @@ final class GameSettingsDefinition
                     'bool' => (bool) $values[$key],
                     'int' => self::normalizeInteger(key: $key, value: $values[$key]),
                     'language' => in_array($values[$key], ['ru', 'uk'], true) ? $values[$key] : 'ru',
+                    'chat_time_mode' => in_array($values[$key], ['server', 'local'], true) ? $values[$key] : 'server',
+                    'timezone' => self::normalizeTimezone($values[$key]),
                     'map_side' => in_array($values[$key], ['left', 'right'], true) ? $values[$key] : 'right',
                     'id_list' => self::normalizeIds(value: $values[$key]),
                     'hotkeys' => HotkeyActions::normalize($values[$key]),
@@ -101,5 +112,46 @@ final class GameSettingsDefinition
         }
 
         return (int) $value;
+    }
+
+    private static function normalizeTimezone(mixed $value): string
+    {
+        if (self::isFixedOffset($value)) {
+            return $value;
+        }
+
+        static $identifiers = null;
+        $identifiers ??= array_fill_keys(\DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true);
+
+        return is_string($value) && isset($identifiers[$value]) ? $value : 'Europe/Kyiv';
+    }
+
+    private static function isValidTimezone(mixed $value): bool
+    {
+        if (self::isFixedOffset($value)) {
+            return true;
+        }
+
+        static $identifiers = null;
+        $identifiers ??= array_fill_keys(\DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true);
+
+        return is_string($value) && isset($identifiers[$value]);
+    }
+
+    private static function isFixedOffset(mixed $value): bool
+    {
+        if (! is_string($value) || preg_match('/^([+-])(\d{2}):(\d{2})$/', $value, $matches) !== 1) {
+            return false;
+        }
+
+        $hours = (int) $matches[2];
+        $minutes = (int) $matches[3];
+        if ($minutes > 59 || $minutes % 15 !== 0) {
+            return false;
+        }
+
+        return $matches[1] === '-'
+            ? $hours < 12 || ($hours === 12 && $minutes === 0)
+            : $hours < 14 || ($hours === 14 && $minutes === 0);
     }
 }
