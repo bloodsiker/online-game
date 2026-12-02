@@ -138,6 +138,7 @@ class ClanWarehouseController extends Controller
                     ->where('clan_id', $clan->id)
                     ->where('structure_id', $clanWarehouse->id)
                     ->whereIn('item_id', $stackableItemIds)
+                    ->whereNull('delivery_id')
                     ->get()
                     ->keyBy('item_id');
 
@@ -301,6 +302,7 @@ class ClanWarehouseController extends Controller
                 ->where('clan_id', $clan->id)
                 ->where('structure_id', $clanWarehouse->id)
                 ->whereIn('id', array_keys($takeItems))
+                ->whereNull('delivery_id')
                 ->get();
 
             $stackableShareItemIds = $items
@@ -376,6 +378,7 @@ class ClanWarehouseController extends Controller
             ->join('share_items', 'items.share_item_id', '=', 'share_items.id')
             ->where('clan_id', $clan->id)
             ->where('structure_id', $clanWarehouse->id)
+            ->whereNull('clan_warehouses.delivery_id')
             ->orderBy('share_items.type', 'desc')
             ->select('clan_warehouses.*')
             ->get();

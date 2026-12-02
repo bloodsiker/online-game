@@ -4,6 +4,9 @@ use App\Modules\Clan\Presentation\Http\ClanController;
 use App\Modules\Clan\Presentation\Http\ClanSkillController;
 use App\Modules\Clan\Presentation\Http\ClanTreasuryController;
 use App\Modules\Clan\Presentation\Http\ClanWarehouseController;
+use App\Modules\Structure\Warehouse\Presentation\Http\Middleware\WarehouseMutation;
+use App\Modules\Structure\Warehouse\Presentation\Http\RemoteWarehouseController;
+use App\Modules\Structure\Warehouse\Presentation\Http\WarehouseDeliveryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/clan-info/{clan}', [ClanController::class, 'publicInfo'])->name('clan.public');
@@ -37,9 +40,11 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/clan', [ClanController::class, 'store'])->name('clan.store');
     Route::get('/clan/skills', [ClanSkillController::class, 'index'])->name('clan.skills');
 
-    Route::match(['get', 'post'], '/clan-warehouse/{id}', [ClanWarehouseController::class, 'put'])->name('clan.warehouse');
-    Route::match(['get', 'post'], '/clan-warehouse/{id}/take', [ClanWarehouseController::class, 'take'])->name('clan.warehouse.take');
-    Route::get('/clan-warehouse/{id}/logs', [ClanWarehouseController::class, 'logs'])->name('clan.warehouse.logs');
+    Route::post('/clan-warehouse/{id}/deliveries', WarehouseDeliveryController::class)->name('clan.warehouse.delivery');
+    Route::get('/clan-warehouse/{id}/other-cities', RemoteWarehouseController::class)->middleware(WarehouseMutation::class)->name('clan.warehouse.remote');
+    Route::match(['get', 'post'], '/clan-warehouse/{id}', [ClanWarehouseController::class, 'put'])->middleware(WarehouseMutation::class)->name('clan.warehouse');
+    Route::match(['get', 'post'], '/clan-warehouse/{id}/take', [ClanWarehouseController::class, 'take'])->middleware(WarehouseMutation::class)->name('clan.warehouse.take');
+    Route::get('/clan-warehouse/{id}/logs', [ClanWarehouseController::class, 'logs'])->middleware(WarehouseMutation::class)->name('clan.warehouse.logs');
     Route::match(['get', 'post'], '/clan-warehouse/{id}/treasury', [ClanTreasuryController::class, 'index'])->name('clan.treasury');
 
     Route::get('/who/clan', [ClanController::class, 'membersFrame'])->name('who.clan');

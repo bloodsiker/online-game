@@ -14,5 +14,6 @@ final readonly class WarehouseItemDTO
         public string $name,
         public string $typeName,
         public string $infoUrl,
+        public int $price = 0,
     ) {}
 }

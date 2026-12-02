@@ -52,6 +52,7 @@ class WarehousePageViewMapper
                         name: $name,
                         typeName: (string) $itemInfo->getTypeName(),
                         infoUrl: route('items.info', ['id' => $item->item->id]),
+                        price: (int) $itemInfo->price,
                     );
                 }
             )->all(),

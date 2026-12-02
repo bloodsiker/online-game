@@ -53,6 +53,11 @@ final class TreasureHuntService
             $this->require(! TreasureHunt::query()->activeInBackpack($user->id)->where('map_item_id', '!=', $itemId)->exists(), 'treasure.another_map');
             $hunt = TreasureHunt::where('map_item_id', $itemId)->lockForUpdate()->first();
             $this->require($hunt !== null, 'treasure.unavailable');
+            // Карту можно передать (дарение, обмен, аукцион): клад переходит к нынешнему владельцу предмета, если поиск не идёт.
+            if ((int) $hunt->user_id !== (int) $user->id && $hunt->found_at === null && $hunt->search_token === null) {
+                $hunt->user_id = $user->id;
+                $hunt->save();
+            }
             $this->require((int) $user->currentLocation?->map_id === (int) $hunt->target_map_id && $user->currentLocation?->dungeon_id === null, 'treasure.wrong_territory');
             $this->require((int) $hunt->user_id === (int) $user->id && $hunt->found_at === null, 'treasure.unavailable');
             // Игрок на соседней с кладом локации — подсказываем, что клад уже рядом.

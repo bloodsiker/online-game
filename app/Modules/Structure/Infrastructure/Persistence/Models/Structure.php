@@ -15,6 +15,7 @@ use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareStructureCategory;
 use App\Modules\Structure\Exchange\Infrastructure\Persistence\Models\Exchange;
 use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItem;
+use App\Modules\Structure\Warehouse\Infrastructure\Persistence\Models\WarehouseNetwork;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,11 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Structure extends Model
 {
+    public function warehouseNetwork(): BelongsTo
+    {
+        return $this->belongsTo(WarehouseNetwork::class);
+    }
+
     use HasFactory, HasLegacyTranslations;
 
     public $translatable = ['name', 'description'];

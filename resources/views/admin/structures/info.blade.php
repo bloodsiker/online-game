@@ -36,6 +36,8 @@
                                     <div class="row pt-3 pb-3">
                                         <div class="col-md-6">
                                             @include('admin.partials.content-translations', ['prefix' => 'structure-'.$structure->id, 'content' => $structure])
+                                            @include('admin.structures._warehouse-network')
+                                            @include('admin.structures._warehouse-delivery-routes')
                                             <div class="form-group">
                                                 <label class="col-form-label">Тип</label>
                                                 <select class="form-control" name="type" data-plugin-selectTwo>

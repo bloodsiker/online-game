@@ -14,6 +14,7 @@
                         <div class="row pb-3">
                             <div class="col-md-6">
                                 @include('admin.partials.content-translations', ['prefix' => 'structure-new', 'content' => null])
+                                @include('admin.structures._warehouse-network')
                                 <div class="form-group">
                                     <label class="col-form-label">Тип</label>
                                     <select class="form-control" name="type" data-plugin-selectTwo required>

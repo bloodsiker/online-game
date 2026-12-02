@@ -43,6 +43,7 @@ class EloquentWarehouseInventoryRepository implements WarehouseInventoryReposito
             ->join('share_items', 'items.share_item_id', '=', 'share_items.id')
             ->where('user_id', $userId)
             ->where('structure_id', $structureId)
+            ->whereNull('warehouses.delivery_id')
             ->orderBy('share_items.type', 'desc')
             ->get();
     }
@@ -52,6 +53,7 @@ class EloquentWarehouseInventoryRepository implements WarehouseInventoryReposito
         return Warehouse::with(['item', 'item.itemInfo'])
             ->where('structure_id', $structureId)
             ->where('user_id', $userId)
+            ->whereNull('delivery_id')
             ->whereIn('item_id', $itemIds)
             ->get();
     }
@@ -70,6 +72,7 @@ class EloquentWarehouseInventoryRepository implements WarehouseInventoryReposito
             ->where('items.share_item_id', $shareItemId)
             ->where('warehouses.user_id', $userId)
             ->where('warehouses.structure_id', $structureId)
+            ->whereNull('warehouses.delivery_id')
             ->first();
     }
 

@@ -35,6 +35,9 @@ final class EnsureStructureActionIsActive
     {
         $routeName = $request->route()?->getName() ?? '';
         $this->ensureStructureIsActive($request, $routeName);
+        if (in_array($routeName, ['warehouse.remote', 'clan.warehouse.remote'], true)) {
+            return $next($request);
+        }
         if ($routeName === 'blacksmith.kraft') {
             // This route receives a recipe instance ID, not a structure ID.
             $structures = Structure::query()->where('location_id', $request->user()?->location_id)

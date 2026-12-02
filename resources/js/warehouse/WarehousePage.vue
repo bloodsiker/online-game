@@ -1,18 +1,31 @@
 <script setup>
-import { computed, reactive } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useGamePage } from '../shared/useGamePage.js';
 import GameTabs from '../shared/GameTabs.vue';
 import GameFrame from '../shared/GameFrame.vue';
 import ShopAmount from '../shop/ShopAmount.vue';
 import { money, itemTooltip } from '../shop/display.js';
+import WarehouseDeliveryModal from './WarehouseDeliveryModal.vue';
+import SettingsSelect from '../settings/SettingsSelect.vue';
 
 const props = defineProps({ initialPage: { type: Object, required: true }, initialMessage: String });
+const deliveryDialog = ref(null);
+let clockOffset = (props.initialPage.serverTime ?? Date.now() / 1000) * 1000 - Date.now();
+const now = ref(Date.now() + clockOffset);
+let timer;
+let nextDeliveryRefresh = 0;
 const selected = reactive({});
 const counts = reactive(Object.fromEntries(props.initialPage.items.map(item => [item.key, item.count])));
-const { page, busy, stale, message, failed, notice, follow, mutate, refresh } = useGamePage(props.initialPage, {
-    valid: data => ['put', 'take', 'logs'].includes(data?.mode) && Array.isArray(data.items),
+const { page, busy, stale, message, failed, notice, follow, navigate, mutate, refresh } = useGamePage(props.initialPage, {
+    valid: data => ['put', 'take', 'logs', 'remote'].includes(data?.mode) && Array.isArray(data.items),
     fallback: props.initialPage.labels['Не удалось обновить хранилище.'],
+    result(data) {
+        if (data.success === true) deliveryDialog.value?.close();
+        if (data.wallet) window.parent.sendToFrame?.('character-frame', data.wallet, window.location.origin);
+    },
     applied(next) {
+        clockOffset = (next.serverTime ?? Date.now() / 1000) * 1000 - Date.now();
+        now.value = Date.now() + clockOffset;
         for (const key of Object.keys(selected)) delete selected[key];
         for (const key of Object.keys(counts)) delete counts[key];
         next.items.forEach(item => { counts[item.key] = item.count; });
@@ -25,9 +38,39 @@ const showDepositor = computed(() => page.value.clan && page.value.mode === 'tak
 const columns = computed(() => showDepositor.value ? 5 : 4);
 const t = key => page.value.labels[key] || key;
 const pages = computed(() => Object.entries(page.value.pagination?.pages ?? {}));
+const deliveries = computed(() => (page.value.deliveries || []).map(delivery => {
+    const seconds = Math.max(0, Math.ceil(delivery.arrivesAt - now.value / 1000));
+    return { ...delivery, seconds, percent: delivery.delivered ? 100 : Math.min(100, Math.max(0, (now.value / 1000 - delivery.startedAt) * 100 / Math.max(1, delivery.arrivesAt - delivery.startedAt))) };
+}).filter(delivery => !delivery.delivered || (delivery.deliveredAt && now.value / 1000 - delivery.deliveredAt < 60)));
+function remainingLabel(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+    return [minutes ? `${minutes}${t('м')}` : '', remainder ? `${remainder}${t('с')}` : ''].filter(Boolean).join(' ') || `0${t('с')}`;
+}
+function openDelivery() { notice(''); deliveryDialog.value.open(); }
+function selectRemoteWarehouse(id) {
+    const warehouse = page.value.linkedWarehouses.find(item => String(item.id) === String(id));
+    if (warehouse && !busy.value) navigate(warehouse.url);
+}
+function sendDelivery({ items, requestId, speedLevel }) {
+    if (blocked.value || !page.value.canDeliver || page.value.mode !== 'remote') return;
+    const body = new URLSearchParams({ source_id: page.value.remoteWarehouseId, request_id: requestId, speed_level: speedLevel });
+    for (const [id, count] of Object.entries(items)) body.set(`items[${id}]`, count);
+    mutate(page.value.deliveryUrl, body);
+}
+onMounted(() => {
+    timer = window.setInterval(() => {
+        now.value = Date.now() + clockOffset;
+        if (!busy.value && deliveries.value.some(delivery => !delivery.delivered && delivery.seconds === 0) && Date.now() >= nextDeliveryRefresh) {
+            nextDeliveryRefresh = Date.now() + 5000;
+            refresh();
+        }
+    }, 1000);
+});
+onBeforeUnmount(() => { window.clearInterval(timer); deliveryDialog.value?.close(); });
 
 function transfer() {
-    if (blocked.value) return;
+    if (blocked.value || !['put', 'take'].includes(page.value.mode)) return;
     const body = new URLSearchParams();
     for (const item of page.value.items) {
         if (!selected[item.key]) continue;
@@ -51,11 +94,26 @@ function transfer() {
                 <td v-if="page.mode === 'logs'" align="right"><b>{{ t('Хранилище:') }}</b> {{ page.structureName }}</td>
                 <td v-else align="right" nowrap><b>{{ t(page.clan ? 'Вместимость хранилища:' : 'Вместимость:') }}</b> <b class="redd">{{ page.used }}/{{ page.capacity }}</b></td>
             </tr></tbody></table>
+            <div v-if="page.mode === 'remote'" class="warehouse-remote">
+                <label for="remote-warehouse"><b>{{ t('Хранилище:') }}</b></label>
+                <SettingsSelect id="remote-warehouse" name="remote-warehouse" :model-value="page.remoteWarehouseId"
+                                :options="page.linkedWarehouses.map(warehouse => ({ value: warehouse.id, label: warehouse.label }))"
+                                :disabled="busy" :label="t('Выбрать город')" @update:model-value="selectRemoteWarehouse" />
+                <span v-if="page.canDeliver" class="butt1 pointer warehouse-delivery-trigger"><span><input type="button" :value="t('Доставить предметы')" :disabled="blocked || !page.items.length" @click="openDelivery"></span></span>
+                <p>{{ t(page.canDeliver ? 'Предметы можно забрать на месте или заказать доставку в текущее хранилище.' : 'Только просмотр. Чтобы положить или забрать предметы, посетите это хранилище.') }}</p>
+            </div>
+            <div v-if="deliveries.length" class="warehouse-deliveries">
+                <div v-for="delivery in deliveries" :key="delivery.id" class="warehouse-delivery-status">
+                    <div><b>{{ t('Доставка') }} #{{ delivery.id }}</b>: {{ delivery.source }} → {{ delivery.target }} ({{ delivery.quantity }})</div>
+                    <progress class="warehouse-delivery-progress" :value="delivery.percent" max="100" :aria-label="`${t('Доставка')} #${delivery.id}`"></progress>
+                    <span>{{ delivery.delivered ? t('Доставлено') : `${t('В пути')}: ${remainingLabel(delivery.seconds)}` }}</span>
+                </div>
+            </div>
             <div v-if="message || (stale && !busy)" class="warehouse-notice" :class="{ 'warehouse-notice--error': failed }" role="status">
                 {{ message }} <b v-if="stale && !busy" class="butt2 pointer"><b><input type="button" :value="t('Обновить')" :disabled="busy" @click="refresh"></b></b>
             </div>
             <br>
-            <form v-if="page.mode !== 'logs'" :action="page.actionUrl" method="post" @submit.prevent="transfer">
+            <form v-if="['put', 'take'].includes(page.mode)" :action="page.actionUrl" method="post" @submit.prevent="transfer">
                 <table id="item_list" class="coll w100 brd2-all" border="0" cellspacing="0" cellpadding="0">
                     <colgroup><col width="70"><col width="80"><col width="60"><col class="p6h"><col v-if="showDepositor" width="120"></colgroup>
                     <tbody>
@@ -84,6 +142,17 @@ function transfer() {
                     </tbody>
                 </table>
             </form>
+            <table v-else-if="page.mode === 'remote'" class="coll w100 brd2-all" border="0" cellspacing="0" cellpadding="0">
+                <tbody>
+                    <tr class="bg_l"><th>{{ t('Предмет') }}</th><th>{{ t('К-во (шт)') }}</th><th v-if="page.clan">{{ t('Положил:') }}</th></tr>
+                    <tr v-for="item in page.items" :key="item.id" class="brd2-top">
+                        <td><div class="warehouse-remote-item"><div class="warehouse-icon" :data-id="item.itemId" @mouseenter="itemTooltip($event, true)" @mouseleave="itemTooltip($event, false)"><img :src="item.image" :alt="item.name" width="60" height="60"></div>
+                            <div><a :href="item.infoUrl" class="b warehouse-item-name">{{ item.name }}</a><br><span><img src="/img/icon/tbl-shp_item-icon.gif" width="11" height="10" alt=""> {{ item.typeName }}</span></div></div></td>
+                        <td align="center">{{ item.count }}</td><td v-if="page.clan" align="center">{{ item.depositor }}<br>{{ item.date }}</td>
+                    </tr>
+                    <tr v-if="!page.items.length"><td :colspan="page.clan ? 3 : 2" align="center" style="padding:10px">{{ t('Хранилище пусто') }}</td></tr>
+                </tbody>
+            </table>
             <template v-else>
                 <table class="coll w100 brd2-all" border="0" cellspacing="0" cellpadding="0"><colgroup><col width="130"><col width="50"><col><col width="60"><col width="130"></colgroup><tbody>
                     <tr height="17" class="bg_l"><td v-for="label in ['Дата', 'Игрок', 'Предмет', 'К-во', 'Действие']" :key="label" class="brd2 p6h" align="center"><b>{{ t(label) }}</b></td></tr>
@@ -106,5 +175,6 @@ function transfer() {
                 </tr></tbody></table>
             </template>
         </GameFrame>
+        <WarehouseDeliveryModal ref="deliveryDialog" :items="page.mode === 'remote' ? page.items : []" :labels="page.labels" :speed-options="page.speedOptions || []" :busy="blocked" :error="failed ? message : ''" @send="sendDelivery" />
     </div>
 </template>

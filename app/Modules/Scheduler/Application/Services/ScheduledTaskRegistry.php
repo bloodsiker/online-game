@@ -19,6 +19,7 @@ use App\Modules\Payments\Infrastructure\Nbu\NbuExchangeRate;
 use App\Modules\Player\Application\UseCases\PruneExpiredPlayerInjuries;
 use App\Modules\Scheduler\Domain\DTOs\ScheduledTaskDefinition;
 use App\Modules\Scheduler\Domain\Enums\ScheduledTaskFrequency;
+use App\Modules\Structure\Warehouse\Application\Services\WarehouseDeliveryService;
 use App\Modules\Weather\Application\Services\WeatherService;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use InvalidArgumentException;
@@ -59,6 +60,8 @@ class ScheduledTaskRegistry
 
     public const PROCESS_FESTIVAL = 'festival.process';
 
+    public const WAREHOUSE_DELIVERIES = 'warehouses.deliveries';
+
     public function __construct(
         private readonly ConsoleKernel $console,
         private readonly PruneExpiredPlayerInjuries $pruneExpiredPlayerInjuries,
@@ -81,6 +84,14 @@ class ScheduledTaskRegistry
     public function all(): array
     {
         return [
+            self::WAREHOUSE_DELIVERIES => new ScheduledTaskDefinition(
+                key: self::WAREHOUSE_DELIVERIES,
+                name: 'Доставка между хранилищами',
+                description: 'Зачисляет прибывшие грузы в личные и клановые хранилища, включая доставку игрокам в офлайне.',
+                defaultFrequency: ScheduledTaskFrequency::EVERY_MINUTE,
+                allowedFrequencies: [ScheduledTaskFrequency::EVERY_MINUTE],
+                settingsMutable: false,
+            ),
             self::MOVE_NPCS => new ScheduledTaskDefinition(
                 key: self::MOVE_NPCS,
                 name: 'Автоматическое перемещение NPC',
@@ -239,6 +250,7 @@ class ScheduledTaskRegistry
     public function execute(string $key): string
     {
         return match ($key) {
+            self::WAREHOUSE_DELIVERIES => sprintf('Завершено доставок: %d.', app(WarehouseDeliveryService::class)->completeDue()),
             self::MOVE_NPCS => sprintf('Перемещено NPC: %d.', $this->npcMovementService->moveDue(now())),
             self::MOVE_MONSTERS => sprintf('Перемещено боссов: %d.', $this->monsterMovementService->moveDue(now())),
             self::RESPAWN_BOSSES => sprintf('Возрождено боссов: %d.', $this->bossRespawnService->respawnDueWorldBosses()),

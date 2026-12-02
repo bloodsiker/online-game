@@ -16,6 +16,9 @@ use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItem;
 use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItemClass;
 use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItemRequirement;
 use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItemSet;
+use App\Modules\Structure\Warehouse\Application\Services\WarehouseDeliveryRouteDuration;
+use App\Modules\Structure\Warehouse\Infrastructure\Persistence\Models\WarehouseDeliveryRoute;
+use App\Modules\Structure\Warehouse\Infrastructure\Persistence\Models\WarehouseNetwork;
 use App\Services\Media\AdminImageStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +42,9 @@ class StructureController extends Controller
                 'npc_id' => ['nullable', 'integer', 'exists:npcs,id'],
                 'reputation_id' => ['nullable', 'integer', 'exists:reputations,id', 'unique:structures,reputation_id'],
                 'dungeon_id' => ['nullable', 'integer', 'exists:dungeons,id'],
+                'warehouse_network_name' => ['nullable', 'string', 'max:100'],
+                'warehouse_delivery_minutes' => ['sometimes', 'array'],
+                'warehouse_delivery_minutes.*' => ['required', 'integer', 'min:10', 'max:60'],
             ]);
 
             $structure = new Structure;
@@ -49,15 +55,25 @@ class StructureController extends Controller
             $structure->npc_id = $data['npc_id'] ?? null;
             $structure->reputation_id = $data['reputation_id'] ?? null;
             $structure->dungeon_id = $data['dungeon_id'] ?? null;
+            WarehouseNetwork::assign($structure, $data['warehouse_network_name'] ?? null);
             $this->applyImage($structure, $request);
             $structure->save();
+            foreach ($data['warehouse_delivery_minutes'] ?? [] as $targetId => $minutes) {
+                if (! ctype_digit((string) $targetId)) {
+                    continue;
+                }
+                $linked = WarehouseNetwork::linkedWarehouses($structure)->whereKey((int) $targetId)->first();
+                if ($linked) {
+                    WarehouseDeliveryRoute::setMinutes($structure, $linked, (int) $minutes);
+                }
+            }
 
             return redirect()
                 ->route('admin.structure.info', $structure->id)
                 ->with('success', 'Построение создано.');
         }
 
-        return view('admin.structures.create');
+        return view('admin.structures.create', ['warehouseNetworks' => WarehouseNetwork::query()->orderBy('name')->pluck('name')]);
     }
 
     public function list()
@@ -79,6 +95,9 @@ class StructureController extends Controller
                 'npc_id' => ['nullable', 'integer', 'exists:npcs,id'],
                 'reputation_id' => ['nullable', 'integer', 'exists:reputations,id', Rule::unique('structures', 'reputation_id')->ignore($structure->id)],
                 'dungeon_id' => ['nullable', 'integer', 'exists:dungeons,id'],
+                'warehouse_network_name' => ['nullable', 'string', 'max:100'],
+                'warehouse_delivery_minutes' => ['sometimes', 'array'],
+                'warehouse_delivery_minutes.*' => ['required', 'integer', 'min:10', 'max:60'],
             ]);
             $translationEditor->fill($structure, $request, ['name', 'description']);
             $structure->type = $data['type'];
@@ -87,14 +106,27 @@ class StructureController extends Controller
             $structure->npc_id = $data['npc_id'] ?? null;
             $structure->reputation_id = $data['reputation_id'] ?? null;
             $structure->dungeon_id = $data['dungeon_id'] ?? null;
+            if ($request->has('warehouse_network_name') || ! ($structure->isWarehouse() || $structure->isClanWarehouse())) {
+                WarehouseNetwork::assign($structure, $data['warehouse_network_name'] ?? null);
+            }
             $this->applyImage($structure, $request);
             $structure->save();
+            foreach ($data['warehouse_delivery_minutes'] ?? [] as $targetId => $minutes) {
+                if (! ctype_digit((string) $targetId) || ! ($structure->isWarehouse() || $structure->isClanWarehouse())) {
+                    continue;
+                }
+                $linked = WarehouseNetwork::linkedWarehouses($structure)->whereKey((int) $targetId)->first();
+                if ($linked) {
+                    WarehouseDeliveryRoute::setMinutes($structure, $linked, (int) $minutes);
+                }
+            }
 
             return redirect()->back()->with('success', 'Сохранено.');
         }
 
         $structure->load([
             'location',
+            'warehouseNetwork',
             'npc',
             'clanBossDungeon',
             'categories',
@@ -109,7 +141,22 @@ class StructureController extends Controller
         $itemClasses = ShopItemClass::query()->orderBy('sort_order')->orderBy('id')->get();
         $itemSets = ShopItemSet::query()->orderBy('sort_order')->orderBy('id')->get();
 
-        return view('admin.structures.info', compact('structure', 'allActions', 'allCategories', 'itemClasses', 'itemSets'));
+        $warehouseNetworks = WarehouseNetwork::query()->orderBy('name')->pluck('name');
+        $warehouseDeliveryRoutes = collect();
+        if (($structure->isWarehouse() || $structure->isClanWarehouse()) && $structure->warehouse_network_id !== null) {
+            $warehouseDeliveryRoutes = WarehouseNetwork::linkedWarehouses($structure)->with('location.map')->get()->map(function (Structure $linked) use ($structure): array {
+                $minutes = WarehouseDeliveryRoute::minutesBetween($structure, $linked)
+                    ?? (int) ceil(app(WarehouseDeliveryRouteDuration::class)->forStructures($structure, $linked) / 60);
+
+                return [
+                    'id' => (int) $linked->id,
+                    'label' => ($linked->location?->map?->name ?? $linked->location?->name).' — '.$linked->name,
+                    'minutes' => min(60, max(10, $minutes)),
+                ];
+            });
+        }
+
+        return view('admin.structures.info', compact('structure', 'allActions', 'allCategories', 'itemClasses', 'itemSets', 'warehouseNetworks', 'warehouseDeliveryRoutes'));
     }
 
     public function reorderShopItems(Request $request, Structure $structure, ReorderShopItems $reorder): RedirectResponse

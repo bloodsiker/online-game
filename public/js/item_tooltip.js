@@ -60,7 +60,7 @@ let showItemInfo = (obj, evnt, show) => {
         return;
     }
 
-    var coor = itemTooltipIframeShift();
+    var coor = itemTooltipIframeShift(obj.ownerDocument?.defaultView || window);
     var ex = evnt.clientX+coor.left;
     var ey = evnt.clientY+coor.top;
 
@@ -581,8 +581,8 @@ let itemTooltipCheckRequirement = (req) => {
     return true;
 };
 
-let itemTooltipIframeShift = () => {
-    var currentWindow = window,
+let itemTooltipIframeShift = (sourceWindow) => {
+    var currentWindow = sourceWindow || window,
         currentFrame = null,
 
         docElem = null,
