@@ -17,6 +17,7 @@ use App\Modules\Item\Application\ItemTooltip\Strategy\WarehouseLogItemTooltipStr
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemContainerEntry;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
+use App\Modules\Structure\Warehouse\Presentation\Services\WarehousePagePresenter;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +26,7 @@ class ClanWarehouseController extends Controller
 {
     public function __construct(
         protected readonly ItemTooltipCollector $collector,
+        private readonly WarehousePagePresenter $presenter,
     ) {}
 
     public function put(Request $request, int $id): mixed
@@ -37,10 +39,16 @@ class ClanWarehouseController extends Controller
             abort(404);
         }
 
+        abort_unless((int) $clanWarehouse->location_id === (int) $user->location_id, 403);
+
         $membership = $user->clanMembership;
 
         if ($membership === null) {
             session()->flash('message', 'Вы не состоите в клане.');
+
+            if (request()->expectsJson()) {
+                return response()->json(['message' => __(session()->pull('message'))], 403);
+            }
 
             return redirect()->route('clan');
         }
@@ -48,11 +56,19 @@ class ClanWarehouseController extends Controller
         if (! $membership->clan->hasPaidTax()) {
             session()->flash('message', 'Клановое хранилище заблокировано до оплаты ежемесячного налога.');
 
+            if (request()->expectsJson()) {
+                return response()->json(['message' => __(session()->pull('message'))], 403);
+            }
+
             return redirect()->route('location');
         }
 
         if (! $membership->role->hasPermission(ClanPermission::DEPOSIT)) {
             session()->flash('message', 'У вас нет прав класть предметы в хранилище клана.');
+
+            if (request()->expectsJson()) {
+                return response()->json(['message' => __(session()->pull('message'))], 403);
+            }
 
             return redirect()->route('location');
         }
@@ -63,11 +79,20 @@ class ClanWarehouseController extends Controller
             ->count();
 
         if ($request->isMethod('POST')) {
+            $request->validate([
+                'item' => ['sometimes', 'array'], 'item.*' => ['array'],
+                'item.*.selected' => ['sometimes', 'boolean'],
+                'item.*.count' => ['sometimes', 'integer', 'min:1'],
+            ]);
             $checkedItems = $request->input('item', []);
             $putItems = array_filter($checkedItems, fn ($p) => isset($p['selected']) && $p['selected'] == 1);
 
             if (! $putItems) {
                 session()->flash('message', 'Не выбраны предметы для хранения.');
+
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => __(session()->pull('message'))], 422);
+                }
 
                 return redirect()->back();
             }
@@ -94,6 +119,10 @@ class ClanWarehouseController extends Controller
 
             if ($items->isEmpty()) {
                 session()->flash('message', 'Выбранные предметы нельзя положить в хранилище клана.');
+
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => __(session()->pull('message'))], 422);
+                }
 
                 return redirect()->back();
             }
@@ -188,9 +217,16 @@ class ClanWarehouseController extends Controller
 
         $this->collector->collectFrom(new BackpackItemTooltipStrategy($backpackItems));
 
-        $itemTooltipScript = $this->collector->renderScript();
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            $itemTooltipScript = $this->collector->renderScript();
 
-        return view('clan::warehouse.put', compact('clanWarehouse', 'clan', 'membership', 'backpackItems', 'countInWarehouse', 'itemTooltipScript'));
+            return view('clan::warehouse.put', compact('clanWarehouse', 'clan', 'membership', 'backpackItems', 'countInWarehouse', 'itemTooltipScript'));
+        }
+
+        $countInWarehouse = ClanWarehouse::where('clan_id', $clan->id)->where('structure_id', $id)->count();
+        $page = $this->presenter->clan($clanWarehouse, $clan, 'put', $backpackItems, $countInWarehouse, $this->collector->all());
+
+        return $this->respond($request, $page);
     }
 
     public function take(Request $request, int $id): mixed
@@ -203,10 +239,16 @@ class ClanWarehouseController extends Controller
             abort(404);
         }
 
+        abort_unless((int) $clanWarehouse->location_id === (int) $user->location_id, 403);
+
         $membership = $user->clanMembership;
 
         if ($membership === null) {
             session()->flash('message', 'Вы не состоите в клане.');
+
+            if (request()->expectsJson()) {
+                return response()->json(['message' => __(session()->pull('message'))], 403);
+            }
 
             return redirect()->route('clan');
         }
@@ -214,11 +256,19 @@ class ClanWarehouseController extends Controller
         if (! $membership->clan->hasPaidTax()) {
             session()->flash('message', 'Клановое хранилище заблокировано до оплаты ежемесячного налога.');
 
+            if (request()->expectsJson()) {
+                return response()->json(['message' => __(session()->pull('message'))], 403);
+            }
+
             return redirect()->route('location');
         }
 
         if (! $membership->role->hasPermission(ClanPermission::WITHDRAW_ITEMS)) {
             session()->flash('message', 'У вас нет прав забирать предметы из хранилища клана.');
+
+            if (request()->expectsJson()) {
+                return response()->json(['message' => __(session()->pull('message'))], 403);
+            }
 
             return redirect()->route('location');
         }
@@ -229,11 +279,20 @@ class ClanWarehouseController extends Controller
             ->count();
 
         if ($request->isMethod('POST')) {
+            $request->validate([
+                'item' => ['sometimes', 'array'], 'item.*' => ['array'],
+                'item.*.selected' => ['sometimes', 'boolean'],
+                'item.*.count' => ['sometimes', 'integer', 'min:1'],
+            ]);
             $checkedItems = $request->input('item', []);
             $takeItems = array_filter($checkedItems, fn ($p) => isset($p['selected']) && $p['selected'] == 1);
 
             if (! $takeItems) {
                 session()->flash('message', 'Не выбраны предметы для получения.');
+
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => __(session()->pull('message'))], 422);
+                }
 
                 return redirect()->back();
             }
@@ -323,12 +382,19 @@ class ClanWarehouseController extends Controller
 
         $this->collector->collectFrom(new ClanWarehouseItemTooltipStrategy($warehouseItems));
 
-        $itemTooltipScript = $this->collector->renderScript();
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            $itemTooltipScript = $this->collector->renderScript();
 
-        return view('clan::warehouse.take', compact('clanWarehouse', 'clan', 'membership', 'warehouseItems', 'countInWarehouse', 'itemTooltipScript'));
+            return view('clan::warehouse.take', compact('clanWarehouse', 'clan', 'membership', 'warehouseItems', 'countInWarehouse', 'itemTooltipScript'));
+        }
+
+        $countInWarehouse = ClanWarehouse::where('clan_id', $clan->id)->where('structure_id', $id)->count();
+        $page = $this->presenter->clan($clanWarehouse, $clan, 'take', $warehouseItems, $countInWarehouse, $this->collector->all());
+
+        return $this->respond($request, $page);
     }
 
-    public function logs(int $id): mixed
+    public function logs(Request $request, int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -338,16 +404,26 @@ class ClanWarehouseController extends Controller
             abort(404);
         }
 
+        abort_unless((int) $clanWarehouse->location_id === (int) $user->location_id, 403);
+
         $membership = $user->clanMembership;
 
         if ($membership === null) {
             session()->flash('message', 'Вы не состоите в клане.');
+
+            if (request()->expectsJson()) {
+                return response()->json(['message' => __(session()->pull('message'))], 403);
+            }
 
             return redirect()->route('clan');
         }
 
         if (! $membership->clan->hasPaidTax()) {
             session()->flash('message', 'Клановое хранилище заблокировано до оплаты ежемесячного налога.');
+
+            if (request()->expectsJson()) {
+                return response()->json(['message' => __(session()->pull('message'))], 403);
+            }
 
             return redirect()->route('location');
         }
@@ -360,10 +436,29 @@ class ClanWarehouseController extends Controller
             ->orderByDesc('created_at')
             ->paginate(50);
 
-        $this->collector->collectFrom(new WarehouseLogItemTooltipStrategy($logs));
+        $this->collector->collectFrom(new WarehouseLogItemTooltipStrategy($logs->getCollection()->filter(fn ($log) => $log->item?->itemInfo !== null)));
 
-        $itemTooltipScript = $this->collector->renderScript();
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            $itemTooltipScript = $this->collector->renderScript();
 
-        return view('clan::warehouse.logs', compact('clanWarehouse', 'clan', 'membership', 'logs', 'itemTooltipScript'));
+            return view('clan::warehouse.logs', compact('clanWarehouse', 'clan', 'membership', 'logs', 'itemTooltipScript'));
+        }
+
+        $page = $this->presenter->clan($clanWarehouse, $clan, 'logs', $logs, 0, $this->collector->all(), $logs);
+
+        return $this->respond($request, $page);
+    }
+
+    private function respond(Request $request, array $page): mixed
+    {
+        if ($request->expectsJson()) {
+            if ($request->isMethod('POST')) {
+                return response()->json(['page' => $page, 'message' => __(session()->pull('message', '')), 'success' => true]);
+            }
+
+            return response()->json($page);
+        }
+
+        return view('warehouse::vue-page', compact('page'));
     }
 }

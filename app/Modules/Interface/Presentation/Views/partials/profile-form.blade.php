@@ -1,6 +1,9 @@
 @php($profile = $profile ?? null)
 <form class="profile-form" method="post" action="{{ route('settings.profile.update') }}">
     @csrf
+    @if(request()->boolean('plain'))
+        <input type="hidden" name="plain" value="1">
+    @endif
     @if($errors->any())
         <div role="alert" style="color:#BA0000">
             @foreach($errors->all() as $error)

@@ -38,13 +38,15 @@ class HealingController extends Controller
             ]);
         }
 
-        return view('health.heal', [
-            'structure' => $structure,
-            'player' => $resultDto->player,
-            'playerDecorator' => $playerDecorator,
+        return view('health.heal', ['page' => [
             'healHp' => $resultDto->hpHealed,
             'healMp' => $resultDto->mpHealed,
-            'buffs' => $resultDto->buffs,
-        ]);
+            'hp' => ['current' => (int) $resultDto->player->hp_now, 'max' => (int) $playerDecorator->getHpMax()],
+            'mp' => ['current' => (int) $resultDto->player->mp_now, 'max' => (int) $playerDecorator->getMpMax()],
+            'experience' => (float) $resultDto->player->getPercentExp(),
+            'lvl' => (int) $resultDto->player->lvl,
+            'currentLocationId' => (int) $request->user()->location_id,
+            'backUrl' => route('location'),
+        ]]);
     }
 }

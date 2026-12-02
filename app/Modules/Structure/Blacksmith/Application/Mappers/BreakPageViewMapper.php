@@ -39,6 +39,7 @@ class BreakPageViewMapper
             ])->values()->all(),
             crystal: $crystal,
             itemTooltipScript: $itemTooltipScript,
+            tooltips: $this->collector->all(),
         );
     }
 }

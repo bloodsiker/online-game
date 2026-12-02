@@ -23,10 +23,29 @@ class RatingController
         /** @var User $user */
         $user = Auth::user();
 
-        return view('rating::index', $this->getRatingPage->execute(
+        $data = $this->getRatingPage->execute(
             $user,
             (string) $request->query('type', 'level'),
-        ));
+        );
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('rating::index', $data);
+        }
+
+        $page = $data['page'];
+        $payload = [
+            'kind' => 'rating',
+            'rating' => $page,
+            'highlight' => $request->string('highlight')->toString() ?: $page->currentUserName,
+            'url' => route('rating'),
+            'searchUrl' => route('rating.search'),
+            'infoBase' => url('/info/u'),
+        ];
+
+        return $request->expectsJson() ? response()->json($payload, 200, ['Cache-Control' => 'no-store']) : view('game-pages.vue', [
+            'title' => __('Рейтинг'),
+            'entry' => 'resources/js/rating/app.js',
+            'payload' => $payload,
+        ]);
     }
 
     public function search(Request $request): JsonResponse

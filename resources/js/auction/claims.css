@@ -1,0 +1,11 @@
+.auction--claims * {
+            font-family: Tahoma, Geneva, sans-serif;
+            font-size: 11px;
+        }.auction--claims .b { font-weight: 700; }.auction--claims a, .auction--claims a:link, .auction--claims a:visited, .auction--claims a:active { text-decoration: none; }.auction--claims table.coll { border-collapse: collapse; border-spacing: 0; }.auction--claims .brd2-all { border: 1px solid #db9f73; }.auction--claims .brd2-top { border-top: 1px solid #db9f73; }.auction--claims .brd2, .auction--claims .brd2 td { border: 1px solid #db9f73; }.auction--claims .w100 { width: 100%; }.auction--claims .p10h, .auction--claims .p10h td { padding-left: 10px; padding-right: 10px; }.auction--claims .p2v, .auction--claims .p2v td { padding-top: 2px; padding-bottom: 2px; }.auction--claims .bg_l { background-image: url(/img/bg/bg_l.gif); }.auction--claims .p6h, .auction--claims .p6h td { padding-left: 6px; padding-right: 6px; }.auction--claims .pointer, .auction--claims .pointer input { cursor: pointer; }.auction--claims .btn_1 { color: #461c0b !important; text-decoration: none; font-weight: 700; font-size: 11px; }.auction--claims .btn_2 { color: #ffe9ba !important; text-decoration: none; font-weight: 700; font-size: 11px; }.auction--claims .bpdig {
+            border: solid 1px #6f4a24 !important;
+            background-color: #6e534c !important;
+            width: 32px !important; height: 12px !important;
+            color: #f6d9a6 !important; font-weight: bold !important;
+            margin: 2px !important; text-align: center !important; font-size: 10px;
+        }.auction--claims .claim-highlight { background-color: #fffbe6; }
+    

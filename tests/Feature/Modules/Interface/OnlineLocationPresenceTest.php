@@ -72,7 +72,7 @@ final class OnlineLocationPresenceTest extends TestCase
             return $payload === [
                 'event' => 'online.locations.snapshot',
                 'channel' => 'presence-online',
-                'data' => ['locations' => [['user_id' => 1, 'location_id' => 4, 'location_scope' => 'world']]],
+                'data' => ['locations' => [['user_id' => 1, 'lvl' => 0, 'location_id' => 4, 'location_scope' => 'world']]],
             ];
         });
         $connection = new Connection($socket, $application, null);

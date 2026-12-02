@@ -66,14 +66,16 @@ final class GetArtifactUpgradePage
             return $preview;
         });
 
+        $this->collector
+            ->collectFrom(new BackpackItemTooltipStrategy($artifacts))
+            ->collectFrom(new ShareItemTooltipStrategy($templates, idPrefix: 'artifact_template_'))
+            ->collectFrom(new ItemModelTooltipStrategy($previews, idPrefix: 'artifact_preview_'));
+
         return [
             'blacksmith' => $blacksmith, 'user' => $user, 'artifactUpgrades' => $upgrades,
             'maxArtifactUpgradeLevel' => ArtifactUpgradeRules::MAX_LEVEL,
-            'itemTooltipScript' => $this->collector
-                ->collectFrom(new BackpackItemTooltipStrategy($artifacts))
-                ->collectFrom(new ShareItemTooltipStrategy($templates, idPrefix: 'artifact_template_'))
-                ->collectFrom(new ItemModelTooltipStrategy($previews, idPrefix: 'artifact_preview_'))
-                ->renderScript(),
+            'itemTooltipScript' => $this->collector->renderScript(),
+            'tooltips' => $this->collector->all(),
         ];
     }
 }

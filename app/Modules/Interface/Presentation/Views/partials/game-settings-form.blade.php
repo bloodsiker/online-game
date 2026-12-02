@@ -30,6 +30,9 @@
 @endphp
 <form class="game-settings" method="post" action="{{ route('settings.update') }}">
     @csrf
+    @if(request()->boolean('plain'))
+        <input type="hidden" name="plain" value="1">
+    @endif
     @if(isset($errors) && $errors->any())
         <div role="alert" style="color:#BA0000">
             @foreach($errors->all() as $error)

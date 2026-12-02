@@ -19,7 +19,8 @@ class GetDepositsPage
     public function execute(User $user): DepositsPageDTO
     {
         return new DepositsPageDTO(
-            money: $user->money,
+            money: (int) $user->money,
+            diamond: (int) $user->diamond,
             terms: $this->depositTerms->all(),
             openDeposits: $this->bankDepositRepository->getOpenByUser($user->id),
         );

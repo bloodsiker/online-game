@@ -36,6 +36,7 @@ return [
     'library' => 'Библиотека',
     'telegram_missing' => 'Ссылка на Telegram пока не указана.',
     'settings_saved' => 'Настройки сохранены.',
+    'settings_refresh_failed' => 'Не удалось обновить настройки. Попробуйте ещё раз.',
     'game_settings' => 'Настройки игры',
     'profile' => 'Анкета',
     'settings_sections' => 'Разделы настроек',

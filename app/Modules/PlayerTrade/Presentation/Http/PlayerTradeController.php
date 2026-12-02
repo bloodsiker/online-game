@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
 use App\Modules\PlayerTrade\Application\Services\PlayerTradeService;
+use App\Modules\PlayerTrade\Presentation\ViewData\PlayerTradePagePayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -38,12 +39,17 @@ class PlayerTradeController extends Controller
         }
     }
 
-    public function show(Request $request, string $uuid, PlayerTradeService $service): View|JsonResponse
+    public function show(Request $request, string $uuid, PlayerTradeService $service, PlayerTradePagePayload $payload): View|JsonResponse
     {
         try {
             $page = $service->page($request->user(), $uuid);
 
-            return view('player-trade::show', $page);
+            if ($request->boolean('plain') && ! $request->expectsJson()) {
+                return view('player-trade::show', $page);
+            }
+            $page = $payload->page($page);
+
+            return $request->expectsJson() ? response()->json($page) : view('player-trade::vue-page', compact('page'));
         } catch (RuntimeException $exception) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => $exception->getMessage()], 422);
@@ -78,10 +84,12 @@ class PlayerTradeController extends Controller
         }
     }
 
-    public function state(Request $request, string $uuid, PlayerTradeService $service): JsonResponse
+    public function state(Request $request, string $uuid, PlayerTradeService $service, PlayerTradePagePayload $payload): JsonResponse
     {
         try {
-            return response()->json($service->state($request->user(), $uuid));
+            return response()->json($request->boolean('full')
+                ? $payload->state($service->page($request->user(), $uuid))
+                : $service->state($request->user(), $uuid));
         } catch (RuntimeException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
         }
@@ -105,10 +113,13 @@ class PlayerTradeController extends Controller
 
     public function confirm(Request $request, string $uuid, PlayerTradeService $service): JsonResponse
     {
-        $data = $request->validate(['confirmed' => ['sometimes', 'boolean']]);
+        $data = $request->validate([
+            'confirmed' => ['sometimes', 'boolean'],
+            'offer_token' => ['sometimes', 'required', 'string', 'size:64', 'regex:/\A[a-f0-9]{64}\z/'],
+        ]);
 
         try {
-            return response()->json($service->confirm($request->user(), $uuid, (bool) ($data['confirmed'] ?? true)));
+            return response()->json($service->confirm($request->user(), $uuid, (bool) ($data['confirmed'] ?? true), $data['offer_token'] ?? null));
         } catch (RuntimeException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
         }

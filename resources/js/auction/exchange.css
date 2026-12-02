@@ -1,0 +1,61 @@
+.auction--exchange * {
+            font-family: Tahoma, Geneva, sans-serif;
+            font-size: 11px;
+        }.auction--exchange .b {
+            font-weight: 700;
+        }.auction--exchange a, .auction--exchange a:link, .auction--exchange a:visited, .auction--exchange a:active {
+            text-decoration: none;
+        }.auction--exchange table.coll {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }.auction--exchange .brd2-all {
+            border: 1px solid #db9f73;
+        }.auction--exchange .brd2-top {
+            border-top: 1px solid #db9f73;
+        }.auction--exchange .brd2, .auction--exchange .brd2 td {
+            border: 1px solid #db9f73;
+        }.auction--exchange .w100 {
+            width: 100%;
+        }.auction--exchange .p10h, .auction--exchange .p10h td {
+            padding-left: 10px;
+            padding-right: 10px;
+        }.auction--exchange .p2v, .auction--exchange .p2v td {
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }.auction--exchange .bg_l {
+            background-image: url(/img/bg/bg_l.gif);
+        }.auction--exchange .p6h, .auction--exchange .p6h td {
+            padding-left: 6px;
+            padding-right: 6px;
+        }.auction--exchange .pointer, .auction--exchange .pointer input {
+            cursor: pointer;
+        }.auction--exchange .btn_1 {
+            color: #461c0b !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 11px;
+        }.auction--exchange .btn_2 {
+            color: #ffe9ba !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 11px;
+        }.auction--exchange .clan-icon { width: 13px; height: 13px; vertical-align: middle; margin-right: 3px; }.auction--exchange .clan-tag { font-size: 11px; color: #5B4736; margin-right: 3px; }.auction--exchange .dbgl2 {
+            background-color: #FFFBD6;
+        }.auction--exchange .brd, .auction--exchange .brd td {
+            border: 1px solid #C49485;
+        }.auction--exchange .bpdig {
+            border: solid 1px #6f4a24 !important;
+            background-color: #6e534c !important;
+            width: 32px !important;
+            height: 12px !important;
+            color: #f6d9a6 !important;
+            font-weight: bold !important;
+            margin: 2px !important;
+            text-align: center !important;
+            font-size: 10px;
+        }.auction--exchange .count-input {
+            height: 15px;
+            width: 45px;
+            text-align: right;
+        }
+    

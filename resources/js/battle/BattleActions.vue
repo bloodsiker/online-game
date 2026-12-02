@@ -26,7 +26,7 @@ defineEmits(['attack', 'flee']);
             <div v-if="spells.length" class="fight-spell-label">{{ t('Сотворить заклинание:') }}</div>
             <div v-for="(spell, index) in spells" :key="spell.id" class="fight-act">
                 <b class="butt1 pointer"><b>
-                    <button :id="'s' + index" type="button" class="butt1" :data-magic-skill-id="spell.id"
+                    <button :id="'s' + index" type="button" class="butt1" :data-magic-skill-id="spell.id" data-q-repeat="true"
                             :title="spell.key ? spell.name + ' (' + spell.key + ')' : undefined"
                             @click="$emit('attack', spell.id)">
                         {{ spell.name }} <span class="fight-mana">{{ spell.mana }}</span>

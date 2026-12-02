@@ -1,0 +1,96 @@
+.auction--my_lot * {
+            font-family: Tahoma, Geneva, sans-serif;
+            font-size: 11px;
+        }.auction--my_lot a, .auction--my_lot a:link, .auction--my_lot a:visited, .auction--my_lot a:active {
+            text-decoration: none;
+        }.auction--my_lot .b {
+            font-weight: 700;
+        }.auction--my_lot .tbl-sts b {
+            background: url(/img/bg/tbl-sts.png) no-repeat;
+            display: block;
+            height: 19px;
+            overflow: hidden;
+            width: 19px;
+        }.auction--my_lot .tbl-sts-lt b {
+            background-position: 0 -50px;
+        }.auction--my_lot .tbl-sts-rt b {
+            background-position: 0 -100px;
+        }.auction--my_lot .tbl-sts-lb b {
+            background-position: 0 -170px;
+        }.auction--my_lot .tbl-sts-rb b {
+            background-position: 0 -219px;
+        }.auction--my_lot .tbl-sts-ltb b {
+            background-position: 0 -69px;
+            height: 20px;
+        }.auction--my_lot .tbl-sts-lbt b {
+            background-position: 0 -150px;
+            height: 20px;
+        }.auction--my_lot .tbl-sts-rtb b {
+            background-position: 0 -119px;
+            height: 20px;
+        }.auction--my_lot .tbl-sts-rbt b {
+            background-position: 0 -200px;
+            height: 20px;
+        }.auction--my_lot .tbl-sts_left {
+            background-image: url(/img/bg/tbl-sts_left.gif);
+            background-repeat: repeat-y;
+            width: 19px;
+            background-position: right;
+        }.auction--my_lot .tbl-sts_right {
+            background-image: url(/img/bg/tbl-sts_right.gif);
+            background-repeat: repeat-y;
+            width: 19px;
+        }.auction--my_lot .bgg {
+            background-image: url(/img/bg/bgg.gif);
+        }.auction--my_lot .dbgl2 {
+            background-color: #FFFBD6;
+        }.auction--my_lot .brd, .auction--my_lot .brd td {
+            border: 1px solid #C49485;
+        }.auction--my_lot table.coll {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }.auction--my_lot .brd2-all {
+            border: 1px solid #db9f73;
+        }.auction--my_lot .brd2-top {
+            border-top: 1px solid #db9f73;
+        }.auction--my_lot .brd2, .auction--my_lot .brd2 td {
+            border: 1px solid #db9f73;
+        }.auction--my_lot .w100 {
+            width: 100%;
+        }.auction--my_lot .p10h, .auction--my_lot .p10h td {
+            padding-left: 10px;
+            padding-right: 10px;
+        }.auction--my_lot .p2v, .auction--my_lot .p2v td {
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }.auction--my_lot .regblk, .auction--my_lot .regblk * {
+            color: #49382d;
+        }.auction--my_lot .bg_l {
+            background-image: url(/img/bg/bg_l.gif);
+        }.auction--my_lot .p6h, .auction--my_lot .p6h td {
+            padding-left: 6px;
+            padding-right: 6px;
+        }.auction--my_lot .pointer, .auction--my_lot .pointer input {
+            cursor: pointer;
+        }.auction--my_lot .btn_1 {
+            color: #461c0b !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 11px;
+        }.auction--my_lot .btn_2 {
+            color: #ffe9ba !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 11px;
+        }.auction--my_lot .bpdig {
+            border: solid 1px #6f4a24 !important;
+            background-color: #6e534c !important;
+            width: 32px !important;
+            height: 12px !important;
+            color: #f6d9a6 !important;
+            font-weight: bold !important;
+            margin: 2px !important;
+            text-align: center !important;
+            font-size: 10px;
+        }
+    

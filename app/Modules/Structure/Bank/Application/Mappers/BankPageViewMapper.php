@@ -12,6 +12,7 @@ class BankPageViewMapper
 {
     public function map(User $user, LengthAwarePaginator $logs): BankPageDTO
     {
+        $logs->withQueryString();
         $currentPage = $logs->currentPage();
         $lastPage = $logs->lastPage();
         $pageFrom = max(1, $currentPage - 5);

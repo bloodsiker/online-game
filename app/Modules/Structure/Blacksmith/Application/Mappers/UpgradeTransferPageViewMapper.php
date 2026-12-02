@@ -73,6 +73,7 @@ final readonly class UpgradeTransferPageViewMapper
             targetItems: $items->filter(fn ($slot): bool => (int) $slot->item->upgrade_lvl === 0)->map($toView)->values()->all(),
             transgressors: $transgressorVariants,
             itemTooltipScript: $itemTooltipScript,
+            tooltips: $this->collector->all(),
         );
     }
 }

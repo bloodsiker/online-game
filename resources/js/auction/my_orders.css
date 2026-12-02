@@ -1,0 +1,53 @@
+.auction--my_orders * {
+            font-family: Tahoma, Geneva, sans-serif;
+            font-size: 11px;
+        }.auction--my_orders .b {
+            font-weight: 700;
+        }.auction--my_orders a, .auction--my_orders a:link, .auction--my_orders a:visited, .auction--my_orders a:active {
+            text-decoration: none;
+        }.auction--my_orders table.coll {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }.auction--my_orders .brd2-all {
+            border: 1px solid #db9f73;
+        }.auction--my_orders .brd2-top {
+            border-top: 1px solid #db9f73;
+        }.auction--my_orders .brd2, .auction--my_orders .brd2 td {
+            border: 1px solid #db9f73;
+        }.auction--my_orders .w100 {
+            width: 100%;
+        }.auction--my_orders .p10h, .auction--my_orders .p10h td {
+            padding-left: 10px;
+            padding-right: 10px;
+        }.auction--my_orders .p2v, .auction--my_orders .p2v td {
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }.auction--my_orders .bg_l {
+            background-image: url(/img/bg/bg_l.gif);
+        }.auction--my_orders .p6h, .auction--my_orders .p6h td {
+            padding-left: 6px;
+            padding-right: 6px;
+        }.auction--my_orders .pointer, .auction--my_orders .pointer input {
+            cursor: pointer;
+        }.auction--my_orders .btn_1 {
+            color: #461c0b !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 11px;
+        }.auction--my_orders .btn_2 {
+            color: #ffe9ba !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 11px;
+        }.auction--my_orders .bpdig {
+            border: solid 1px #6f4a24 !important;
+            background-color: #6e534c !important;
+            width: 32px !important;
+            height: 12px !important;
+            color: #f6d9a6 !important;
+            font-weight: bold !important;
+            margin: 2px !important;
+            text-align: center !important;
+            font-size: 10px;
+        }
+    

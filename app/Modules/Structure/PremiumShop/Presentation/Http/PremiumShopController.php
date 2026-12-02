@@ -8,8 +8,10 @@ use App\Http\Controllers\Controller;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\PremiumShopItemTooltipStrategy;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
+use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
 use App\Modules\Structure\Bank\Infrastructure\Persistence\Models\BankStock;
+use App\Modules\Structure\Bank\Presentation\Services\BankPagePresenter;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\PremiumShop\Application\UseCases\GetShopItems;
 use App\Modules\Structure\PremiumShop\Application\UseCases\PurchaseCart;
@@ -137,7 +139,7 @@ class PremiumShopController extends Controller
         return request()->expectsJson() ? ShopResponse::action() : redirect()->back();
     }
 
-    public function topup(PublicCharacterReader $characters): View
+    public function topup(Request $request, PublicCharacterReader $characters): View|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -150,12 +152,40 @@ class PremiumShopController extends Controller
         $paymentRequestId = (string) Str::uuid();
         $paymentRate = ($paymentSettings?->diamond_price_minor ?? 650) / 100;
         $paymentDefaultDiamonds = max(1, (int) ceil(($paymentSettings?->minimum_amount_minor ?? 50000) / ($paymentSettings?->diamond_price_minor ?: 650)));
-        $paymentAdministrator = $characters->find(userId: 1);
+        $orders = $paymentOrders ? [
+            'rows' => $paymentOrders->getCollection()->map(fn (PaymentOrder $order) => [
+                'id' => $order->id,
+                'url' => route('payments.orders.show', $order->public_id),
+                'created' => $order->created_at->format('d.m.Y H:i'),
+                'amount' => $order->formattedAmount(),
+                'diamonds' => format_money($order->diamonds),
+                'status' => $order->status->label(),
+                'button' => $order->status === PaymentOrderStatus::PENDING ? __('payments.open_pay') : __('payments.open'),
+            ])->values()->all(),
+            'pagination' => $paymentOrders->withQueryString()->links()->toHtml(),
+        ] : null;
 
-        return view('premium_shop::topup', compact('user', 'paymentSettings', 'paymentOrders', 'paymentRequestId', 'paymentRate', 'paymentDefaultDiamonds', 'paymentAdministrator'));
+        if ($request->expectsJson()) {
+            return response()->json(['orders' => $orders])->header('Cache-Control', 'private, no-store');
+        }
+
+        $paymentAdministrator = $characters->find(userId: 1);
+        $payload = [
+            'labels' => __('payments'),
+            'action' => route('payments.orders.store'),
+            'requestId' => $paymentRequestId,
+            'enabled' => (bool) $paymentSettings?->is_enabled,
+            'rateMinor' => $paymentSettings?->diamond_price_minor ?: 650,
+            'minimum' => $paymentDefaultDiamonds,
+            'diamonds' => old('diamonds', $paymentDefaultDiamonds),
+            'error' => session('errors')?->first(),
+            'orders' => $orders,
+        ];
+
+        return view('premium_shop::topup', compact('user', 'paymentSettings', 'paymentRate', 'paymentAdministrator', 'payload'));
     }
 
-    public function stock(ItemTooltipCollector $tooltipCollector): mixed
+    public function stock(Request $request, ItemTooltipCollector $tooltipCollector): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -164,7 +194,6 @@ class PremiumShopController extends Controller
 
         $userTotal = 0.0;
         $reachedTierIndex = -1;
-        $itemTooltipScript = '';
 
         if ($stock) {
             $stock->load('tiers.items.shareItem');
@@ -185,15 +214,64 @@ class PremiumShopController extends Controller
                 ->unique('id');
 
             $tooltipCollector->collectFrom(new ShareItemTooltipStrategy($shareItems));
-            $itemTooltipScript = $tooltipCollector->renderScript();
         }
 
-        return view('premium_shop::stock', [
-            'user' => $user,
-            'stock' => $stock,
-            'userTotal' => $userTotal,
-            'reachedTierIndex' => $reachedTierIndex,
-            'itemTooltipScript' => $itemTooltipScript,
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('premium_shop::stock', [
+                'user' => $user,
+                'stock' => $stock,
+                'userTotal' => $userTotal,
+                'reachedTierIndex' => $reachedTierIndex,
+                'itemTooltipScript' => $stock ? $tooltipCollector->renderScript() : '',
+            ]);
+        }
+
+        $bankContext = $request->query('from') === 'bank';
+        $payload = [
+            'kind' => 'stock',
+            'title' => __('Акции'),
+            'tooltips' => $tooltipCollector->all(),
+            'stock' => $stock ? [
+                'name' => $stock->name,
+                'startsAt' => $stock->starts_at->locale(app()->getLocale())->translatedFormat('j F Y H:i'),
+                'endsAt' => $stock->ends_at->locale(app()->getLocale())->translatedFormat('j F Y H:i'),
+                'total' => $userTotal,
+                'tiers' => $stock->tiers->map(fn ($tier, $index): array => [
+                    'id' => $tier->id,
+                    'threshold' => (float) $tier->diamond_threshold,
+                    'reached' => $index <= $reachedTierIndex,
+                    'items' => $tier->items->filter(fn ($item) => $item->shareItem !== null)
+                        ->map(fn ($item): array => [
+                            'id' => $item->id,
+                            'itemId' => $item->share_item_id,
+                            'image' => $item->shareItem->image,
+                            'name' => $item->shareItem->name,
+                            'count' => $item->count,
+                            'url' => route('items.info.share', ['id' => $item->share_item_id]),
+                        ])->values()->all(),
+                ])->values()->all(),
+            ] : null,
+        ];
+
+        if ($bankContext) {
+            $payload += app(BankPagePresenter::class)->stock();
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json($payload, 200, ['Cache-Control' => 'no-store']);
+        }
+
+        if ($bankContext) {
+            return view('bank::vue-page', compact('payload'));
+        }
+
+        return view('game-pages.vue', [
+            'title' => $payload['title'],
+            'entry' => 'resources/js/stock/app.js',
+            'payload' => $payload,
+            'itemTooltips' => true,
+            'navigation' => 'premium_shop::_nav',
+            'navigationData' => ['activeMenu' => 'stock'],
         ]);
     }
 }

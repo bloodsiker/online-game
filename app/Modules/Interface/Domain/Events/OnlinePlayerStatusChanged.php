@@ -14,7 +14,7 @@ final readonly class OnlinePlayerStatusChanged implements ShouldBroadcastNow, Sh
 {
     use Dispatchable;
 
-    /** @param  array{is_detained?: bool, detention_release_at?: ?string, injury_expires_at?: string}  $status */
+    /** @param  array{is_detained?: bool, detention_release_at?: ?string, injury_expires_at?: string, lvl?: int}  $status */
     public function __construct(private int $userId, private array $status) {}
 
     public function broadcastOn(): PresenceChannel

@@ -34,6 +34,10 @@
 
     function showMessage(assembly, message) {
         var status = assembly.querySelector('.artifact-assembly__status');
+        if (!message) {
+            if (status) status.remove();
+            return;
+        }
         if (!status) {
             status = document.createElement('div');
             status.className = 'artifact-assembly__status';

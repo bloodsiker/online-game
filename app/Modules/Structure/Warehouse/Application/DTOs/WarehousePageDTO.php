@@ -17,5 +17,6 @@ final readonly class WarehousePageDTO
         public int $warehouseCapacity,
         public array $items,
         public string $itemTooltipScript,
+        public array $tooltips = [],
     ) {}
 }

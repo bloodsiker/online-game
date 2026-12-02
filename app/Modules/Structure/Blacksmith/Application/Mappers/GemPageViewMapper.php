@@ -71,6 +71,7 @@ class GemPageViewMapper
                 ];
             })->values()->all(),
             itemTooltipScript: $itemTooltipScript,
+            tooltips: $this->collector->all(),
         );
     }
 

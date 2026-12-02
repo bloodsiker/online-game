@@ -15,7 +15,7 @@ class ItemAssemblyController extends Controller
     {
         $result = $assembler->execute(user: Auth::user(), assemblyId: $assembly, blacksmithId: $id);
 
-        return response()->json(['ok' => $result->ok, 'success' => $result->ok, 'message' => $result->message,
+        return response()->json(['ok' => $result->ok, 'success' => $result->ok, 'message' => $result->ok ? '' : $result->message,
             'crafted_share_item_id' => $result->itemId, 'quantity' => $result->count], $result->ok ? 200 : 422);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Party\Presentation\Http;
 
 use App\Modules\Party\Application\Services\PartyService;
+use App\Modules\Party\Presentation\ViewData\PartyPageData;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -18,16 +19,17 @@ class PartyController extends Controller
 {
     public function __construct(
         private readonly PartyService $partyService,
+        private readonly PartyPageData $pageData,
     ) {}
 
     /** Панель группы внутри who-frame. */
-    public function frame(): View
+    public function frame(Request $request): View|JsonResponse
     {
-        return view('party::frame', [
-            'party' => $this->partyService->getMyParty(),
-            'maxSize' => PartyService::MAX_SIZE,
-            'myUserId' => (int) auth()->id(),
-        ]);
+        $page = $this->pageData->make();
+
+        return $request->expectsJson()
+            ? response()->json($page)
+            : view('party::frame', compact('page'));
     }
 
     public function show(): JsonResponse
@@ -37,7 +39,7 @@ class PartyController extends Controller
         return response()->json($party);
     }
 
-    public function create(Request $request): RedirectResponse
+    public function create(Request $request): RedirectResponse|JsonResponse
     {
         try {
             $this->partyService->createParty(
@@ -50,7 +52,7 @@ class PartyController extends Controller
         }
     }
 
-    public function invite(Request $request): RedirectResponse
+    public function invite(Request $request): RedirectResponse|JsonResponse
     {
         $request->validate([
             'party_id' => 'required|integer',
@@ -123,7 +125,7 @@ class PartyController extends Controller
         }
     }
 
-    public function kick(Request $request, int $partyId): RedirectResponse
+    public function kick(Request $request, int $partyId): RedirectResponse|JsonResponse
     {
         $request->validate(['user_id' => 'required|integer']);
 
@@ -136,7 +138,7 @@ class PartyController extends Controller
         }
     }
 
-    public function leave(int $partyId): RedirectResponse
+    public function leave(int $partyId): RedirectResponse|JsonResponse
     {
         try {
             $this->partyService->leave($partyId);
@@ -147,7 +149,7 @@ class PartyController extends Controller
         }
     }
 
-    public function disband(int $partyId): RedirectResponse
+    public function disband(int $partyId): RedirectResponse|JsonResponse
     {
         try {
             $this->partyService->disband($partyId);
@@ -158,8 +160,16 @@ class PartyController extends Controller
         }
     }
 
-    private function backToFrame(?string $success = null, ?string $error = null): RedirectResponse
+    private function backToFrame(?string $success = null, ?string $error = null): RedirectResponse|JsonResponse
     {
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => $error === null,
+                'message' => $error ?? $success,
+                'page' => $this->pageData->make(),
+            ]);
+        }
+
         $redirect = redirect()->route('who.party');
 
         if ($success !== null) {

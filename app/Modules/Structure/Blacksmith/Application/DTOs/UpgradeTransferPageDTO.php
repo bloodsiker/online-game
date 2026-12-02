@@ -19,5 +19,6 @@ final readonly class UpgradeTransferPageDTO
         public array $targetItems,
         public array $transgressors,
         public string $itemTooltipScript,
+        public array $tooltips = [],
     ) {}
 }

@@ -10,6 +10,7 @@ use App\Modules\Npc\Application\UseCases\GetNpcInfoPage;
 use App\Modules\Npc\Application\UseCases\GetNpcPage;
 use App\Modules\Npc\Infrastructure\Persistence\Models\Npc;
 use App\Modules\Npc\Infrastructure\Persistence\Models\NpcDialogueNode;
+use App\Modules\Npc\Presentation\Services\NpcPagePresenter;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,13 +23,13 @@ class NpcController extends Controller
         private readonly MapInfluenceRequirementService $influenceRequirements,
     ) {}
 
-    public function index(int $id)
+    public function index(Request $request, int $id)
     {
         /** @var User $user */
         $user = Auth::user();
         $page = $this->getNpcPage->execute($user, $id);
 
-        return view('npc::index', [
+        $data = [
             'npc' => $page->npc,
             'tradePost' => $page->npc->activeTradePost,
             'quests' => $page->quests,
@@ -41,7 +42,18 @@ class NpcController extends Controller
             'reputationShops' => $page->reputationShops,
             'isClanRegistrar' => $page->isClanRegistrar,
             'hasClanMembership' => $page->hasClanMembership,
-        ]);
+        ];
+
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('npc::index', $data);
+        }
+
+        $payload = app(NpcPagePresenter::class)->present($page);
+        if ($request->expectsJson()) {
+            return response()->json($payload);
+        }
+
+        return view('npc::vue-index', ['page' => $payload]);
     }
 
     public function info(string $uuid)
@@ -74,10 +86,50 @@ class NpcController extends Controller
             ? NpcDialogueNode::where('npc_id', $npc->id)->where('is_active', true)->find($fromId)
             : null;
 
-        return view('npc::dialogue', [
+        $data = [
             'npc' => $npc,
             'node' => $dialogueNode,
             'backNode' => $backNode,
-        ]);
+        ];
+
+        if ($request->boolean('plain')) {
+            return view('npc::dialogue', $data);
+        }
+
+        $page = [
+            'npc' => [
+                'id' => $npc->id,
+                'name' => (string) $npc->name,
+                'image' => $npc->image ? asset($npc->image) : null,
+                'description' => (string) $npc->description,
+                'url' => route('npc', ['id' => $npc->id]),
+            ],
+            'node' => [
+                'id' => $dialogueNode->id,
+                'title' => (string) $dialogueNode->title,
+                'description' => nl2br(e((string) $dialogueNode->description)),
+                'options' => $dialogueNode->activeOptions
+                    ->filter(fn ($option) => $option->toNode !== null)
+                    ->map(fn ($option) => [
+                        'text' => (string) $option->button_text,
+                        'url' => route('npc.dialogue', ['id' => $npc->id, 'node' => $option->toNode->id, 'from' => $dialogueNode->id]),
+                    ])->values()->all(),
+            ],
+            'back' => $backNode ? [
+                'text' => '« '.__('Назад'),
+                'url' => route('npc.dialogue', ['id' => $npc->id, 'node' => $backNode->id]),
+            ] : null,
+            'labels' => [
+                'dialogue' => __('Диалог'),
+                'return' => __('Вернуться к НПС'),
+                'end' => __('Закончить разговор.'),
+            ],
+        ];
+
+        if ($request->expectsJson()) {
+            return response()->json($page);
+        }
+
+        return view('npc::vue-dialogue', compact('page'));
     }
 }

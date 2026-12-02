@@ -1,0 +1,170 @@
+
+        html {
+            height: 100%;
+        }
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: Tahoma;
+            font-size: 11px;
+        }
+        a {
+            color: #000000;
+        }
+        a:hover{
+            color: #353434
+        }
+
+        table[cellpadding="0"][cellpadding="0"][border="0"] {
+            border-spacing: 0;
+            border-collapse: collapse;
+        }
+
+        .tbl-usi_label-center {
+            background-image: url(/img/bg/info/tbl-usi_label-center.gif);
+            background-repeat: repeat-x;
+            height: 19px;
+            font-family: Tahoma;
+            font-weight: bold;
+            font-size: 11px;
+            color: #FCF5B7;
+            padding-left: 10px;
+            padding-right: 10px;
+            padding-bottom: 3px;
+        }
+        table.coll {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }
+        .brd2-all {
+            border: 1px solid #DB9F73;
+        }
+        .bg_l {
+            background-image: url(/img/bg/info/bg_l.gif);
+        }
+        .bg_l2 {
+            background-image: url(/img/bg/info/bg_l2.gif);
+            cursor: pointer;
+        }
+
+        .tbl-shp_menu-center-inact {
+            background-image: url(/img/bg/btn/tbl-shp_menu-center-inact.gif);
+            background-repeat: repeat-x;
+            height: 19px;
+            font-family: Tahoma;
+            font-size: 11px;
+            font-weight: bold;
+            text-decoration: none;
+            padding-left: 4px;
+            padding-right: 4px;
+            padding-bottom: 2px;
+        }
+        .tbl-shp_menu-center-act {
+            background-image: url(/img/bg/btn/tbl-shp_menu-center-act.gif);
+            background-repeat: repeat-x;
+            height: 19px;
+            font-family: Tahoma;
+            font-size: 11px;
+            font-weight: bold;
+            text-decoration: none;
+            padding-left: 4px;
+            padding-right: 4px;
+            padding-bottom: 2px;
+            color: #FFE9BA;
+            font-weight: bold;
+            width: auto;
+        }
+        .tbl-shp_menu-link_act {
+            color: #FFE9BA !important;
+            text-decoration: none;
+        }
+        .tbl-shp_menu-link_inact {
+            color: #461C0B !important;
+            text-decoration: none;
+        }
+        .tbl-sts_top {
+            background-image: url(/img/bg/btn/tbl-sts_top.gif);
+            background-repeat: repeat-x;
+            background-position: bottom;
+            height: 19px;
+        }
+        .tbl-sts b {
+            background: url(/img/bg/tbl-sts.png) no-repeat;
+            display: block;
+            height: 19px;
+            overflow: hidden;
+            width: 19px;
+        }
+        .tbl-sts-lt b {
+            background-position: 0 -50px;
+        }
+        .tbl-sts-rt b {
+            background-position: 0 -100px;
+        }
+        .tbl-sts-ltb b {
+            background-position: 0 -69px;
+            height: 20px;
+        }
+        .tbl-sts-rtb b {
+            background-position: 0 -119px;
+            height: 20px;
+        }
+        .pagination-wrap {
+            padding: 4px 2px;
+            text-align: center;
+        }
+        .pagination-wrap a, .pagination-wrap span {
+            display: inline-block;
+            padding: 1px 5px;
+            margin: 0 1px;
+            border: 1px solid #DB9F73;
+            font-size: 11px;
+            font-family: Tahoma;
+            text-decoration: none;
+            color: #461C0B;
+        }
+        .pagination-wrap span.current {
+            background-image: url(/img/bg/btn/tbl-shp_menu-center-act.gif);
+            background-repeat: repeat-x;
+            color: #FFE9BA;
+            font-weight: bold;
+            border-color: #9A5C2E;
+        }
+        .pagination-wrap span.disabled {
+            color: #aaa;
+            border-color: #e0c0a0;
+        }
+        .quest-target-info {
+            margin-left: 10px;
+            color: #461C0B;
+            font-weight: normal;
+        }
+        .quest-turn-in {
+            margin-top: 4px;
+        }
+    
+
+.quest-page .game-page-frame-content { padding: 6px 4px; }
+.quest-page-content { padding: 13px 5px 5px; }
+.quest-fold-all { margin-bottom: 4px; }
+.quest-list-title { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; font-weight: bold; text-align: left; cursor: pointer; }
+.quest-list-toggle { border: 0; padding: 0; background: transparent; cursor: pointer; line-height: 9px; }
+.quest-list-toggle img { display: block; }
+.quest-list-title:focus-visible, .quest-list-toggle:focus-visible { outline: 1px solid #9a5c2e; }
+.quest-page .quest-list-header:hover { background-image: url(/img/bg/info/bg_l2.gif); }
+.quest-page .quest-list-by { color: #777; font-weight: normal; }
+.quest-page .quest-list-stage { margin-top: 4px; color: #461c0b; font-weight: bold; }
+.quest-page .quest-list-stage.is-done, .quest-page .quest-objectives.is-done { color: #999 !important; }
+.quest-page .quest-stage-description { margin: 1px 0 2px 10px; color: #555; font-style: italic; }
+.quest-page .quest-stage-description.is-done { color: #bbb; }
+.quest-page .quest-objectives { color: #8b0000; font-weight: bold; }
+.quest-page .quest-stage-objectives { margin-left: 10px; }
+.quest-page .quest-description { margin-bottom: 4px; }
+.quest-page .quest-list-empty { padding: 8px; text-align: center; color: #888; }
+.quest-list-status { color: #4a7a1e; }
+.quest-list-status--waiting { color: #888; }
+.quest-list-status--progress { color: #c8990a; }
+.quest-page .quest-rewards { margin-top: 3px; }
+.quest-page .quest-rewards td { color: #339900 !important; }
+.quest-list-notice { margin: 6px 0; color: #247327; }
+.quest-list-notice.is-error { color: #a02020; }

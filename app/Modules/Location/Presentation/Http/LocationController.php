@@ -15,6 +15,7 @@ use App\Modules\Location\Application\UseCases\PassThroughGate;
 use App\Modules\Location\Domain\Services\GatheringService;
 use App\Modules\Location\Presentation\ViewData\LocationLoot;
 use App\Modules\Location\Presentation\ViewData\LocationScene;
+use App\Modules\Location\Presentation\ViewData\MapsOverview;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use App\Modules\Weather\Application\Services\WeatherService;
 use Illuminate\Http\JsonResponse;
@@ -171,14 +172,14 @@ class LocationController extends Controller
         return response()->json($result->toArray(), $result->httpCode);
     }
 
-    public function maps(): mixed
+    public function maps(Request $request, MapsOverview $viewData): mixed
     {
         /** @var ?User $user */
         $user = Auth::user();
         $currentMapId = $user?->loadMissing('currentLocation')->currentLocation?->map_id;
 
-        return view('location::maps', [
-            'page' => $this->getMapsPage->execute($currentMapId !== null ? (int) $currentMapId : null),
-        ]);
+        $page = $viewData->make($this->getMapsPage->execute($currentMapId !== null ? (int) $currentMapId : null));
+
+        return $request->expectsJson() ? response()->json($page) : view('location::maps', compact('page'));
     }
 }

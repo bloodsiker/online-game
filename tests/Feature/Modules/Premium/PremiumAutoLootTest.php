@@ -250,24 +250,18 @@ final class PremiumAutoLootTest extends TestCase
         $this->assertTrue(UserGameSetting::first()->settings['auto_loot_enabled']);
     }
 
-    public function test_checkbox_is_enabled_for_all_premium_levels_from_three_and_disabled_after_expiry(): void
+    public function test_auto_loot_option_is_available_for_all_premium_levels_from_three_and_disabled_after_expiry(): void
     {
         $this->signInSettings();
         $period = $this->premium(3);
         foreach ([3, 4, 5] as $level) {
             $period->update(['diamond_cents' => $level * 1000]);
             app(PremiumBonusService::class)->forget(1);
-            $response = $this->get(route('settings'))->assertOk()->assertViewHas('autoLootAvailable', true);
-            $checkbox = $this->checkbox($response->getContent());
-            $this->assertFalse($checkbox->hasAttribute('disabled'));
-            $this->assertTrue($checkbox->hasAttribute('checked'));
+            $this->getJson(route('settings'))->assertOk()->assertJsonPath('game.autoLootAvailable', true);
         }
         $period->update(['expires_at' => now()->subSecond()]);
         app(PremiumBonusService::class)->forget(1);
-        $response = $this->get(route('settings'))->assertOk()->assertViewHas('autoLootAvailable', false);
-        $checkbox = $this->checkbox($response->getContent());
-        $this->assertTrue($checkbox->hasAttribute('disabled'));
-        $this->assertFalse($checkbox->hasAttribute('checked'));
+        $this->getJson(route('settings'))->assertOk()->assertJsonPath('game.autoLootAvailable', false);
         $this->assertDatabaseCount('user_game_settings', 0);
     }
 
@@ -411,16 +405,6 @@ final class PremiumAutoLootTest extends TestCase
         // 50 монет делятся по урону 90/10: 45 тому, кто бил больше, и 5 убийце (повторная выдача ничего не меняет).
         $this->assertDatabaseHas('users', ['id' => 2, 'money' => 45]);
         $this->assertSame(5, (int) DB::table('users')->where('id', 1)->value('money') - $before);
-    }
-
-    private function checkbox(string $html): \DOMElement
-    {
-        $document = new \DOMDocument;
-        @$document->loadHTML('<?xml encoding="UTF-8">'.$html);
-        $checkbox = (new \DOMXPath($document))->query('//input[@id="setting-auto_loot_enabled"]')->item(0);
-        $this->assertInstanceOf(\DOMElement::class, $checkbox);
-
-        return $checkbox;
     }
 
     private function premium(int $level): PremiumPeriod

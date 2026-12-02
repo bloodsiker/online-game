@@ -141,7 +141,7 @@ function mutate(url, body, checkout = false, silentSuccess = false) {
             needsRefresh.value = true;
             throw error;
         }
-        showNotice(silentSuccess ? '' : (result.message || (checkout ? t('Товары куплены.') : '')));
+        showNotice(silentSuccess || (checkout && !selling.value) ? '' : (result.message || ''));
         if (checkout) {
             window.parent.sendToFrame?.('character-frame', {
                 money: page.value.money,

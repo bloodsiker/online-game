@@ -12,6 +12,7 @@ use App\Modules\MagicSkill\Application\UseCases\UpdateEquippedMagicSkills;
 use App\Modules\MagicSkill\Application\UseCases\UpdateMagicSkillOrder;
 use App\Modules\MagicSkill\Application\UseCases\UseMagicSkill;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
+use App\Modules\MagicSkill\Presentation\ViewData\MageTrainerPageData;
 use App\Modules\MagicSkill\Presentation\ViewData\MagicSkillPageData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -86,8 +87,13 @@ class MagicSkillController extends Controller
         return response()->json($result->toArray(), $result->httpCode);
     }
 
-    public function trainer(int $id): mixed
+    public function trainer(Request $request, int $id, MageTrainerPageData $viewData): mixed
     {
-        return view('magic-skill::trainer', $this->getMageTrainerPage->execute(Auth::user(), $id));
+        $data = $this->getMageTrainerPage->execute(Auth::user(), $id);
+        $page = $viewData->make($data);
+
+        return $request->expectsJson()
+            ? response()->json($page)
+            : view('magic-skill::trainer', ['page' => $page]);
     }
 }

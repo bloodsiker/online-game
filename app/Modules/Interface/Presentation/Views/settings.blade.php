@@ -112,6 +112,7 @@
     </style>
 </head>
 <body>
+    @php($plain = request()->boolean('plain'))
     <section class="settings-frame">
         <table class="settings-tabs" cellpadding="0" cellspacing="0" aria-label="{{ __('ui.settings_sections') }}">
             <tbody><tr>
@@ -123,7 +124,7 @@
                     @php($suffix = $active ? '2' : '1')
                     <td><img src="{{ asset('img/bg/btn/btn-left'.$suffix.'.gif') }}" width="19" height="21" alt=""></td>
                     <td class="settings-tab{{ $active ? ' active' : '' }}" style="background-image: url({{ asset('img/bg/btn/btn-cent'.$suffix.'.gif') }});">
-                        <a href="{{ route($item['route']) }}" @if($active) aria-current="page" @endif>{{ $item['label'] }}</a>
+                        <a href="{{ route($item['route'], $plain ? ['plain' => 1] : []) }}" @if($active) aria-current="page" @endif>{{ $item['label'] }}</a>
                     </td>
                     <td><img src="{{ asset('img/bg/btn/btn-right'.$suffix.'.gif') }}" width="19" height="21" alt=""></td>
                 @endforeach

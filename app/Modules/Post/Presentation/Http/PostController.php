@@ -13,9 +13,9 @@ use App\Modules\Post\Application\UseCases\GetMailbox;
 use App\Modules\Post\Application\UseCases\ReadLetter;
 use App\Modules\Post\Application\UseCases\SendLetter;
 use App\Modules\Post\Domain\Exceptions\ClaimAttachmentsBlocked;
-use Illuminate\Http\RedirectResponse;
+use App\Modules\Post\Presentation\Services\PostPagePresenter;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 
 final class PostController
 {
@@ -27,9 +27,10 @@ final class PostController
         private readonly BulkLetters $bulkLetters,
         private readonly ItemTooltipCollector $tooltipCollector,
         private readonly AdministrationMailService $administrationMail,
+        private readonly PostPagePresenter $pages,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): mixed
     {
         $mode = (string) $request->query('mode', 'inbox');
         if (! in_array($mode, ['inbox', 'outpost', 'outbox', 'administration'], strict: true)) {
@@ -41,7 +42,7 @@ final class PostController
         $thread = $mode === 'administration' && $request->filled('reply_to')
             ? $this->administrationMail->thread($request->integer('reply_to'), $user) : null;
 
-        return view('post::index', [
+        return $this->render([
             'mode' => $mode,
             'administrationThread' => $thread,
             'administrationMessages' => $thread ? $this->administrationMail->messages($thread) : collect(),
@@ -61,12 +62,16 @@ final class PostController
         ]);
     }
 
-    public function letter(Request $request, int $id): View|RedirectResponse
+    public function letter(Request $request, int $id): mixed
     {
         $user = $request->user();
         $letter = $this->readLetter->execute($user, $id);
 
         if ($letter === null) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('Письмо не найдено.')], 404);
+            }
+
             return redirect()->route('post');
         }
 
@@ -77,7 +82,7 @@ final class PostController
             $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy([$letter->shareItem]));
         }
 
-        return view('post::index', [
+        return $this->render([
             'mode' => $mode,
             'letters' => $mode === 'inbox' ? $this->mailbox->inbox($user) : $this->mailbox->sent($user),
             'inboxCount' => $this->mailbox->inboxCount($user),
@@ -88,7 +93,7 @@ final class PostController
         ]);
     }
 
-    public function bulk(Request $request): RedirectResponse
+    public function bulk(Request $request): mixed
     {
         $action = (string) $request->input('action', '');
         $ids = (array) $request->input('ids', []);
@@ -97,7 +102,17 @@ final class PostController
         try {
             $affected = $this->bulkLetters->execute($request->user(), $ids, $action);
         } catch (ClaimAttachmentsBlocked $exception) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 422);
+            }
+
             return redirect()->route('post', ['mode' => $mode])->with('post_error', $exception->getMessage());
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => $affected > 0, 'message' => __($affected > 0 ? match ($action) {
+                'claim' => 'Ценности забраны.', 'delete' => 'Письма удалены.', default => 'Ценности забраны, письма удалены.'
+            } : 'Выберите письма.'), 'nextUrl' => route('post', ['mode' => $mode])]);
         }
 
         return redirect()->route('post', ['mode' => $mode])->with(
@@ -112,7 +127,7 @@ final class PostController
         );
     }
 
-    public function send(Request $request): RedirectResponse
+    public function send(Request $request): mixed
     {
         $result = $this->sendLetter->execute(
             sender: $request->user(),
@@ -121,6 +136,10 @@ final class PostController
             text: (string) $request->input('text', ''),
             money: (int) $request->input('money', 0),
         );
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? route('post', ['mode' => 'outpost']) : null]);
+        }
 
         if (! $result->ok) {
             return redirect()->route('post', ['mode' => 'outbox'])
@@ -131,12 +150,20 @@ final class PostController
         return redirect()->route('post', ['mode' => 'outpost'])->with('post_success', $result->message);
     }
 
-    public function claim(Request $request, int $id): RedirectResponse
+    public function claim(Request $request, int $id): mixed
     {
         try {
             $affected = $this->bulkLetters->execute($request->user(), [$id], 'claim');
         } catch (ClaimAttachmentsBlocked $exception) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $exception->getMessage()], 422);
+            }
+
             return redirect()->route('post.letter', $id)->with('post_error', $exception->getMessage());
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => $affected > 0, 'message' => __($affected > 0 ? 'Вложения получены.' : 'Забирать нечего.')]);
         }
 
         return redirect()->route('post.letter', $id)->with(
@@ -145,13 +172,30 @@ final class PostController
         );
     }
 
-    public function delete(Request $request, int $id): RedirectResponse
+    public function delete(Request $request, int $id): mixed
     {
         $this->deleteLetter->execute($request->user(), $id);
 
         $mode = (string) $request->input('from', 'inbox');
 
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => __('Письмо удалено.'), 'nextUrl' => route('post', ['mode' => $mode === 'outpost' ? 'outpost' : 'inbox'])]);
+        }
+
         return redirect()->route('post', ['mode' => $mode === 'outpost' ? 'outpost' : 'inbox'])
             ->with('post_success', 'Письмо удалено.');
+    }
+
+    private function render(array $data): mixed
+    {
+        if (request()->boolean('plain') && ! request()->expectsJson()) {
+            return view('post::index', $data);
+        }
+        $data['letters'] = new Collection($data['letters']->all());
+        $data['letters']->loadMissing(['sender', 'recipient', 'shareItem']);
+        $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy($data['letters']->pluck('shareItem')->filter()->unique('id')));
+        $page = $this->pages->present($data, $this->tooltipCollector->all());
+
+        return request()->expectsJson() ? response()->json($page) : view('post::vue-page', compact('page'));
     }
 }

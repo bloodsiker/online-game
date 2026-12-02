@@ -1,0 +1,74 @@
+
+        body { margin:0; color:#461c0b; font:11px Tahoma,Arial,sans-serif; }
+        button, input { font-family:Tahoma,Arial,sans-serif; }
+        .player-trade { padding:6px 10px 10px; }
+        .player-trade__nav { display:flex; justify-content:space-between; align-items:flex-start; min-height:24px; margin-bottom:7px; border-bottom:1px solid #c4a37e; }
+        .player-trade__tab { position:relative; display:inline-block; height:21px; box-sizing:border-box; margin:0 19px; padding:0 5px 4px; border:0; color:#461c0b; background:url('/img/bg/btn/btn-cent1.gif') repeat-x; font-size:11px; line-height:18px; font-weight:bold; white-space:nowrap; cursor:pointer; }
+        .player-trade__tab::before, .player-trade__tab::after { position:absolute; top:0; width:19px; height:21px; content:''; }
+        .player-trade__tab::before { left:-19px; background:url('/img/bg/btn/btn-left1.gif'); }
+        .player-trade__tab::after { right:-19px; background:url('/img/bg/btn/btn-right1.gif'); }
+        .player-trade__tab.is-active { color:#fcf5b7; background-image:url('/img/bg/btn/btn-cent2.gif'); cursor:default; }
+        .player-trade__tab.is-active::before { background-image:url('/img/bg/btn/btn-left2.gif'); }
+        .player-trade__tab.is-active::after { background-image:url('/img/bg/btn/btn-right2.gif'); }
+        .player-trade__notice { margin:5px 0; color:#754c2b; text-align:center; }
+        .player-trade__notice:empty { display:none; }
+        .player-trade__notice.is-error { color:#a3261b; font-weight:bold; }
+        .player-trade__proximity-notice { margin:8px 0; padding:9px 12px; border:1px solid #b06b50; background:#fff0d9; color:#a3261b; font-weight:bold; text-align:center; }
+        .player-trade__proximity-notice[hidden] { display:none; }
+        .player-trade.is-blocked .player-trade__inventory-list { opacity:.55; }
+        .player-trade.is-blocked .player-trade__inventory-item { cursor:default; }
+        .player-trade__layout { display:grid; grid-template-columns:minmax(220px,1fr) 240px 240px; gap:24px; min-width:760px; align-items:stretch; }
+        .player-trade__frame { width:100%; height:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; }
+        .player-trade__frame > tbody > tr > td:first-child, .player-trade__frame > tbody > tr > td:last-child { width:20px; }
+        .player-trade__frame-middle { height:100%; }
+        .player-trade__frame-content { padding:7px 2px 8px; }
+        .player-trade__label { margin:0 auto; width:auto; max-width:100%; white-space:nowrap; }
+        .player-trade__label img { display:block; }
+        .player-trade__label .tbl-usi_label-center { padding-left:0; padding-right:0; }
+        .player-trade__label span { display:block; max-width:140px; overflow:hidden; text-overflow:ellipsis; }
+        .player-trade__inventory-head { margin:0 0 12px; padding:3px 8px; border:1px solid #d3b692; background:rgba(255,248,220,.3); font-weight:bold; }
+        .player-trade__inventory-list { display:grid; grid-template-columns:repeat(auto-fill,68px); gap:2px; align-content:start; height:calc(100dvh - 117px); min-height:280px; overflow-y:auto; padding:2px 4px 2px 2px; scrollbar-width:thin; }
+        .player-trade__inventory-item { position:relative; display:block; width:68px; height:71px; cursor:pointer; }
+        .player-trade__inventory-item[hidden] { display:none; }
+        .player-trade__inventory-item > input[type=checkbox] { position:absolute; width:1px; height:1px; opacity:0; }
+        .player-trade__inventory-item > img { position:absolute; top:5px; left:6px; z-index:1; display:block; width:60px; height:60px; object-fit:cover; }
+        .player-trade__inventory-item::after { position:absolute; inset:0; z-index:2; width:72px; height:71px; content:''; pointer-events:none; background:url('/main/images/user-reward-frame.png') 0 0 no-repeat; }
+        .player-trade__inventory-item:has(input:checked) { outline:2px solid #8d2d18; outline-offset:-2px; }
+        .player-trade__inventory-item:focus-within { outline:2px solid #8d2d18; }
+        .player-trade__item-count { position:absolute; z-index:3; bottom:8px; left:8px; width:34px; height:12px; padding:0; box-sizing:content-box; border:1px solid #6f4a24; color:#f6d9a6; background:#6e534c; text-align:center; font:700 10px Tahoma; }
+        .player-trade__offer { display:grid; grid-template-columns:repeat(3,60px); grid-auto-rows:60px; gap:3px; justify-content:center; margin:0 0 12px; }
+        .player-trade__offer-slot { position:relative; box-sizing:border-box; width:60px; height:60px; border:0; padding:0; background:url('/img/bg/empty_slot.gif') center/100% 100% no-repeat; box-shadow:0 0 0 1px rgba(134,100,62,.35); }
+        .player-trade__offer-slot img { display:block; width:60px; height:60px; object-fit:contain; }
+        button.player-trade__offer-slot { cursor:pointer; }
+        .player-trade__offer-count { position:absolute; left:2px; bottom:2px; padding:0 3px; background:rgba(67,40,20,.75); color:#fff6d4; font-size:10px; font-weight:bold; }
+        .player-trade__money-box, .player-trade__summary { width:100%; border-collapse:collapse; margin-top:4px; font-size:11px; }
+        .player-trade__money-box td, .player-trade__summary td { border:1px solid #d3b692; padding:3px 5px; text-align:left; }
+        .player-trade__money-box .player-trade__money-title { font-weight:normal; }
+        .player-trade__money-line { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+        .player-trade__money-value { display:inline-flex; align-items:center; gap:3px; }
+        .player-trade__money-value img { width:11px; height:11px; vertical-align:middle; }
+        .player-trade__money-input { width:85px; max-width:100%; height:18px; box-sizing:border-box; border:1px solid #ae8a61; background:#fff9e8; color:#461c0b; text-align:right; font-size:11px; }
+        .player-trade__summary th { width:42%; padding:3px 5px; border:1px solid #d3b692; text-align:left; }
+        .player-trade__ready { color:#a32b1b; font-weight:bold; }
+        .player-trade__ready.is-ready { color:#24762d; }
+        .player-trade__actions { display:flex; justify-content:center; gap:4px; margin-top:8px; }
+        .player-trade__waiting, .player-trade__finished { max-width:650px; margin:24px auto; text-align:center; }
+        .player-trade__waiting p, .player-trade__finished p { margin:8px; line-height:1.5; }
+        .player-trade__empty { color:#8b765f; font-style:italic; }
+        .player-trade__inventory-list > .player-trade__empty { grid-column:1/-1; padding:10px; }
+        .player-trade__quantity-modal { width:420px; max-width:calc(100vw - 20px); max-height:calc(100dvh - 20px); margin:auto; padding:0; border:0; background:transparent; color:#461c0b; font:11px Tahoma,Arial,sans-serif; }
+        .player-trade__quantity-modal::backdrop { background:rgba(0,0,0,.45); }
+        .player-trade__quantity-modal .popup_global_close_btn { border:0; padding:0; background-color:transparent; }
+        .player-trade__quantity-content { padding:14px 12px 10px; text-align:center; }
+        .player-trade__quantity-item { display:flex; gap:12px; align-items:center; margin-bottom:14px; text-align:left; }
+        .player-trade__quantity-item img { width:60px; height:60px; object-fit:contain; }
+        .player-trade__quantity-controls { display:flex; align-items:center; justify-content:center; gap:7px; margin:9px 0; }
+        .player-trade__quantity-controls input { width:65px; padding:4px; border:1px solid #ae8a61; background:#fff9e8; color:#461c0b; text-align:center; font-size:12px; }
+    
+.player-trade__inventory-item { border:0; padding:0; background:transparent; color:inherit; font:inherit; text-align:left; }
+.player-trade__inventory-item:focus-visible { outline:2px solid #8d2d18; outline-offset:-2px; }
+.player-trade__offer-slot:disabled { cursor:default; }
+.player-trade__quantity-modal .popup_global_content { padding:14px 12px 10px !important; }
+.player-trade__quantity-modal .player-trade__quantity-content { margin:0; }
+.player-trade__quantity-modal { width:420px; }
+.player-trade__inventory-item img { object-fit:cover; }

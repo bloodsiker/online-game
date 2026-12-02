@@ -1,0 +1,32 @@
+@import './buy.css';
+@import './my_lot.css';
+@import './new_lot.css';
+@import './edit_lot.css';
+@import './new_order.css';
+@import './exchange.css';
+@import './my_orders.css';
+@import './claims.css';
+
+html,body{margin:0;min-height:100%;font:12px Tahoma,Arial,sans-serif}
+.auction-page .game-page-frame-content{padding:0}
+.auction-page{display:flex;flex-direction:column;min-height:100vh}
+.auction-page table.coll{border-collapse:collapse;border-spacing:0}
+.auction-page .brd2-all{border:1px solid #db9f73}.auction-page .brd2,.auction-page .brd2 td{border:1px solid #db9f73}.auction-page .brd2-top{border-top:1px solid #db9f73}.auction-page .w100{width:100%}.auction-page .bg_l{background-image:url(/img/bg/bg_l.gif)}
+.auction-page .p10h,.auction-page .p10h td{padding-left:10px;padding-right:10px}.auction-page .p2v,.auction-page .p2v td{padding-top:2px;padding-bottom:2px}
+.auction-page .auction-row-image{display:block;width:60px;height:60px;object-fit:contain}.auction-page .auction-row-icon{width:60px;height:60px;padding:0!important;position:relative}.auction-page .auction-row-icon .bpdig{position:absolute;left:2px;bottom:2px}
+.auction-page .auction-notice{margin:8px 0;color:#247327}.auction-page .auction-notice.is-error{color:#a02020}
+.auction-page .auction-filter{margin:8px 0}.auction-page .auction-filter-controls{display:flex;align-items:center;gap:6px}.auction-page .auction-search{flex:1;min-width:0;width:100%}.auction-page .auction-selection-grid{display:flex;flex-wrap:wrap;gap:0;padding:0;list-style:none}.auction-page .auction-select-icon{position:relative;box-sizing:content-box;display:block;width:60px;height:60px;padding:5px 6px 6px;border:0;background:url(/main/images/user-reward-frame.png) no-repeat;cursor:pointer}.auction-page .auction-select-icon img{width:60px;height:60px;object-fit:contain}.auction-page .auction-select-icon .bpdig{position:absolute;left:5px;bottom:6px}
+.auction-page .auction-form-input{height:17px;width:75px;text-align:right}.auction-page .auction-form-frame{width:100%;margin:3px auto}.auction-page .auction-form-frame .c-s-n-fon{vertical-align:top}.auction-page .auction-avatar-row{white-space:nowrap}.auction-page .auction-avatar-row img{vertical-align:middle}
+.auction-page .pg td{height:17px;text-align:center;vertical-align:middle;padding:0 1px}.auction-page .pg-act{background:url(/img/bg/pg-act.gif) no-repeat center;width:17px}.auction-page .pg-inact{background:url(/img/bg/pg-inact.gif) no-repeat center;width:17px}.auction-page .pg-act_lnk{color:#fff3d2;font-size:9px;font-weight:bold}.auction-page .pg-inact_lnk{color:#c50000;font-size:9px;font-weight:bold}
+
+/* Выбранный предмет слева и плашка количества — как на прежней странице лота. */
+.auction-page .auction-selected-item{position:relative;width:72px;height:71px;flex-shrink:0}
+.auction-page .auction-selected-item__image{position:absolute;left:6px;top:5px;width:60px;height:60px;max-width:none;object-fit:contain}
+.auction-page .auction-selected-item__frame{position:absolute;inset:0;width:72px;height:71px;max-width:none;pointer-events:none}
+.auction-page .auction-capacity{margin-bottom:6px}
+.auction-page .auction-select-icon .bpdig,.auction-page .auction-row-icon .bpdig{position:absolute;left:8px;bottom:6px;z-index:3;display:block;min-width:34px;height:12px;padding:0 2px;border:1px solid #6f4a24;background:#6e534c;color:#f6d9a6;font-size:10px;font-weight:bold;line-height:12px;text-align:center;white-space:nowrap;pointer-events:none}
+.auction--new_lot .auction-selection-grid,.auction--edit_lot .auction-selection-grid,.auction--new_order .auction-selection-grid{gap:2px}
+.auction--new_lot .auction-selection-grid li,.auction--edit_lot .auction-selection-grid li,.auction--new_order .auction-selection-grid li{position:relative;flex:0 0 68px;width:68px;min-width:0;height:71px}
+.auction-page .game-frame-root{flex:1 1 auto;display:flex}.auction-page .game-frame-root>table{flex:1 1 auto;width:100%}
+.auction-page .auction-form-table td+td{white-space:nowrap}
+.auction-page .pg td[align="right"]{text-align:right}

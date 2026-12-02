@@ -13,6 +13,7 @@ use App\Modules\Reputation\Application\UseCases\GetReputationPage;
 use App\Modules\Reputation\Application\UseCases\GetReputationShopPage;
 use App\Modules\Reputation\Application\UseCases\PurchaseReputationCart;
 use App\Modules\Reputation\Application\UseCases\TakeReputationQuest;
+use App\Modules\Reputation\Presentation\Services\ReputationPagePresenter;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\Shop\Presentation\Http\ShopResponse;
 use App\Modules\Structure\Shop\Presentation\ViewData\ShopPagePayload;
@@ -35,25 +36,41 @@ class ReputationController extends Controller
         private readonly PurchaseReputationCart $purchaseReputationCart,
         private readonly ReputationShopCartService $cartService,
         private readonly ShopPagePayload $payload,
+        private readonly ReputationPagePresenter $presenter,
     ) {}
 
-    public function list(): View
+    public function list(Request $request): View|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
 
-        return view('reputation::list', [
-            'page' => $this->getReputationListPage->execute($user->player),
-        ]);
+        $page = $this->getReputationListPage->execute($user->player);
+
+        return $request->boolean('plain') && ! $request->expectsJson()
+            ? view('reputation::list', compact('page'))
+            : $this->vuePage($request, $this->presenter->listing($page));
     }
 
-    public function index(int $id): View
+    public function index(int $id, Request $request): View|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
 
-        return view('reputation::index', [
-            'page' => $this->getReputationPage->execute($user, $id),
+        $page = $this->getReputationPage->execute($user, $id);
+
+        return $request->boolean('plain') && ! $request->expectsJson()
+            ? view('reputation::index', compact('page'))
+            : $this->vuePage($request, $this->presenter->detail($page));
+    }
+
+    private function vuePage(Request $request, array $payload): View|JsonResponse
+    {
+        return $request->expectsJson() ? response()->json($payload, 200, ['Cache-Control' => 'no-store']) : view('game-pages.vue', [
+            'title' => $payload['title'],
+            'entry' => 'resources/js/reputation/app.js',
+            'payload' => $payload,
+            'navigation' => 'player::partials.tabs',
+            'navigationData' => ['group' => 'reputation'],
         ]);
     }
 

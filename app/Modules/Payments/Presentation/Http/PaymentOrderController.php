@@ -17,7 +17,7 @@ use Illuminate\View\View;
 
 final class PaymentOrderController extends Controller
 {
-    public function store(Request $request, PaymentOrderService $service): RedirectResponse
+    public function store(Request $request, PaymentOrderService $service): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'diamonds' => ['required', 'integer', 'min:1', 'max:30000'],
@@ -25,7 +25,11 @@ final class PaymentOrderController extends Controller
         ]);
         $order = $service->create($request->user()->id, (int) $data['diamonds'], $data['request_id']);
 
-        return redirect()->route('payments.orders.show', $order->public_id);
+        $nextUrl = route('payments.orders.show', $order->public_id);
+
+        return $request->expectsJson()
+            ? response()->json(['nextUrl' => $nextUrl])->header('Cache-Control', 'private, no-store')
+            : redirect()->to($nextUrl);
     }
 
     public function show(Request $request, string $publicId): View
@@ -35,7 +39,40 @@ final class PaymentOrderController extends Controller
             ? [$order->provider]
             : app(PaymentOrderService::class)->onlineProviders();
 
-        return view('payments::order', ['order' => $order, 'providers' => $order->isOnline() ? $providers : []]);
+        $providers = $order->isOnline() ? $providers : [];
+        $cardCharge = $order->formattedCharge();
+        if ($cardCharge === null && in_array('monobank', $providers, true)) {
+            $cardCharge = number_format(MonobankCheckout::chargeMinor($order) / 100, 2, '.', ' ').' UAH';
+        }
+
+        $payload = [
+            'title' => __('payments.order').' #'.$order->id,
+            'labels' => __('payments'),
+            'number' => $order->public_id,
+            'created' => $order->created_at->format('d.m.Y H:i'),
+            'amount' => $order->formattedAmount(),
+            'cardCharge' => $cardCharge,
+            'diamonds' => format_money($order->diamonds),
+            'status' => $order->status->value,
+            'statusLabel' => $order->status->label(),
+            'pending' => $order->isCheckoutPending(),
+            'credited' => $order->credited_at !== null,
+            'note' => $order->review_note,
+            'error' => session('errors')?->first(),
+            'isOnline' => $order->isOnline(),
+            'providers' => array_map(fn (string $provider) => [
+                'method' => $provider,
+                'label' => $provider === 'monobank' ? __('payments.pay_card')
+                    : __('payments.pay_crypto').(count(array_diff($providers, ['monobank'])) > 1 ? ' ('.ucfirst($provider).')' : ''),
+            ], array_values($providers)),
+            'payUrl' => route('payments.orders.pay', $order->public_id),
+            'cancelUrl' => route('payments.orders.cancel', $order->public_id),
+            'statusUrl' => route('payments.orders.status', $order->public_id),
+            'backUrl' => route('premium.topup'),
+            'loginUrl' => route('index'),
+        ];
+
+        return view('payments::order', compact('order', 'payload'));
     }
 
     public function status(Request $request, string $publicId): JsonResponse
@@ -67,9 +104,13 @@ final class PaymentOrderController extends Controller
         return redirect()->away($url);
     }
 
-    public function cancel(Request $request, string $publicId, PaymentOrderService $service): RedirectResponse
+    public function cancel(Request $request, string $publicId, PaymentOrderService $service): RedirectResponse|JsonResponse
     {
         $service->cancel($publicId, $request->user()->id);
+
+        if ($request->expectsJson()) {
+            return $this->status($request, $publicId);
+        }
 
         return redirect()->route('payments.orders.show', $publicId);
     }

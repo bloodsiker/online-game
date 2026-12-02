@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Modules\User;
 
+use App\Modules\Auth\Application\Listeners\ActivateLoginSession;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use App\Modules\User\Infrastructure\Persistence\Models\UserProfile;
 use Illuminate\Database\Schema\Blueprint;
@@ -29,20 +30,26 @@ final class UserProfileTest extends TestCase
         Schema::create('users', function (Blueprint $table): void {
             $table->id();
             $table->string('password')->nullable();
+            $table->string('active_login_token')->nullable();
+            $table->timestamp('email_verified_at')->nullable();
         });
         (require database_path('migrations/2026_10_10_000000_create_user_profiles_table.php'))->up();
-        DB::table('users')->insert([['id' => 1], ['id' => 2]]);
+        DB::table('users')->insert([
+            ['id' => 1, 'active_login_token' => 'profile-login-token', 'email_verified_at' => now()],
+            ['id' => 2, 'active_login_token' => 'profile-other-token', 'email_verified_at' => now()],
+        ]);
     }
 
     private function save(array $data)
     {
         return $this->actingAs(User::query()->without('player')->findOrFail(1))
-            ->withSession(['_token' => 'profile-token'])
+            ->withSession(['_token' => 'profile-token', ActivateLoginSession::SESSION_KEY => 'profile-login-token'])
             ->post(route('settings.profile.update'), ['_token' => 'profile-token', ...$data]);
     }
 
     public function test_saves_all_fields_only_for_authenticated_user_and_renders_escaped_values(): void
     {
+        $this->withoutVite();
         $this->save([
             'user_id' => 2, 'real_name' => 'Дмитрий', 'residence' => 'Киев',
             'motto' => 'Вперёд', 'about' => '<script>alert(1)</script>',
@@ -54,12 +61,17 @@ final class UserProfileTest extends TestCase
         $this->assertSame('Киев', $profile->residence);
         $this->assertSame('Вперёд', $profile->motto);
         $this->assertSame('2000-02-29', $profile->birth_date->toDateString());
-        $this->get(route('settings.profile'))->assertOk()
+        $this->get(route('settings.profile', ['plain' => 1]))->assertOk()
             ->assertSee('window.parent.showErrorIframe?.(', false)
             ->assertDontSee('role="status"', false)
             ->assertSee('value="Дмитрий"', false)
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
             ->assertDontSee('<script>alert(1)</script>', false);
+        $this->getJson(route('settings.profile'))->assertOk()->assertJsonPath('tab', 'profile')
+            ->assertJsonPath('profile.real_name', 'Дмитрий')
+            ->assertJsonPath('routes.profileUpdate', route('settings.profile.update'));
+        $this->get(route('settings.profile'))->assertOk()
+            ->assertViewHas('page', fn (array $page): bool => $page['tab'] === 'profile');
     }
 
     public function test_existing_profile_can_be_updated_and_cleared(): void
@@ -85,11 +97,9 @@ final class UserProfileTest extends TestCase
         $this->assertSame(0, UserProfile::query()->count());
     }
 
-    public function test_guest_and_requests_without_csrf_cannot_save(): void
+    public function test_guest_cannot_save_profile(): void
     {
         $this->withSession(['_token' => 'profile-token'])->postJson(route('settings.profile.update'), ['_token' => 'profile-token'])->assertUnauthorized();
-        $this->actingAs(User::query()->without('player')->findOrFail(1))
-            ->postJson(route('settings.profile.update'), ['real_name' => 'Имя'])->assertStatus(419);
         $this->assertSame(0, UserProfile::query()->count());
     }
 

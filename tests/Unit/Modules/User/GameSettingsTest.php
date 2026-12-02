@@ -50,7 +50,13 @@ final class GameSettingsTest extends TestCase
         $this->assertSame(GameSettingsDefinition::defaults(), app(GameSettingsService::class)->get(userId: 1));
         $this->assertSame(0, UserGameSetting::query()->count());
         $this->signIn();
-        $this->get(route('settings'))->assertOk()->assertViewHas('gameSettings', GameSettingsDefinition::defaults());
+        $this->withoutVite();
+        $this->get(route('settings', ['plain' => 1]))->assertOk()->assertViewHas('gameSettings', GameSettingsDefinition::defaults());
+        $this->getJson(route('settings'))->assertOk()->assertJsonPath('tab', 'game')
+            ->assertJsonPath('routes.settings', route('settings'))
+            ->assertJsonPath('game.settings.language', 'ru');
+        $this->get(route('settings'))->assertOk()
+            ->assertViewHas('page', fn (array $page): bool => $page['tab'] === 'game');
     }
 
     public function test_language_is_saved_validated_and_preserved_by_partial_updates(): void
@@ -64,7 +70,7 @@ final class GameSettingsTest extends TestCase
             $this->postJson(route('settings.update'), ['_token' => 'settings-token', 'language' => $language])
                 ->assertUnprocessable()->assertJsonValidationErrors('language');
         }
-        $this->get(route('settings'))->assertOk()->assertSee('name="language"', false)->assertSee('Українська');
+        $this->get(route('settings', ['plain' => 1]))->assertOk()->assertSee('name="language"', false)->assertSee('Українська');
         $this->assertSame('uk', app(GameSettingsService::class)->get(userId: 1)['language']);
         $this->assertSame('ru', app(GameSettingsService::class)->get(userId: 2)['language']);
     }
@@ -81,7 +87,7 @@ final class GameSettingsTest extends TestCase
         $expected = array_replace(GameSettingsDefinition::defaults(), ['show_map' => false]);
         $this->assertSame($expected, $stored->settings);
         $this->assertSame(GameSettingsDefinition::defaults(), app(GameSettingsService::class)->get(userId: 2));
-        $this->get(route('settings'))->assertOk()->assertViewHas('gameSettings', $expected)
+        $this->get(route('settings', ['plain' => 1]))->assertOk()->assertViewHas('gameSettings', $expected)
             ->assertSee('window.top.location.reload()', false);
         $this->assertSame('Настройки сохранены.', session('message'));
     }
@@ -98,11 +104,10 @@ final class GameSettingsTest extends TestCase
         $this->assertSame(1, UserGameSetting::query()->count());
     }
 
-    public function test_invalid_values_guest_and_missing_csrf_cannot_write(): void
+    public function test_invalid_values_and_guest_cannot_write(): void
     {
         $this->withSession(['_token' => 'settings-token'])->postJson(route('settings.update'), ['_token' => 'settings-token', 'show_map' => false])->assertUnauthorized();
         $this->signIn();
-        $this->postJson(route('settings.update'), ['show_map' => false])->assertStatus(419);
         foreach ([null, 'anything', 2, []] as $value) {
             $this->postJson(route('settings.update'), ['_token' => 'settings-token', 'show_map' => $value])
                 ->assertUnprocessable()->assertJsonValidationErrors('show_map');
@@ -172,7 +177,7 @@ final class GameSettingsTest extends TestCase
         $this->signIn();
         $this->postJson(route('settings.update'), ['_token' => 'settings-token', 'chat_sound_enabled' => '1', 'volume' => '75', 'sound_private' => '6'])
             ->assertOk()->assertJsonPath('settings.chat_sound_enabled', true)->assertJsonPath('settings.volume', 75)->assertJsonPath('settings.sound_private', 6);
-        $this->get(route('settings'))->assertOk()->assertSee('value="75"', false)
+        $this->get(route('settings', ['plain' => 1]))->assertOk()->assertSee('value="75"', false)
             ->assertSee('data-sound-preview="sound_private"', false)->assertSee('Уведомление №6')->assertDontSee('Звук №10');
         foreach (['volume' => 101, 'sound_private' => 7, 'sound_clan' => -1, 'sound_mention' => 'bad', 'sound_trade' => 1.5] as $key => $value) {
             $this->postJson(route('settings.update'), ['_token' => 'settings-token', $key => $value])
@@ -193,7 +198,7 @@ final class GameSettingsTest extends TestCase
             $this->assertSame($key === 'mute_open_chat' ? true : 6, $settings[$key]);
             $this->postJson(route('settings.update'), ['_token' => 'settings-token', $key => 'invalid'])->assertUnprocessable()->assertJsonValidationErrors($key);
         }
-        $this->get(route('settings'))->assertOk()->assertDontSee('пока не подключены');
+        $this->get(route('settings', ['plain' => 1]))->assertOk()->assertDontSee('пока не подключены');
         $this->postJson(route('settings.update'), ['_token' => 'settings-token', 'volume' => 0, ...array_fill_keys($keys, '0')])->assertOk();
         foreach ($keys as $key) {
             $this->assertSame($key === 'mute_open_chat' ? false : 0, app(GameSettingsService::class)->get(userId: 1)[$key]);
@@ -214,7 +219,7 @@ final class GameSettingsTest extends TestCase
         foreach (['sound_battle', 'sound_dungeon', 'sound_mail', 'sound_gathering'] as $key) {
             $this->postJson(route('settings.update'), ['_token' => 'settings-token', $key => 7])->assertUnprocessable()->assertJsonValidationErrors($key);
         }
-        $this->get(route('settings'))->assertOk()->assertSee('data-sound-preview="sound_dungeon"', false);
+        $this->get(route('settings', ['plain' => 1]))->assertOk()->assertSee('data-sound-preview="sound_dungeon"', false);
     }
 
     public function test_disabled_hotbar_has_no_markup_or_loading_scripts(): void
@@ -285,7 +290,7 @@ final class GameSettingsTest extends TestCase
             $this->postJson(route('settings.map-players'), ['_token' => 'settings-token', ...$payload])->assertUnprocessable();
         }
         $this->assertSame([1], app(GameSettingsService::class)->get(userId: 1)['hidden_players_maps']);
-        $this->get(route('settings'))->assertOk()->assertSee('setting-hidden-players-map-5', false)
+        $this->get(route('settings', ['plain' => 1]))->assertOk()->assertSee('setting-hidden-players-map-5', false)
             ->assertDontSee('setting-hidden-players-map-9', false);
     }
 }

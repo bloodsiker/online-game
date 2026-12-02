@@ -12,9 +12,8 @@ use App\Modules\Structure\Blacksmith\Application\UseCases\ImbueRune;
 use App\Modules\Structure\Blacksmith\Application\UseCases\OpenRuneSlot;
 use App\Modules\Structure\Blacksmith\Application\UseCases\RemoveRune;
 use App\Modules\Structure\Blacksmith\Application\UseCases\RerollRune;
+use App\Modules\Structure\Blacksmith\Presentation\Services\BlacksmithPagePresenter;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
-use Illuminate\Contracts\View\View;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -27,9 +26,10 @@ class RuneController extends Controller
         private readonly RerollRune $rerollRune,
         private readonly OpenRuneSlot $openRuneSlot,
         private readonly PlayerStatService $statService,
+        private readonly BlacksmithPagePresenter $pages,
     ) {}
 
-    public function index(Request $request, int $id): View
+    public function index(Request $request, int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -42,18 +42,19 @@ class RuneController extends Controller
             'mp' => ['current' => $player->mp_now, 'max' => $sheet->getMpMax()],
         ];
 
-        return view('blacksmith::runes', [
+        return $this->pages->respond('blacksmith::runes', [
             'blacksmith' => $page->blacksmith,
             'user' => $user,
             'items' => $page->items,
             'runes' => $page->runes,
             'runeKeys' => $page->runeKeys,
             'itemTooltipScript' => $page->itemTooltipScript,
+            'tooltips' => $page->tooltips,
             'hpMp' => $hpMp,
         ]);
     }
 
-    public function imbue(Request $request, int $id): RedirectResponse
+    public function imbue(Request $request, int $id): mixed
     {
         $user = Auth::user();
         $request->validate([
@@ -71,13 +72,17 @@ class RuneController extends Controller
             riskMode: (bool) $request->input('risk_mode', false),
         ));
 
+        if ($request->expectsJson()) {
+            return $this->pages->result($result);
+        }
+
         session()->flash('message', $result->message);
         session()->flash('rune_success', $result->success);
 
         return redirect()->route('blacksmith.runes', ['id' => $id]);
     }
 
-    public function removeRune(Request $request, int $id): RedirectResponse
+    public function removeRune(Request $request, int $id): mixed
     {
         $user = Auth::user();
         $request->validate([
@@ -91,13 +96,17 @@ class RuneController extends Controller
             slotIndex: $request->integer('slot_index'),
         ));
 
+        if ($request->expectsJson()) {
+            return $this->pages->result($result);
+        }
+
         session()->flash('message', $result->message);
         session()->flash('rune_success', $result->success);
 
         return redirect()->route('blacksmith.runes', ['id' => $id]);
     }
 
-    public function reroll(Request $request, int $id): RedirectResponse
+    public function reroll(Request $request, int $id): mixed
     {
         $user = Auth::user();
         $request->validate([
@@ -114,13 +123,17 @@ class RuneController extends Controller
             lockedIndices: array_map('intval', $request->input('locked_indices', [])),
         ));
 
+        if ($request->expectsJson()) {
+            return $this->pages->result($result);
+        }
+
         session()->flash('message', $result->message);
         session()->flash('rune_success', $result->success);
 
         return redirect()->route('blacksmith.runes', ['id' => $id]);
     }
 
-    public function openSlot(Request $request, int $id): RedirectResponse
+    public function openSlot(Request $request, int $id): mixed
     {
         $user = Auth::user();
         $request->validate([
@@ -133,6 +146,10 @@ class RuneController extends Controller
             itemId: $request->integer('item_id'),
             keyId: $request->integer('key_id'),
         ));
+
+        if ($request->expectsJson()) {
+            return $this->pages->result($result);
+        }
 
         session()->flash('message', $result->message);
         session()->flash('rune_success', $result->success);

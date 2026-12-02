@@ -2,6 +2,10 @@
 <html lang="ru">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('interface::partials.game-translations')
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
+    @vite('resources/js/premium/topup.js')
     <link rel="stylesheet" type="text/css" href="{{ asset('css/main.css') }}">
     <link rel="stylesheet" href="{{ asset('css/premium.css') }}?v={{ filemtime(public_path('css/premium.css')) }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('main/style/bank-bundles.css') }}">
@@ -217,48 +221,7 @@
 
                                                 <p><b style="color:#B22222;font-size:15px;">Ваш ID: </b><b style="color:#FF0000;font-size:15px;">{{ $user->id }}</b></p>
 
-                                                <div class="bank-bundles" style="position: relative; top: 0px; left: 0px;">
-                                                <div class="bank-bundles__item pack__custom">
-                                                    <div class="bank-bundles__item-head">
-                                                        <div class="bank-bundles__item-title">
-                                                            <span>Курс алмазов</span>
-                                                        </div>
-                                                    </div>
-                                                    <div class="bank-bundles__item-body" style="color:#f7edaa;">
-                                                        <div class="bank-bundles__item-picture-wrapper">
-                                                            <div class="bank-bundles__item-picture">
-                                                                <img src="{{ asset('main/images/data/bank_pack_picture/diamonds-3_200.png') }}" alt="">
-                                                            </div>
-                                                        </div>
-                                                        <div class="bank-bundles__item-controls">
-                                                            <div class="bank-bundles__item-controls-type">
-                                                                <img src="{{ asset('main/images/bank/bundle/money-gold.png') }}" alt="" style="width: 22px">
-                                                                <i class="bank-bundles__item-controls-arrow arrow-left" onmousedown="calc_exchange('bank-bundle-x0-1', 'bank-bundle-x1-1', 0, -1, paymentUnitPrice)"></i><input type="text" name="diamonds" form="top-up-form" inputmode="numeric" id="bank-bundle-x0-1" size="5" maxlength="5" value="{{ old('diamonds', $paymentDefaultDiamonds) }}" oninput="calc_exchange('bank-bundle-x0-1', 'bank-bundle-x1-1', 0, 0, paymentUnitPrice, true)" onchange="calc_exchange('bank-bundle-x0-1', 'bank-bundle-x1-1', 0, 0, paymentUnitPrice)" onfocus="this.select()"><i class="bank-bundles__item-controls-arrow arrow-right" onmousedown="calc_exchange('bank-bundle-x0-1', 'bank-bundle-x1-1', 0, 1, paymentUnitPrice)"></i>
-                                                            </div>
-                                                            <span class="bank-bundles__item-exchange"><img src="{{ asset('img/icon/premium-exchange-arrow.gif') }}" width="18" height="10" alt=""></span>
-                                                            <div class="bank-bundles__item-controls-type">
-                                                                <span class="bank-bundles__item-controls-label" data-title="$">$</span>
-                                                                <i class="bank-bundles__item-controls-arrow arrow-left" onmousedown="calc_exchange('bank-bundle-x1-1', 'bank-bundle-x0-1', 1, -1, paymentUnitPrice)"></i><input type="text" inputmode="decimal" id="bank-bundle-x1-1" size="5" maxlength="10" value="{{ number_format($paymentDefaultDiamonds * $paymentRate, 2, '.', '') }}" oninput="calc_exchange('bank-bundle-x1-1', 'bank-bundle-x0-1', 1, 0, paymentUnitPrice, true)" onchange="calc_exchange('bank-bundle-x1-1', 'bank-bundle-x0-1', 1, 0, paymentUnitPrice)" onfocus="this.select()"><i class="bank-bundles__item-controls-arrow arrow-right" onmousedown="calc_exchange('bank-bundle-x1-1', 'bank-bundle-x0-1', 1, 1, paymentUnitPrice)"></i>
-                                                            </div>
-                                                        </div>
-                                                        <div class="bank-bundles__item-bar">
-                                                            <form id="top-up-form" method="post" action="{{ route('payments.orders.store') }}">
-                                                                @csrf
-                                                                <input type="hidden" name="request_id" value="{{ $paymentRequestId }}">
-                                                                <label style="position:relative;top:-7px;">
-                                                                    <input type="checkbox" name="agree" value="1" required id="agree-checkbox" style="position:relative;top:2px;"> <b style="color:#fffc00;">{{ __('payments.agree') }}</b>
-                                                                </label>
-                                                                <div class="tooltip-container">
-                                                                    <button id="submit-button" type="submit" class="bank-bundles__item-button" disabled>
-                                                                        <span data-title="Купить" style="position:relative;top:-9px;">Купить</span>
-                                                                    </button>
-                                                                    <span class="tooltip-text" id="tooltip-text">Сначала согласитесь с правилами</span>
-                                                                </div>
-                                                            </form>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                </div>
+                                                <div id="payment-calculator" class="bank-bundles" style="position: relative; top: 0px; left: 0px;"></div>
 
                                                 <br>
                                                 - Средства возврату не подлежат<br>
@@ -272,7 +235,7 @@
                                                 Если бриллианты не пришли — напишите администратору и укажите номер ордера.<br>
                                                 Администратор: @include('premium_shop::_administrator')
                                                 @if(!$paymentSettings?->is_enabled)<p>{{ __('payments.disabled') }}</p>@endif
-                                                @if($errors->any())<p style="color:#fffc00">{{ $errors->first() }}</p>@endif
+                                                <div id="payment-calculator-error" style="display:contents"></div>
                                                 </span>
                                             </div>
                                             </div>
@@ -847,7 +810,8 @@
 </td></tr>
 </table>
 
-@include('payments::_history', ['orders' => $paymentOrders])
+<div id="payment-history"></div>
+<script id="payment-topup-data" type="application/json">{!! \Illuminate\Support\Js::encode($payload) !!}</script>
 
 <script>
 function paymentAdministratorPrivate(name) {
@@ -864,51 +828,6 @@ function paymentAdministratorPrivate(name) {
     } catch (error) {}
     return false;
 }
-
-var max_amount = 30000;
-var paymentUnitPrice = @json($paymentRate);
-var paymentRateMinor = @json($paymentSettings?->diamond_price_minor ?? 650);
-var paymentEnabled = @json((bool) $paymentSettings?->is_enabled);
-var paymentMinimumDiamonds = @json($paymentDefaultDiamonds);
-// live = true — пока игрок печатает: не подставляем минимум и не трогаем само поле
-// (иначе «1» сразу превращалось в 30 и нельзя было набрать 100). Минимум — при выходе из поля,
-// стрелками и перед отправкой формы.
-function calc_exchange(from, to, mode, op, exchange_ratio, live) {
-    if (paymentRateMinor < 1) return;
-    var el = document.getElementById(from);
-    var el1 = document.getElementById(to);
-    var value = Math.max(0, Number(el.value.replace(',', '.')) || 0);
-    var diamonds = mode ? Math.ceil(Math.round(value * 100) / paymentRateMinor) : Math.floor(value);
-    diamonds = Math.min(max_amount, Math.max(0, diamonds + op));
-    if (!live) {
-        diamonds = Math.max(paymentMinimumDiamonds, diamonds);
-    }
-    var amount = (diamonds * paymentRateMinor / 100).toFixed(2);
-    if (!live) {
-        el.value = mode ? amount : diamonds;
-    }
-    el1.value = mode ? diamonds : amount;
-    document.querySelectorAll('.pack__custom .bank-bundles__item-controls .arrow-left').forEach(function (arrow) {
-        var disabled = diamonds <= paymentMinimumDiamonds;
-        arrow.classList.toggle('payment-counter-disabled', disabled);
-        arrow.setAttribute('aria-disabled', String(disabled));
-    });
-}
-calc_exchange('bank-bundle-x0-1', 'bank-bundle-x1-1', 0, 0, paymentUnitPrice);
-
-var checkbox = document.getElementById('agree-checkbox');
-var submitButton = document.getElementById('submit-button');
-var tooltipText = document.getElementById('tooltip-text');
-checkbox.addEventListener('change', function() {
-    submitButton.disabled = !this.checked || !paymentEnabled;
-    tooltipText.style.visibility = this.checked ? 'hidden' : 'visible';
-});
-document.getElementById('top-up-form').addEventListener('submit', function(e) {
-    if (document._submit || !paymentEnabled) { e.preventDefault(); return; }
-    calc_exchange('bank-bundle-x0-1', 'bank-bundle-x1-1', 0, 0, paymentUnitPrice);
-    document._submit = true;
-    submitButton.disabled = true;
-});
 
 function showStep(n) {
     var steps = document.querySelectorAll('#dwar-usdt-box .step');

@@ -44,7 +44,7 @@
         .relic-badge { font-weight: 700; padding: 1px 5px; border-radius: 3px; color: #fff; font-size: 10px; }
         .relic-badge.active { background: #489200; }
         .relic-badge.inactive { background: #999; }
-        .cart-amount-sell-price input { width: 40px; padding: 0 4px; text-align: center; }
+        .cart-amount-sell-price input { width: 40px; padding: 4px 4px; text-align: center; }
         .cart-amount-sell-price.disabled, .relic-exchange-btn.disabled { opacity: .45; }
         .pointer, .pointer input { cursor: pointer; }
         .rep-progress-bar--small { display: inline-block; position: relative; width: 220px; height: 17px; margin-left: 7px; vertical-align: middle; }
@@ -81,6 +81,7 @@
         [v-cloak] { display: none; }
     </style>
     {!! $itemTooltipScript !!}
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
     <script>window.gebi = window.gebi || function (id) { return document.getElementById(id); };</script>
     <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
     @vite('resources/js/reputation-exchange/app.js')

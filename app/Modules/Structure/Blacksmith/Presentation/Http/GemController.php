@@ -11,9 +11,8 @@ use App\Modules\Structure\Blacksmith\Application\UseCases\GetGemsPage;
 use App\Modules\Structure\Blacksmith\Application\UseCases\InsertGem;
 use App\Modules\Structure\Blacksmith\Application\UseCases\OpenSocket;
 use App\Modules\Structure\Blacksmith\Application\UseCases\RemoveGem;
+use App\Modules\Structure\Blacksmith\Presentation\Services\BlacksmithPagePresenter;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
-use Illuminate\Contracts\View\View;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -25,9 +24,10 @@ class GemController extends Controller
         private readonly RemoveGem $removeGem,
         private readonly OpenSocket $openSocket,
         private readonly PlayerStatService $statService,
+        private readonly BlacksmithPagePresenter $pages,
     ) {}
 
-    public function index(Request $request, int $id): View
+    public function index(Request $request, int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -40,18 +40,19 @@ class GemController extends Controller
             'mp' => ['current' => $player->mp_now, 'max' => $sheet->getMpMax()],
         ];
 
-        return view('blacksmith::gems', [
+        return $this->pages->respond('blacksmith::gems', [
             'blacksmith' => $page->blacksmith,
             'user' => $user,
             'items' => $page->items,
             'gems' => $page->gems,
             'mounts' => $page->mounts,
             'itemTooltipScript' => $page->itemTooltipScript,
+            'tooltips' => $page->tooltips,
             'hpMp' => $hpMp,
         ]);
     }
 
-    public function insertGem(Request $request, int $id): RedirectResponse
+    public function insertGem(Request $request, int $id): mixed
     {
         $user = Auth::user();
 
@@ -68,13 +69,17 @@ class GemController extends Controller
             socketIndex: $request->integer('socket_index'),
         ));
 
+        if ($request->expectsJson()) {
+            return $this->pages->result($result);
+        }
+
         session()->flash('message', $result->message);
         session()->flash('gem_success', $result->success);
 
         return redirect()->route('blacksmith.gems', ['id' => $id]);
     }
 
-    public function removeGem(Request $request, int $id): RedirectResponse
+    public function removeGem(Request $request, int $id): mixed
     {
         $user = Auth::user();
 
@@ -89,13 +94,17 @@ class GemController extends Controller
             socketIndex: $request->integer('socket_index'),
         ));
 
+        if ($request->expectsJson()) {
+            return $this->pages->result($result);
+        }
+
         session()->flash('message', $result->message);
         session()->flash('gem_success', $result->success);
 
         return redirect()->route('blacksmith.gems', ['id' => $id]);
     }
 
-    public function openSocket(Request $request, int $id): RedirectResponse
+    public function openSocket(Request $request, int $id): mixed
     {
         $user = Auth::user();
 
@@ -109,6 +118,10 @@ class GemController extends Controller
             itemId: $request->integer('item_id'),
             mountId: $request->integer('mount_id'),
         ));
+
+        if ($request->expectsJson()) {
+            return $this->pages->result($result);
+        }
 
         session()->flash('message', $result->message);
         session()->flash('gem_success', $result->success);

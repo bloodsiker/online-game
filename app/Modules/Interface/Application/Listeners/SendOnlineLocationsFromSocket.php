@@ -40,7 +40,7 @@ final readonly class SendOnlineLocationsFromSocket
                 }
 
                 $members = $data['presence']['ids'] ?? [];
-                $users = User::without('player')->with('currentLocation:id,dungeon_id')->whereIn('id', $members)->get();
+                $users = User::without('player')->with(['currentLocation:id,dungeon_id', 'player:id,user_id,lvl'])->whereIn('id', $members)->get();
                 $dungeonUsers = $users->filter(static fn (User $user): bool => $user->currentLocation?->dungeon_id !== null);
                 $sessions = $dungeonUsers->isEmpty()
                     ? collect()
@@ -48,6 +48,7 @@ final readonly class SendOnlineLocationsFromSocket
 
                 $locations = $users->map(fn (User $user): array => [
                     'user_id' => (int) $user->id,
+                    'lvl' => (int) ($user->player?->lvl ?? 0),
                     'location_id' => (int) $user->location_id,
                     'location_scope' => $user->currentLocation?->dungeon_id === null
                         ? 'world'

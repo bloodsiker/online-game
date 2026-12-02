@@ -50,6 +50,7 @@ class RunePageViewMapper
                     'passive_skill' => $rune->passive_skill,
                     'reroll_count' => $rune->reroll_count,
                     'reroll_cost' => $this->runeService->nextRerollCost($rune, 0),
+                    'lock_cost' => (int) round($rune->runeInfo->rune_rarity->rerollBaseCost() * 0.5),
                 ])->values()->all(),
             ])->values()->all(),
             runes: $runes->map(fn ($slot) => [
@@ -67,6 +68,7 @@ class RunePageViewMapper
                 'count' => $slot->count,
             ])->values()->all(),
             itemTooltipScript: $itemTooltipScript,
+            tooltips: $this->collector->all(),
         );
     }
 }

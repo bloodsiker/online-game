@@ -2,6 +2,9 @@
 <html lang="ru">
 <head>
     @include('partials.image-tabs-fix')
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
+    @vite('resources/js/clan-structures/app.js')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $hall->name }}</title>
@@ -60,161 +63,12 @@
         #skill_effect_alt .skill_list td { padding: 0 7px; }
         #skill_effect_alt .list_dark { background-color: #F4BB8A; }
     </style>
+@include('interface::partials.game-translations')
 </head>
-<body>
-<table border="0" cellspacing="0" cellpadding="0" width="100%">
-    <tr height="21">
-        <td width="19"><img src="{{ asset('img/bg/btn/btn-left2.gif') }}" width="19" height="21" alt=""></td>
-        <td align="center" nowrap style="background:url({{ asset('img/bg/btn/btn-cent2.gif') }}) center top repeat-x;padding:0 2px 6px;">
-            <a href="{{ route('clan_skill_hall', ['id' => $hall->id]) }}" class="btn_2">Скилы</a>
-        </td>
-        <td width="19"><img src="{{ asset('img/bg/btn/btn-right2.gif') }}" width="19" height="21" alt=""></td>
-        <td width="100%"></td>
-        <td width="19"><img src="{{ asset('img/bg/btn/btn-left1.gif') }}" width="19" height="21" alt=""></td>
-        <td align="center" nowrap style="background:url({{ asset('img/bg/btn/btn-cent1.gif') }}) center top repeat-x;padding:0 2px 6px;">
-            <a href="{{ route('location') }}" class="btn_1">Вернуться в локацию</a>
-        </td>
-        <td width="19"><img src="{{ asset('img/bg/btn/btn-right1.gif') }}" width="19" height="21" alt=""></td>
-    </tr>
-</table>
-
-<table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top:10px;">
-    <tr height="22">
-        <td width="20" align="right" valign="bottom" class="tbl-shp-sml lt"><b></b></td>
-        <td class="tbl-shp-sml tt" valign="top" align="center">
-            <table border="0" cellspacing="0" cellpadding="0"><tr height="22">
-                <td width="27"><img src="{{ asset('img/bg/info/tbl-usi_label-left.gif') }}" width="27" height="22" alt=""></td>
-                <td align="center" class="tbl-usi_label-center">{{ $hall->name }}</td>
-                <td width="27"><img src="{{ asset('img/bg/info/tbl-usi_label-right.gif') }}" width="27" height="22" alt=""></td>
-            </tr></table>
-        </td>
-        <td width="20" align="left" valign="bottom" class="tbl-shp-sml rt"><b></b></td>
-    </tr>
-    <tr>
-        <td class="tbl-shp-sides ls">&nbsp;</td>
-        <td class="tbl-usi_bg" valign="top" style="padding:8px 10px; text-align:center;">
-            <table class="coll brd2-all bg_l p10h" width="100%" style="margin-bottom:10px;"><tr>
-                <td align="left"><b>Клан:</b> {{ $clan->name }} &nbsp; <b>Уровень:</b> {{ $clan->lvl }}</td>
-                <td align="right"><b>Бонусные очки:</b> <span class="req-ok">{{ number_format($clan->points, 0, '.', ' ') }}</span></td>
-            </tr></table>
-
-            @if(session('success'))<div class="message success">{{ session('success') }}</div>@endif
-            @if(session('message'))<div class="message error">{{ session('message') }}</div>@endif
-
-            <div class="skill-grid">
-                @forelse($definitions as $definition)
-                    @php
-                        $currentLevel = $learnedMap[$definition->id] ?? 0;
-                        $nextLevel = $currentLevel + 1;
-                        $isMaxed = $currentLevel >= $definition->max_level;
-                        $next = $isMaxed ? null : $definition->levels->firstWhere('level', $nextLevel);
-                        $current = $currentLevel > 0 ? $definition->levels->firstWhere('level', $currentLevel) : null;
-                        $displayMagicSkill = $current?->magicSkill ?? $next?->magicSkill;
-                        $skillIcon = $displayMagicSkill?->image ?: $definition->icon ?: asset('img/icon/qst_default_start_new_m.gif');
-                        $skillIconAlt = $displayMagicSkill?->name ?? $definition->name;
-                        $skillTooltipMeta = $displayMagicSkill ? array_merge([
-                            ['label' => 'Тип', 'value' => $displayMagicSkill->is_passive ? 'Пассивный навык' : 'Активный навык'],
-                            ['label' => 'Уровень', 'value' => $displayMagicSkill->level],
-                        ], array_map(static fn (array $effect): array => [
-                            'label' => 'Бонус',
-                            'value' => sprintf('+%s%s %s', $effect['value'] ?? 0, !empty($effect['is_percent']) ? '%' : '', \App\Modules\Share\Domain\Enums\PassiveBonusStatType::tryFrom($effect['type'] ?? '')?->label() ?? ($effect['type'] ?? '')),
-                        ], $displayMagicSkill->effects ?? [])) : [];
-                        $requirements = $next?->itemRequirements ?? collect();
-                        if ($requirements->isEmpty() && $next?->share_item_id) {
-                            $requirements = collect([(object) ['share_item_id' => $next->share_item_id, 'count' => $next->share_item_count ?? 1, 'shareItem' => $next->stoneItem]]);
-                        }
-                        $hasClanLevel = $next !== null && $clan->lvl >= $next->required_clan_level;
-                        $hasPoints = $next !== null && $clan->points >= $next->required_bonus_points;
-                        $hasMoney = $next !== null && $user->money >= $next->required_money;
-                        $hasItems = $requirements->every(fn ($requirement) => $backpackShareItemCounts->get($requirement->share_item_id, 0) >= $requirement->count);
-                        $canLearnThis = $next !== null && $hasClanLevel && $hasPoints && $hasMoney && $hasItems;
-                    @endphp
-                    <div class="skill-card">
-                        <div class="skill-title">{{ $definition->name }}<span class="skill-level">Уровень {{ $currentLevel }} / {{ $definition->max_level }}</span></div>
-                        <div class="skill-icon" @if($displayMagicSkill)
-                            style="cursor:pointer;"
-                            data-tooltip-container="skill_effect_alt"
-                            data-tooltip-type="Заклинание"
-                            data-tooltip-name="{{ $displayMagicSkill->name }}"
-                            data-tooltip-image="{{ $skillIcon }}"
-                            data-tooltip-description="{{ strip_tags((string) $displayMagicSkill->description) }}"
-                            data-tooltip-meta="{!! e(json_encode($skillTooltipMeta, JSON_UNESCAPED_UNICODE)) !!}"
-                            onmouseover="showSkillEffectInfo(this,event,2)"
-                            onmouseout="showSkillEffectInfo(this,event,0)"
-                            onclick="window.open('{{ route('magic_skill.info', $displayMagicSkill->id) }}','','width=730,height=550,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;"
-                        @endif>
-                            <img src="{{ $skillIcon }}" alt="{{ $skillIconAlt }}">
-                        </div>
-                        @if($displayMagicSkill)
-                            <span class="skill-kind {{ $displayMagicSkill->is_passive ? 'passive' : 'active' }}">
-                                {{ $displayMagicSkill->is_passive ? 'Пассивный навык' : 'Активный навык' }}
-                            </span>
-                        @endif
-                        <div class="skill-desc">{{ $definition->description }}</div>
-                        <div class="skill-effect">
-                            @foreach($next?->magicSkill?->effects ?? [] as $effect)
-                                +{{ $effect['value'] }}{{ !empty($effect['is_percent']) ? '%' : '' }} {{ \App\Modules\Share\Domain\Enums\PassiveBonusStatType::tryFrom($effect['type'])?->label() ?? $effect['type'] }}@if(!$loop->last)<br>@endif
-                            @endforeach
-                            @if($isMaxed)Максимальный уровень@endif
-                        </div>
-                        @if(!$isMaxed && $next)
-                            <div class="skill-requirements">
-                                <div class="req-title">Требования для уровня {{ $nextLevel }}</div>
-                                <div>Уровень: <span class="{{ $hasClanLevel ? 'req-ok' : 'req-fail' }}">{{ $clan->lvl }} / {{ $next->required_clan_level }}</span></div>
-                                <div>Очки: <span class="{{ $hasPoints ? 'req-ok' : 'req-fail' }}">{{ number_format($clan->points, 0, '.', ' ') }} / {{ number_format($next->required_bonus_points, 0, '.', ' ') }}</span></div>
-                                <div>Монеты: <span class="{{ $hasMoney ? 'req-ok' : 'req-fail' }}">{{ number_format($user->money, 0, '.', ' ') }} / {{ number_format($next->required_money, 0, '.', ' ') }}</span></div>
-                                @if($requirements->isNotEmpty())
-                                    <div class="requirement-items">
-                                        @foreach($requirements as $requirement)
-                                            @php
-                                                $count = $backpackShareItemCounts->get($requirement->share_item_id, 0);
-                                                $item = $requirement->shareItem;
-                                            @endphp
-                                            <div class="requirement-item" title="{{ $item?->name ?? 'Предмет' }}"
-                                                 data-id="{{ $requirement->share_item_id }}"
-                                                 onmouseover="showItemInfo(this,event,2)"
-                                                 onmouseout="showItemInfo(this,event,0)">
-                                                <img src="{{ $item?->image ?? asset('img/bg/empty_slot.gif') }}" alt="{{ $item?->name ?? 'Предмет' }}">
-                                                <span class="requirement-count {{ $count >= $requirement->count ? 'req-ok' : 'req-fail' }}">{{ $count }} / {{ $requirement->count }}</span>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                            @if($canLearn)
-                                <form method="post" action="{{ route('clan_skill_hall.learn', ['id' => $hall->id, 'skillId' => $definition->id]) }}" style="margin-top:7px;">
-                                    @csrf
-                                    <input type="hidden" name="expected_level" value="{{ $currentLevel }}">
-                                    <b class="butt2 pointer {{ !$canLearnThis ? 'disabled' : '' }}"><b><input type="submit" value="{{ $currentLevel ? 'Улучшить' : 'Изучить' }}" {{ !$canLearnThis ? 'disabled' : '' }}></b></b>
-                                </form>
-                            @endif
-                        @endif
-                    </div>
-                @empty
-                    <div style="padding:25px; font-size:12px; color:#49382d;"><b>Клановые навыки пока не добавлены.</b></div>
-                @endforelse
-            </div>
-        </td>
-        <td class="tbl-shp-sides rs">&nbsp;</td>
-    </tr>
-    <tr height="18"><td class="tbl-shp-sml lb"><b></b></td><td class="tbl-shp-sml bb">&nbsp;</td><td class="tbl-shp-sml rb"><b></b></td></tr>
-</table>
+<body leftmargin="0" rightmargin="0"><div id="clan-structure-app" style="display:contents"></div>
+<script type="application/json" id="clan-structure-data">{!! \Illuminate\Support\Js::encode($page) !!}</script>
 <div id="skill_effect_alt" style="width:300px;display:none;position:fixed;z-index:10000002;left:0;top:0"></div>
-<script>
-    function equalizeSkillRequirements() {
-        const requirements = Array.from(document.querySelectorAll('.skill-requirements'));
-        if (requirements.length === 0) return;
-
-        requirements.forEach((element) => { element.style.height = ''; });
-        const maxHeight = Math.max(...requirements.map((element) => element.offsetHeight));
-        requirements.forEach((element) => { element.style.height = maxHeight + 'px'; });
-    }
-
-    window.addEventListener('load', equalizeSkillRequirements);
-    window.addEventListener('resize', equalizeSkillRequirements);
-</script>
-{!! $itemTooltipScript !!}
+<div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
 <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
 <script src="{{ asset('js/monster_ability_tooltip.js') }}?v={{ filemtime(public_path('js/monster_ability_tooltip.js')) }}"></script>
-</body>
-</html>
+</body></html>

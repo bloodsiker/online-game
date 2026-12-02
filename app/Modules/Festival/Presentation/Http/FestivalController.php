@@ -6,6 +6,7 @@ namespace App\Modules\Festival\Presentation\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Festival\Application\Services\FestivalService;
+use App\Modules\Festival\Presentation\ViewData\FestivalPageData;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -18,10 +19,11 @@ final class FestivalController extends Controller
 {
     public function __construct(
         private readonly FestivalService $festival,
+        private readonly FestivalPageData $viewData,
         private readonly ItemTooltipCollector $tooltipCollector,
     ) {}
 
-    public function index(Request $request, int $npc): View
+    public function index(Request $request, int $npc): View|JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -36,20 +38,17 @@ final class FestivalController extends Controller
                 ->values()
         ));
 
-        return view('festival::index', [
-            'npcId' => $npc,
-            'itemTooltipScript' => $this->tooltipCollector->renderScript(),
-            ...$page,
-        ]);
+        $payload = $this->viewData->make($page, $npc, $this->tooltipCollector->all());
+
+        return $request->expectsJson() ? response()->json($payload) : view('festival::index', ['page' => $payload]);
     }
 
-    public function rules(Request $request, int $npc): View
+    public function rules(Request $request, int $npc): View|JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
-        abort_unless($this->festival->atNpc($user, $npc), 403);
+        abort_unless($this->festival->atNpc($request->user(), $npc), 403);
+        $page = $this->viewData->make(['rates' => $this->festival->stoneRates()], $npc, [], 'rules');
 
-        return view('festival::rules', ['npcId' => $npc, 'rates' => $this->festival->stoneRates()]);
+        return $request->expectsJson() ? response()->json($page) : view('festival::index', compact('page'));
     }
 
     public function register(Request $request, int $npc): RedirectResponse|JsonResponse

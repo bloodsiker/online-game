@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit\Modules\PlayerTrade;
 
 use App\Modules\Chat\Application\Services\ChatService;
+use App\Modules\PlayerTrade\Application\Listeners\UpdateTradeAfterMovement;
 use App\Modules\PlayerTrade\Application\Services\PlayerTradeService;
 use App\Modules\PlayerTrade\Domain\Events\PlayerTradeChanged;
+use App\Modules\PlayerTrade\Domain\Services\TradeOfferToken;
 use App\Modules\PlayerTrade\Infrastructure\Persistence\Models\PlayerTradeSession;
+use App\Modules\PlayerTrade\Presentation\ViewData\PlayerTradePagePayload;
+use App\Modules\User\Domain\Events\UserLocationChanged;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Closure;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -45,6 +49,10 @@ final class PlayerTradeProximityTest extends TestCase
         DB::purge('player_trade_test');
         self::assertSame('sqlite', DB::connection()->getDriverName());
         self::assertSame(':memory:', DB::connection()->getDatabaseName());
+
+        // This unit fixture has no online/map schema; exercise only the trade movement listener.
+        Event::forget(UserLocationChanged::class);
+        Event::listen(UserLocationChanged::class, UpdateTradeAfterMovement::class);
 
         Schema::create('users', function (Blueprint $table): void {
             $table->id();
@@ -180,6 +188,61 @@ final class PlayerTradeProximityTest extends TestCase
         } catch (RuntimeException $exception) {
             self::assertSame(__('Один из выбранных предметов больше нельзя предложить.'), $exception->getMessage());
         }
+    }
+
+    public function test_confirmation_rejects_an_offer_that_changed_after_the_player_viewed_it(): void
+    {
+        $trade = $this->trade();
+        $token = $this->service->state($this->target, $trade->uuid)['offer_token'];
+        $this->service->saveOffer($this->initiator, $trade->uuid, [], 30);
+
+        try {
+            $this->service->confirm($this->target, $trade->uuid, true, $token);
+            self::fail('A stale confirmation must not accept changed conditions.');
+        } catch (RuntimeException $exception) {
+            self::assertSame(__('Предложение изменилось. Проверьте предметы и монеты перед подтверждением.'), $exception->getMessage());
+        }
+
+        self::assertFalse($trade->fresh()->target_confirmed);
+        self::assertSame(100, (int) $this->initiator->fresh()->money);
+        self::assertSame(50, (int) $this->target->fresh()->money);
+        $current = $this->service->state($this->target, $trade->uuid);
+        self::assertTrue($this->service->confirm($this->target, $trade->uuid, true, $current['offer_token'])['target_confirmed']);
+    }
+
+    public function test_changing_readiness_does_not_invalidate_the_offer_token(): void
+    {
+        $trade = $this->trade();
+        $token = $this->service->state($this->initiator, $trade->uuid)['offer_token'];
+        $state = $this->service->confirm($this->initiator, $trade->uuid, true, $token);
+        self::assertSame($token, $state['offer_token']);
+        $state = $this->service->confirm($this->initiator, $trade->uuid, false, $token);
+        self::assertSame($token, $state['offer_token']);
+        self::assertFalse($state['initiator_confirmed']);
+    }
+
+    public function test_offer_token_is_independent_of_item_order_but_detects_quantity_changes(): void
+    {
+        $trade = $this->trade(['initiator_offer' => ['items' => [4 => 2, 3 => 1], 'money' => 20]]);
+        $token = TradeOfferToken::for($trade);
+        $trade->initiator_offer = ['items' => [3 => 1, 4 => 2], 'money' => 20];
+        self::assertSame($token, TradeOfferToken::for($trade));
+        $trade->initiator_offer = ['items' => [3 => 1, 4 => 1], 'money' => 20];
+        self::assertNotSame($token, TradeOfferToken::for($trade));
+    }
+
+    public function test_full_page_payload_exposes_only_the_viewers_transferable_inventory(): void
+    {
+        $this->seedInventory();
+        $trade = $this->trade(['target_offer' => ['items' => [3 => 1], 'money' => 5]]);
+        $page = (new PlayerTradePagePayload)->page($this->service->page($this->initiator, $trade->uuid));
+
+        self::assertSame([101], array_column($page['initialState']['inventory'], 'item_id'));
+        self::assertSame([103], array_column($page['initialState']['target']['items'], 'item_id'));
+        self::assertSame(100, $page['initialState']['wallet']);
+        self::assertSame('initiator', $page['initialState']['my_side']);
+        self::assertStringContainsString('full=1', $page['urls']['state']);
+        self::assertSame(64, strlen($page['initialState']['offer_token']));
     }
 
     public function test_tooltip_access_is_limited_to_own_transferable_items_and_the_partner_offer(): void

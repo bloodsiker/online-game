@@ -7,6 +7,7 @@ namespace App\Modules\Player\Presentation\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Event\Application\UseCases\GetPlayerMapInfluences;
 use App\Modules\Influence\Application\UseCases\GetMapInfluenceDetails;
+use App\Modules\Influence\Presentation\ViewData\InfluenceViewData;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
@@ -68,22 +69,48 @@ class CharacterController extends Controller
         $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy(
             $itemIds->isEmpty() ? collect() : ShareItem::query()->whereIn('id', $itemIds)->get(),
         ));
-        $itemTooltipScript = $this->tooltipCollector->renderScript();
+        if ($request->boolean('plain')) {
+            return view('player::professions', ['page' => $page, 'itemTooltipScript' => $this->tooltipCollector->renderScript()]);
+        }
 
-        return view('player::professions', compact('page', 'itemTooltipScript'));
-    }
-
-    public function influence(Request $request): View
-    {
-        return view('player::influence', [
-            'mapInfluences' => $this->getPlayerMapInfluences->execute($request->user()->id),
+        return view('game-pages.vue', [
+            'title' => __('Профессии'),
+            'entry' => 'resources/js/professions/app.js',
+            'payload' => $page + ['tooltips' => $this->tooltipCollector->all(), 'itemInfoBase' => url('/item/info/s')],
+            'itemTooltips' => true,
+            'navigation' => 'player::partials.tabs',
+            'navigationData' => ['group' => 'professions'],
         ]);
     }
 
-    public function influenceDetails(Request $request, Map $map): View
+    public function influence(Request $request): View|JsonResponse
     {
-        return view('player::influence-details', [
-            'page' => $this->getMapInfluenceDetails->execute($request->user()->id, $map),
+        $mapInfluences = $this->getPlayerMapInfluences->execute($request->user()->id);
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('player::influence', compact('mapInfluences'));
+        }
+
+        return $this->influencePage($request, ['kind' => 'list', 'cards' => InfluenceViewData::cards($mapInfluences)]);
+    }
+
+    public function influenceDetails(Request $request, Map $map): View|JsonResponse
+    {
+        $page = $this->getMapInfluenceDetails->execute($request->user()->id, $map);
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('player::influence-details', compact('page'));
+        }
+
+        return $this->influencePage($request, ['kind' => 'detail'] + InfluenceViewData::detail($page));
+    }
+
+    private function influencePage(Request $request, array $payload): View|JsonResponse
+    {
+        return $request->expectsJson() ? response()->json($payload, 200, ['Cache-Control' => 'no-store']) : view('game-pages.vue', [
+            'title' => __('Влияние'),
+            'entry' => 'resources/js/influence/app.js',
+            'payload' => $payload,
+            'navigation' => 'player::partials.tabs',
+            'navigationData' => ['group' => 'influence'],
         ]);
     }
 

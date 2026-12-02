@@ -16,20 +16,11 @@
     </style>
     @include('gift::partials.styles')
     @include('gift::partials.tooltip-assets')
+<script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
+@vite('resources/js/gifts/app.js')
 </head>
 <body>
-<div id="artifact_alt" style="width: 300px; display: none; position: fixed; z-index: 10000001; left: 0; top: 0"></div>
-<main class="gifts-page">
-    <h1>{{ __('gift.page_title', ['name' => $user->name]) }}</h1>
-    <div class="gifts-page__back"><a href="{{ route('info.user', ['id' => $user->id]) }}">{{ __('gift.back') }}</a></div>
-    @if($gifts->isEmpty())
-        <p style="text-align:center">{{ __('gift.empty') }}</p>
-    @else
-        <div class="player-gifts">@foreach($gifts as $gift)@include('gift::partials.gift-card', ['gift' => $gift])@endforeach</div>
-        @if($gifts->hasPages())
-            <nav>{{ $gifts->links('pagination::simple-default') }}</nav>
-        @endif
-    @endif
-</main>
-</body>
-</html>
+<div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
+<div id="gifts-app"></div>
+<script type="application/json" id="gifts-data">{!! \Illuminate\Support\Js::encode($page) !!}</script>
+</body></html>

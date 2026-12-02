@@ -7,11 +7,13 @@ namespace App\Modules\Structure\ClanSkillHall\Presentation\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Clan\Application\UseCases\GetClanSkillsPage;
 use App\Modules\Clan\Application\UseCases\LearnClanSkill;
+use App\Modules\Clan\Presentation\ViewData\ClanStructureResponse;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +27,7 @@ class ClanSkillHallController extends Controller
         private readonly ItemTooltipCollector $tooltipCollector,
     ) {}
 
-    public function index(int $id): View|RedirectResponse
+    public function index(int $id, Request $request): View|RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -34,10 +36,12 @@ class ClanSkillHallController extends Controller
         try {
             $page = $this->getClanSkillsPage->execute($user);
         } catch (RuntimeException $e) {
-            return redirect()->route('location')->with('message', $e->getMessage());
+            return ClanStructureResponse::action($request, redirect()->route('location')->with('message', $e->getMessage()));
         }
 
-        return view('clan_skill_hall::index', [
+        $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy($this->requirementItems($page->definitions)));
+
+        return ClanStructureResponse::page($request, 'clan_skill_hall::index', [
             'hall' => $hall,
             'user' => $user,
             'clan' => $page->clan,
@@ -45,13 +49,14 @@ class ClanSkillHallController extends Controller
             'learnedMap' => $page->learnedMap,
             'canLearn' => $page->canLearn,
             'backpackShareItemCounts' => $page->backpackShareItemCounts,
-            'itemTooltipScript' => $this->tooltipCollector
-                ->collectFrom(new ShareItemTooltipStrategy($this->requirementItems($page->definitions)))
-                ->renderScript(),
+            'itemTooltipScript' => $request->expectsJson() ? '' : $this->tooltipCollector->renderScript(),
+        ], [
+            'tooltips' => $this->tooltipCollector->all(),
+            'wallet' => ['money' => $user->money, 'diamond' => $user->diamond],
         ]);
     }
 
-    public function learn(Request $request, int $id, int $skillId): RedirectResponse
+    public function learn(Request $request, int $id, int $skillId): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -61,11 +66,13 @@ class ClanSkillHallController extends Controller
         try {
             $error = $this->learnClanSkill->execute(user: $user, definitionId: $skillId, expectedLevel: (int) $validated['expected_level']);
 
-            return redirect()->route('clan_skill_hall', ['id' => $id])
+            $redirect = redirect()->route('clan_skill_hall', ['id' => $id])
                 ->with($error === null ? 'success' : 'message', $error ?? 'Навык клана успешно улучшен!');
         } catch (RuntimeException $e) {
-            return redirect()->route('clan_skill_hall', ['id' => $id])->with('message', $e->getMessage());
+            $redirect = redirect()->route('clan_skill_hall', ['id' => $id])->with('message', $e->getMessage());
         }
+
+        return ClanStructureResponse::action($request, $redirect);
     }
 
     private function findHall(int $id): Structure

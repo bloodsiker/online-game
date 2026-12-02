@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../../public/js/game-shortcuts.js', import.meta.url), 'utf8');
 
-function setup(hotkeys) {
+function setup(hotkeys, magicHotkeys, spellButton) {
     function doc() {
         return {
             documentElement: { dataset: {} }, handlers: {}, frames: [],
@@ -26,11 +26,12 @@ function setup(hotkeys) {
     let attacks = 0;
     const attackButton = { dataset: { qRepeat: 'true' }, click() { attacks++; } };
     game.getElementById = id => id === 'weapon-attack' ? attackButton : null;
+    game.querySelector = selector => selector === '[data-magic-skill-id="7"]' ? spellButton : null;
     const window = {};
     vm.runInNewContext(source, { window, document: main });
     window.GameShortcuts.init({
         frameId: 'game-frame', routes: { backpack: '/backpack', location: '/location' },
-        hotkeys,
+        hotkeys, magicHotkeys,
         navigate: url => navigations.push(url),
         useHotbarSlot: slot => { calls.push(slot); return true; },
     });
@@ -105,6 +106,17 @@ test('button focus blocks slots and preserves native activation and repeated Q a
     assert.equal(ui.attacks, 2);
     assert.deepEqual(ui.calls, []);
     assert.deepEqual(ui.navigations, []);
+});
+
+test('held spell key repeats the spell only when its button allows repeating like Q', () => {
+    for (const [dataset, expected] of [[{ qRepeat: 'true' }, 3], [{}, 1]]) {
+        let casts = 0;
+        const ui = setup(undefined, { 7: 'KeyE' }, { dataset, click() { casts++; } });
+        ui.press(ui.game, { key: 'e', code: 'KeyE' });
+        ui.press(ui.game, { key: 'e', code: 'KeyE', repeat: true });
+        ui.press(ui.game, { key: 'e', code: 'KeyE', repeat: true });
+        assert.equal(casts, expected);
+    }
 });
 
 test('modifiers, held keys, composition and previously handled events do not use items', () => {

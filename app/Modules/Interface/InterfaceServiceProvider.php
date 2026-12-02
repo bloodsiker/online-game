@@ -12,6 +12,7 @@ use App\Modules\Interface\Domain\Contracts\InterfaceReadRepository;
 use App\Modules\Interface\Domain\Events\OnlinePlayerStatusChanged;
 use App\Modules\Interface\Infrastructure\Persistence\EloquentInterfaceReadRepository;
 use App\Modules\Player\Domain\Events\PlayerInjured;
+use App\Modules\Player\Domain\Events\PlayerLeveledUp;
 use App\Modules\User\Domain\Events\UserLocationChanged;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,11 @@ class InterfaceServiceProvider extends ServiceProvider
             OnlinePlayerStatusChanged::dispatch((int) $event->player->user_id, [
                 'injury_expires_at' => $event->injury->expires_at->toIso8601String(),
             ]);
+        });
+
+        // Уровень в presence-канале «online» фиксируется при входе; при повышении рассылаем новый, иначе список онлайна показывает старый.
+        Event::listen(PlayerLeveledUp::class, static function (PlayerLeveledUp $event): void {
+            OnlinePlayerStatusChanged::dispatch((int) $event->player->user_id, ['lvl' => (int) $event->player->lvl]);
         });
 
         $this->loadViewsFrom(__DIR__.'/Presentation/Views', 'interface');

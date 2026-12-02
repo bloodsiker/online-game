@@ -19,5 +19,6 @@ final readonly class RunePageDTO
         public array $runes,
         public array $runeKeys,
         public string $itemTooltipScript,
+        public array $tooltips = [],
     ) {}
 }

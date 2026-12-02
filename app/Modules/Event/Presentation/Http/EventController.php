@@ -9,6 +9,8 @@ use App\Modules\Event\Application\UseCases\GetLocationWorldEvents;
 use App\Modules\Event\Application\UseCases\GetPlayerMapInfluences;
 use App\Modules\Event\Application\UseCases\GetWorldEventCards;
 use App\Modules\Event\Domain\Enums\ActivityPeriod;
+use App\Modules\Event\Presentation\ViewData\EventsViewData;
+use App\Modules\Influence\Presentation\ViewData\InfluenceViewData;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
@@ -32,7 +34,7 @@ final class EventController
         return response()->json(['events' => $locationEvents])->header('Cache-Control', 'no-store');
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $mode = (string) $request->query('mode', 'events');
         if (! in_array($mode, ['events', 'events_future', 'events_my', 'influence', 'activity', 'rewards'], strict: true)) {
@@ -40,7 +42,7 @@ final class EventController
         }
 
         $period = ActivityPeriod::tryFrom((string) $request->query('group', 'daily')) ?? ActivityPeriod::DAILY;
-        $activities = $this->getActivityCards->execute($request->user()->id, $period);
+        $activities = $mode === 'activity' ? $this->getActivityCards->execute($request->user()->id, $period) : collect();
         $worldEventCards = in_array($mode, ['activity', 'rewards', 'influence'], strict: true)
             ? collect()
             : $this->getWorldEventCards->execute($request->user()->id, $mode);
@@ -63,13 +65,40 @@ final class EventController
 
         $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy($rewardItems));
 
-        return view('event::index', [
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('event::index', [
+                'mode' => $mode,
+                'group' => $period->value,
+                'activities' => $activities,
+                'worldEventCards' => $worldEventCards,
+                'mapInfluences' => $mapInfluences,
+                'itemTooltipScript' => $this->tooltipCollector->renderScript(),
+            ]);
+        }
+
+        $payload = [
+            'kind' => 'events',
             'mode' => $mode,
             'group' => $period->value,
-            'activities' => $activities,
-            'worldEventCards' => $worldEventCards,
-            'mapInfluences' => $mapInfluences,
-            'itemTooltipScript' => $this->tooltipCollector->renderScript(),
+            'url' => route('events'),
+            'exit' => ['label' => __('Вернуться'), 'url' => route('location')],
+            'stateUrl' => route('events.state'),
+            'serverTime' => now()->timestamp,
+            'activities' => $activities->map(fn ($activity) => get_object_vars($activity) + [
+                'ready' => $activity->isRewardReady(),
+                'iconUrl' => asset($activity->icon),
+                'rewardUrl' => route('items.info.share', ['id' => $activity->rewardItemId]),
+            ])->values()->all(),
+            'cards' => $worldEventCards->map(EventsViewData::card(...))->values()->all(),
+            'influences' => InfluenceViewData::cards($mapInfluences),
+            'tooltips' => $this->tooltipCollector->all(),
+        ];
+
+        return $request->expectsJson() ? response()->json($payload, 200, ['Cache-Control' => 'no-store']) : view('game-pages.vue', [
+            'title' => __('События'),
+            'entry' => 'resources/js/events/app.js',
+            'payload' => $payload,
+            'itemTooltips' => true,
         ]);
     }
 
@@ -93,6 +122,6 @@ final class EventController
                 'playerPercent' => $card['playerPercent'],
                 'mapInfluence' => $card['mapInfluence'],
             ])->values(),
-        ]);
+        ])->header('Cache-Control', 'no-store');
     }
 }

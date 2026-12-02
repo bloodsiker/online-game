@@ -13,8 +13,11 @@ use App\Modules\Commerce\Domain\Exceptions\PurchaseLimitExceeded;
 use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
 use App\Modules\Influence\Infrastructure\Persistence\Models\InfluenceShopItem;
 use App\Modules\Influence\Infrastructure\Persistence\Models\InfluenceShopSection;
+use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
+use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +33,7 @@ final class InfluenceShopController extends Controller
         private readonly ShopPurchaseLimitService $purchaseLimits = new ShopPurchaseLimitService,
     ) {}
 
-    public function index(int $structure): View
+    public function index(int $structure, Request $request, ItemTooltipCollector $tooltips): View|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -50,10 +53,57 @@ final class InfluenceShopController extends Controller
                 return $section;
             });
 
-        return view('influence::shop', compact('shop', 'sections', 'user'));
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('influence::shop', compact('shop', 'sections', 'user'));
+        }
+
+        $tooltips->collectFrom(new ShareItemTooltipStrategy($sections->flatMap->items->pluck('item')->filter()->unique('id')->values()));
+        $payload = [
+            'kind' => 'influence-shop',
+            'name' => $shop->name,
+            'money' => $user->money,
+            'diamond' => $user->diamond,
+            'message' => session('message'),
+            'back' => route('location'),
+            'tooltips' => $tooltips->all(),
+            'sections' => $sections->map(fn (InfluenceShopSection $section) => [
+                'id' => $section->id,
+                'name' => $section->name,
+                'points' => $section->player_influence,
+                'items' => $section->items->filter(fn ($entry) => $entry->item !== null)
+                    ->map(function (InfluenceShopItem $entry) use ($shop, $section, $user): array {
+                        $required = max($entry->required_influence, $section->required_influence);
+                        $limit = $this->purchaseLimits->availability($user, $entry);
+
+                        return [
+                            'id' => $entry->id,
+                            'itemId' => $entry->item->id,
+                            'name' => $entry->item->name,
+                            'image' => $entry->item->image,
+                            'info' => route('items.info.share', ['id' => $entry->item->id]),
+                            'buy' => route('influence.shop.buy', [$shop->id, $entry->id]),
+                            'required' => $required,
+                            'unlocked' => $section->player_influence >= $required,
+                            'price' => $entry->price,
+                            'diamond' => (float) $entry->diamond,
+                            'limit' => $limit['label'] ?? null,
+                            'available' => ($limit['remaining'] ?? null) === 0 && $limit['available_at']
+                                ? __('commerce.purchase_available', ['date' => $limit['available_at']->format('d.m.Y H:i')])
+                                : null,
+                        ];
+                    })->values()->all(),
+            ])->values()->all(),
+        ];
+
+        return $request->expectsJson() ? response()->json($payload, 200, ['Cache-Control' => 'no-store']) : view('game-pages.vue', [
+            'title' => $shop->name,
+            'entry' => 'resources/js/influence-shop/app.js',
+            'payload' => $payload,
+            'itemTooltips' => true,
+        ]);
     }
 
-    public function buy(Request $request, int $structure, InfluenceShopItem $shopItem): RedirectResponse
+    public function buy(Request $request, int $structure, InfluenceShopItem $shopItem): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -120,6 +170,11 @@ final class InfluenceShopController extends Controller
             $message = $exception->getMessage();
         }
 
-        return back()->with('message', $message);
+        $success = $message === 'Товар куплен.';
+        if ($request->expectsJson()) {
+            return response()->json(['success' => $success, 'message' => $success ? '' : __($message)]);
+        }
+
+        return $success ? back() : back()->with('message', $message);
     }
 }

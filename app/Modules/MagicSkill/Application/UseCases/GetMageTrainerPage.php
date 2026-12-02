@@ -83,6 +83,7 @@ class GetMageTrainerPage
             'structure' => $structure,
             'user' => $user,
             'books' => $books,
+            'tooltips' => $this->collector->all(),
             'itemTooltipScript' => $this->collector->renderScript(),
         ];
     }

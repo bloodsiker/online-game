@@ -57,7 +57,10 @@ final class GameLocaleTest extends TestCase
             ->assertJson(['locale' => 'uk', 'save' => 'Зберегти']);
         $this->get('/_test/menu')->assertOk()->assertSee('<html lang="uk">', false)
             ->assertSee('Налаштування')->assertSee('Бібліотека');
-        $this->get(route('settings'))->assertOk()->assertSee('Налаштування гри')->assertSee('Зберегти зміни')->assertSee('Змінити пароль');
+        $this->getJson(route('settings'))->assertOk()
+            ->assertJsonPath('title', 'Налаштування гри')
+            ->assertJsonPath('labels.save_changes', 'Зберегти зміни')
+            ->assertJsonPath('labels.change_password', 'Змінити пароль');
         $this->signIn(1);
         $this->getJson('/_test/locale')->assertJson(['locale' => 'ru', 'save' => 'Сохранить']);
         $this->assertSame('ru', app()->getLocale());
@@ -81,7 +84,7 @@ final class GameLocaleTest extends TestCase
             ->assertRedirect(route('settings'))->assertSessionHas('message', 'Налаштування збережено.')
             ->assertSessionHas('language', 'uk')->assertSessionHas('reload_game_after_settings', true);
         $this->getJson('/_test/locale')->assertJsonPath('locale', 'uk');
-        $this->get(route('settings'))->assertOk()->assertSee('Налаштування гри');
+        $this->getJson(route('settings'))->assertOk()->assertJsonPath('title', 'Налаштування гри');
     }
 
     public function test_missing_ukrainian_translation_falls_back_to_russian(): void

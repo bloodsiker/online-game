@@ -9,8 +9,10 @@ use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\Prison\Application\Services\DetentionService;
 use App\Modules\Structure\Prison\Infrastructure\Persistence\Models\PlayerDetention;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PrisonController extends Controller
 {
@@ -36,13 +38,54 @@ class PrisonController extends Controller
             ->latest('starts_at')
             ->get();
 
-        return view('prison::index', compact('structure', 'detainees', 'activeDetention'));
+        if ($request->boolean('plain')) {
+            return view('prison::index', compact('structure', 'detainees', 'activeDetention'));
+        }
+
+        return view('game-pages.vue', [
+            'title' => $structure->name,
+            'entry' => 'resources/js/prison/app.js',
+            'payload' => [
+                'name' => $structure->name,
+                'image' => $structure->image ?: asset('data/canvas/ui/dungeon.webp'),
+                'description' => $structure->description,
+                'serverTime' => now()->timestamp,
+                'message' => session('message'),
+                'locationUrl' => route('location'),
+                'buyoutUrl' => route('prison.buyout', ['id' => $structure->id]),
+                'detention' => $activeDetention ? [
+                    'startsAt' => $activeDetention->starts_at->timestamp,
+                    'releaseAt' => $activeDetention->release_at?->timestamp,
+                    'label' => $activeDetention->releaseLabel(),
+                    'money' => (int) $activeDetention->fine_money,
+                    'diamond' => (float) $activeDetention->fine_diamond,
+                ] : null,
+                'detainees' => $detainees->map(function (PlayerDetention $detention): array {
+                    $user = $detention->user;
+                    $clan = $user?->clanMembership?->clan;
+
+                    return [
+                        'id' => $detention->id,
+                        'name' => $user?->name ?? $detention->user_name,
+                        'level' => $user?->player?->lvl,
+                        'reason' => $detention->reason,
+                        'release' => $detention->releaseLabel(),
+                        'infoUrl' => $user ? route('info.user', ['id' => $user->id]) : null,
+                        'clan' => $clan?->icon ? [
+                            'name' => $clan->name,
+                            'icon' => Storage::disk('public')->url($clan->icon),
+                            'url' => route('clan.public', ['clan' => $clan->id]),
+                        ] : null,
+                    ];
+                })->values()->all(),
+            ],
+        ]);
     }
 
-    public function buyOut(int $id, Request $request, DetentionService $detentionService): RedirectResponse
+    public function buyOut(int $id, Request $request, DetentionService $detentionService): RedirectResponse|JsonResponse
     {
         if ($detentionService->releaseIfExpired($request->user())) {
-            return redirect()->route('location')->with('message', 'Срок заключения завершился — вы освобождены.');
+            return $this->released($request, 'Срок заключения завершился — вы освобождены.');
         }
 
         $amounts = $detentionService->buyOut($request->user(), $id);
@@ -54,9 +97,19 @@ class PrisonController extends Controller
             $paid[] = number_format($amounts['diamond'], 2, '.', ' ').' бриллиантов';
         }
 
-        return redirect()->route('location')
-            ->with('message', 'Вы выкупили свободу за '.implode(' и ', $paid).'.')
-            ->with('wallet_money', (int) $request->user()->fresh()->money)
-            ->with('wallet_diamond', (float) $request->user()->fresh()->diamond);
+        $wallet = $request->user()->fresh();
+        $request->session()->flash('wallet_money', (int) $wallet->money);
+        $request->session()->flash('wallet_diamond', (float) $wallet->diamond);
+
+        return $this->released($request, 'Вы выкупили свободу за '.implode(' и ', $paid).'.');
+    }
+
+    private function released(Request $request, string $message): RedirectResponse|JsonResponse
+    {
+        $request->session()->flash('message', $message);
+
+        return $request->expectsJson()
+            ? response()->json(['nextUrl' => route('location')], 200, ['Cache-Control' => 'no-store'])
+            : redirect()->route('location');
     }
 }

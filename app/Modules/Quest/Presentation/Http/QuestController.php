@@ -27,11 +27,13 @@ use App\Modules\Quest\Infrastructure\Persistence\Models\QuestClanProgress;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestDialogue;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestPlayer;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestPlayerObjective;
+use App\Modules\Quest\Presentation\Services\QuestDetailPagePresenter;
+use App\Modules\Quest\Presentation\Services\QuestListPagePresenter;
 use App\Modules\Reputation\Application\Services\ReputationService;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\ReputationTier;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\ReputationTierQuest;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -74,7 +76,7 @@ class QuestController extends Controller
                     ->first();
             }
 
-            return view('quest::list', compact('tab', 'clanQuests', 'clanQuestProgress')
+            return $this->listResponse($request, compact('tab', 'clanQuests', 'clanQuestProgress')
                 + ['quests' => collect(), 'questIds' => '']);
         }
 
@@ -102,8 +104,18 @@ class QuestController extends Controller
             $targetInfo['givers'] = $this->questTargetInfoService->givers($quests->getCollection());
         }
 
-        return view('quest::list', compact('quests', 'questIds', 'tab', 'targetInfo')
+        return $this->listResponse($request, compact('quests', 'questIds', 'tab', 'targetInfo')
             + ['clanQuests' => collect(), 'clanQuestProgress' => null]);
+    }
+
+    private function listResponse(Request $request, array $data): mixed
+    {
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('quest::list', $data);
+        }
+        $page = app(QuestListPagePresenter::class)->present($data);
+
+        return $request->expectsJson() ? response()->json($page) : view('quest::vue-list', compact('page'));
     }
 
     public function quest($id, Request $request)
@@ -166,7 +178,7 @@ class QuestController extends Controller
 
             [$dialoguePage, $dialogueNextUrl, $showObjectives] = $this->resolveDialoguePage($quest, $inProgress, $request, $npc?->id);
 
-            return view('quest::quest', compact(
+            return $this->renderQuestPage($request, compact(
                 'quest', 'npc', 'inProgress', 'visibleObjectives', 'currentStage',
                 'canComplete', 'progressMap', 'clanProgress', 'isAcceptor', 'canAccept',
                 'dialoguePage', 'dialogueNextUrl', 'showObjectives', 'stageMessage', 'questPlayer'
@@ -215,11 +227,25 @@ class QuestController extends Controller
 
         [$dialoguePage, $dialogueNextUrl, $showObjectives] = $this->resolveDialoguePage($quest, $inProgress, $request, $npc?->id);
 
-        return view('quest::quest', compact(
+        return $this->renderQuestPage($request, compact(
             'quest', 'npc', 'inProgress', 'visibleObjectives', 'currentStage',
             'canComplete', 'progressMap', 'clanProgress', 'isAcceptor', 'canAccept',
             'dialoguePage', 'dialogueNextUrl', 'showObjectives', 'stageMessage', 'questPlayer'
         ));
+    }
+
+    private function renderQuestPage(Request $request, array $data): mixed
+    {
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('quest::quest', $data);
+        }
+
+        $page = app(QuestDetailPagePresenter::class)->present($data);
+        if ($request->expectsJson()) {
+            return response()->json($page);
+        }
+
+        return view('quest::vue-detail', compact('page'));
     }
 
     /**
@@ -362,7 +388,7 @@ class QuestController extends Controller
         return redirect()->route('npc', ['id' => $npcId]);
     }
 
-    public function cancelQuest(int $id): RedirectResponse
+    public function cancelQuest(int $id): mixed
     {
         $progress = QuestPlayer::whereKey($id)->where('player_id', Auth::user()->player_id)->firstOrFail();
 
@@ -370,7 +396,7 @@ class QuestController extends Controller
             fn (User $user) => $this->cancelQuestLocked($id, $user));
     }
 
-    private function cancelQuestLocked(int $id, User $user): RedirectResponse
+    private function cancelQuestLocked(int $id, User $user): mixed
     {
         $player = $user->player;
 
@@ -405,6 +431,10 @@ class QuestController extends Controller
                     session()->forget('rep_offer_'.$player->id.'_'.$reputation->id);
                 }
             }
+        }
+
+        if (request()->expectsJson()) {
+            return response()->json(['message' => __('Квест отменён.')]);
         }
 
         return redirect()->route('quests')->with('quest_success', 'Квест отменён.');
@@ -480,8 +510,21 @@ class QuestController extends Controller
     {
         $quest = Quest::findOrFail($id);
 
-        return app(QuestActionTransaction::class)->run(Auth::user(), $quest,
+        $result = app(QuestActionTransaction::class)->run(Auth::user(), $quest,
             fn (User $user) => $this->takeLocked($id, $request, $user));
+
+        if ($request->expectsJson()) {
+            $pageResponse = $this->quest($id, $request);
+            $page = $pageResponse instanceof JsonResponse ? $pageResponse->getData(true) : [];
+
+            return response()->json([
+                'page' => $page,
+                'message' => session('quest_error') ?? session('quest_success'),
+                'success' => ! session()->has('quest_error'),
+            ]);
+        }
+
+        return $result;
     }
 
     private function takeLocked($id, Request $request, User $user)
@@ -632,7 +675,7 @@ class QuestController extends Controller
         return redirect()->route('npc', ['id' => $npcId]);
     }
 
-    public function complete($id, Request $request): RedirectResponse
+    public function complete($id, Request $request): mixed
     {
         $data = $request->validate(['progress_id' => 'required|integer|min:1', 'revision' => 'required|integer|min:0']);
         $quest = Quest::findOrFail($id);
@@ -642,10 +685,37 @@ class QuestController extends Controller
                 progressId: (int) $data['progress_id'], revision: (int) $data['revision'],
             );
         } catch (ValidationException $exception) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $exception->validator->errors()->first()], 422);
+            }
+
             return redirect()->route('npc', ['id' => $request->integer('npc')])->with('quest_error', $exception->validator->errors()->first());
         }
         if ($advanced) {
+            if ($request->expectsJson()) {
+                return $this->quest($id, $request);
+            }
+
             return redirect()->route('quest', ['id' => $quest->id, 'npc' => $request->integer('npc')]);
+        }
+
+        if ($request->expectsJson()) {
+            $player = Auth::user()->player->fresh();
+            $user = $player->user;
+
+            return response()->json([
+                'completed' => true,
+                'message' => 'Квест выполнен! Награда получена.',
+                'nextUrl' => route('npc', ['id' => $request->integer('npc')]),
+                'stats' => [
+                    'experience' => $player->getPercentExp(),
+                    'lvl' => $player->lvl,
+                    'hp' => ['current' => $player->hp_now, 'max' => $player->hp_max],
+                    'mp' => ['current' => $player->mp_now, 'max' => $player->mp_max],
+                    'money' => $user->money,
+                    'diamond' => $user->diamond,
+                ],
+            ]);
         }
 
         return redirect()->route('npc', ['id' => $request->integer('npc')])

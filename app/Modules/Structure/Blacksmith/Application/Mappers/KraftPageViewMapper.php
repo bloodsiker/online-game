@@ -99,6 +99,7 @@ class KraftPageViewMapper
             resources: $resources,
             itemTooltipScript: $itemTooltipScript,
             assemblies: $assemblies,
+            tooltips: $this->collector->all(),
         );
     }
 }

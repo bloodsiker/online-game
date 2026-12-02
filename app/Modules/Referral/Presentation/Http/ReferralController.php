@@ -8,6 +8,9 @@ use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Referral\Application\UseCases\GetReferralPage;
 use App\Modules\Referral\Domain\Contracts\ReferralRepository;
+use App\Modules\Referral\Presentation\ViewData\ReferralPageData;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 final class ReferralController
@@ -18,7 +21,7 @@ final class ReferralController
         private readonly ItemTooltipCollector $tooltipCollector,
     ) {}
 
-    public function index(): View
+    public function index(Request $request, ReferralPageData $viewData): View|JsonResponse
     {
         $stages = $this->referralRepository->getActiveStages();
 
@@ -29,9 +32,8 @@ final class ReferralController
 
         $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy($shareItems));
 
-        return view('referral::index', [
-            'page' => $this->getReferralPage->handle(auth()->user()),
-            'itemTooltipScript' => $this->tooltipCollector->renderScript(),
-        ]);
+        $page = $viewData->make($this->getReferralPage->handle($request->user()), $this->tooltipCollector->all());
+
+        return $request->expectsJson() ? response()->json($page) : view('referral::index', compact('page'));
     }
 }

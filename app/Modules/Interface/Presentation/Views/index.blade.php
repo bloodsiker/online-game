@@ -1732,6 +1732,7 @@
         if (!onlineUser) return;
 
         onlineUser.location_id = locationId;
+        if (Number(event.lvl) > 0) onlineUser.lvl = Number(event.lvl);
         onlineUser.location_scope = event.location_scope ?? null;
         if (movedId === Number(userId) && locationId > 0) onlinePresenceLocationId = locationId;
     }
@@ -1792,6 +1793,7 @@
                 const onlineUser = onlinePresenceUsers.get(Number(event.user_id));
                 if (!onlineUser) return;
 
+                if (Number(event.lvl) > 0) onlineUser.lvl = Number(event.lvl);
                 if (typeof event.is_detained === 'boolean') {
                     onlineUser.is_detained = event.is_detained;
                     onlineUser.detention_release_at = event.detention_release_at || null;

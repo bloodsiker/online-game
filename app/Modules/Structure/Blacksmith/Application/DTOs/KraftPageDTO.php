@@ -19,5 +19,6 @@ final readonly class KraftPageDTO
         public array $resources,
         public string $itemTooltipScript,
         public array $assemblies = [],
+        public array $tooltips = [],
     ) {}
 }

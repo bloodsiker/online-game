@@ -8,10 +8,12 @@ use App\Modules\Gift\Application\ItemTooltip\GiftTooltipStrategy;
 use App\Modules\Gift\Application\UseCases\SendGift;
 use App\Modules\Gift\Domain\Contracts\PlayerGiftRepository;
 use App\Modules\Gift\Presentation\Http\Requests\SendGiftRequest;
+use App\Modules\Gift\Presentation\ViewData\GiftsPageData;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 final class GiftController
 {
@@ -33,15 +35,20 @@ final class GiftController
     }
 
     /** Все подарки игрока — публичная страница, как и его информация. */
-    public function index(int $id, PlayerGiftRepository $gifts, ItemTooltipCollector $tooltips): View
+    public function index(Request $request, int $id, PlayerGiftRepository $gifts, ItemTooltipCollector $tooltips, GiftsPageData $viewData): View|JsonResponse
     {
         $user = User::query()->without('player')->select(['id', 'name'])->findOrFail($id);
-        $page = $gifts->paginateFor((int) $user->id, 40);
+        $giftsPage = $gifts->paginateFor((int) $user->id, 40);
+        $tooltips->collectFrom(new GiftTooltipStrategy($giftsPage->items()));
+        $page = $viewData->make($user, $giftsPage, $tooltips->all());
+        if ($request->expectsJson()) {
+            return response()->json($page);
+        }
 
         return view('gift::index', [
             'user' => $user,
-            'gifts' => $page,
-            'itemTooltipScript' => $tooltips->collectFrom(new GiftTooltipStrategy($page->items()))->renderScript(),
+            'page' => $page,
+            'itemTooltipScript' => $tooltips->renderScript(),
         ]);
     }
 }

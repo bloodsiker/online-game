@@ -33,7 +33,6 @@
         .location-structures .structures { margin: 5px; }
         .location-structures .structures > .butt1, .location-structures .structures > .butt1 > span { display: block; }
         .location-structures .structures :is(button.shop, a.button) { box-sizing: border-box; width: calc(100% - 66px); text-align: center; white-space: nowrap; }
-        .location-heal-action { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
         @media (max-width: 600px) {
             .location-image { float: none; width: min(100%, 420px); margin-inline: auto; }
         }

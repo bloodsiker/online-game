@@ -171,15 +171,15 @@ const progress = computed(() => Math.max(0, Math.min(100, Number(page.value.prog
                                     <td align="center" width="110">
                                         <div class="cart-amount-sell-price" :class="{ disabled: !canExchange(item) }">
                                             <span class="cart-amount-input-cont"><span class="b-input"><span class="b-input__inner">
-                                                <button type="button" class="arrow left" :class="{ 'left-disabled': countFor(item) <= 1 }" title="Уменьшить кол-во" :disabled="!canExchange(item) || countFor(item) <= 1" @click="changeCount(item, -1)"></button>
-                                                <button type="button" class="arrow right" :class="{ 'right-disabled': countFor(item) >= availableCount(item) }" title="Увеличить кол-во" :disabled="!canExchange(item) || countFor(item) >= availableCount(item)" @click="changeCount(item, 1)"></button>
+                                                <span class="arrow left" :class="{ 'left-disabled': !canExchange(item) || countFor(item) <= 1 }" title="Уменьшить кол-во" @click="canExchange(item) && changeCount(item, -1)"></span>
+                                                <span class="arrow right" :class="{ 'right-disabled': !canExchange(item) || countFor(item) >= availableCount(item) }" title="Увеличить кол-во" @click="canExchange(item) && changeCount(item, 1)"></span>
                                                 <input v-model="counts[item.id]" type="text" :data-max="availableCount(item)" :disabled="!canExchange(item)" autocomplete="off" aria-label="Количество реликтов" @focus="countFor(item)" @input="countFor(item)" @blur="normalizeCount(item)">
                                             </span></span></span>
                                         </div>
                                         <div>= <b class="redd">{{ item.points * countFor(item) }}</b> реп.</div>
                                     </td>
                                     <td align="right" width="80"><form @submit.prevent="submitLinear(item)">
-                                        <button class="butt1 pointer relic-exchange-btn" :class="{ disabled: !canExchange(item) }" type="submit" :disabled="!canExchange(item) || busy">Обменять</button>
+                                        <span class="butt1 pointer relic-exchange-btn" :class="{ disabled: !canExchange(item) }"><span><button class="butt1" type="submit" :disabled="!canExchange(item) || busy">Обменять</button></span></span>
                                     </form></td>
                                 </tr></tbody></table>
                             </td></tr>
@@ -222,7 +222,7 @@ const progress = computed(() => Math.max(0, Math.min(100, Number(page.value.prog
                             <div class="gamble-option__head">Обмен</div><div class="gamble-option__body">
                                 <div class="chance" :class="chanceClass(option.successChance)">{{ option.successChance }}%</div><div class="gamble-option__divider"></div>
                                 <div class="gamble-option__row">Отдать: <b>{{ option.resourceCost }}</b> шт.</div><div class="gamble-option__row">Награда: <b class="redd">+{{ option.rewardPoints }}</b> реп.</div>
-                                <div class="gamble-option__footer"><button class="butt1 pointer" type="submit" :disabled="busy || !option.canAfford || page.offeringCooldown">Обменять</button></div>
+                                <div class="gamble-option__footer"><b class="butt1 pointer"><b><button class="butt1" type="submit" :disabled="busy || !option.canAfford || page.offeringCooldown">Обменять</button></b></b></div>
                             </div>
                         </div>
                     </form>

@@ -24,6 +24,7 @@ use App\Modules\Player\Infrastructure\Persistence\Models\PlayerInjury;
 use App\Modules\Quest\Domain\Services\QuestProgressService;
 use App\Modules\Share\Domain\Enums\ShareItemSlot;
 use App\Modules\Share\Domain\Enums\ShareItemType;
+use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Skill\Infrastructure\Persistence\Models\Skill;
 use App\Modules\TreasureHunt\Infrastructure\Persistence\Models\TreasureHunt;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -447,6 +448,13 @@ class ItemService
         }
 
         $shareItem = $backpackItem->item->itemInfo;
+        if ($shareItem->slot === ShareItemSlot::HAND) {
+            $handError = $this->handAvailabilityError($user, $shareItem, $backpackItem);
+            if ($handError !== null) {
+                return $handError;
+            }
+        }
+
         $error = $this->requirementService->check($user->player, $shareItem);
         if ($error) {
             return $error;
@@ -615,6 +623,39 @@ class ItemService
             }
 
             return __('Все слоты для «:slot» заняты.', ['slot' => mb_strtolower($slot->label())]);
+        }
+
+        return null;
+    }
+
+    private function handAvailabilityError(User $user, ShareItem $shareItem): ?string
+    {
+        $equipment = $user->player->playerEquip;
+        $injuries = $this->injuryService->activeByEquipmentColumn($user->player);
+        $leftOccupied = $equipment->handLeft !== null || $injuries->get('hand_left') !== null;
+        $rightOccupied = $equipment->handRight !== null || $injuries->get('hand_right') !== null;
+        $type = $shareItem->type;
+
+        if ($type === ShareItemType::TOOL
+            && ($equipment->handLeft?->itemInfo?->type === ShareItemType::TOOL
+                || $equipment->handRight?->itemInfo?->type === ShareItemType::TOOL)) {
+            return __('В руках уже находится инструмент.');
+        }
+
+        if ($equipment->handLeft?->itemInfo?->is_two_hand) {
+            return __('Слот занят двуручным оружием');
+        }
+
+        if ($shareItem->is_two_hand && ($leftOccupied || $rightOccupied)) {
+            return __('Нужны обе свободные руки');
+        }
+
+        if (in_array($type, [ShareItemType::TOOL, ShareItemType::WEAPON], true) && $leftOccupied && $rightOccupied) {
+            return __('Слот занят');
+        }
+
+        if ($type === ShareItemType::SHIELD && $rightOccupied) {
+            return __('Слот занят');
         }
 
         return null;

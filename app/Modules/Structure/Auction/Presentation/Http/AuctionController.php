@@ -28,8 +28,9 @@ use App\Modules\Structure\Auction\Application\UseCases\GetSaleProceeds;
 use App\Modules\Structure\Auction\Application\UseCases\GetSellableItems;
 use App\Modules\Structure\Auction\Application\UseCases\TakeClaim;
 use App\Modules\Structure\Auction\Application\UseCases\TakeSaleProceeds;
+use App\Modules\Structure\Auction\Application\UseCases\UpdateLot;
+use App\Modules\Structure\Auction\Presentation\Services\AuctionPagePresenter;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -54,6 +55,7 @@ class AuctionController extends Controller
         private readonly GetSellableItems $getSellableItems,
         private readonly ItemTooltipCollector $tooltipCollector,
         private readonly AuctionItemSelectionFilter $itemSelectionFilter,
+        private readonly AuctionPagePresenter $pages,
     ) {}
 
     public function index(int $id): mixed
@@ -70,7 +72,7 @@ class AuctionController extends Controller
         $this->tooltipCollector->collectFrom(new ItemModelTooltipStrategy($auctionSlots->pluck('item')->filter()));
         $itemTooltipScript = $this->tooltipCollector->renderScript();
 
-        return view('auction::list', compact('auction', 'user', 'auctionSlots', 'commissionShop', 'exchange', 'itemTooltipScript'));
+        return $this->render('auction::list', compact('auction', 'user', 'auctionSlots', 'commissionShop', 'exchange', 'itemTooltipScript'));
     }
 
     public function myLot(int $id): mixed
@@ -87,11 +89,21 @@ class AuctionController extends Controller
         $this->tooltipCollector->collectFrom(new ItemModelTooltipStrategy($auctionSlots->pluck('item')->filter()));
         $itemTooltipScript = $this->tooltipCollector->renderScript();
 
-        return view('auction::list_my_lot', compact('auction', 'user', 'auctionSlots', 'commissionShop', 'exchange', 'itemTooltipScript'));
+        return $this->render('auction::list_my_lot', compact('auction', 'user', 'auctionSlots', 'commissionShop', 'exchange', 'itemTooltipScript'));
     }
 
     public function myLotEdit(int $id, int $slotId): mixed
     {
+        if (request()->isMethod('POST')) {
+            $data = request()->validate(['form.price' => ['required', 'integer', 'min:1'], 'form.amount' => ['required', 'integer', 'min:1'], 'form.is_anonymous' => ['nullable', 'boolean']]);
+            $result = app(UpdateLot::class)->execute(Auth::user(), Structure::findOrFail($id), $slotId, (int) $data['form']['amount'], (int) $data['form']['price'], (bool) ($data['form']['is_anonymous'] ?? false));
+            if (request()->expectsJson()) {
+                return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? route('auction.my_lot', ['id' => $id]) : null]);
+            }
+
+            return redirect()->route('auction.my_lot', ['id' => $id])->with('message', $result->message);
+        }
+
         $user = Auth::user();
         $auction = Structure::find($id);
 
@@ -101,11 +113,12 @@ class AuctionController extends Controller
 
         [$commissionShop, $exchange] = $this->resolveSiblingStructures($auction);
         $itemEdit = $this->getLotForEdit->execute($slotId, $user->id);
+        abort_unless($itemEdit && (int) $itemEdit->structure_id === $id, 404);
 
-        return view('auction::edit_lot', compact('auction', 'user', 'itemEdit', 'commissionShop', 'exchange'));
+        return $this->render('auction::edit_lot', compact('auction', 'user', 'itemEdit', 'commissionShop', 'exchange'));
     }
 
-    public function myLotCancel(int $id, int $slotId): RedirectResponse
+    public function myLotCancel(int $id, int $slotId): mixed
     {
         $user = Auth::user();
         $auction = Structure::find($id);
@@ -116,6 +129,10 @@ class AuctionController extends Controller
 
         $result = $this->cancelLot->execute($user, $auction, $slotId);
         session()->flash('message', $result->message);
+
+        if (request()->expectsJson()) {
+            return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? redirect()->route('auction.my_lot', ['id' => $auction->id])->getTargetUrl() : null]);
+        }
 
         return redirect()->route('auction.my_lot', ['id' => $auction->id]);
     }
@@ -143,10 +160,10 @@ class AuctionController extends Controller
         $this->tooltipCollector->collectFrom(new ItemModelTooltipStrategy($itemsToSell->pluck('item')->filter()));
         $itemTooltipScript = $this->tooltipCollector->renderScript();
 
-        return view('auction::new_lot', compact('auction', 'user', 'itemsToSell', 'selectedItem', 'commissionShop', 'exchange', 'filter', 'itemTooltipScript'));
+        return $this->render('auction::new_lot', compact('auction', 'user', 'itemsToSell', 'selectedItem', 'commissionShop', 'exchange', 'filter', 'itemTooltipScript'));
     }
 
-    public function newLotSave(Request $request, int $id): RedirectResponse
+    public function newLotSave(Request $request, int $id): mixed
     {
         $data = $request->validate([
             'form.item_id' => 'required|integer',
@@ -169,16 +186,24 @@ class AuctionController extends Controller
 
         session()->flash('message', $result->message);
 
+        if (request()->expectsJson()) {
+            return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? redirect()->route('auction.new_lot', ['id' => $auction->id])->getTargetUrl() : null]);
+        }
+
         return redirect()->route('auction.new_lot', ['id' => $auction->id]);
     }
 
-    public function buyItem(Request $request, int $id, int $itemId): RedirectResponse
+    public function buyItem(Request $request, int $id, int $itemId): mixed
     {
         $user = Auth::user();
         $auction = Structure::findOrFail($id);
 
         $result = $this->buyLot->execute($user, $auction, $itemId);
         session()->flash('message', $result->message);
+
+        if (request()->expectsJson()) {
+            return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? redirect()->back()->getTargetUrl() : null]);
+        }
 
         return redirect()->back();
     }
@@ -202,7 +227,7 @@ class AuctionController extends Controller
         $itemTooltipScript = $this->tooltipCollector->renderScript();
         $filterRaw = $request->input('filter', []);
 
-        return view('auction::exchange', [
+        return $this->render('auction::exchange', [
             'auction' => $auction,
             'user' => $user,
             'orders' => $orders,
@@ -223,7 +248,7 @@ class AuctionController extends Controller
         $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy($orders->pluck('shareItem')->filter()->unique('id')));
         $itemTooltipScript = $this->tooltipCollector->renderScript();
 
-        return view('auction::my_orders', compact('auction', 'user', 'orders', 'commissionShop', 'exchange', 'itemTooltipScript'));
+        return $this->render('auction::my_orders', compact('auction', 'user', 'orders', 'commissionShop', 'exchange', 'itemTooltipScript'));
     }
 
     public function newOrder(Request $request, int $id): mixed
@@ -234,7 +259,7 @@ class AuctionController extends Controller
         $selectedItem = null;
         if ($request->filled('siid')) {
             $selectedItem = ShareItem::where('id', (int) $request->get('siid'))
-                ->where('is_sell', 1)
+                ->where('is_auction_sellable', 1)
                 ->first();
         }
 
@@ -249,7 +274,12 @@ class AuctionController extends Controller
         $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy($tooltipItems));
         $itemTooltipScript = $this->tooltipCollector->renderScript();
 
-        return view('auction::new_order', compact('auction', 'user', 'shareItems', 'selectedItem', 'commissionShop', 'exchange', 'itemTooltipScript', 'filter'));
+        return $this->render('auction::new_order', compact('auction', 'user', 'shareItems', 'selectedItem', 'commissionShop', 'exchange', 'itemTooltipScript', 'filter'));
+    }
+
+    private function render(string $view, array $data): mixed
+    {
+        return $this->pages->respond($view, $data, $this->tooltipCollector);
     }
 
     private function selectionFilter(Request $request): array
@@ -266,7 +296,7 @@ class AuctionController extends Controller
         ];
     }
 
-    public function newOrderSave(Request $request, int $id): RedirectResponse
+    public function newOrderSave(Request $request, int $id): mixed
     {
         $data = $request->validate([
             'form.share_item_id' => 'required|integer',
@@ -289,10 +319,14 @@ class AuctionController extends Controller
 
         session()->flash('message', $result->message);
 
+        if (request()->expectsJson()) {
+            return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? redirect()->route('auction.my_orders', ['id' => $auction->id])->getTargetUrl() : null]);
+        }
+
         return redirect()->route('auction.my_orders', ['id' => $auction->id]);
     }
 
-    public function cancelOrder(int $id, int $orderId): RedirectResponse
+    public function cancelOrder(int $id, int $orderId): mixed
     {
         $user = Auth::user();
         $auction = Structure::findOrFail($id);
@@ -300,10 +334,14 @@ class AuctionController extends Controller
         $result = $this->cancelOrder->execute($user, $auction, $orderId);
         session()->flash('message', $result->message);
 
+        if (request()->expectsJson()) {
+            return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? redirect()->route('auction.my_orders', ['id' => $auction->id])->getTargetUrl() : null]);
+        }
+
         return redirect()->route('auction.my_orders', ['id' => $auction->id]);
     }
 
-    public function fulfillOrder(Request $request, int $id, int $orderId): RedirectResponse
+    public function fulfillOrder(Request $request, int $id, int $orderId): mixed
     {
         $data = $request->validate(['count' => 'nullable|integer|min:1']);
 
@@ -312,6 +350,10 @@ class AuctionController extends Controller
 
         $result = $this->fulfillOrder->execute($user, $auction, $orderId, (int) ($data['count'] ?? 1));
         session()->flash('message', $result->message);
+
+        if (request()->expectsJson()) {
+            return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? redirect()->route('auction.exchange', ['id' => $auction->id])->getTargetUrl() : null]);
+        }
 
         return redirect()->route('auction.exchange', ['id' => $auction->id]);
     }
@@ -327,7 +369,7 @@ class AuctionController extends Controller
         $group = 'exchange';
         $mode = 'claims';
 
-        return view('auction::claims', compact('auction', 'user', 'claims', 'saleProceeds', 'commissionShop', 'exchange', 'group', 'mode'));
+        return $this->render('auction::claims', compact('auction', 'user', 'claims', 'saleProceeds', 'commissionShop', 'exchange', 'group', 'mode'));
     }
 
     public function saleProceeds(int $id): mixed
@@ -340,10 +382,10 @@ class AuctionController extends Controller
         $group = 'commission';
         $mode = 'sale_proceeds';
 
-        return view('auction::claims', compact('auction', 'user', 'claims', 'saleProceeds', 'commissionShop', 'exchange', 'group', 'mode'));
+        return $this->render('auction::claims', compact('auction', 'user', 'claims', 'saleProceeds', 'commissionShop', 'exchange', 'group', 'mode'));
     }
 
-    public function claimTake(int $id, int $claimId): RedirectResponse
+    public function claimTake(int $id, int $claimId): mixed
     {
         $user = Auth::user();
         $auction = Structure::findOrFail($id);
@@ -353,24 +395,34 @@ class AuctionController extends Controller
             session()->flash('message', $result->message);
         }
 
+        if (request()->expectsJson()) {
+            return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? redirect()->route('auction.claims', ['id' => $auction->id])->getTargetUrl() : null]);
+        }
+
         return redirect()->route('auction.claims', ['id' => $auction->id]);
     }
 
-    public function takeSaleProceeds(int $id, int $proceedsId): RedirectResponse
+    public function takeSaleProceeds(int $id, int $proceedsId): mixed
     {
         $user = Auth::user();
         $auction = Structure::findOrFail($id);
         $result = $this->takeSaleProceeds->execute($user, $auction, $proceedsId);
         session()->flash('message', $result->message);
 
+        if (request()->expectsJson()) {
+            return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? redirect()->route('auction.sale_proceeds', ['id' => $auction->id])->getTargetUrl() : null]);
+        }
+
         return redirect()->route('auction.sale_proceeds', ['id' => $auction->id]);
     }
 
-    private function redirectWithMessage(string $message): RedirectResponse
+    private function redirectWithMessage(string $message): mixed
     {
-        session()->flash('message', $message);
+        if (request()->expectsJson()) {
+            return response()->json(['message' => __($message)], 404);
+        }
 
-        return redirect()->back();
+        return redirect()->back()->with('message', $message);
     }
 
     /**

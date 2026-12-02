@@ -9,6 +9,7 @@ use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\PlayerTrade\Domain\Events\PlayerTradeChanged;
+use App\Modules\PlayerTrade\Domain\Services\TradeOfferToken;
 use App\Modules\PlayerTrade\Infrastructure\Persistence\Models\PlayerTradeSession;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\User\Domain\Services\WalletBalanceLimits;
@@ -151,34 +152,36 @@ class PlayerTradeService
 
     public function page(User $user, string $uuid): array
     {
-        $trade = DB::transaction(function () use ($user, $uuid): PlayerTradeSession {
+        return DB::transaction(function () use ($user, $uuid): array {
             $trade = $this->findForUser($user, $uuid, lock: true);
             $this->expireIfNeeded($trade);
+            if ($trade->status === PlayerTradeSession::PENDING && (int) $trade->initiator_user_id !== (int) $user->id) {
+                throw new RuntimeException(__('Примите приглашение в чате, чтобы открыть сделку.'));
+            }
+            if ($trade->status === PlayerTradeSession::ACTIVE && ! $this->areNearby($trade->initiator, $trade->target)) {
+                $this->clearReadiness($trade);
+            }
+            $inventory = Backpack::query()
+                ->with(['item.itemInfo'])
+                ->where('user_id', $user->id)
+                ->where('equipped', false)
+                ->whereHas('item.itemInfo', fn ($query) => $query->where('is_give', 1))
+                ->orderBy('id')
+                ->get()
+                ->filter(fn (Backpack $row) => ! $row->item?->expires_at || $row->item->expires_at->isFuture())
+                ->values();
 
-            return $trade;
+            return [
+                'state' => $this->statePayload($trade, (int) $user->id),
+                'trade' => $trade->loadMissing(['initiator.player', 'target.player']),
+                'inventory' => $inventory,
+                'mySide' => (int) $trade->initiator_user_id === (int) $user->id ? 'initiator' : 'target',
+                'csrfToken' => csrf_token(),
+                'expiresAt' => $trade->expires_at?->toIso8601String(),
+                'canTrade' => $this->areNearby($trade->initiator, $trade->target),
+                'tradeBlockMessage' => $this->proximityBlockMessage($trade, (int) $user->id),
+            ];
         }, attempts: 3);
-        if ($trade->status === PlayerTradeSession::PENDING && (int) $trade->initiator_user_id !== (int) $user->id) {
-            throw new RuntimeException(__('Примите приглашение в чате, чтобы открыть сделку.'));
-        }
-        $inventory = Backpack::query()
-            ->with(['item.itemInfo'])
-            ->where('user_id', $user->id)
-            ->where('equipped', false)
-            ->whereHas('item.itemInfo', fn ($query) => $query->where('is_give', 1))
-            ->orderBy('id')
-            ->get()
-            ->filter(fn (Backpack $row) => ! $row->item?->expires_at || $row->item->expires_at->isFuture())
-            ->values();
-
-        return [
-            'trade' => $trade->loadMissing(['initiator.player', 'target.player']),
-            'inventory' => $inventory,
-            'mySide' => (int) $trade->initiator_user_id === (int) $user->id ? 'initiator' : 'target',
-            'csrfToken' => csrf_token(),
-            'expiresAt' => $trade->expires_at?->toIso8601String(),
-            'canTrade' => $this->areNearby($trade->initiator, $trade->target),
-            'tradeBlockMessage' => $this->proximityBlockMessage($trade, (int) $user->id),
-        ];
     }
 
     public function state(User $user, string $uuid): array
@@ -269,9 +272,9 @@ class PlayerTradeService
         return $this->state($user, $uuid);
     }
 
-    public function confirm(User $user, string $uuid, bool $confirmed = true): array
+    public function confirm(User $user, string $uuid, bool $confirmed = true, ?string $offerToken = null): array
     {
-        $blockReason = DB::transaction(function () use ($user, $uuid, $confirmed): ?string {
+        $blockReason = DB::transaction(function () use ($user, $uuid, $confirmed, $offerToken): ?string {
             $trade = PlayerTradeSession::query()->where('uuid', $uuid)->lockForUpdate()->first();
             if (! $trade || ! in_array((int) $user->id, [(int) $trade->initiator_user_id, (int) $trade->target_user_id], true)) {
                 throw new RuntimeException(__('Сделка не найдена.'));
@@ -283,6 +286,10 @@ class PlayerTradeService
                 $this->expireIfNeeded($trade);
 
                 return __('Срок сделки истёк.');
+            }
+
+            if ($confirmed && $offerToken !== null && ! hash_equals(TradeOfferToken::for($trade), $offerToken)) {
+                throw new RuntimeException(__('Предложение изменилось. Проверьте предметы и монеты перед подтверждением.'));
             }
 
             $users = $this->lockParticipants($trade);
@@ -452,6 +459,10 @@ class PlayerTradeService
     private function statePayload(PlayerTradeSession $trade, int $viewerId): array
     {
         return [
+            'offer_token' => TradeOfferToken::for($trade),
+            'server_time' => now()->toIso8601String(),
+            'wallet' => (int) ((int) $trade->initiator_user_id === $viewerId ? $trade->initiator : $trade->target)->money,
+            'diamonds' => (int) ((int) $trade->initiator_user_id === $viewerId ? $trade->initiator : $trade->target)->diamond,
             'status' => $trade->status,
             'expires_at' => $trade->expires_at?->toIso8601String(),
             'initiator_confirmed' => $trade->initiator_confirmed,

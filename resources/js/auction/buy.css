@@ -1,0 +1,101 @@
+.auction--buy * {
+            font-family: Tahoma, Geneva, sans-serif;
+            font-size: 11px;
+        }.auction--buy .b {
+            font-weight: 700;
+        }.auction--buy a, .auction--buy a:link, .auction--buy a:visited, .auction--buy a:active {
+            text-decoration: none;
+        }.auction--buy .bg {
+            background-color: #000;
+            background-image: url(/img/bg/bg.gif);
+            background-attachment: fixed;
+            background-position: 0 5px;
+        }.auction--buy .tbl-sts b {
+            background: url(/img/bg/tbl-sts.png) no-repeat;
+            display: block;
+            height: 19px;
+            overflow: hidden;
+            width: 19px;
+        }.auction--buy .tbl-sts-lt b {
+            background-position: 0 -50px;
+        }.auction--buy .tbl-sts-rt b {
+            background-position: 0 -100px;
+        }.auction--buy .tbl-sts-lb b {
+            background-position: 0 -170px;
+        }.auction--buy .tbl-sts-rb b {
+            background-position: 0 -219px;
+        }.auction--buy .tbl-sts-ltb b {
+            background-position: 0 -69px;
+            height: 20px;
+        }.auction--buy .tbl-sts-lbt b {
+            background-position: 0 -150px;
+            height: 20px;
+        }.auction--buy .tbl-sts-rtb b {
+            background-position: 0 -119px;
+            height: 20px;
+        }.auction--buy .tbl-sts-rbt b {
+            background-position: 0 -200px;
+            height: 20px;
+        }.auction--buy .tbl-sts_left {
+            background-image: url(/img/bg/tbl-sts_left.gif);
+            background-repeat: repeat-y;
+            width: 19px;
+            background-position: right;
+        }.auction--buy .tbl-sts_right {
+            background-image: url(/img/bg/tbl-sts_right.gif);
+            background-repeat: repeat-y;
+            width: 19px;
+        }.auction--buy .bgg {
+            background-image: url(/img/bg/bgg.gif);
+        }.auction--buy .dbgl2 {
+            background-color: #FFFBD6;
+        }.auction--buy .brd, .auction--buy .brd td {
+            border: 1px solid #C49485;
+        }.auction--buy table.coll {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }.auction--buy .brd2-all {
+            border: 1px solid #db9f73;
+        }.auction--buy .brd2-top {
+            border-top: 1px solid #db9f73;
+        }.auction--buy .brd2, .auction--buy .brd2 td {
+            border: 1px solid #db9f73;
+        }.auction--buy .w100 {
+            width: 100%;
+        }.auction--buy .p10h, .auction--buy .p10h td {
+            padding-left: 10px;
+            padding-right: 10px;
+        }.auction--buy .p2v, .auction--buy .p2v td {
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }.auction--buy .regblk, .auction--buy .regblk * {
+            color: #49382d;
+        }.auction--buy .bg_l {
+            background-image: url(/img/bg/bg_l.gif);
+        }.auction--buy .p6h, .auction--buy .p6h td {
+            padding-left: 6px;
+            padding-right: 6px;
+        }.auction--buy .pointer, .auction--buy .pointer input {
+            cursor: pointer;
+        }.auction--buy .btn_1 {
+            color: #461c0b !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 11px;
+        }.auction--buy .btn_2 {
+            color: #ffe9ba !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 11px;
+        }.auction--buy .clan-icon { width: 13px; height: 13px; vertical-align: middle; margin-right: 3px; }.auction--buy .clan-tag { font-size: 11px; color: #5B4736; margin-right: 3px; }.auction--buy .bpdig {
+            border: solid 1px #6f4a24 !important;
+            background-color: #6e534c !important;
+            width: 32px !important;
+            height: 12px !important;
+            color: #f6d9a6 !important;
+            font-weight: bold !important;
+            margin: 2px !important;
+            text-align: center !important;
+            font-size: 10px;
+        }
+    

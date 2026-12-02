@@ -89,6 +89,7 @@ class UpgradePageViewMapper
             bonusScrolls: $bonusScrollViews,
             itemTooltipScript: $itemTooltipScript,
             maxLevel: UpgradeService::MAX_LEVEL,
+            tooltips: $this->collector->all(),
         );
     }
 }

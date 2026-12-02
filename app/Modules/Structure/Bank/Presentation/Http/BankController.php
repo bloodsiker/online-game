@@ -15,8 +15,11 @@ use App\Modules\Structure\Bank\Application\UseCases\OpenDeposit;
 use App\Modules\Structure\Bank\Application\UseCases\Transfer;
 use App\Modules\Structure\Bank\Application\UseCases\Withdraw;
 use App\Modules\Structure\Bank\Domain\Enums\BankAction;
+use App\Modules\Structure\Bank\Presentation\Services\BankPagePresenter;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -32,9 +35,10 @@ class BankController extends Controller
         private readonly OpenDeposit $openDeposit,
         private readonly ClaimDeposit $claimDeposit,
         private readonly GetDepositsPage $getDepositsPage,
+        private readonly BankPagePresenter $presenter,
     ) {}
 
-    public function index(Request $request): mixed
+    public function index(Request $request): View|JsonResponse|RedirectResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -46,7 +50,13 @@ class BankController extends Controller
             $amount = (int) $request->input('amount', 0);
 
             if ($amount <= 0) {
-                session()->flash('message', 'Укажите корректную сумму.');
+                $message = __('bank.invalid_amount');
+
+                if ($request->expectsJson()) {
+                    return $this->json(['success' => false, 'message' => $message], 422);
+                }
+
+                session()->flash('message', $message);
 
                 return redirect()->back();
             }
@@ -59,6 +69,10 @@ class BankController extends Controller
             };
 
             if ($result !== null) {
+                if ($request->expectsJson()) {
+                    return $this->json($this->actionPage($user, $result->ok, $result->message));
+                }
+
                 session()->flash('message', $result->message);
 
                 return redirect()->back();
@@ -67,13 +81,18 @@ class BankController extends Controller
 
         $page = $this->getBankPage->execute($user);
 
-        return view('bank::index', [
-            'user' => $user,
-            'page' => $page,
-        ]);
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('bank::index', ['user' => $user, 'page' => $page]);
+        }
+
+        $payload = $this->presenter->bank($page);
+
+        return $request->expectsJson()
+            ? $this->json($payload)
+            : view('bank::vue-page', compact('payload'));
     }
 
-    public function deposits(Request $request): mixed
+    public function deposits(Request $request): View|JsonResponse|RedirectResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -86,16 +105,29 @@ class BankController extends Controller
             };
 
             if ($result !== null) {
+                if ($request->expectsJson()) {
+                    return $this->json($this->actionDepositsPage($user, $result->ok, $result->message));
+                }
+
                 session()->flash('message', $result->message);
+            } elseif ($request->expectsJson()) {
+                return $this->json($this->presenter->deposits($this->getDepositsPage->execute($this->freshUser($user))));
             }
 
             return redirect()->route('bank.deposits', ['id' => $request->input('id')]);
         }
 
-        return view('bank::deposits', [
-            'user' => $user,
-            'page' => $this->getDepositsPage->execute($user),
-        ]);
+        $page = $this->getDepositsPage->execute($user);
+
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('bank::deposits', ['user' => $user, 'page' => $page]);
+        }
+
+        $payload = $this->presenter->deposits($page);
+
+        return $request->expectsJson()
+            ? $this->json($payload)
+            : view('bank::vue-page', compact('payload'));
     }
 
     public function lookup(Request $request): JsonResponse
@@ -105,9 +137,37 @@ class BankController extends Controller
         $result = $this->lookupRecipient->execute($sender, $request->input('account', ''));
 
         if (! $result->ok) {
-            return response()->json(['error' => $result->error], $result->status);
+            return $this->json(['error' => $result->error], $result->status);
         }
 
-        return response()->json(['name' => $result->name]);
+        return $this->json(['name' => $result->name]);
+    }
+
+    private function actionPage(User $user, bool $success, string $message): array
+    {
+        return [
+            'success' => $success,
+            'message' => $message,
+            'page' => $this->presenter->bank($this->getBankPage->execute($this->freshUser($user))),
+        ];
+    }
+
+    private function actionDepositsPage(User $user, bool $success, string $message): array
+    {
+        return [
+            'success' => $success,
+            'message' => $message,
+            'page' => $this->presenter->deposits($this->getDepositsPage->execute($this->freshUser($user))),
+        ];
+    }
+
+    private function freshUser(User $user): User
+    {
+        return User::without('player')->findOrFail($user->id);
+    }
+
+    private function json(array $data, int $status = 200): JsonResponse
+    {
+        return response()->json($data, $status, ['Cache-Control' => 'no-store']);
     }
 }

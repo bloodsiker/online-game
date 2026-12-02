@@ -86,9 +86,10 @@
 
         const magicSkillId = /^magic:(\d+)$/.exec(action)?.[1];
         if (magicSkillId !== undefined) {
-            // Заклинание срабатывает только в бою, где есть его кнопка; повтор удержанием не нужен.
+            // Заклинание срабатывает только в бою, где есть его кнопка. Удержание клавиши повторяет удар,
+            // как у атаки оружием (Q): кнопка помечена data-q-repeat, а паузу между ударами держит бой (pending/кулдаун).
             const spellButton = actionDocument?.querySelector('[data-magic-skill-id="' + magicSkillId + '"]');
-            if (!spellButton || event.repeat) return;
+            if (!spellButton || (event.repeat && spellButton.dataset.qRepeat !== 'true')) return;
             spellButton.click();
             event.preventDefault();
             event.stopImmediatePropagation();

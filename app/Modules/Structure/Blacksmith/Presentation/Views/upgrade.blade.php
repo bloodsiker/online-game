@@ -113,7 +113,7 @@
                     $success   = session('upgrade_success', false);
                     $flashClass = $destroyed ? 'flash-destroy' : ($success ? 'flash-success' : 'flash-fail');
                 @endphp
-                <div class="{{ $flashClass }}">{{ session('message') }}</div>
+                <div id="upgrade-flash" class="{{ $flashClass }}" @if($success) hidden @endif>{{ session('message') }}</div>
             @endif
 
             {{-- Coins --}}
@@ -565,7 +565,11 @@
 
 
     @if (session()->has('message'))
-        window.parent.showErrorIframe(@js(session('message')));
+        if (typeof window.parent.showErrorIframe === 'function') {
+            window.parent.showErrorIframe(@js(session('message')));
+        } else {
+            document.getElementById('upgrade-flash')?.removeAttribute('hidden');
+        }
 
         // Обновляем параметры персонажа в character-frame после заточки
         @php

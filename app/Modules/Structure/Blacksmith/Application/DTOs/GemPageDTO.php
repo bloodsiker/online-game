@@ -19,5 +19,6 @@ final readonly class GemPageDTO
         public array $gems,
         public array $mounts,
         public string $itemTooltipScript,
+        public array $tooltips = [],
     ) {}
 }

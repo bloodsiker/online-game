@@ -9,6 +9,7 @@ use App\Modules\Clan\Application\UseCases\DepositClanTreasury;
 use App\Modules\Clan\Application\UseCases\GetClanTreasuryPage;
 use App\Modules\Clan\Application\UseCases\PayClanTax;
 use App\Modules\Clan\Application\UseCases\WithdrawClanTreasury;
+use App\Modules\Clan\Presentation\ViewData\ClanStructureResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use RuntimeException;
@@ -38,7 +39,9 @@ class ClanTreasuryController extends Controller
                 session()->flash('message', $e->getMessage());
             }
 
-            return redirect()->back();
+            $back = $request->expectsJson() ? redirect()->route('clan.treasury', ['id' => $id]) : redirect()->back();
+
+            return ClanStructureResponse::action($request, $back);
         }
 
         try {
@@ -46,10 +49,10 @@ class ClanTreasuryController extends Controller
         } catch (RuntimeException $e) {
             session()->flash('message', $e->getMessage());
 
-            return redirect()->route('clan');
+            return ClanStructureResponse::action($request, redirect()->route('clan'));
         }
 
-        return view('clan::treasury.index', [
+        return ClanStructureResponse::page($request, 'clan::treasury.index', [
             'clanWarehouse' => $page->clanWarehouse,
             'clan' => $page->clan,
             'membership' => $page->membership,
@@ -59,6 +62,6 @@ class ClanTreasuryController extends Controller
             'taxPaid' => $page->taxPaid,
             'taxAmount' => $page->taxAmount,
             'logs' => $page->logs,
-        ]);
+        ], ['wallet' => ['money' => $page->membership->user->money, 'diamond' => $page->membership->user->diamond]]);
     }
 }

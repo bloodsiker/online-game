@@ -56,6 +56,7 @@ class WarehousePageViewMapper
                 }
             )->all(),
             itemTooltipScript: $this->itemTooltipCollector->renderScript(),
+            tooltips: $this->itemTooltipCollector->all(),
         );
     }
 }

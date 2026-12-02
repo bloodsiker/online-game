@@ -11,6 +11,7 @@ use App\Modules\User\Application\Services\GameSettingsService;
 use App\Modules\User\Application\Services\PlayerVisibilityMaps;
 use App\Modules\User\Presentation\Http\Requests\UpdateGameSettingsRequest;
 use App\Modules\User\Presentation\Http\Requests\UpdateMapPlayersRequest;
+use App\Modules\User\Presentation\Services\SettingsPagePresenter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,20 +19,30 @@ use Illuminate\Http\Request;
 
 final class GameSettingsController
 {
-    public function show(Request $request, GameSettingsService $service, PremiumBonusService $premium, TelegramLinkRepository $telegram, TelegramLinkService $telegramService, PlayerVisibilityMaps $visibilityMaps): View
+    public function show(Request $request, GameSettingsService $service, PremiumBonusService $premium, TelegramLinkRepository $telegram, TelegramLinkService $telegramService, PlayerVisibilityMaps $visibilityMaps, SettingsPagePresenter $pages): View|JsonResponse
     {
         if ($request->session()->has('reload_game_after_settings')) {
             $request->session()->keep('message');
         }
 
-        return view('interface::settings', [
+        $data = [
             'tab' => 'game', 'gameSettings' => $service->get($request->user()->id),
             'autoLootAvailable' => $premium->canAutoLoot($request->user()->id),
             'telegramAccount' => $telegram->forUser(userId: $request->user()->id),
             'telegramAvailable' => $telegramService->available(),
             'visibilityMaps' => $visibilityMaps->options(),
             'magicSkills' => $this->activeMagicSkills($request),
-        ]);
+        ];
+
+        if ($request->boolean('plain') && ! $request->expectsJson()) {
+            return view('interface::settings', $data);
+        }
+
+        $page = $pages->game($data);
+
+        return $request->expectsJson()
+            ? response()->json($page, headers: ['Cache-Control' => 'no-store'])
+            : view('interface::settings-vue', compact('page'));
     }
 
     /** @return list<array{id: int, name: string}> изученные боевые заклинания игрока для назначения клавиш */
@@ -58,10 +69,19 @@ final class GameSettingsController
         $request->session()->put('language', $settings['language']);
         $message = __('ui.settings_saved', [], $settings['language']);
         if ($request->expectsJson()) {
-            return response()->json(['ok' => true, 'settings' => $settings, 'message' => $message]);
+            return response()->json([
+                'ok' => true,
+                'success' => true,
+                'settings' => $settings,
+                'message' => $message,
+                'reload' => true,
+            ], headers: ['Cache-Control' => 'no-store']);
         }
 
-        return redirect()->route('settings')->with('message', $message)->with('reload_game_after_settings', true);
+        return redirect()
+            ->route('settings', $request->boolean('plain') ? ['plain' => 1] : [])
+            ->with('message', $message)
+            ->with('reload_game_after_settings', true);
     }
 
     /** Шестерёнка на карте: скрыть/показать других игроков на текущей карте. */

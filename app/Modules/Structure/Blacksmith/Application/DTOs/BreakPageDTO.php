@@ -17,5 +17,6 @@ final readonly class BreakPageDTO
         public array $items,
         public ShareItem $crystal,
         public string $itemTooltipScript,
+        public array $tooltips = [],
     ) {}
 }

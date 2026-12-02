@@ -21,8 +21,8 @@ use App\Modules\Structure\Blacksmith\Application\UseCases\SharpenArtifact;
 use App\Modules\Structure\Blacksmith\Application\UseCases\TransferUpgrade;
 use App\Modules\Structure\Blacksmith\Application\UseCases\UpgradeItem;
 use App\Modules\Structure\Blacksmith\Application\UseCases\UpgradeItemRarity;
+use App\Modules\Structure\Blacksmith\Presentation\Services\BlacksmithPagePresenter;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,6 +42,7 @@ class BlacksmithController extends Controller
         private readonly GetUpgradeTransferPage $getUpgradeTransferPage,
         private readonly TransferUpgrade $transferUpgrade,
         private readonly GetArtifactUpgradePage $getArtifactUpgradePage,
+        private readonly BlacksmithPagePresenter $pages,
     ) {}
 
     public function index(Request $request, mixed $id): mixed
@@ -50,19 +51,20 @@ class BlacksmithController extends Controller
         /** @var User $user */
         $user = Auth::user();
         if ($request->query('section') === 'artifact-upgrade') {
-            return view('blacksmith::kraft', [
+            return $this->pages->respond('blacksmith::kraft', [
                 ...$this->getArtifactUpgradePage->execute($user, (int) $id),
                 'recipes' => [], 'resources' => [], 'assemblies' => [], 'craftSection' => 'artifact-upgrade',
             ]);
         }
         $page = $this->getKraftPage->execute($user, (int) $id);
 
-        return view('blacksmith::kraft', [
+        return $this->pages->respond('blacksmith::kraft', [
             'blacksmith' => $page->blacksmith,
             'user' => $user,
             'recipes' => $page->recipes,
             'resources' => $page->resources,
             'itemTooltipScript' => $page->itemTooltipScript,
+            'tooltips' => $page->tooltips,
             'assemblies' => $page->assemblies,
             'craftSection' => $request->query('section', 'craft'),
         ]);
@@ -72,7 +74,7 @@ class BlacksmithController extends Controller
         Request $request,
         int $id,
         SharpenArtifact $sharpen,
-    ): RedirectResponse {
+    ): mixed {
         $data = $request->validate([
             'item_id' => ['required', 'integer', 'min:1'],
             'expected_level' => ['required', 'integer', 'min:0'],
@@ -83,6 +85,10 @@ class BlacksmithController extends Controller
             itemId: (int) $data['item_id'],
             expectedLevel: (int) $data['expected_level'],
         );
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => '']);
+        }
 
         return redirect()->route('blacksmith', ['id' => $id, 'section' => 'artifact-upgrade']);
     }
@@ -105,7 +111,6 @@ class BlacksmithController extends Controller
         return redirect()->back();
     }
 
-    /** Сборка рецепта со случайным результатом (осколки -> случайный арт), см. _artifact-assemblies.blade.php. */
     public function breakItem(mixed $id, Request $request): mixed
     {
         /** @var User $user */
@@ -120,29 +125,35 @@ class BlacksmithController extends Controller
                     itemId: (int) $data['iid'],
                 ),
             );
+            if ($request->expectsJson()) {
+                return $this->pages->result($result);
+            }
+
             session()->flash('message', $result->message);
+            session()->flash('break_success', $result->success);
 
             return redirect()->route('blacksmith.break', ['id' => $id]);
         }
 
         $page = $this->getBreakPage->execute($user, (int) $id);
 
-        return view('blacksmith::break', [
+        return $this->pages->respond('blacksmith::break', [
             'blacksmith' => $page->blacksmith,
             'user' => $user,
             'items' => $page->items,
             'crystal' => $page->crystal,
             'itemTooltipScript' => $page->itemTooltipScript,
+            'tooltips' => $page->tooltips,
         ]);
     }
 
-    public function upgrade(Request $request, int $id): View
+    public function upgrade(Request $request, int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
         $page = $this->getUpgradePage->execute($user, $id);
 
-        return view('blacksmith::upgrade', [
+        return $this->pages->respond('blacksmith::upgrade', [
             'blacksmith' => $page->blacksmith,
             'user' => $user,
             'player' => $page->player,
@@ -151,11 +162,12 @@ class BlacksmithController extends Controller
             'baseScrolls' => $page->baseScrolls,
             'bonusScrolls' => $page->bonusScrolls,
             'itemTooltipScript' => $page->itemTooltipScript,
+            'tooltips' => $page->tooltips,
             'maxUpgradeLevel' => $page->maxLevel,
         ]);
     }
 
-    public function upgradeProcess(Request $request, int $id): RedirectResponse
+    public function upgradeProcess(Request $request, int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -175,6 +187,10 @@ class BlacksmithController extends Controller
             ),
         );
 
+        if ($request->expectsJson()) {
+            return $this->pages->result($result);
+        }
+
         session()->flash('message', $result->message);
         session()->flash('upgrade_success', $result->success);
         session()->flash('upgrade_destroyed', $result->destroyed);
@@ -182,50 +198,56 @@ class BlacksmithController extends Controller
         return redirect()->route('blacksmith.upgrade', ['id' => $id]);
     }
 
-    public function rarityUpgrade(int $id): View
+    public function rarityUpgrade(int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
         $page = $this->getRarityUpgradePage->execute($user, $id);
 
-        return view('blacksmith::rarity-upgrade', [
+        return $this->pages->respond('blacksmith::rarity-upgrade', [
             'blacksmith' => $page->blacksmith,
             'user' => $user,
             'items' => $page->items,
             'itemTooltipScript' => $page->itemTooltipScript,
+            'tooltips' => $page->tooltips,
         ]);
     }
 
-    public function rarityUpgradeProcess(Request $request, int $id): RedirectResponse
+    public function rarityUpgradeProcess(Request $request, int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
         $request->validate(['item_id' => ['required', 'integer']]);
 
         $result = $this->upgradeItemRarity->execute($user, $id, $request->integer('item_id'));
+        if ($request->expectsJson()) {
+            return $this->pages->result($result);
+        }
+
         session()->flash('message', $result->message);
         session()->flash('rarity_upgrade_success', $result->success);
 
         return redirect()->route('blacksmith.rarity_upgrade', ['id' => $id]);
     }
 
-    public function upgradeTransfer(int $id): View
+    public function upgradeTransfer(int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
         $page = $this->getUpgradeTransferPage->execute($user, $id);
 
-        return view('blacksmith::upgrade-transfer', [
+        return $this->pages->respond('blacksmith::upgrade-transfer', [
             'blacksmith' => $page->blacksmith,
             'user' => $user,
             'sourceItems' => $page->sourceItems,
             'targetItems' => $page->targetItems,
             'transgressors' => $page->transgressors,
             'itemTooltipScript' => $page->itemTooltipScript,
+            'tooltips' => $page->tooltips,
         ]);
     }
 
-    public function upgradeTransferProcess(Request $request, int $id): RedirectResponse
+    public function upgradeTransferProcess(Request $request, int $id): mixed
     {
         /** @var User $user */
         $user = Auth::user();
@@ -241,6 +263,10 @@ class BlacksmithController extends Controller
             targetItemId: (int) $data['target_item_id'],
             transgressorShareItemId: (int) $data['transgressor_share_item_id'],
         ));
+
+        if ($request->expectsJson()) {
+            return $this->pages->result($result);
+        }
 
         session()->flash('message', $result->message);
         session()->flash('upgrade_transfer_success', $result->success);

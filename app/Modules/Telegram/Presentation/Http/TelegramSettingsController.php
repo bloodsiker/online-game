@@ -22,10 +22,18 @@ final class TelegramSettingsController
         return redirect()->route('settings')->with('telegram_link', $link);
     }
 
-    public function destroy(Request $request, TelegramLinkRepository $links): RedirectResponse
+    public function destroy(Request $request, TelegramLinkRepository $links): JsonResponse|RedirectResponse
     {
         $links->unlink(userId: $request->user()->id);
         $request->session()->forget('telegram_link');
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'success' => true,
+                'message' => __('telegram.unlinked'),
+            ], headers: ['Cache-Control' => 'no-store, private']);
+        }
 
         return redirect()->route('settings')->with('message', __('telegram.unlinked'));
     }

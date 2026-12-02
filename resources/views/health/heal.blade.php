@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -84,46 +84,9 @@
             height: 20px;
         }
     </style>
+@vite('resources/js/healing/app.js')
+<style>#healing-app { height:100%; }</style>
 </head>
-<body>
-
-<table class="main-table" cellspacing="0" cellpadding="10" width="100%" height="100%">
-    <tbody>
-    <tr valign="top">
-        <td>
-            Вы подошли к алтарю и, возложив на него руки, почувствовали, как энергия алтаря наполняет вас.  Вы восстановили <b>{{ $healHp }}</b> единиц здоровья
-            @if($healMp) и <b>{{ $healMp }}</b> единиц маны  @endif
-            ...
-
-            <p>«  <a href="{{ route('location') }}">Описание местности</a></p>
-        </td>
-    </tr>
-    </tbody>
-</table>
-
-<script>
-</script>
-
-<script>
-    let hp = {
-        current: parseInt('{{ $player->hp_now }}'),
-        max: parseInt('{{ $playerDecorator->getHpMax() }}')
-    };
-    let mp = {
-        current: parseInt('{{ $player->mp_now }}'),
-        max: parseInt('{{ $playerDecorator->getMpMax() }}')
-    };
-    let experience = parseFloat('{{ $player->getPercentExp() }}');
-    let lvl = parseInt('{{ $player->lvl }}');
-
-    function playerAction() {
-        parent.sendToFrame('character-frame', { hp, mp, experience, lvl });
-
-        const currentLocationId = {{ $player->user->location_id }};
-        parent.sendToFrame('map-frame', { currentLocationId });
-    }
-    playerAction();
-</script>
-
-</body>
-</html>
+<body><div id="healing-app"></div>
+<script type="application/json" id="healing-data">{!! \Illuminate\Support\Js::encode($page) !!}</script>
+</body></html>

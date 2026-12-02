@@ -132,6 +132,28 @@ final class SendGiftTest extends TestCase
         $this->get(route('gifts.index', ['id' => 404]))->assertNotFound();
     }
 
+    public function test_public_json_pages_include_tooltips_and_preserve_anonymous_sender(): void
+    {
+        foreach (range(1, 41) as $i) {
+            $gift = PlayerGift::query()->create([
+                'recipient_id' => 2, 'sender_id' => 1, 'share_item_id' => 10,
+                'message' => 'Подпись '.$i, 'is_anonymous' => $i === 41,
+            ]);
+        }
+
+        $first = $this->getJson(route('gifts.index', ['id' => 2]))->assertOk()
+            ->assertJsonCount(40, 'items')
+            ->assertJsonPath('pagination.previousUrl', null)
+            ->assertJsonPath('items.0.tooltipId', 'gift_'.$gift->id)
+            ->assertJsonPath('tooltips.gift_'.$gift->id.'.specialInfo.0.value', __('gift.tooltip_anonymous'));
+        $nextUrl = $first->json('pagination.nextUrl');
+        $this->assertNotNull($nextUrl);
+        $this->getJson($nextUrl)->assertOk()->assertJsonCount(1, 'items')
+            ->assertJsonPath('pagination.nextUrl', null);
+        $this->getJson(route('gifts.index', ['id' => 1]))->assertOk()
+            ->assertJsonCount(0, 'items')->assertJsonPath('pagination.visible', false);
+    }
+
     public function test_tooltip_escapes_player_text(): void
     {
         DB::table('users')->where('id', 1)->update(['name' => '<b>Злодей</b>']);

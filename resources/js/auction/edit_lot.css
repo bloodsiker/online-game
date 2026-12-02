@@ -1,0 +1,99 @@
+.auction--edit_lot * {
+            font-family: Tahoma, Geneva, sans-serif;
+            font-size: 11px;
+        }.auction--edit_lot .b {
+            font-weight: 700;
+        }.auction--edit_lot .bg {
+            background-color: #000;
+            background-image: url(/img/bg/bg.gif);
+            background-attachment: fixed;
+            background-position: 0 5px;
+        }.auction--edit_lot .tbl-sts b {
+            background: url(/img/bg/tbl-sts.png) no-repeat;
+            display: block;
+            height: 19px;
+            overflow: hidden;
+            width: 19px;
+        }.auction--edit_lot .tbl-sts-lt b {
+            background-position: 0 -50px;
+        }.auction--edit_lot .tbl-sts-rt b {
+            background-position: 0 -100px;
+        }.auction--edit_lot .tbl-sts-lb b {
+            background-position: 0 -170px;
+        }.auction--edit_lot .tbl-sts-rb b {
+            background-position: 0 -219px;
+        }.auction--edit_lot .tbl-sts-ltb b {
+            background-position: 0 -69px;
+            height: 20px;
+        }.auction--edit_lot .tbl-sts-lbt b {
+            background-position: 0 -150px;
+            height: 20px;
+        }.auction--edit_lot .tbl-sts-rtb b {
+            background-position: 0 -119px;
+            height: 20px;
+        }.auction--edit_lot .tbl-sts-rbt b {
+            background-position: 0 -200px;
+            height: 20px;
+        }.auction--edit_lot .tbl-sts_left {
+            background-image: url(/img/bg/tbl-sts_left.gif);
+            background-repeat: repeat-y;
+            width: 19px;
+            background-position: right;
+        }.auction--edit_lot .tbl-sts_right {
+            background-image: url(/img/bg/tbl-sts_right.gif);
+            background-repeat: repeat-y;
+            width: 19px;
+        }.auction--edit_lot .bgg {
+            background-image: url(/img/bg/bgg.gif);
+        }.auction--edit_lot .dbgl2 {
+            background-color: #FFFBD6;
+        }.auction--edit_lot .brd, .auction--edit_lot .brd td {
+            border: 1px solid #C49485;
+        }.auction--edit_lot table.coll {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }.auction--edit_lot .brd2-all {
+            border: 1px solid #db9f73;
+        }.auction--edit_lot .brd2-top {
+            border-top: 1px solid #db9f73;
+        }.auction--edit_lot .brd2, .auction--edit_lot .brd2 td {
+            border: 1px solid #db9f73;
+        }.auction--edit_lot .w100 {
+            width: 100%;
+        }.auction--edit_lot .p10h, .auction--edit_lot .p10h td {
+            padding-left: 10px;
+            padding-right: 10px;
+        }.auction--edit_lot .p2v, .auction--edit_lot .p2v td {
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }.auction--edit_lot .regblk, .auction--edit_lot .regblk * {
+            color: #49382d;
+        }.auction--edit_lot .bg_l {
+            background-image: url(/img/bg/bg_l.gif);
+        }.auction--edit_lot .p6h, .auction--edit_lot .p6h td {
+            padding-left: 6px;
+            padding-right: 6px;
+        }.auction--edit_lot .pointer, .auction--edit_lot .pointer input {
+            cursor: pointer;
+        }.auction--edit_lot .btn_1 {
+            color: #461c0b !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 11px;
+        }.auction--edit_lot .btn_2 {
+            color: #ffe9ba !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 11px;
+        }.auction--edit_lot .c-s-n {
+            background: url(/img/bg/table/c-top-n-s.gif) left top repeat-x;
+        }.auction--edit_lot .c-s-n-left {
+            background: url(/img/bg/table/c-left-n-s.gif) left top repeat-y;
+        }.auction--edit_lot .c-s-n-fon {
+            background: url(/img/bg/table/c-fon-n-s.gif) left top repeat;
+        }.auction--edit_lot .c-s-n-right {
+            background: url(/img/bg/table/c-right-n-s.gif) left top repeat-y;
+        }.auction--edit_lot .c-s-n-bottom {
+            background: url(/img/bg/table/c-bottom-n-s.gif) left top repeat-x;
+        }
+    

@@ -15,6 +15,7 @@ class DepositsPageDTO
      */
     public function __construct(
         public readonly int $money,
+        public readonly int $diamond,
         public readonly array $terms,
         public readonly Collection $openDeposits,
     ) {}

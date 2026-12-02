@@ -308,9 +308,9 @@ onUnmounted(() => {
                                 </span></span>
                                 <ul v-if="structure.actions.length">
                                     <li v-for="action in structure.actions" :key="`${action.url}:${action.label}`">
-                                        <button v-if="action.isHeal" type="button" class="actions location-heal-action" :disabled="healing" @click="heal(action.url)">
+                                        <a v-if="action.isHeal" :href="action.url" class="actions" :aria-disabled="healing || undefined" @click.prevent="heal(action.url)">
                                             <img :src="actionArrow" alt="">{{ action.label }}
-                                        </button>
+                                        </a>
                                         <a v-else :href="action.url" class="actions"><img :src="actionArrow" alt="">{{ action.label }}</a>
                                     </li>
                                 </ul>

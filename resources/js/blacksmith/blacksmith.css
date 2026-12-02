@@ -1,0 +1,40 @@
+@import './kraft.css';
+@import './break.css';
+@import './upgrade.css';
+@import './upgrade-transfer.css';
+@import './rarity-upgrade.css';
+@import './gems.css';
+@import './runes.css';
+
+html,body { margin:0; min-height:100%; font:11px Tahoma,Arial,sans-serif; }
+.blacksmith-page .game-page-frame-content { padding:8px 10px; text-align:center; }
+.blacksmith-page .smith-center { text-align:center; }
+.blacksmith-page .smith-list-icon img { width:40px; height:40px; object-fit:contain; }
+.blacksmith-page .item-row td { padding:3px 4px; }
+.blacksmith-page .smith-list > tbody > .item-row > td { text-align:left; vertical-align:middle; }
+.blacksmith-page .game-panel-title { margin-top:4px; }
+.blacksmith-page .craft-hint { margin:0; line-height:1.5; text-align:center; }
+.blacksmith-page .craft-hint-frame { margin-bottom:12px; }
+.blacksmith-page .rune-remove-btn,.blacksmith-page .socket-remove-btn,.blacksmith-page .rune-stat-locked { border:0; background:transparent; font:inherit; }
+.blacksmith-page .message.error { color:#a02020; }
+.blacksmith-page .message.success { color:#247327; }
+.blacksmith--upgrade-transfer .item-row { cursor:pointer; border-bottom:1px solid #e8c899; }
+.blacksmith--upgrade-transfer .item-row:hover { background:#ffefd5; }
+.blacksmith--upgrade-transfer .item-row.selected { background:#ffe0a0; }
+.blacksmith-page .upgrade-icon { box-sizing:content-box; }
+.blacksmith-page .game-panel-title { color:#fcf5b7; }
+.blacksmith--rarity-upgrade .gp-frame-bg { padding:10px; background:url(/img/bg/common-bg.png); }
+
+.blacksmith-page .gp-frame-tl,.blacksmith-page .gp-frame-tr,.blacksmith-page .gp-frame-bl,.blacksmith-page .gp-frame-br { background-image:url('/img/bg/common-corners.png'); background-repeat:no-repeat; font-size:0; line-height:0; }
+.blacksmith-page .gp-frame-t,.blacksmith-page .gp-frame-b { background-image:url('/img/bg/common-tb.png'); background-repeat:repeat-x; font-size:0; line-height:0; }
+.blacksmith-page .gp-frame-l,.blacksmith-page .gp-frame-r { background-image:url('/img/bg/common-lr.png'); background-repeat:repeat-y; font-size:0; line-height:0; }
+.blacksmith-page .gp-frame-tl,.blacksmith-page .gp-frame-t,.blacksmith-page .gp-frame-l { background-position:0 0; }
+.blacksmith-page .gp-frame-tr,.blacksmith-page .gp-frame-r { background-position:100% 0; }
+.blacksmith-page .gp-frame-bl,.blacksmith-page .gp-frame-b { background-position:0 100%; }
+.blacksmith-page .gp-frame-br { background-position:100% 100%; }
+.blacksmith-page .gp-frame-bg { background-image:url('/img/bg/common-bg.png'); padding:10px; }
+
+.blacksmith--upgrade,.blacksmith--upgrade-transfer,.blacksmith--gems,.blacksmith--runes { color:#955c4a; }
+.blacksmith-page .game-panel-title { font-weight:bold; }
+.blacksmith-page .craft-hint-frame { table-layout:fixed; border-spacing:0; }
+.blacksmith-page .game-page-tabs > tbody > tr > td:has(> a) > a { padding-left:6px; padding-right:6px; }

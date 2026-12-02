@@ -22,5 +22,6 @@ final readonly class UpgradePageDTO
         public array $bonusScrolls,
         public string $itemTooltipScript,
         public int $maxLevel = 25,
+        public array $tooltips = [],
     ) {}
 }

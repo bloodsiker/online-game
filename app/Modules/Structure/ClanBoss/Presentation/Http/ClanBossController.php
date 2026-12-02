@@ -7,6 +7,7 @@ namespace App\Modules\Structure\ClanBoss\Presentation\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Battle\Application\Services\Battle\BattleOrchestrator;
 use App\Modules\Clan\Domain\Enums\ClanPermission;
+use App\Modules\Clan\Presentation\ViewData\ClanStructureResponse;
 use App\Modules\Dungeon\Application\Services\ClanBossRewardRecorder;
 use App\Modules\Dungeon\Application\Services\ClanBossService;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\ClanBossRunStage;
@@ -14,7 +15,9 @@ use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonStage;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use RuntimeException;
 
@@ -26,12 +29,12 @@ class ClanBossController extends Controller
         private readonly ClanBossRewardRecorder $rewardRecorder,
     ) {}
 
-    public function index(int $id): View|RedirectResponse
+    public function index(int $id, Request $request): View|RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         if ($redirect = $this->redirectIfTaxUnpaid($user)) {
-            return $redirect;
+            return ClanStructureResponse::action($request, $redirect);
         }
         $structure = $this->findLair($id);
         $structure->loadMissing('clanBossDungeon.stages');
@@ -94,7 +97,7 @@ class ClanBossController extends Controller
             && (int) ($user->player?->lvl ?? 0) >= (int) $dungeon->min_level;
         $canOpen = $canLeadOpen && $onLocation && $meetsLevel;
 
-        return view('clan_boss::index', [
+        return ClanStructureResponse::page($request, 'clan_boss::index', [
             'structure' => $structure,
             'dungeon' => $dungeon,
             'clan' => $clan,
@@ -117,36 +120,35 @@ class ClanBossController extends Controller
         ]);
     }
 
-    public function open(int $id): RedirectResponse
+    public function open(int $id, Request $request): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         if ($redirect = $this->redirectIfTaxUnpaid($user)) {
-            return $redirect;
+            return ClanStructureResponse::action($request, $redirect);
         }
         $structure = $this->findLair($id);
 
         try {
             $this->clanBossService->openRun($structure, $user);
         } catch (RuntimeException $e) {
-            return redirect()->route('clan_boss', ['id' => $id])->with('message', $e->getMessage());
+            return $this->lairResponse($request, $id, 'message', $e->getMessage());
         }
 
-        return redirect()->route('clan_boss', ['id' => $id])->with('success', 'Поход открыт! Босс ждёт.');
+        return $this->lairResponse($request, $id, 'success', 'Поход открыт! Босс ждёт.');
     }
 
-    public function attack(int $id): RedirectResponse
+    public function attack(int $id, Request $request): RedirectResponse|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
         if ($redirect = $this->redirectIfTaxUnpaid($user)) {
-            return $redirect;
+            return ClanStructureResponse::action($request, $redirect);
         }
         $structure = $this->findLair($id);
 
         if ((int) $user->location_id !== (int) $structure->location_id) {
-            return redirect()->route('clan_boss', ['id' => $id])
-                ->with('message', 'Подойдите к логову, чтобы атаковать босса.');
+            return $this->lairResponse($request, $id, 'message', 'Подойдите к логову, чтобы атаковать босса.');
         }
 
         $structure->loadMissing('clanBossDungeon');
@@ -154,8 +156,7 @@ class ClanBossController extends Controller
         $clanId = $user->clanMembership?->clan_id;
 
         if ($dungeon === null || $clanId === null) {
-            return redirect()->route('clan_boss', ['id' => $id])
-                ->with('message', 'Нет активного похода вашего клана.');
+            return $this->lairResponse($request, $id, 'message', 'Нет активного похода вашего клана.');
         }
 
         $run = $this->clanBossService->findActiveRun($dungeon, (int) $clanId);
@@ -167,8 +168,7 @@ class ClanBossController extends Controller
             : null;
 
         if ($run === null || $instanceId === null) {
-            return redirect()->route('clan_boss', ['id' => $id])
-                ->with('message', 'Нет активного похода вашего клана.');
+            return $this->lairResponse($request, $id, 'message', 'Нет активного похода вашего клана.');
         }
 
         $attackBatch = $this->clanBossService->playerAttackBatchStatus($run, $user);
@@ -180,18 +180,22 @@ class ClanBossController extends Controller
                 )
                 : 'Вы использовали все удары в пакете. Дождитесь его восстановления.';
 
-            return redirect()->route('clan_boss', ['id' => $id])->with('message', $message);
+            return $this->lairResponse($request, $id, 'message', $message);
         }
 
         $user->loadMissing('currentLocation');
         $battle = $this->battleOrchestrator->handlePlayerAttack($user->currentLocation, (int) $instanceId);
 
         if ($battle === null) {
-            return redirect()->route('clan_boss', ['id' => $id])
-                ->with('message', 'Босс сейчас недоступен.');
+            return $this->lairResponse($request, $id, 'message', 'Босс сейчас недоступен.');
         }
 
-        return redirect()->route('fight.clan-boss', ['id' => $battle->id]);
+        return ClanStructureResponse::action($request, redirect()->route('fight.clan-boss', ['id' => $battle->id]));
+    }
+
+    private function lairResponse(Request $request, int $id, string $key, string $message): RedirectResponse|JsonResponse
+    {
+        return ClanStructureResponse::action($request, redirect()->route('clan_boss', ['id' => $id])->with($key, $message));
     }
 
     private function redirectIfTaxUnpaid(User $user): ?RedirectResponse
