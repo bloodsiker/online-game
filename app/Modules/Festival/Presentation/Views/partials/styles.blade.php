@@ -1,5 +1,9 @@
     <style>
         html, body { min-height: 100%; margin: 0; font-family: Tahoma, Arial, sans-serif; font-size: 11px; color: #000; }
+        html { overflow-y: auto; }
+        body { height: auto; overflow: visible; }
+        #festival-app { min-height: 100vh; }
+        .festival-page { height: 100vh; }
         table.coll { border-collapse: collapse; border-spacing: 0; }
         .tbl-usi_bg { background: url('/img/bg/tbl-usi_bg.gif') repeat; }
         .brd2-all { border: 1px solid #db9f73; }

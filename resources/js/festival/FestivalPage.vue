@@ -35,7 +35,7 @@ function openShop() { window.location.href = page.value.shopUrl; }
 <template>
 
 
-<table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0">
+<table class="festival-page" width="100%" border="0" cellspacing="0" cellpadding="0">
     <tbody>
     <tr height="22">
         <td width="20" align="right" valign="bottom" class="tbl-shp-sml lt"><b></b></td>
