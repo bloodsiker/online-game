@@ -33,6 +33,7 @@ const form = reactive({
     map_side: settings.map_side ?? 'right',
     show_item_tooltips: Boolean(settings.show_item_tooltips),
     weather_effects: Boolean(settings.weather_effects),
+    catch_up_actions: Boolean(settings.catch_up_actions),
     hidden_players_maps: (settings.hidden_players_maps ?? []).map(Number),
     hotkeys: Object.fromEntries(props.game.hotkeys.map(row => [row.action, row.value ?? row.default])),
     magicHotkeys: Object.fromEntries(props.game.magicHotkeys.map(row => [row.id, row.value ?? ''])),
@@ -89,7 +90,7 @@ function submit() {
     body.set('language', form.language);
     const booleans = [
         'chat_sound_enabled', 'mute_open_chat', 'show_map', 'show_hotbar',
-        'show_item_tooltips', 'weather_effects',
+        'show_item_tooltips', 'weather_effects', 'catch_up_actions',
     ];
     booleans.forEach(field => body.set(field, form[field] ? '1' : '0'));
     if (props.game.autoLootAvailable) {
@@ -199,6 +200,9 @@ onBeforeUnmount(stopPreview);
                 </SettingField>
                 <SettingField :label="labels.weather_effects" label-for="setting-weather-effects" :hint="labels.weather_effects_hint">
                     <input id="setting-weather-effects" v-model="form.weather_effects" class="game-settings-checkbox" type="checkbox">
+                </SettingField>
+                <SettingField :label="labels.catch_up_actions" label-for="setting-catch-up-actions" :hint="labels.catch_up_actions_hint">
+                    <input id="setting-catch-up-actions" v-model="form.catch_up_actions" class="game-settings-checkbox" type="checkbox">
                 </SettingField>
             </div>
         </section>

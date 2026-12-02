@@ -30,6 +30,7 @@ return array_replace_recursive(require base_path('vendor/laravel/framework/src/I
         'sound_gathering' => 'Сбор ресурса',
         'show_map' => 'Показывать карту',
         'show_hotbar' => 'Показывать панель быстрого доступа',
+        'catch_up_actions' => 'Догоняющее действие',
         'show_item_tooltips' => 'Подсказки предметов',
         'chat_sound_enabled' => 'Включить звук уведомлений чата',
         'mute_open_chat' => 'Без звука при открытом чате',

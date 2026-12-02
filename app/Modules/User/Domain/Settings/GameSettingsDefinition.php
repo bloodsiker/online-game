@@ -13,6 +13,8 @@ final class GameSettingsDefinition
         'map_side' => ['default' => 'right', 'type' => 'map_side', 'rules' => ['sometimes', 'required', 'string', 'in:left,right']],
         'show_hotbar' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'show_item_tooltips' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
+        // «Догоняющее действие»: нажатие перехода во время кулдауна откладывается и выполняется, когда кулдаун закончится.
+        'catch_up_actions' => ['default' => false, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'weather_effects' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'auto_loot_enabled' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'chat_sound_enabled' => ['default' => false, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],

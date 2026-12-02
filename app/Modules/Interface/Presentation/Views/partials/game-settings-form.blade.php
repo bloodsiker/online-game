@@ -18,6 +18,7 @@
         'show_item_tooltips' => __('ui.show_item_tooltips_hint'),
         'auto_loot_enabled' => __('ui.auto_loot_hint'),
         'weather_effects' => __('ui.weather_effects_hint'),
+        'catch_up_actions' => __('ui.catch_up_actions_hint'),
         'hidden_players_maps' => __('ui.hidden_players_maps_hint'),
         'hotkeys' => __('ui.hotkeys_hint'),
     ];
@@ -114,6 +115,8 @@
             @include('interface::partials.settings-checkbox', ['name' => 'show_item_tooltips', 'label' => __('ui.show_item_tooltips'), 'checked' => (bool) old('show_item_tooltips', $gameSettings['show_item_tooltips'] ?? true)])
             <input type="hidden" name="weather_effects" value="0">
             @include('interface::partials.settings-checkbox', ['name' => 'weather_effects', 'label' => __('ui.weather_effects'), 'checked' => (bool) old('weather_effects', $gameSettings['weather_effects'] ?? true)])
+            <input type="hidden" name="catch_up_actions" value="0">
+            @include('interface::partials.settings-checkbox', ['name' => 'catch_up_actions', 'label' => __('ui.catch_up_actions'), 'checked' => (bool) old('catch_up_actions', $gameSettings['catch_up_actions'] ?? false)])
         </div>
     </section>
     <?php

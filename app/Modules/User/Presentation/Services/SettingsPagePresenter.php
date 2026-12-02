@@ -114,7 +114,7 @@ final class SettingsPagePresenter
             'security', 'password_hint', 'change_password',
             'interface', 'show_map', 'show_map_hint', 'show_hotbar', 'show_hotbar_hint',
             'map_side', 'map_side_hint', 'map_right', 'map_left',
-            'show_item_tooltips', 'show_item_tooltips_hint', 'weather_effects', 'weather_effects_hint',
+            'show_item_tooltips', 'show_item_tooltips_hint', 'weather_effects', 'weather_effects_hint', 'catch_up_actions', 'catch_up_actions_hint',
             'hotkeys', 'hotkeys_note', 'hotkeys_hint', 'hotkeys_press_key', 'hotkeys_reset',
             'hotkeys_save_reminder', 'hotkeys_magic', 'hotkeys_magic_note', 'hotkeys_magic_empty',
             'hotkeys_reset_all', 'hidden_players_maps', 'hidden_players_maps_hint', 'hidden_players_maps_note',
