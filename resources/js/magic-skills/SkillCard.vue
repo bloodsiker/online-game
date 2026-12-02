@@ -1,16 +1,28 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 const props = defineProps({ skill: Object, labels: Object, now: Number, saving: Boolean, busy: Boolean, allies: Array, target: [String, Number] });
-defineEmits(['equip', 'use', 'open', 'target', 'drag', 'drop', 'drag-end']);
+const emit = defineEmits(['equip', 'use', 'open', 'target', 'drag', 'drop', 'drag-end']);
+const card = ref(null);
 const t = text => props.labels[text] ?? text;
 const kind = computed(() => props.skill.support ? (props.skill.type === 'heal' ? 'heal' : 'buff') : 'attack');
 const remaining = computed(() => Math.max(0, Math.ceil(props.skill.cooldownEnd - props.now)));
+function startDrag(event) {
+    if (props.saving || !event.dataTransfer || !card.value) {
+        event.preventDefault();
+        return;
+    }
+    const bounds = card.value.getBoundingClientRect();
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', String(props.skill.id));
+    event.dataTransfer.setDragImage(card.value, event.clientX - bounds.left, event.clientY - bounds.top);
+    emit('drag');
+}
 </script>
 <template>
-    <div class="skill-card" :data-id="skill.id" @dragover.prevent @drop.prevent="$emit('drop')">
+    <div ref="card" class="skill-card" :data-id="skill.id" @dragover.prevent @drop.prevent="$emit('drop')">
         <div class="skill-card-header">
             <span class="skill-icon" :class="'skill-icon--' + kind"><img v-if="skill.image" :src="skill.image" alt=""><template v-else>{{ kind === 'attack' ? '✦' : kind === 'heal' ? '✚' : '✹' }}</template></span>
-            <span class="drag-handle" :title="t('Перетащить')" :draggable="!saving" @dragstart="$event.dataTransfer.setData('text/plain', String(skill.id)); $emit('drag')" @dragend="$emit('drag-end')">⠿</span>
+            <span class="drag-handle" :title="t('Перетащить')" :draggable="!saving" @dragstart="startDrag" @dragend="$emit('drag-end')">⠿</span>
             <a :href="skill.url" class="skill-card-name" :title="skill.name" @click="$emit('open', $event)">{{ skill.name }}</a>
             <div class="skill-card-meta"><span v-if="skill.mana > 0" class="mana-badge">{{ skill.mana }} MP</span><span class="skill-type-badge" :class="'badge-' + kind">{{ t(kind === 'attack' ? 'Атака' : kind === 'heal' ? 'Лечение' : 'Бафф') }}</span></div>
         </div>

@@ -157,7 +157,7 @@
                             @if($userHit)
                                 <tr class="hit-row">
                                     <td class="hit-who">
-                                        <span class="hit-who-player">{{ $round->user?->name ?? '—' }}</span>
+                                        <span class="hit-who-player">{{ $round->user?->name ?? '—' }}@if($round->user?->player?->lvl !== null) [{{ $round->user->player->lvl }}]@endif</span>
                                         @if($userHit->hp_after !== null)
                                             @php $playerHpMax = $round->user?->player?->hp_max; @endphp
                                             <span class="hit-hp">({{ $userHit->hp_after }}{{ $playerHpMax ? '/'.$playerHpMax : '' }})</span>
@@ -175,7 +175,7 @@
                                 @endphp
                                 <tr class="hit-row">
                                     <td class="hit-who">
-                                        <span class="hit-who-monster">{{ $mName }}</span>
+                                        <span class="hit-who-monster">{{ $mName }}@if($round->locationMonster?->monster?->lvl !== null) [{{ $round->locationMonster->monster->lvl }}]@endif</span>
                                         @if($monsterHit->hp_after !== null && $mHpMax !== null)
                                             <span class="hit-hp">({{ $monsterHit->hp_after }}/{{ $mHpMax }})</span>
                                         @endif
@@ -189,10 +189,10 @@
                             <tr class="hit-row">
                                 <td class="hit-who">
                                     @if($round->user)
-                                        <span class="hit-who-player">{{ $round->user->name }}</span>
+                                        <span class="hit-who-player">{{ $round->user->name }}@if($round->user->player?->lvl !== null) [{{ $round->user->player->lvl }}]@endif</span>
                                     @endif
                                     @if($round->locationMonster?->monster)
-                                        <br><span class="hit-who-monster">{{ $round->locationMonster->monster->name }}</span>
+                                        <br><span class="hit-who-monster">{{ $round->locationMonster->monster->name }}@if($round->locationMonster->monster->lvl !== null) [{{ $round->locationMonster->monster->lvl }}]@endif</span>
                                     @endif
                                 </td>
                                 <td class="hit-action">{!! \App\Modules\Battle\Application\Services\BattleLogTranslator::render($round->action) !!}</td>

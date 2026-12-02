@@ -498,3 +498,24 @@
 #magic-skills-app { min-block-size: 100%; }
 button.btn-use { font-family: inherit; }
 button.btn-use:disabled { cursor: wait; }
+
+.spell-section > summary.section-header {
+    cursor: pointer;
+    list-style: none;
+}
+.spell-section > summary.section-header::-webkit-details-marker {
+    display: none;
+}
+.spell-section > summary.section-header:focus-visible {
+    outline: 2px solid #743216;
+    outline-offset: -2px;
+}
+.spell-section-arrow {
+    flex: 0 0 23px;
+    width: 23px;
+    height: 23px;
+    background: url(/main/images/gui/btn-select.png) no-repeat 0 0;
+}
+.spell-section-arrow.is-open {
+    background-position: -46px 0;
+}

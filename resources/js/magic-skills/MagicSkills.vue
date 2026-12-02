@@ -1,9 +1,28 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import SkillCard from './SkillCard.vue';
+import { reorderSkills } from './skill-order.js';
 
 const props = defineProps({ page: { type: Object, required: true } });
 const active = ref(props.page.active);
+const foldingCookie = 'magic_skills_folded';
+const sectionIds = ['combat-grid', 'buff-grid', 'passive-list', 'rune-passive-list'];
+function readFolding() {
+    try {
+        const value = document.cookie.split('; ').find(row => row.startsWith(foldingCookie + '='))?.slice(foldingCookie.length + 1);
+        return new Set(decodeURIComponent(value || '').split(',').filter(id => sectionIds.includes(id)));
+    } catch { return new Set(); }
+}
+const folded = ref(readFolding());
+function saveFolding(id, event) {
+    const closed = !event.currentTarget.open;
+    if (folded.value.has(id) === closed) return;
+    const next = new Set(folded.value);
+    if (closed) next.add(id);
+    else next.delete(id);
+    folded.value = next;
+    document.cookie = `${foldingCookie}=${encodeURIComponent([...next].join(','))}; max-age=2678400; path=/; SameSite=Lax`;
+}
 const saving = ref(false);
 const busy = ref(new Set());
 const targets = ref({});
@@ -61,8 +80,8 @@ async function drop(target) {
     dragged.value = null;
     if (saving.value || !source || source.id === target.id || source.support !== target.support) return;
     const before = [...active.value];
-    const next = active.value.filter(s => s.id !== source.id);
-    next.splice(next.findIndex(s => s.id === target.id), 0, source);
+    const next = reorderSkills(active.value, source.id, target.id);
+    if (!next) return;
     active.value = next;
     saving.value = true;
     try { await request(props.page.urls.order, { ids: next.filter(s => s.support === source.support).map(s => s.id) }); }
@@ -88,8 +107,8 @@ onUnmounted(() => clearInterval(timer));
                 <span class="spellbook-stat">{{ t('Пассивных:') }} {{ page.passive.length + page.runes.length }}</span>
             </div>
         </div>
-        <section v-for="section in sections" :key="section.id" class="spell-section">
-            <div class="section-header"><span>{{ t(section.title) }}</span><span class="section-count">{{ section.skills.length }}</span></div>
+        <details v-for="section in sections" :key="section.id" class="spell-section" :open="!folded.has(section.id)" @toggle="saveFolding(section.id, $event)">
+            <summary class="section-header"><span class="spell-section-arrow" :class="{ 'is-open': !folded.has(section.id) }" aria-hidden="true"></span><span>{{ t(section.title) }}</span><span class="section-count">{{ section.skills.length }}</span></summary>
             <div v-if="!section.skills.length" class="empty-state">{{ t(section.empty) }}</div>
             <div v-else :id="section.id" class="skill-grid" :aria-busy="saving">
                 <SkillCard v-for="skill in section.skills" :key="skill.id" :skill="skill" :labels="page.labels"
@@ -98,9 +117,9 @@ onUnmounted(() => clearInterval(timer));
                            @equip="equip(skill, $event)" @use="use(skill)" @open="openInfo"
                            @drag="dragged = skill.id" @drop="drop(skill)" @drag-end="dragged = null" />
             </div>
-        </section>
-        <section class="spell-section">
-            <div class="section-header"><span>{{ t('Пассивные навыки') }}</span><span class="section-count">{{ page.passive.length }}</span></div>
+        </details>
+        <details class="spell-section" :open="!folded.has('passive-list')" @toggle="saveFolding('passive-list', $event)">
+            <summary class="section-header"><span class="spell-section-arrow" :class="{ 'is-open': !folded.has('passive-list') }" aria-hidden="true"></span><span>{{ t('Пассивные навыки') }}</span><span class="section-count">{{ page.passive.length }}</span></summary>
             <div v-if="!page.passive.length" class="empty-state">{{ t('Нет пассивных навыков') }}</div>
             <div v-else class="passive-list">
                 <div v-for="skill in page.passive" :key="skill.id" class="passive-card">
@@ -112,9 +131,9 @@ onUnmounted(() => clearInterval(timer));
                     </div>
                 </div>
             </div>
-        </section>
-        <section class="spell-section">
-            <div class="section-header"><span>{{ t('Пассивки от рун') }}</span><span class="section-count">{{ page.runes.length }}</span></div>
+        </details>
+        <details class="spell-section" :open="!folded.has('rune-passive-list')" @toggle="saveFolding('rune-passive-list', $event)">
+            <summary class="section-header"><span class="spell-section-arrow" :class="{ 'is-open': !folded.has('rune-passive-list') }" aria-hidden="true"></span><span>{{ t('Пассивки от рун') }}</span><span class="section-count">{{ page.runes.length }}</span></summary>
             <div v-if="!page.runes.length" class="empty-state">{{ t('Нет активных пассивок от рун') }}</div>
             <div v-else class="passive-list">
                 <div v-for="(rune, index) in page.runes" :key="index" class="passive-card">
@@ -122,6 +141,6 @@ onUnmounted(() => clearInterval(timer));
                     <div><div><a :href="rune.passiveInfoUrl" class="passive-name" @click="openInfo">{{ rune.label }}</a> <span class="passive-desc">{{ rune.description }}</span></div><div class="passive-effects"><span class="effect-badge">{{ rune.runeName }} ({{ rune.itemName }})</span></div></div>
                 </div>
             </div>
-        </section>
+        </details>
     </div>
 </template>
