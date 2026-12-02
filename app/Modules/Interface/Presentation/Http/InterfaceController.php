@@ -72,6 +72,7 @@ class InterfaceController extends Controller
                 'showHeader' => ! $request->has('hide'),
                 'explicitSlug' => $page->explicitSlug,
                 'mapSlug' => $page->mapSlug,
+                'publicMapUrl' => $page->mapSlug ? route('map.public', ['slug' => $page->mapSlug]) : null,
                 'liveMap' => $page->liveMap,
                 'hideOtherPlayers' => $page->hideOtherPlayers,
                 'relations' => $page->relations,
@@ -84,6 +85,8 @@ class InterfaceController extends Controller
                     'clan' => __('соклан'),
                     'friend' => __('друг'),
                     'notInDungeon' => __('Вы не в подземелье'),
+                    'share' => __('Поделиться'),
+                    'chatUnavailable' => __('Чат ещё загружается. Попробуйте ещё раз.'),
                 ],
             ],
         ]);

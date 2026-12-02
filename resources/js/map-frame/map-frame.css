@@ -1,4 +1,35 @@
 /* Живые игроки и плавный переезд маркера на боковой карте. Стили сетки — public/css/map-grid.css. */
+.map-cell-share-menu {
+    position: fixed;
+    inset: auto;
+    z-index: 10000;
+    box-sizing: border-box;
+    max-width: calc(100vw - 8px);
+    margin: 0;
+    padding: 3px;
+    border: 1px solid #9b693f;
+    border-radius: 3px;
+    background: #f9e4ab url('/img/bg/bgg.gif') repeat;
+    box-shadow: 0 3px 8px rgba(70, 28, 11, .35);
+    color: #54230e;
+    font: 11px Tahoma, Arial, sans-serif;
+}
+.map-cell-share-menu[hidden] { display: none; }
+.map-cell-share-menu button {
+    display: block;
+    min-height: 24px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+.map-cell-share-menu button:is(:hover, :focus-visible) {
+    outline: 1px solid #9b693f;
+    background: #e8c488;
+}
 /*
  * Другие игроки в клетке — кольцо 32px, цвет по отношению к вам:
  * соклан — зелёный, друг — синий, враг — чёрный, остальные — оранжевый.

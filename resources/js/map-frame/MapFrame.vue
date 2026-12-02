@@ -2,10 +2,12 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import MapCell from './MapCell.vue';
 import { useLivePlayers, WALK_MS } from './useLivePlayers.js';
+import { mapSharing } from './mapSharing.js';
 
 const props = defineProps({ page: { type: Object, required: true } });
 const { grid, viewerId, labels } = props.page;
 const origin = window.location.origin;
+const sharing = mapSharing(props.page);
 
 const locationIds = new Set((grid?.rows ?? []).flat().filter(Boolean).map((cell) => cell.id));
 const hasCell = (id) => locationIds.has(Number(id));
@@ -180,7 +182,8 @@ onBeforeUnmount(() => {
             <td v-for="(cell, columnIndex) in row" :key="cell ? cell.id : `e${columnIndex}`" width="48" height="48"
                 :colspan="cell?.colspan > 1 ? cell.colspan : null" :rowspan="cell?.rowspan > 1 ? cell.rowspan : null">
                 <MapCell v-if="cell" :cell="cell" :marker="marker === cell.id" :arriving="arriving === cell.id"
-                         :marked="marked.has(cell.id)" :counter="live.counters.value.get(cell.id) ?? null" />
+                         :marked="marked.has(cell.id)" :counter="live.counters.value.get(cell.id) ?? null"
+                         :share-url="sharing.link(cell.id)" :share-label="labels.share" @share="sharing.share" />
                 <div v-else-if="grid.emptyAreas?.[rowIndex]?.[columnIndex]"
                      :class="`a${grid.emptyAreas[rowIndex][columnIndex]} map-empty-area-fill`" aria-hidden="true"></div>
             </td>

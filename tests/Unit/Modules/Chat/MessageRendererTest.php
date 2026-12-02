@@ -6,6 +6,7 @@ namespace Tests\Unit\Modules\Chat;
 
 use App\Modules\Chat\Domain\Services\MessageRenderer;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -34,6 +35,47 @@ class MessageRendererTest extends TestCase
             $table->string('rarity')->default('common');
             $table->timestamps();
         });
+    }
+
+    public function test_map_link_displays_its_name_and_preserves_highlight(): void
+    {
+        Schema::connection('sqlite')->create('maps', function (Blueprint $table): void {
+            $table->id();
+            $table->string('slug');
+            $table->string('folder')->nullable();
+            $table->text('name');
+        });
+        DB::connection('sqlite')->table('maps')->insert([
+            'slug' => '1p0OH76', 'folder' => 'city/main', 'name' => json_encode(['ru' => 'Нейрин', 'uk' => 'Нейрин']),
+        ]);
+        Schema::connection('sqlite')->create('locations', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('map_id');
+            $table->text('name');
+        });
+        DB::connection('sqlite')->table('locations')->insert([
+            'id' => 18, 'map_id' => 1, 'name' => json_encode(['ru' => 'Торговая лавка', 'uk' => 'Торгова крамниця']),
+        ]);
+        app()->setLocale('ru');
+        $url = 'https://eternum-rpg.com/map/1p0OH76?highlight_location=18';
+        $html = app(MessageRenderer::class)->render($url);
+        $this->assertStringContainsString('>Карта «Нейрин» - Торговая лавка (18)</a>', $html);
+        $this->assertStringContainsString('href="'.$url.'"', $html);
+        $this->assertStringNotContainsString('data-chat-page-title', $html);
+        $this->assertStringContainsString('>Карта «Нейрин»</a>', app(MessageRenderer::class)->render(str_replace('=18', '=999', $url)));
+        $this->assertStringContainsString('Торговая лавка (18)</a>', app(MessageRenderer::class)->render('https://eternum-rpg.com/map/1p0OH76#18'));
+        DB::connection('sqlite')->table('maps')->insert([
+            'id' => 2, 'slug' => '1p0OH76', 'folder' => 'city/main', 'name' => 'Другая область',
+        ]);
+        DB::connection('sqlite')->table('locations')->where('id', 18)->update(['map_id' => 2]);
+        Cache::flush();
+        $this->assertStringContainsString('>Карта «Другая область» - Торговая лавка (18)</a>', app(MessageRenderer::class)->render($url));
+        DB::connection('sqlite')->table('maps')->where('id', 2)->update(['slug' => 'different']);
+        Cache::flush();
+        $this->assertStringContainsString('>Карта «Другая область» - Торговая лавка (18)</a>', app(MessageRenderer::class)->render($url));
+        DB::connection('sqlite')->table('locations')->where('id', 18)->update(['map_id' => 999]);
+        Cache::flush();
+        $this->assertStringContainsString('>Карта «Нейрин»</a>', app(MessageRenderer::class)->render($url));
     }
 
     public function test_it_renders_share_item_shortcode(): void

@@ -59,8 +59,12 @@ async function post(url, body) {
         }
         if (data.completed) {
             completed.value = true;
-            notify(data.message);
             if (data.stats) window.parent?.sendToFrame?.('character-frame', data.stats);
+            if (data.message) {
+                if (typeof window.parent?.showErrorIframe === 'function') window.parent.showErrorIframe(data.message);
+                else window.alert(data.message);
+            }
+            window.location.assign(data.nextUrl || page.value.urls.npc);
             return;
         }
 
@@ -145,7 +149,6 @@ onBeforeUnmount(() => window.removeEventListener('popstate', popstate));
                                     <tr><td colspan="3" align="center"><span class="butt1 pointer"><span><input :value="page.labels.turnIn" type="button" class="grnn" :disabled="busy" @click="completeQuest"></span></span></td></tr>
                                 </template>
                                 <tr v-else-if="page.inProgress && !completed"><td colspan="3" align="center"><span class="quest-detail-empty">{{ page.labels.inProgress }}</span></td></tr>
-                                <tr v-if="completed"><td colspan="3" align="center" class="quest-detail-complete">{{ page.labels.complete }}</td></tr>
                             </tbody></table>
                             <p v-if="notice" class="quest-detail-notice" role="status" aria-live="polite">{{ notice }}</p>
                         </td><td class="tbl-shp-sides rs">&nbsp;</td></tr>
@@ -188,7 +191,6 @@ table.coll { border-collapse:collapse; border-spacing:0; }
 .quest-detail-description { line-height:1.45; }
 .quest-detail-muted { color:#666; }
 .quest-detail-empty { color:#888; font-style:italic; }
-.quest-detail-complete { padding:8px; color:#287b16; font-weight:bold; }
 .quest-detail-notice { margin:6px; padding:6px 9px; border:1px solid #db9f73; background:#fff2d8; color:#704423; }
 .quest-detail-npc { padding:4px 0; }
 .quest-detail-npc .p2v { padding:2px 0; }

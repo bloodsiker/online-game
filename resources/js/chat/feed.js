@@ -4,11 +4,13 @@ import WorldEventWidget from '../world-event-widget/WorldEventWidget.vue';
 import { readPageData } from './channels.js';
 import { installFeedActions } from './feedActions.js';
 import './feed.css';
+import { configureInternalLinks } from './linkTitles.js';
 
 const root = document.getElementById('chat-feed-app');
 const page = readPageData('chat-feed-data');
 
 if (root && page) {
+    configureInternalLinks(page.internalLinkHosts);
     installFeedActions({ userInfoBase: page.urls.userInfoBase });
 
     // Общий объект ленты и виджета мировых событий: лента обновляет события, виджет их показывает.

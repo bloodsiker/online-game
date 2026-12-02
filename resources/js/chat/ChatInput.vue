@@ -54,7 +54,14 @@ function showError(text) {
 
 async function send() {
     const text = message.value.trim();
-    if (!text || sending.value) return;
+    return sendText(text);
+}
+
+async function sendText(text, preserveDraft = false) {
+    if (!text || sending.value) {
+        if (preserveDraft && sending.value) showError(labels.sendBusy);
+        return false;
+    }
 
     try { window.top.hideSmiles(); } catch { /* панели смайлов может не быть */ }
     sending.value = true;
@@ -66,16 +73,25 @@ async function send() {
         });
         const data = await response.json();
         if (data.ok) {
-            message.value = '';
+            if (!preserveDraft) message.value = '';
             error.value = '';
-        } else if (data.error) {
-            showError(data.error);
+            return true;
         }
+        showError(data.error || data.message || labels.sendFailed);
     } catch {
-        // Сетевую ошибку игрок увидит по неотправленному сообщению.
+        if (preserveDraft) showError(labels.sendFailed);
     } finally {
         sending.value = false;
     }
+    return false;
+}
+
+function shareMapUrl(value) {
+    let url;
+    try { url = new URL(value); } catch { return false; }
+    if (url.origin !== window.location.origin || !/^\/map\/[a-z0-9_-]+$/i.test(url.pathname)
+        || !/^[1-9]\d*$/.test(url.searchParams.get('highlight_location') || '')) return false;
+    return sendText(url.href, true);
 }
 
 function clearFeed() {
@@ -140,12 +156,14 @@ function onMessage(event) {
 }
 
 onMounted(() => {
+    window.chatShareMapUrl = shareMapUrl;
     window.addEventListener('message', onMessage);
     // Главное окно отжимает кнопку смайлов, когда закрывает панель.
     window.chatResetSmileBtn = () => { smilesOpen.value = false; };
 });
 
 onBeforeUnmount(() => {
+    delete window.chatShareMapUrl;
     window.removeEventListener('message', onMessage);
     window.clearTimeout(errorTimer);
 });

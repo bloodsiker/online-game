@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Modules\Chat\Domain\Services\MapLinkTitle;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
 use App\Modules\Location\Infrastructure\Persistence\Models\MapGatheringResource;
@@ -27,6 +28,10 @@ class HomeController extends Controller
 
         $view = 'maps.'.str_replace('/', '.', $folder).'.map';
         abort_unless(view()->exists($view), 404);
+
+        if (request()->wantsJson()) {
+            return response()->json(['name' => (string) $map->name, 'title' => MapLinkTitle::label($map, request()->integer('highlight_location') ?: null)]);
+        }
 
         $currentLocation = Auth::user()?->loadMissing('currentLocation.map')->currentLocation;
         $currentMap = $currentLocation?->map;

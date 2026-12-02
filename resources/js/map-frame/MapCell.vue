@@ -1,4 +1,5 @@
 <script setup>
+import MapCellShareMenu from './MapCellShareMenu.vue';
 // Клетка карты. Id u{id}/l{id}/z{id} — как на публичной карте (maps/partials/grid): по ним считают координаты.
 const props = defineProps({
     cell: { type: Object, required: true },
@@ -6,7 +7,10 @@ const props = defineProps({
     arriving: { type: Boolean, default: false },
     marked: { type: Boolean, default: false },
     counter: { type: Object, default: null },
+    shareUrl: { type: String, default: null },
+    shareLabel: String,
 });
+defineEmits(['share']);
 
 const ARROWS = { north: '↑', south: '↓', west: '←', east: '→' };
 const levelImage = (direction) => `/img/icon/${direction}.gif`;
@@ -14,7 +18,7 @@ const counterClass = () => (props.counter ? ['live-on', { 'live-one': props.coun
 </script>
 
 <template>
-    <div :class="`a${cell.area}`">
+    <MapCellShareMenu :class="`a${cell.area}`" :url="shareUrl" :label="shareLabel" @share="$emit('share', $event)">
         <div :id="`u${cell.id}`" :class="{ ulocation: marker, 'live-self-arriving': arriving }">
             <div :id="`l${cell.id}`" :class="['s2box', cell.borders, cell.class, { an: marked }]"
                  :style="marked ? { outline: '4px dotted OrangeRed' } : null">
@@ -29,5 +33,5 @@ const counterClass = () => (props.counter ? ['live-on', { 'live-one': props.coun
                 <a v-for="(target, side) in cell.neighbours" :key="side" :href="`#${target}`" :class="`a${side}`">{{ ARROWS[side] }}</a>
             </div>
         </div>
-    </div>
+    </MapCellShareMenu>
 </template>

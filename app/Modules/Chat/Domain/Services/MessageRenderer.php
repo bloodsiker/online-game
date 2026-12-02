@@ -123,8 +123,10 @@ class MessageRenderer
                         return $url;
                     }
 
-                    return '<a class="chat-url-title" href="'.$trimmedUrl.'" target="_blank" rel="noopener noreferrer" data-chat-page-title>'
-                        .$trimmedUrl.'</a>'.$trailingText;
+                    $mapName = MapLinkTitle::resolve($trimmedUrl);
+
+                    return '<a class="chat-url-title" href="'.$trimmedUrl.'" target="_blank" rel="noopener noreferrer"'.($mapName !== null ? '' : ' data-chat-page-title').'>'
+                        .($mapName !== null ? e($mapName) : $trimmedUrl).'</a>'.$trailingText;
                 },
                 $escaped,
             );
