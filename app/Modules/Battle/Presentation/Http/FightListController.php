@@ -8,6 +8,8 @@ use App\Modules\Battle\Application\DTOs\FightListFilterDTO;
 use App\Modules\Battle\Application\DTOs\FightListItemDTO;
 use App\Modules\Battle\Application\DTOs\FightListPageDTO;
 use App\Modules\Battle\Application\UseCases\GetFightList;
+use App\Modules\User\Application\Services\GameSettingsService;
+use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +19,7 @@ final class FightListController
 {
     public function __construct(
         private readonly GetFightList $getFightList,
+        private readonly GameSettingsService $gameSettings,
     ) {}
 
     /** HTML — первая загрузка Vue-страницы; JSON — смена вкладки, поиска и страницы без перезагрузки. */
@@ -33,7 +36,7 @@ final class FightListController
 
         return $request->expectsJson()
             ? response()->json($data)->header('Cache-Control', 'no-store')
-            : view('battle::fights', ['fightsPage' => $data + ['static' => $this->staticData()]]);
+            : view('battle::fights', ['fightsPage' => $data + ['static' => $this->staticData($request->user())]]);
     }
 
     /** @return array<string, mixed> */
@@ -78,12 +81,16 @@ final class FightListController
     }
 
     /** Данные, которые не меняются между запросами страницы. @return array<string, mixed> */
-    private function staticData(): array
+    private function staticData(User $user): array
     {
         $year = Carbon::now()->year;
 
         return [
             'urls' => ['fights' => route('fights'), 'location' => route('location')],
+            'chatTime' => [
+                'mode' => $this->gameSettings->get((int) $user->id)['chat_time_mode'],
+                'timezone' => $this->gameSettings->get((int) $user->id)['chat_timezone'],
+            ],
             'years' => [$year - 1, $year],
             'months' => array_map(static fn (string $month): string => __($month), [
                 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',

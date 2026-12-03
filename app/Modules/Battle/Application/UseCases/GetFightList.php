@@ -114,7 +114,7 @@ final class GetFightList
             id: $battle->id,
             title: $title,
             typeLabel: $typeLabel,
-            startedAt: $battle->created_at->format('d.m H:i'),
+            startedAt: $battle->created_at->toIso8601String(),
             rounds: $battle->rounds,
             duration: $duration,
             players: $players,

@@ -5,7 +5,8 @@ import FightPager from './FightPager.vue';
 import FightsPanel from './FightsPanel.vue';
 
 const props = defineProps({ initialPage: { type: Object, required: true } });
-const { urls, years, months } = props.initialPage.static;
+const { urls, years, months, chatTime } = props.initialPage.static;
+const timezone = chatTime?.mode === 'local' ? chatTime.timezone : 'UTC';
 const t = (key) => window.gameTranslate(key);
 
 const TABS = [
@@ -136,7 +137,7 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPopState));
                                     <div v-if="!page.fights.length" class="brd-top brd-bt" style="padding: 1px 0px 1px 0px;">{{ t('Список пуст!') }}</div>
                                     <template v-else>
                                         <template v-for="(fight, index) in page.fights" :key="fight.id">
-                                            <FightCard :fight="fight" @open="openWindow" @private="insertPrivate" />
+                                            <FightCard :fight="fight" :timezone="timezone" @open="openWindow" @private="insertPrivate" />
                                             <template v-if="index < page.fights.length - 1"><img src="/main/images/d.gif" width="1" height="4" alt=""><br></template>
                                         </template>
                                         <FightPager v-if="page.pagination.last > 1" :current="page.pagination.current" :last="page.pagination.last" @go="goToPage" />

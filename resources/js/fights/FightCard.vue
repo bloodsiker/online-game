@@ -1,15 +1,31 @@
 <script setup>
-defineProps({ fight: { type: Object, required: true } });
+defineProps({ fight: { type: Object, required: true }, timezone: { type: String, default: 'UTC' } });
 const emit = defineEmits(['open', 'private']);
 const t = (key) => window.gameTranslate(key);
 const crossed = (alive) => (alive ? null : { textDecoration: 'line-through' });
+const formatStartedAt = (value, timezone) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    let parts;
+    try {
+        parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: timezone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+        }).formatToParts(date);
+    } catch {
+        parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'UTC', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+        }).formatToParts(date);
+    }
+    const part = type => parts.find(item => item.type === type)?.value ?? '00';
+    return `${part('day')}.${part('month')} ${part('hour')}:${part('minute')}`;
+};
 </script>
 
 <template>
     <table class="brd coll p6h p2v dbgl w100">
         <tbody>
         <tr class="nobrd small">
-            <td class="dim" width="1%" nowrap>{{ fight.startedAt }}</td>
+            <td class="dim" width="1%" nowrap>{{ formatStartedAt(fight.startedAt, timezone) }}</td>
             <td class="redd b">
                 <a :href="fight.logUrl" @click.prevent="emit('open', fight.logUrl, 990)">{{ fight.title }}</a>
 <template v-if="fight.locationName">{{ ' ' }}<small class="dim">&mdash; {{ fight.locationName }} [{{ fight.locationId }}]</small></template>
