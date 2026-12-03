@@ -52,6 +52,7 @@ class EloquentChatMessageRepository implements ChatMessageRepositoryInterface
     private function scheduleExpirationBroadcast(ChatMessage $message): void
     {
         $expiresAt = match (true) {
+            $message->type === ChatMessageType::Appearance => $message->created_at->copy()->addMinutes(ChatMessageLifetime::APPEARANCE_MINUTES),
             $message->type === ChatMessageType::Rand => $message->created_at->copy()->addMinutes(ChatMessageLifetime::RAND_MINUTES),
             $message->channel === ChatChannel::Clan && $message->type === ChatMessageType::ClanBoss => $message->created_at->copy()->addMinutes(ChatMessageLifetime::CLAN_SYSTEM_MINUTES),
             $message->channel === ChatChannel::System && $message->type !== ChatMessageType::News => $message->created_at->copy()->addMinutes(ChatMessageLifetime::SYSTEM_MINUTES),
@@ -143,7 +144,9 @@ class EloquentChatMessageRepository implements ChatMessageRepositoryInterface
         $systemClause = fn ($q) => $q->where('channel', ChatChannel::System->value)
             ->where(fn ($systemQuery) => $systemQuery
                 ->where('created_at', '>=', $thirtyMinutesAgo)
-                ->orWhere('type', ChatMessageType::News->value));
+                ->orWhere('type', ChatMessageType::News->value)
+                ->orWhere(fn ($appearance) => $appearance->where('type', ChatMessageType::Appearance->value)
+                    ->where('created_at', '>', Carbon::now()->subMinutes(ChatMessageLifetime::APPEARANCE_MINUTES))));
         $activeClanId = $user->clanMembership?->clan?->hasPaidTax() === true ? $user->clanMembership->clan_id : null;
         $clanNoticeClause = fn ($q) => $q
             ->where('clan_id', $activeClanId)
@@ -242,6 +245,10 @@ class EloquentChatMessageRepository implements ChatMessageRepositoryInterface
 
             ChatChannel::System => $query->where('channel', ChatChannel::System->value),
         };
+
+        // Apply the appearance lifetime even when the system channel itself is requested.
+        $query->where(fn ($q) => $q->where('type', '!=', ChatMessageType::Appearance->value)
+            ->orWhere('created_at', '>', Carbon::now()->subMinutes(ChatMessageLifetime::APPEARANCE_MINUTES)));
 
         // Результат /rand не показываем старше 10 минут (и при подгрузке истории, и при проверке id на клиенте).
         $query->where(fn ($q) => $q

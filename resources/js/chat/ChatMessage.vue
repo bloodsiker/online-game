@@ -10,9 +10,9 @@ const props = defineProps({
 const t = (key) => window.gameTranslate(key);
 const CHANNEL_CLASSES = { clan: 'msg-ch-clan', trade: 'msg-ch-trade', location: 'msg-ch-location', party: 'msg-ch-party' };
 // У системных типов нет отправителя — показываем только текст (с иконкой, если есть).
-const ICONS = { system: ['msg-system-icon', '★'], information: ['msg-information-icon', '✔'], quest_item: ['msg-quest_item-icon', '✦'] };
+const ICONS = { system: ['msg-system-icon', '★'], appearance: ['msg-system-icon', '★'], information: ['msg-information-icon', '✔'], quest_item: ['msg-quest_item-icon', '✦'] };
 const CONTENT_ONLY = new Set([
-    'system', 'information', 'quest_item', 'world_event', 'clan_boss', 'boss_defeat', 'party_invite',
+    'system', 'appearance', 'information', 'quest_item', 'world_event', 'clan_boss', 'boss_defeat', 'party_invite',
     'party_notice', 'clan_invite', 'player_trade_invite', 'quest', 'loot', 'news',
 ]);
 

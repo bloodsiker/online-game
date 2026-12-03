@@ -41,6 +41,18 @@ final class SystemMessageCatalog
                 'sendable' => true,
             ],
             [
+                'type' => ChatMessageType::Appearance->value,
+                'title' => 'Событийное появление',
+                'color' => '#cc00ff',
+                'appearance' => 'Фиолетовое, жирное, значок ★',
+                'audience' => 'Общий системный канал',
+                'lifetime' => ChatMessageLifetime::APPEARANCE_MINUTES.' минут',
+                'icon' => '★',
+                'bold' => true,
+                'italic' => false,
+                'sendable' => false,
+            ],
+            [
                 'type' => ChatMessageType::Information->value,
                 'title' => 'Информационное',
                 'color' => '#df5d03',

@@ -62,6 +62,7 @@ class GetMessages
             ChatMessageType::Loot,
             ChatMessageType::News,
             ChatMessageType::WorldEvent,
+            ChatMessageType::Appearance,
             ChatMessageType::ClanBoss,
             ChatMessageType::ClanInvite,
             ChatMessageType::PlayerTradeInvite,
@@ -111,6 +112,7 @@ class GetMessages
     private function expirationTime(ChatMessage $message, ChatChannel $viewChannel): ?string
     {
         $expiresAt = match (true) {
+            $message->type === ChatMessageType::Appearance => $message->created_at->copy()->addMinutes(ChatMessageLifetime::APPEARANCE_MINUTES),
             $message->type === ChatMessageType::Rand => $message->created_at->copy()->addMinutes(ChatMessageLifetime::RAND_MINUTES),
             $message->channel === ChatChannel::Clan && $message->type === ChatMessageType::ClanBoss => $message->created_at->copy()->addMinutes(ChatMessageLifetime::CLAN_SYSTEM_MINUTES),
             $message->channel === ChatChannel::System && $message->type !== ChatMessageType::News => $message->created_at->copy()->addMinutes(ChatMessageLifetime::SYSTEM_MINUTES),

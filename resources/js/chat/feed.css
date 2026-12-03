@@ -43,8 +43,8 @@ a.chat-url-title { font-weight: 600; }
 .msg-system    { border-left: 2px solid #006600; padding-left: 3px; }
 .msg-mention   { border-left: 2px solid #cc9900; padding-left: 3px; }
 
-.msg-system            { border-left: 2px solid #cc00ff; padding-left: 3px; color: #cc00ff; font-weight: bold; }
-.msg-system small      { color: #cc00ff; }
+.msg-system, .msg-appearance { border-left: 2px solid #cc00ff; padding-left: 3px; color: #cc00ff; font-weight: bold; }
+.msg-system small, .msg-appearance small { color: #cc00ff; }
 .msg-system-icon       { font-weight: bold; }
 .msg-information       { border-left: 2px solid #df5d03; padding-left: 3px; color: #df5d03; font-weight: bold; }
 .msg-information small { color: #df5d03; }

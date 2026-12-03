@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Modules\Chat;
 
+use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatMessageTranslator;
 use App\Modules\Chat\Application\UseCases\GetMessages;
 use App\Modules\Chat\Domain\Enums\ChatChannel;
@@ -38,6 +39,21 @@ class ChatMessageExpirationTest extends TestCase
         $dto = $this->getMessage($message, ChatChannel::Main);
 
         $this->assertSame('2026-08-30T12:30:00+00:00', $dto->expires_at);
+    }
+
+    public function test_appearance_messages_expire_after_two_hours_and_preserve_markup(): void
+    {
+        $message = $this->message(ChatChannel::System, ChatMessageType::Appearance);
+        $message->translation_key = 'chat.appearance_rich_notice';
+        $message->translation_params = ['ru' => ['Дар: ', new LocalizedChatMessage('chat.appearance_item_link', [
+            'url' => '/item/info/s/80', 'name' => 'Свиток', 'color' => '#339900',
+        ])], 'uk' => []];
+        // Persisted payload contains nested arrays, not PHP objects.
+        $message->translation_params = (new LocalizedChatMessage('chat.appearance_rich_notice', $message->translation_params))->payload()['params'];
+        $dto = $this->getMessage($message, ChatChannel::Main);
+        $this->assertSame('2026-08-30T14:00:00+00:00', $dto->expires_at);
+        $this->assertStringContainsString('href="/item/info/s/80"', $dto->content);
+        $this->assertStringContainsString('color: #339900;', $dto->content);
     }
 
     public function test_private_messages_expire_in_mixed_channels_but_remain_in_private_history(): void

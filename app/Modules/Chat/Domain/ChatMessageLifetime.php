@@ -8,6 +8,8 @@ final class ChatMessageLifetime
 {
     public const SYSTEM_MINUTES = 30;
 
+    public const APPEARANCE_MINUTES = 120;
+
     public const CLAN_SYSTEM_MINUTES = 15;
 
     public const PERSONAL_MINUTES = 10;

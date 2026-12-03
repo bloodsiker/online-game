@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Event\Application\Appearances;
 
 use App\Modules\Chat\Application\Services\ChatService;
+use App\Modules\Chat\Domain\Enums\ChatMessageType;
 use App\Modules\Event\Infrastructure\Persistence\Models\AppearanceEvent;
 use App\Modules\Event\Infrastructure\Persistence\Models\AppearanceRun;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
@@ -233,7 +234,7 @@ final class AppearanceService
         $announcements[$phase] = ['variant' => $index, 'text' => $translations];
         $run->announcements = $announcements;
         $run->save();
-        app(ChatService::class)->sendSystem(app(AppearanceAnnouncement::class)->build($run, $variants[$index], $player, $members));
+        app(ChatService::class)->sendSystem(app(AppearanceAnnouncement::class)->build($run, $variants[$index], $player, $members), type: ChatMessageType::Appearance);
     }
 
     private function require(bool $condition, string $message): void
