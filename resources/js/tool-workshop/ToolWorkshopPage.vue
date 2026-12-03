@@ -9,6 +9,15 @@ const busy = ref(false);
 const activeStages = reactive({});
 const craftNotices = reactive({});
 const isUpgrade = computed(() => page.value.kind === 'upgrade');
+// Вертикальные вкладки групп рецептов (как «Крафт» в кузне): выбранная группа сохраняется между обновлениями страницы.
+const selectedGroup = ref(null);
+const recipeGroups = computed(() => page.value.recipeGroups ?? []);
+const activeGroup = computed(() => recipeGroups.value.some(group => group.key === selectedGroup.value)
+    ? selectedGroup.value
+    : (recipeGroups.value[0]?.key ?? null));
+const visibleRecipes = computed(() => (activeGroup.value === null
+    ? (page.value.recipes ?? [])
+    : (page.value.recipes ?? []).filter(recipe => (recipe.groupKey ?? '') === activeGroup.value)));
 let currentUrl = window.location.href;
 
 window.itemTooltip = page.value.tooltips ?? {};
@@ -221,8 +230,15 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPopState));
                         </template>
                     </tr></tbody></table></div>
 
-                    <template v-if="page.recipes.length">
-                        <table v-for="recipe in page.recipes" :key="recipe.id" class="coll w100 p10h p2v brd2-all recipe-table"><tbody><tr class="bg_l"><td>
+                    <div v-if="page.recipes.length" class="recipe-layout">
+                    <nav v-if="recipeGroups.length > 1" class="recipe-menu" aria-label="Группы рецептов">
+                        <a v-for="group in recipeGroups" :key="group.key" href="#" :aria-current="group.key === activeGroup ? 'page' : undefined"
+                           @click.prevent="selectedGroup = group.key">{{ group.label }}</a>
+                    </nav>
+                    <div class="recipe-list"><table class="recipe-container" border="0" cellspacing="0" cellpadding="0"><tbody>
+                        <tr><td width="10" height="10" class="common-inner-block-tl"></td><td height="10" class="common-inner-block-t"></td><td width="10" height="10" class="common-inner-block-tr"></td></tr>
+                        <tr><td class="common-inner-block-l"><img src="/main/images/blank.gif" width="10" alt=""></td><td class="common-inner-block-bg">
+                        <table v-for="recipe in visibleRecipes" :key="recipe.id" class="coll w100 p10h p2v brd2-all recipe-table"><tbody><tr class="bg_l"><td>
                             <div class="collections-title">
                                 <b class="collection-name"><a :href="itemInfoUrl(recipe.recipeItemId)" :style="{ color: recipe.nameColor }" @click.prevent="openInfo(itemInfoUrl(recipe.recipeItemId))">{{ recipe.name }}</a></b>&nbsp;&nbsp;
                                 <b class="collection-status" :class="{ disabled: !recipe.canCraft }">{{ recipe.professionName }}: {{ recipe.currentLevel }} ур. / требуется {{ recipe.requiredLevel }} ур.<template v-if="recipe.learned === false"> · рецепт не изучен</template></b>
@@ -247,7 +263,10 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPopState));
                                 </div></td>
                             </tr></tbody></table></div>
                         </td></tr></tbody></table>
-                    </template>
+                        </td><td class="common-inner-block-r"><img src="/main/images/blank.gif" width="10" alt=""></td></tr>
+                        <tr><td width="10" height="10" class="common-inner-block-bl"></td><td height="10" class="common-inner-block-b"></td><td width="10" height="10" class="common-inner-block-br"></td></tr>
+                    </tbody></table></div>
+                    </div>
                     <div v-else class="empty-list"><b>Нет изученных рецептов. Используйте книгу рецепта из рюкзака.</b></div>
                 </div>
 

@@ -48,7 +48,7 @@ class GetWorkshopPage
                 }
             })
             ->whereNotNull('kraft_item_id')
-            ->with(['itemInfo.skill', 'kraftItem', 'items'])
+            ->with(['itemInfo.skill', 'kraftItem', 'items', 'recipeGroup'])
             ->displayOrder()
             ->get();
 
@@ -82,6 +82,11 @@ class GetWorkshopPage
                     'resultName' => (string) $recipe->kraftItem->name,
                     'resultImage' => (string) $recipe->kraftItem->image,
                     'resultCount' => max(1, (int) $recipe->result_count),
+                    'resultType' => $recipe->kraftItem->type?->value ?? '',
+                    // Вкладка настраивается в админке (recipe_groups); без неё — автоматически по типу результата.
+                    'groupKey' => $recipe->recipe_group_id !== null ? 'g'.$recipe->recipe_group_id : 't'.($recipe->kraftItem->type?->value ?? ''),
+                    'groupLabel' => $recipe->recipeGroup !== null ? (string) $recipe->recipeGroup->name : null,
+                    'groupOrder' => $recipe->recipeGroup?->sort_order,
                     'professionName' => (string) ($recipe->itemInfo->skill?->name ?? 'Профессия'),
                     'requiredLevel' => $requiredLevel,
                     'currentLevel' => $currentLevel,

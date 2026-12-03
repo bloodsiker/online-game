@@ -103,3 +103,25 @@ table.coll { border-collapse: collapse; border-spacing: 0; }
 .message.error { color: #a02020; border-color: #a02020; }
 .no-materials { margin-top: 5px; text-align: center; }
 [aria-busy="true"] { cursor: progress; }
+
+/* Вертикальные вкладки групп рецептов — тот же вид, что у «Крафта» в кузне (set-tabs.png). */
+.tool-workshop-frame .recipe-layout { display: flex; align-items: flex-start; }
+.tool-workshop-frame .recipe-menu { flex: 0 0 92px; width: 92px; margin-right: -6px; text-align: center; }
+.tool-workshop-frame .recipe-menu a { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: content-box; width: 88px; height: 58px; padding: 10px 2px; color: #49382d; font-weight: bold; font-size: 11px; text-decoration: none; background: url('/main/images/set-tabs.png') 0 100% no-repeat; }
+.tool-workshop-frame .recipe-menu a[aria-current="page"] { z-index: 3; color: #8d2616; background-position: 0 0; }
+.tool-workshop-frame .recipe-menu-count { margin-top: 2px; color: #955c4a; font-size: 10px; font-weight: normal; }
+.tool-workshop-frame .recipe-list { position: relative; z-index: 2; flex: 1; min-width: 0; }
+
+/* Рамка вокруг списка рецептов — как блок «Крафт» в кузне. */
+.tool-workshop-frame .recipe-container { width: 100%; table-layout: fixed; border-spacing: 0; }
+.tool-workshop-frame .recipe-container .common-inner-block-tl { background: url('/main/images/common-inner-block-tl.png') no-repeat; }
+.tool-workshop-frame .recipe-container .common-inner-block-tr { background: url('/main/images/common-inner-block-tr.png') no-repeat; }
+.tool-workshop-frame .recipe-container .common-inner-block-bl { background: url('/main/images/common-inner-block-bl.png') no-repeat; }
+.tool-workshop-frame .recipe-container .common-inner-block-br { background: url('/main/images/common-inner-block-br.png') no-repeat; }
+.tool-workshop-frame .recipe-container .common-inner-block-t { background: url('/main/images/common-inner-block-t.png') repeat-x; }
+.tool-workshop-frame .recipe-container .common-inner-block-b { background: url('/main/images/common-inner-block-b.png') repeat-x; }
+.tool-workshop-frame .recipe-container .common-inner-block-l { background: url('/main/images/common-inner-block-l.png') repeat-y; }
+.tool-workshop-frame .recipe-container .common-inner-block-r { background: url('/main/images/common-inner-block-r.png') repeat-y; }
+.tool-workshop-frame .recipe-container .common-inner-block-bg { background: url('/img/bg/bg_l.gif') repeat; padding: 3px; vertical-align: top; }
+.tool-workshop-frame .recipe-layout { align-items: stretch; }
+.tool-workshop-frame .recipe-list { display: flex; }

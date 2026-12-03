@@ -33,6 +33,19 @@ class ToolWorkshopController extends Controller
         'craftsman' => ['Ремесленник'],
     ];
 
+    /** Порядок и подписи вертикальных вкладок рецептов (тип результата => подпись во множественном числе). */
+    private const RECIPE_GROUP_LABELS = [
+        'resource' => 'Ресурсы',
+        'mount' => 'Оправы',
+        'lockpick' => 'Отмычки',
+        'arrow' => 'Стрелы',
+        'potion' => 'Эликсиры',
+        'eat' => 'Еда',
+        'scroll' => 'Свитки',
+        'rune_key' => 'Рунные ключи',
+        'gem' => 'Камни',
+    ];
+
     private const TAB_LABELS = [
         'upgrade' => 'Улучшение',
         'alchemist' => 'Алхимик',
@@ -165,6 +178,7 @@ class ToolWorkshopController extends Controller
                     'allUrl' => route('tool_workshop', ['id' => $id, 'tab' => $tab, 'show' => 'all']),
                 ],
                 'recipes' => $data['recipes'],
+                'recipeGroups' => $this->recipeGroups($data['recipes']),
                 'tooltips' => $data['tooltips'],
                 'craftUrlTemplate' => route('tool_workshop.craft', ['id' => $id, 'recipe' => '__recipe__']),
                 'itemInfoShareUrlTemplate' => route('items.info.share', ['id' => '__item__']),
@@ -199,6 +213,40 @@ class ToolWorkshopController extends Controller
     }
 
     /** @return list<array{key: string, label: string, route: string, width: int}> */
+    /**
+     * Вертикальные вкладки рецептов. Сначала вкладки из админки (recipe_groups) по их порядку, затем автоматические:
+     * рецепты без вкладки группируются по типу создаваемого предмета (ресурсы, оправы, отмычки, стрелы…).
+     *
+     * @param  list<array<string, mixed>>  $recipes
+     * @return list<array{key: string, label: string}>
+     */
+    private function recipeGroups(array $recipes): array
+    {
+        $configured = [];
+        $automatic = [];
+        foreach ($recipes as $recipe) {
+            $key = (string) ($recipe['groupKey'] ?? '');
+            if (isset($recipe['groupLabel'])) {
+                $configured[$key] ??= ['key' => $key, 'label' => (string) $recipe['groupLabel'], 'order' => (int) $recipe['groupOrder']];
+
+                continue;
+            }
+            $type = (string) ($recipe['resultType'] ?? '');
+            $label = isset(self::RECIPE_GROUP_LABELS[$type])
+                ? __(self::RECIPE_GROUP_LABELS[$type])
+                : (ShareItemType::tryFrom($type)?->label() ?? __('Разное'));
+            $automatic[$key] ??= ['key' => $key, 'label' => $label, 'order' => ($position = array_search($type, array_keys(self::RECIPE_GROUP_LABELS), true)) === false ? PHP_INT_MAX : $position];
+        }
+
+        usort($configured, static fn (array $a, array $b): int => [$a['order'], $a['key']] <=> [$b['order'], $b['key']]);
+        usort($automatic, static fn (array $a, array $b): int => [$a['order'], $a['key']] <=> [$b['order'], $b['key']]);
+
+        return array_map(
+            static fn (array $group): array => ['key' => $group['key'], 'label' => $group['label']],
+            [...$configured, ...$automatic],
+        );
+    }
+
     private function tabs(int $id): array
     {
         $tabs = [[

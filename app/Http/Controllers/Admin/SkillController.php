@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Modules\Share\Application\Services\ContentTranslationEditor;
 use App\Modules\Share\Application\UseCases\Admin\ManageProfessionRecipes;
+use App\Modules\Share\Infrastructure\Persistence\Models\RecipeGroup;
 use App\Modules\Skill\Infrastructure\Persistence\Models\Skill;
 use App\Modules\Skill\Infrastructure\Persistence\Models\SkillLevelRequirement;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,11 @@ class SkillController extends Controller
 
     public function recipes(Skill $skill, ManageProfessionRecipes $catalog): View
     {
-        return view('admin.skill.recipes', ['skill' => $skill, 'recipes' => $catalog->get($skill)]);
+        return view('admin.skill.recipes', [
+            'skill' => $skill,
+            'recipes' => $catalog->get($skill),
+            'groups' => RecipeGroup::query()->where('skill_id', $skill->id)->orderBy('sort_order')->orderBy('id')->get(),
+        ]);
     }
 
     public function saveRecipeOrder(Request $request, Skill $skill, ManageProfessionRecipes $catalog): RedirectResponse

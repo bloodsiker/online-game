@@ -38,6 +38,11 @@ class ShareRecipe extends Model
         return $this->belongsTo(ShareItem::class, 'share_item_id');
     }
 
+    public function recipeGroup(): BelongsTo
+    {
+        return $this->belongsTo(RecipeGroup::class, 'recipe_group_id');
+    }
+
     public function kraftItem(): BelongsTo
     {
         return $this->belongsTo(ShareItem::class, 'kraft_item_id');

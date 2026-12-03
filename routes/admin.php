@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\NpcController;
 use App\Http\Controllers\Admin\PlayerController;
 use App\Http\Controllers\Admin\QuestController;
 use App\Http\Controllers\Admin\RaceController;
+use App\Http\Controllers\Admin\RecipeGroupController;
 use App\Http\Controllers\Admin\ReputationController;
 use App\Http\Controllers\Admin\ScheduledTaskController;
 use App\Http\Controllers\Admin\ShopPurchaseLogController;
@@ -257,6 +258,10 @@ Route::match(['GET', 'POST'], '/npc/{npc}', [NpcController::class, 'info'])->nam
 Route::match(['GET', 'POST'], '/skill/create', [SkillController::class, 'create'])->name('skill.create');
 Route::get('/skill/{skill}/recipes', [SkillController::class, 'recipes'])->name('skill.recipes');
 Route::post('/skill/{skill}/recipes/order', [SkillController::class, 'saveRecipeOrder'])->name('skill.recipes.order');
+Route::post('/skill/{skill}/recipe-groups', [RecipeGroupController::class, 'store'])->name('skill.recipe_groups.store');
+Route::post('/skill/{skill}/recipe-groups/assign', [RecipeGroupController::class, 'assign'])->name('skill.recipe_groups.assign');
+Route::post('/skill/{skill}/recipe-groups/{group}', [RecipeGroupController::class, 'update'])->name('skill.recipe_groups.update');
+Route::post('/skill/{skill}/recipe-groups/{group}/delete', [RecipeGroupController::class, 'destroy'])->name('skill.recipe_groups.delete');
 Route::post('/skill/{skill}/peaceful-requirements', [SkillController::class, 'updatePeacefulProfessionRequirements'])->name('skill.peaceful-requirements.update');
 Route::match(['GET', 'POST'], '/skill/{skill}', [SkillController::class, 'info'])->name('skill.info');
 Route::get('/skills', [SkillController::class, 'list'])->name('skills');
