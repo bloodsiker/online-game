@@ -7,6 +7,7 @@ namespace App\Modules\Item\Domain\Services;
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
+use App\Modules\Event\Application\Appearances\AppearanceService;
 use App\Modules\Event\Application\DTOs\WorldEventCollectionResult;
 use App\Modules\Event\Domain\Services\WorldEventCollectionService;
 use App\Modules\Item\Domain\DTOs\InstantRewardResult;
@@ -90,6 +91,7 @@ class ItemService
                 return $eventCollection->error ?? __('Этот предмет события больше нельзя собрать.');
             }
 
+            app(AppearanceService::class)->found($slot, $user);
             $count = $slot->count;
             $slot->delete();
 

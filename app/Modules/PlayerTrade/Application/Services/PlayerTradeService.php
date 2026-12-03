@@ -27,20 +27,34 @@ class PlayerTradeService
     public function participantMoved(int $userId): void
     {
         DB::transaction(function () use ($userId): void {
-            $trades = PlayerTradeSession::query()
+            // Сначала читаем кандидатов обычным consistent read, затем берём блокировки
+            // по одной строке в порядке PK. Широкий OR + FOR UPDATE через два индекса
+            // мог брать несколько сессий в разном порядке при одновременных переходах.
+            $tradeIds = PlayerTradeSession::query()
+                ->select('id')
                 ->whereIn('status', [PlayerTradeSession::PENDING, PlayerTradeSession::ACTIVE])
                 ->where('expires_at', '>', now())
                 ->where(fn ($query) => $query->where('initiator_user_id', $userId)->orWhere('target_user_id', $userId))
                 ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
+                ->pluck('id');
 
-            foreach ($trades as $trade) {
+            foreach ($tradeIds as $tradeId) {
+                $trade = PlayerTradeSession::query()
+                    ->whereKey($tradeId)
+                    ->whereIn('status', [PlayerTradeSession::PENDING, PlayerTradeSession::ACTIVE])
+                    ->where('expires_at', '>', now())
+                    ->where(fn ($query) => $query->where('initiator_user_id', $userId)->orWhere('target_user_id', $userId))
+                    ->lockForUpdate()
+                    ->first();
+                if ($trade === null) {
+                    continue;
+                }
+
                 if (! $this->clearReadiness($trade)) {
                     PlayerTradeChanged::dispatch($trade->uuid);
                 }
             }
-        });
+        }, attempts: 3);
     }
 
     public function resumableForUser(User $user): ?PlayerTradeSession

@@ -22,6 +22,7 @@ use App\Modules\Clan\Domain\Services\ClanExperienceService;
 use App\Modules\Dungeon\Application\Services\DungeonStageService;
 use App\Modules\Effect\Domain\Enums\ActiveEffectType;
 use App\Modules\Effect\Infrastructure\Persistence\Models\Effect;
+use App\Modules\Event\Application\Appearances\AppearanceService;
 use App\Modules\Event\Domain\Services\EventActivityProgressService;
 use App\Modules\Event\Domain\Services\WorldEventKillService;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
@@ -950,7 +951,9 @@ readonly class AttackService
         $attackedMonster->status = 0;
         $attackedMonster->save();
 
-        if ($locationMonster->monster->isBoss()) {
+        app(AppearanceService::class)->killed($locationMonster, (int) $attackedMonster->battle_id);
+
+        if ($locationMonster->monster->isBoss() && $locationMonster->appearance_run_id === null) {
             $locationMonster->monster->scheduleRespawn();
 
             // 10 вариантов объявления (chat.world_boss_defeated, _2 … _10); ключ сохраняется в сообщении,

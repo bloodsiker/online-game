@@ -9,6 +9,7 @@ use App\Modules\Battle\Application\Services\Battle\BossRespawnService;
 use App\Modules\Clan\Application\UseCases\ProcessExpiredClanTaxes;
 use App\Modules\Dungeon\Application\UseCases\ProcessExpiredClanBossRuns;
 use App\Modules\Dungeon\Application\UseCases\ProcessExpiredDungeonRuns;
+use App\Modules\Event\Application\Appearances\AppearanceService;
 use App\Modules\Event\Domain\Services\WorldEventLifecycleService;
 use App\Modules\Festival\Application\Services\FestivalLifecycleService;
 use App\Modules\Interface\Application\UseCases\ProcessDuePlayerStates;
@@ -84,6 +85,14 @@ class ScheduledTaskRegistry
     public function all(): array
     {
         return [
+            'events.appearances' => new ScheduledTaskDefinition(
+                key: 'events.appearances',
+                name: 'Событийные появления: запуск и завершение',
+                description: 'Запускает появления в назначенное случайное время и завершает истёкшие; начатые бои завершаются штатно.',
+                defaultFrequency: ScheduledTaskFrequency::EVERY_MINUTE,
+                allowedFrequencies: [ScheduledTaskFrequency::EVERY_MINUTE],
+                settingsMutable: false,
+            ),
             self::WAREHOUSE_DELIVERIES => new ScheduledTaskDefinition(
                 key: self::WAREHOUSE_DELIVERIES,
                 name: 'Доставка между хранилищами',
@@ -250,6 +259,7 @@ class ScheduledTaskRegistry
     public function execute(string $key): string
     {
         return match ($key) {
+            'events.appearances' => app(AppearanceService::class)->tick(),
             self::WAREHOUSE_DELIVERIES => sprintf('Завершено доставок: %d.', app(WarehouseDeliveryService::class)->completeDue()),
             self::MOVE_NPCS => sprintf('Перемещено NPC: %d.', $this->npcMovementService->moveDue(now())),
             self::MOVE_MONSTERS => sprintf('Перемещено боссов: %d.', $this->monsterMovementService->moveDue(now())),

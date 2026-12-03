@@ -253,7 +253,7 @@ class BattleService
 
         // An existing battle is locked before the spawn. With no battle, the entry mutex
         // makes it safe to validate the locked spawn before creating any participant rows.
-        $monsterAttacked = MonsterOnLocation::with('monster')->whereKey($id)->where('active', 1)->lockForUpdate()->first();
+        $monsterAttacked = MonsterOnLocation::with('monster')->whereKey($id)->where('active', 1)->visibleTo($user)->lockForUpdate()->first();
         if ($monsterAttacked === null || $monsterAttacked->hp_now <= 0) {
             return null;
         }

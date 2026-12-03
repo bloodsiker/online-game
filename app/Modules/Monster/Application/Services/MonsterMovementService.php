@@ -88,6 +88,7 @@ final class MonsterMovementService
                 ->where('hp_now', '>', 0)
                 ->whereNull('dungeon_session_id')
                 ->whereNull('world_event_run_id')
+                ->whereNull('appearance_run_id')
                 ->whereNull('clan_boss_stage_state_id')
                 ->whereNotExists(function ($query): void {
                     $query->selectRaw('1')

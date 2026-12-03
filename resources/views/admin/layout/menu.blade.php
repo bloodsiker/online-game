@@ -253,6 +253,7 @@
                             <span>События</span>
                         </a>
                         <ul class="nav nav-children">
+                            <li class="{{ request()->routeIs('admin.event.appearances.*') ? 'nav-active' : '' }}"><a class="nav-link" href="{{ route('admin.event.appearances.index') }}">Событийные появления</a></li>
                             <li class="{{ request()->routeIs('admin.event.world-events.*') ? 'nav-active' : '' }}">
                                 <a class="nav-link" href="{{ route('admin.event.world-events.index') }}">Мировые события</a>
                             </li>

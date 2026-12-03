@@ -124,7 +124,13 @@ class MonsterOnLocation extends Model
     {
         $clanId = $user?->clanMembership?->clan_id;
 
-        return $query->revealedTo($user)->where(function (Builder $query) use ($clanId): void {
+        return $query->where(function (Builder $query): void {
+            $query->whereNull('appearance_run_id')->orWhereExists(function ($run): void {
+                $run->selectRaw('1')->from('appearance_runs')
+                    ->whereColumn('appearance_runs.id', 'monster_on_locations.appearance_run_id')
+                    ->where('appearance_runs.status', 'active')->where('appearance_runs.expires_at', '>', now());
+            });
+        })->revealedTo($user)->where(function (Builder $query) use ($clanId): void {
             $query->whereNull('clan_boss_stage_state_id');
 
             if ($clanId === null) {
