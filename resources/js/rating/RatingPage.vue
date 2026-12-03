@@ -10,9 +10,19 @@ const props = defineProps({ initialPage: { type: Object, required: true } });
 const nick = ref('');
 const searching = ref(false);
 const fallback = t('Не удалось загрузить рейтинг.');
+const appliedRatingType = ref(props.initialPage.rating.type);
 const { page, busy, message, notice, follow, navigate } = useGamePage(props.initialPage, {
     valid: (data) => data?.kind === 'rating',
     applied(next) {
+        if (next.rating.type !== appliedRatingType.value) {
+            appliedRatingType.value = next.rating.type;
+            nextTick(() => {
+                const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+            });
+            return;
+        }
+
         const entry = next.rating.entries.find((row) => highlighted(row, next));
         if (entry) nextTick(() => document.getElementById(`pr-${entry.userId}`)?.scrollIntoView({ block: 'nearest' }));
     },

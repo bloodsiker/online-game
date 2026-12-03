@@ -7,6 +7,7 @@ namespace App\Modules\MagicSkill\Application\Services;
 use App\Modules\Battle\Application\Services\Combat\HitCalculator;
 use App\Modules\MagicSkill\Application\DTOs\CastAttemptResult;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
+use App\Modules\Player\Application\Services\FatigueService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +38,10 @@ class MagicCastGuard
                 $remaining = (int) now()->diffInSeconds($pivot->cooldown_end_at, false);
 
                 return CastAttemptResult::failure(sprintf(__('Перезарядка ещё %d сек.'), $remaining));
+            }
+
+            if ($freshPlayer !== null && ($sleepMessage = app(FatigueService::class)->sleepMessage($freshPlayer)) !== null) {
+                return CastAttemptResult::failure($sleepMessage);
             }
 
             // «Колдовство» снижает стоимость маны той же кривой, что усиливает урон/хил (см. MagicHitCalculator::magicPower) — симметрично оружейному навыку.
