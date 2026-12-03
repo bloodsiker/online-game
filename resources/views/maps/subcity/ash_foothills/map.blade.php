@@ -4,9 +4,8 @@
     'mapDataFile' => 'ash_foothills.php',
     'mapAreaId' => 1630,
     'mapAreaLabel' => 'Пепельные Предгорья',
-    'mapPassageFromId' => 1630,
-    'mapPassageDirection' => '→',
-    'mapPassageTargetSlug' => 'Gh865Vpo',
-    'mapPassageTargetLocationId' => 395,
-    'mapPassageTargetLabel' => 'Ожившая окраина',
+    'mapPassages' => [
+        ['from' => 1630, 'direction' => '→', 'slug' => 'Gh865Vpo', 'location' => 395, 'label' => 'Ожившая окраина'],
+        ['from' => 1699, 'direction' => '↑', 'slug' => 'gB2ZCmgTJl', 'location' => 1761, 'label' => 'Пепельные Глубины'],
+    ],
 ])

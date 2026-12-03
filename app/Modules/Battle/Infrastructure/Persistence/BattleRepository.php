@@ -23,7 +23,12 @@ class BattleRepository
         return Battle::query()->select(['battles.*']);
     }
 
-    public function findActiveBattleOnLocation(Location $location, ?int $dungeonRunId = null, ?int $monsterSessionId = null, bool $forUpdate = false): ?Battle
+    /**
+     * Бой клановых боссов изолирован по походу: общий (обычный) поиск боя на локации их не видит ($excludeClanBoss),
+     * а бой кланового босса ищется только среди боёв того же похода ($clanBossRunId). Иначе игроки чужого клана
+     * и обычные нападающие втягиваются в чужой бой на общей локации логова.
+     */
+    public function findActiveBattleOnLocation(Location $location, ?int $dungeonRunId = null, ?int $monsterSessionId = null, bool $forUpdate = false, bool $excludeClanBoss = false, ?int $clanBossRunId = null): ?Battle
     {
         return $this->getQuery()
             ->where(['location_id' => $location->id, 'status' => BattleStatus::ACTIVE])
@@ -34,6 +39,14 @@ class BattleRepository
             )
             ->when($monsterSessionId !== null && $dungeonRunId === null,
                 fn ($query) => $query->whereHas('details', fn ($detail) => $detail->whereHas('locationMonster', fn ($spawn) => $spawn->where('dungeon_session_id', $monsterSessionId))))
+            ->when($clanBossRunId !== null, fn (Builder $query) => $query->whereHas('details', fn ($detail) => $detail->whereHas(
+                'locationMonster',
+                fn ($spawn) => $spawn->whereHas('clanBossStageState', fn ($state) => $state->where('clan_boss_run_id', $clanBossRunId)),
+            )))
+            ->when($clanBossRunId === null && $excludeClanBoss, fn (Builder $query) => $query->whereDoesntHave('details', fn ($detail) => $detail->whereHas(
+                'locationMonster',
+                fn ($spawn) => $spawn->whereNotNull('clan_boss_stage_state_id'),
+            )))
             ->when($forUpdate, fn ($query) => $query->lockForUpdate())
             ->orderBy('id')->first();
     }
@@ -45,7 +58,12 @@ class BattleRepository
             ->where('status', BattleDetailStatus::LIFE)
             ->whereHas('battle', static fn (Builder $query): Builder => $query
                 ->where('location_id', $locationId)
-                ->where('status', BattleStatus::ACTIVE))
+                ->where('status', BattleStatus::ACTIVE)
+                // Бой с клановым боссом не удерживает игрока на локации (выход — «Безопасный выход» или просто уход).
+                ->whereDoesntHave('details', static fn ($detail) => $detail->whereHas(
+                    'locationMonster',
+                    static fn ($spawn) => $spawn->whereNotNull('clan_boss_stage_state_id'),
+                )))
             ->exists();
     }
 

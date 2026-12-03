@@ -1661,6 +1661,7 @@
             location_id: Number(user.location_id || 0),
             location_scope: user.location_scope ?? null,
             time: String(user.time || ''),
+            last_online_at: user.last_online_at ?? user.lastOnlineAt ?? null,
             is_online: true,
             clan_id: user.clan_id ? Number(user.clan_id) : null,
             clan_name: user.clan_name || null,

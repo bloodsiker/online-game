@@ -54,6 +54,7 @@ class WhoPageViewMapper
             detentionReleaseAt: $detention?->release_at?->toIso8601String(),
             injuryExpiresAt: $includeStatuses ? $user->player?->latestActiveInjury?->expires_at?->toIso8601String() : null,
             locationPresenceExpiresAt: $user->locationPresenceExpiresAt(),
+            lastOnlineAt: $user->last_online_at?->toIso8601String(),
         );
     }
 }

@@ -8,6 +8,10 @@ const props = defineProps({
 const { icons, urls, viewerId } = props.page;
 const t = window.gameTranslate;
 const now = ref(Date.now());
+const timezone = ref(props.page.chatTime?.mode === 'local' ? props.page.chatTime.timezone : 'UTC');
+// Presence members who authenticated before this update may still have only HH:mm.
+const initialTimestamps = new Map([...props.page.onlineUsers, ...props.page.locationUsers]
+    .map(user => [Number(user.id), user.last_online_at ?? user.lastOnlineAt ?? null]));
 const snapshot = shallowRef(null);
 const localSnapshot = shallowRef({
     locationId: props.page.viewerLocationId,
@@ -45,6 +49,7 @@ function normalize(user) {
         name: user.name,
         lvl: Number(user.lvl || 0),
         time: user.time || '--:--',
+        lastOnlineAt: user.last_online_at ?? user.lastOnlineAt ?? initialTimestamps.get(Number(user.id)) ?? null,
         locationPresenceExpiresAt: user.location_presence_expires_at ?? user.locationPresenceExpiresAt ?? null,
         locationId: Number(user.location_id || 0),
         locationScope: user.location_scope ?? null,
@@ -62,7 +67,12 @@ function normalize(user) {
 }
 
 function receive(event) {
-    if (event.origin !== window.location.origin || !Array.isArray(event.data?.users)) return;
+    if (event.origin !== window.location.origin) return;
+    if (event.source === window.parent && event.data?.type === 'updateWhoTimezone' && typeof event.data.timezone === 'string') {
+        timezone.value = event.data.timezone;
+        return;
+    }
+    if (!Array.isArray(event.data?.users)) return;
     if (event.data.type === 'onlinePresenceSnapshot' && event.source === window.top) {
         snapshot.value = {
             viewerLocationId: Number(event.data.viewerLocationId),
@@ -83,6 +93,7 @@ function sendPrivate(name) {
 
 onMounted(() => {
     window.addEventListener('message', receive);
+    window.parent.postMessage({ type: 'requestWhoTimezone' }, window.location.origin);
     window.top.postMessage({ type: 'requestOnlinePresence' }, window.location.origin);
     timer = setInterval(() => { now.value = Date.now(); }, 30000);
     window.initPlayerMenu({
@@ -113,13 +124,13 @@ onBeforeUnmount(() => {
                 <td>
                     <h2 class="who-counter">{{ t('На локации:') }} <span id="location-count">{{ locationCount }}</span></h2>
                     <div id="location-users">
-                        <WhoPlayer v-for="user in local" :key="user.id" :user="user" :icons="icons" :urls="urls" :now="now" @private="sendPrivate" />
+                        <WhoPlayer v-for="user in local" :key="user.id" :user="user" :icons="icons" :urls="urls" :now="now" :timezone="timezone" @private="sendPrivate" />
                     </div>
                     <br>
                     <div class="rep-divider" aria-hidden="true"></div>
                     <h2 class="who-counter">{{ t('Онлайн:') }} <span id="global-online-count">{{ online.length }}</span></h2>
                     <div id="online-users">
-                        <WhoPlayer v-for="user in online" :key="user.id" :user="user" :icons="icons" :urls="urls" :now="now" global @private="sendPrivate" />
+                        <WhoPlayer v-for="user in online" :key="user.id" :user="user" :icons="icons" :urls="urls" :now="now" :timezone="timezone" global @private="sendPrivate" />
                     </div>
                 </td>
                 <td width="1%" class="lgb-right" style="background-position-y: -5px"><img :src="icons.spacer" width="15" height="1" alt=""></td>

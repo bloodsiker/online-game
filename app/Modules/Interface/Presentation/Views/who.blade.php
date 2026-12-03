@@ -176,6 +176,7 @@
         'onlineUsers' => $page->onlineInGame,
         'viewerLocationId' => $viewerLocationId,
         'viewerId' => (int) auth()->id(),
+        'chatTime' => ['mode' => $gameSettings['chat_time_mode'], 'timezone' => $gameSettings['chat_timezone']],
         'ignoredIds' => array_map('intval', $ignoredUserIds),
         'urls' => [
             'friendsAdd' => route('friends.add'),

@@ -105,6 +105,7 @@ class InterfaceController extends Controller
         return view('interface::who', [
             'page' => $this->getWhoPage->execute($user),
             'viewerLocationId' => (int) $user->location_id,
+            'gameSettings' => $this->gameSettings->get((int) $user->id),
             'ignoredUserIds' => $friendRepository->getIgnoredUserIdsByPlayerId((int) $user->player_id),
         ]);
     }

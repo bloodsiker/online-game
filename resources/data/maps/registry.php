@@ -8,6 +8,7 @@ return [
     'catacomb_sacrifice' => 'catacomb_sacrifice.php',
     'city/main' => 'city/main.php',
     'city/sewers' => 'city/sewers.php',
+    'subcity/ash_depths' => 'ash_depths.php',
     'subcity/ash_foothills' => 'ash_foothills.php',
     'subcity/granite_pass' => 'granite_pass.php',
     'subcity/main' => 'subcity/main.php',

@@ -33,6 +33,7 @@ Broadcast::channel('online', function ($user) {
         'location_id' => (int) ($user->location_id ?? 0),
         'location_scope' => app(OnlineLocationScope::class)->forUser($user),
         'time' => now()->format('H:i'),
+        'last_online_at' => now()->toIso8601String(),
         'is_online' => true,
         'clan_id' => $clan?->id,
         'clan_name' => $clan?->name,

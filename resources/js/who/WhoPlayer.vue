@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { formatWhoTime } from './time.js';
 
 const props = defineProps({
     user: { type: Object, required: true },
@@ -7,9 +8,11 @@ const props = defineProps({
     urls: { type: Object, required: true },
     now: { type: Number, required: true },
     global: Boolean,
+    timezone: { type: String, default: 'UTC' },
 });
 defineEmits(['private']);
 const t = window.gameTranslate;
+const displayTime = computed(() => formatWhoTime(props.user.lastOnlineAt, props.timezone, props.user.time));
 
 const muteTitle = computed(() => {
     const remaining = Date.parse(props.user.chatMuteExpiresAt) - props.now;
@@ -40,7 +43,7 @@ function popup(event, width, height) {
 
 <template>
     <div class="info" :class="{ user_offline: !user.isOnline }" :data-who-uid="user.id">
-        <span class="time">{{ user.time }}</span>
+        <span class="time">{{ displayTime }}</span>
         <button type="button" class="prv-btn" :title="t('Написать в приват')" :aria-label="t('Написать в приват')" @click="$emit('private', user.name)">
             <img :src="icons.private" alt="">
         </button>

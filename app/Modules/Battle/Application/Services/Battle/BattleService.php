@@ -62,7 +62,7 @@ class BattleService
             // Survival: если все монстры волны мертвы — спавним следующую волну
         }
 
-        $battle = $this->battleRepository->findActiveBattleOnLocation($location, $dungeonRunId, $dungeonSessionId, forUpdate: true);
+        $battle = $this->battleRepository->findActiveBattleOnLocation($location, $dungeonRunId, $dungeonSessionId, forUpdate: true, excludeClanBoss: true);
         if ($battle instanceof Battle) {
             $battleDetails = BattleDetail::where(['user_id' => $user->id, 'battle_id' => $battle->id])->first();
             // Тренировка на чучеле — личное дело того, кто начал: вход на локацию не втягивает в неё чужих игроков
@@ -249,7 +249,13 @@ class BattleService
         // На локации бой может уже идти: моб напал первым или дерётся другой
         // игрок. Заводить второй бой нельзя — findActiveBattleOnLocation()
         // отдаёт старший, и удары уходят не в тот бой, что показан игроку.
-        $battle = $this->battleRepository->findActiveBattleOnLocation($location, $session?->dungeon_run_id, $dungeonSessionId, forUpdate: true);
+        $clanBossRunId = $monsterAttacked->clan_boss_stage_state_id !== null
+            ? (int) $monsterAttacked->clanBossStageState()->value('clan_boss_run_id')
+            : null;
+        $battle = $this->battleRepository->findActiveBattleOnLocation(
+            $location, $session?->dungeon_run_id, $dungeonSessionId, forUpdate: true,
+            excludeClanBoss: true, clanBossRunId: $clanBossRunId,
+        );
 
         // An existing battle is locked before the spawn. With no battle, the entry mutex
         // makes it safe to validate the locked spawn before creating any participant rows.

@@ -36,11 +36,16 @@ function onFrameMessage(event) {
         clockMode.value = event.data.mode;
         clockTimezone.value = event.data.timezone;
         post(chatFrame.value, { type: 'refreshChatMessageTimes' });
+        post(whoFrame.value, { type: 'updateWhoTimezone', timezone: clockMode.value === 'local' ? clockTimezone.value : 'UTC' });
         post(bottomFrame.value, {
             type: 'updateChatClockTimezone',
             timezone: clockMode.value === 'local' ? clockTimezone.value : 'UTC',
         });
         return;
+    }
+
+    if (event.source === whoFrame.value?.contentWindow && event.data?.type === 'requestWhoTimezone') {
+        post(whoFrame.value, { type: 'updateWhoTimezone', timezone: clockMode.value === 'local' ? clockTimezone.value : 'UTC' });
     }
 
     if (event.source === bottomFrame.value?.contentWindow && event.data?.type === 'openChatTimeSettings') {

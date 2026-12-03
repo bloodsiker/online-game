@@ -10,6 +10,7 @@ return [
     'first_column' => -1,
     // Переходы на соседние карты: [клетка, сторона, slug карты, локация на ней].
     'entries' => [
+        [1699, 'north', 'gB2ZCmgTJl', 1761],
         [1630, 'east', 'Gh865Vpo', 395],
     ],
     'default_area' => 'main',

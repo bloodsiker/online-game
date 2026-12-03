@@ -17,7 +17,7 @@ readonly class BattleFinder
     public function findActiveForPlayer(Location $location, ?int $dungeonRunId = null): ?Battle
     {
         $user = auth()->user();
-        $battle = $this->battleRepository->findActiveBattleOnLocation($location, $dungeonRunId);
+        $battle = $this->battleRepository->findActiveBattleOnLocation($location, $dungeonRunId, excludeClanBoss: true);
 
         if (! $battle) {
             return null;
