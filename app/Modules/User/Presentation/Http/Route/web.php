@@ -12,5 +12,6 @@ Route::get('/settings', [GameSettingsController::class, 'show'])->middleware('au
 Route::post('/settings', [GameSettingsController::class, 'update'])->middleware(['auth', 'throttle:30,1'])->name('settings.update');
 Route::post('/settings/map-players', [GameSettingsController::class, 'updateMapPlayers'])->middleware(['auth', 'throttle:60,1'])->name('settings.map-players');
 Route::get('/info/u/{id}', [UserController::class, 'info'])->name('info.user');
+Route::get('/info/u/{id}/effects', [UserController::class, 'effects'])->whereNumber('id')->name('info.user.effects');
 Route::get('/settings/profile', [UserProfileController::class, 'show'])->middleware('auth')->name('settings.profile');
 Route::post('/settings/profile', [UserProfileController::class, 'update'])->middleware(['auth', 'throttle:10,1'])->name('settings.profile.update');

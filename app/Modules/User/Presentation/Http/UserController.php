@@ -17,7 +17,9 @@ use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Reputation\Application\Services\ReputationService;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\PlayerReputation;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\PlayerReputationMedal;
+use App\Modules\User\Application\ItemTooltip\PlayerEffectsTooltipStrategy;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
+use App\Modules\User\Presentation\Services\PlayerEffectsInfoPresenter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,6 +33,7 @@ final class UserController
         private readonly ItemTooltipCollector $tooltipCollector,
         private readonly ReputationService $reputationService,
         private readonly GetPlayerGiftsBlock $giftsBlock,
+        private readonly PlayerEffectsInfoPresenter $effectsPresenter,
     ) {}
 
     public function info(int $id): Response
@@ -56,6 +59,9 @@ final class UserController
             ]))
             ->collectFrom(new PlayerInjuryTooltipStrategy($injuriesBySlot));
 
+        $activeEffects = $this->effectsPresenter->effects((int) $user->player->id);
+        $this->tooltipCollector->collectFrom(new PlayerEffectsTooltipStrategy('effects_'.$user->id, $activeEffects));
+
         $giftsBlock = $this->giftsBlock->execute((int) $user->id);
         if ($giftsBlock !== null) {
             $this->tooltipCollector->collectFrom(new GiftTooltipStrategy($giftsBlock->gifts));
@@ -74,10 +80,23 @@ final class UserController
             'locationPath' => $this->buildLocationPath($user),
             'itemTooltipScript' => $this->tooltipCollector->renderScript(),
             'giftsBlock' => $giftsBlock,
+            'activeEffects' => $activeEffects,
             'reputationMedals' => collect([
                 ...$this->reputationMedals($user->player),
                 ...$this->influenceMedals($user),
             ])->sortByDesc('earnedTimestamp')->values()->all(),
+        ]);
+    }
+
+    public function effects(int $id): Response
+    {
+        $user = User::with('player')->findOrFail($id);
+        $effects = $this->effectsPresenter->effects((int) $user->player->id);
+
+        return response()->view('user::effects', [
+            'user' => $user,
+            'effects' => $effects,
+            'totals' => $this->effectsPresenter->totals($effects),
         ]);
     }
 

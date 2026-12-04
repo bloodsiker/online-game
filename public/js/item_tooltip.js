@@ -279,60 +279,63 @@ let renderItemInfo = (id) => {
     content += '<td class="aa-t aa-table-t" align="center" style="vertical-align:middle"><b style="color:' + a.color + '">' + a.title + '</b></td>';
     content += '<td width="14" class="aa-tr"><img src="/img/icon/d.gif" width="14" height="24"><br></td></tr>';
     content += '<tr><td class="aa-l" style="padding:0;"></td><td style="padding:0;">';
-    content += '<table width="266" style=" margin: 3px" border="0" cellspacing="0" cellpadding="0" class="aa-table-t"><tr>';
-    content += '<td align="center" valign="top" width="72">';
-    content += '<table width="72" height="71" cellpadding="0" cellspacing="0" border="0" style="margin:2px; background-image: url(/main/images/user-reward-frame.png), url(' + a.image + '); background-size: 72px 71px, 60px 60px; background-position: 0 0, 6px 5px; background-repeat: no-repeat;"><tr><td valign="bottom">';
-    if (a.count && a.count !== undefined) {
-        content += '<div class="bpdig">' + a.count + '</div>';
-    } else if ((a.enchant_icon && a.enchant_icon !== undefined) || (a.oprava && a.oprava !== undefined)) {
-        content += '<span class="enchants">';
-        if(a.enchant_icon){
-            content += a.enchant_icon;
+    // Без картинки (например, тултип временных эффектов) — шапку с иконкой и типом не рисуем.
+    if (a.image) {
+        content += '<table width="266" style=" margin: 3px" border="0" cellspacing="0" cellpadding="0" class="aa-table-t"><tr>';
+        content += '<td align="center" valign="top" width="72">';
+        content += '<table width="72" height="71" cellpadding="0" cellspacing="0" border="0" style="margin:2px; background-image: url(/main/images/user-reward-frame.png), url(' + a.image + '); background-size: 72px 71px, 60px 60px; background-position: 0 0, 6px 5px; background-repeat: no-repeat;"><tr><td valign="bottom">';
+        if (a.count && a.count !== undefined) {
+            content += '<div class="bpdig">' + a.count + '</div>';
+        } else if ((a.enchant_icon && a.enchant_icon !== undefined) || (a.oprava && a.oprava !== undefined)) {
+            content += '<span class="enchants">';
+            if(a.enchant_icon){
+                content += a.enchant_icon;
+            }
+            if(a.oprava){
+                content += '<img src="/images/enchants/oprava.png" alt="" class="enchant2_png">';
+            }
+            content += '</span>';
+        } else {
+            content += '&nbsp;';
         }
-        if(a.oprava){
-            content += '<img src="/images/enchants/oprava.png" alt="" class="enchant2_png">';
-        }
-        content += '</span>';
-    } else {
-        content += '&nbsp;';
-    }
 
-    content += '</td></tr></table>';
-    content += '</td><td>';
-    content += '<div><img src="/img/icon/tbl-shp_item-icon.gif" width="11" height="10" align="absmiddle">&nbsp;' + a.kind + '</div>';
-    if (a.dur && a.dur != undefined && !(a.nobreaks && a.nobreaks != undefined)) {
-        content += '<div><span class="red">' + a.dur + '</span>/' + a.dur_max + '</div>';
-    }
-    if (a.nobreaks && a.nobreaks != undefined) {
-        content += '<div><span class="red">' + a.nobreaks + '</span></div>';
-    }
-    if (a.diamond && a.diamond != undefined && a.diamond.length > 0) {
-        content += '<div class="b red">' + a.diamond + '</div>';
-    }
-    if (a.price && a.price != undefined && a.price.length > 0) {
-        content += '<div class="b red">' + a.price + '</div>';
-    }
-    if (a.com && a.com != undefined) {
-        content += '<div class="b red">' + a.com.title + ' ' + a.com.value + '</div>';
-    }
-    if (a.owner && a.owner != undefined) {
-        content += '<div><b class="b red">' + a.owner.title + '</b>' + a.owner.value + '</div>';
-    }
-    content += '</td><td>';
-    // if (a.lev && a.lev != undefined) {
-    //     content += '<div><img src="/img/icon/tbl-shp_level-icon.gif" width="11" height="10" align="absmiddle"> ' + a.lev.title + ' <b class="red">' + a.lev.value + '</b></div>';
-    // }
-    if (a.trend && a.trend != undefined) {
-        content += '<div><img src="/img/bg/item_info/tbl-shp_item-trend.gif" width="11" height="10" align="absmiddle">&nbsp;' + a.trend + '</div>';
-    }
-    if (a.cls && a.cls != undefined) {
-        content += '<div><img src="/img/bg/item_info/class.gif" width="11" height="10" align="absmiddle"> ';
-        for (i in a.cls) {
-            content += a.cls[i];
+        content += '</td></tr></table>';
+        content += '</td><td>';
+        content += '<div><img src="/img/icon/tbl-shp_item-icon.gif" width="11" height="10" align="absmiddle">&nbsp;' + a.kind + '</div>';
+        if (a.dur && a.dur != undefined && !(a.nobreaks && a.nobreaks != undefined)) {
+            content += '<div><span class="red">' + a.dur + '</span>/' + a.dur_max + '</div>';
         }
-        content += '</div>'
+        if (a.nobreaks && a.nobreaks != undefined) {
+            content += '<div><span class="red">' + a.nobreaks + '</span></div>';
+        }
+        if (a.diamond && a.diamond != undefined && a.diamond.length > 0) {
+            content += '<div class="b red">' + a.diamond + '</div>';
+        }
+        if (a.price && a.price != undefined && a.price.length > 0) {
+            content += '<div class="b red">' + a.price + '</div>';
+        }
+        if (a.com && a.com != undefined) {
+            content += '<div class="b red">' + a.com.title + ' ' + a.com.value + '</div>';
+        }
+        if (a.owner && a.owner != undefined) {
+            content += '<div><b class="b red">' + a.owner.title + '</b>' + a.owner.value + '</div>';
+        }
+        content += '</td><td>';
+        // if (a.lev && a.lev != undefined) {
+        //     content += '<div><img src="/img/icon/tbl-shp_level-icon.gif" width="11" height="10" align="absmiddle"> ' + a.lev.title + ' <b class="red">' + a.lev.value + '</b></div>';
+        // }
+        if (a.trend && a.trend != undefined) {
+            content += '<div><img src="/img/bg/item_info/tbl-shp_item-trend.gif" width="11" height="10" align="absmiddle">&nbsp;' + a.trend + '</div>';
+        }
+        if (a.cls && a.cls != undefined) {
+            content += '<div><img src="/img/bg/item_info/class.gif" width="11" height="10" align="absmiddle"> ';
+            for (i in a.cls) {
+                content += a.cls[i];
+            }
+            content += '</div>'
+        }
+        content += '</td></tr></table>';
     }
-    content += '</td></tr></table>';
     content += '<table class="aa-table-t" width="100%" cellpadding="0" cellspacing="0" border="0">';
     if (a.stats && a.stats.length > 0) {
         for (i in a.stats) {
