@@ -23,7 +23,7 @@ final class SecretKnowledgeController extends Controller
         private readonly ItemTooltipCollector $tooltipCollector,
     ) {}
 
-    public function index(Request $request, int $npc): View
+    public function index(Request $request, int $npc): View|JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -39,17 +39,39 @@ final class SecretKnowledgeController extends Controller
             ->unique('id')
             ->values()));
 
+        $payload = SecretKnowledgePage::make(
+            npc: $npc,
+            settings: $settings,
+            points: $page['points'],
+            bundles: $page['bundleCount'],
+            manuals: $page['manuals'],
+            activeStudy: $this->knowledge->activeStudy($user),
+        );
+
+        if ($request->expectsJson()) {
+            return response()->json(['page' => $payload, 'tooltips' => $this->tooltipCollector->renderScript()])
+                ->header('Cache-Control', 'no-store');
+        }
+
         return view('secret-knowledge::index', [
-            'page' => SecretKnowledgePage::make(
-                npc: $npc,
-                settings: $settings,
-                points: $page['points'],
-                bundles: $page['bundleCount'],
-                manuals: $page['manuals'],
-                activeStudy: $this->knowledge->activeStudy($user),
-            ),
+            'page' => $payload,
             'itemTooltipScript' => $this->tooltipCollector->renderScript(),
         ]);
+    }
+
+    public function rules(Request $request, int $npc): View|JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($this->knowledge->atNpc($user, $npc), 403);
+
+        $payload = SecretKnowledgePage::rules($npc, $this->knowledge->settings());
+
+        if ($request->expectsJson()) {
+            return response()->json(['page' => $payload])->header('Cache-Control', 'no-store');
+        }
+
+        return view('secret-knowledge::index', ['page' => $payload, 'itemTooltipScript' => '']);
     }
 
     public function startStudy(Request $request, int $npc): JsonResponse

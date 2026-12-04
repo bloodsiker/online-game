@@ -9,10 +9,11 @@ const props = defineProps({
     page: { type: Object, required: true },
 });
 
-const { labels, urls, bundle, minimumGain, maximumGain, activeStudy } = props.page;
-const points = ref(props.page.points);
-const bundles = ref(props.page.bundles);
-const manuals = shallowRef(props.page.manuals);
+const { kind, labels, urls, rules, bundle, minimumGain, maximumGain, activeStudy } = props.page;
+const isRules = kind === 'rules';
+const points = ref(props.page.points ?? 0);
+const bundles = ref(props.page.bundles ?? 0);
+const manuals = shallowRef(props.page.manuals ?? []);
 const message = ref(props.page.initialMessage);
 const failure = ref(props.page.initialError);
 const pendingManual = ref(null);
@@ -23,6 +24,20 @@ const exitTab = '/img/bg/btn/btn-left1.gif';
 const exitTabEnd = '/img/bg/btn/btn-right1.gif';
 const number = new Intl.NumberFormat(document.documentElement.lang);
 const gain = minimumGain === maximumGain ? minimumGain : minimumGain + '–' + maximumGain;
+const tabs = [
+    { key: 'index', url: urls.index, label: labels.title, width: 130 },
+    { key: 'rules', url: urls.rules, label: labels.tab_rules, width: 90 },
+];
+const ruleList = isRules ? [
+    labels.rule_1,
+    labels.rule_2,
+    rules.gain !== null ? labels.rule_3.replace(':gain', rules.gain) : null,
+    labels.rule_4,
+    labels.rule_5,
+    labels.rule_6,
+    labels.rule_7,
+    labels.rule_8,
+].filter(Boolean) : [];
 
 function updateProgress(result) {
     points.value = result.points;
@@ -55,9 +70,11 @@ async function studyManual(manual) {
                 <td class="tbl-shp-sml tt">
                     <table width="100%" border="0" cellspacing="0" cellpadding="0" role="presentation">
                         <tbody><tr height="21">
-                            <td width="19"><img :src="initialTab" width="19" height="21" alt=""></td>
-                            <td width="130" align="center" class="knowledge-tab-current"><a :href="urls.index" class="btn_2">{{ labels.title }}</a></td>
-                            <td width="19"><img :src="initialTabEnd" width="19" height="21" alt=""></td>
+                            <template v-for="tab in tabs" :key="tab.key">
+                                <td width="19"><img :src="kind === tab.key ? initialTab : exitTab" width="19" height="21" alt=""></td>
+                                <td :width="tab.width" align="center" :class="kind === tab.key ? 'knowledge-tab-current' : 'knowledge-tab-exit'"><a :href="tab.url" :class="kind === tab.key ? 'btn_2' : 'btn_1'">{{ tab.label }}</a></td>
+                                <td width="19"><img :src="kind === tab.key ? initialTabEnd : exitTabEnd" width="19" height="21" alt=""></td>
+                            </template>
                             <td></td>
                             <td width="19"><img :src="exitTab" width="19" height="21" alt=""></td>
                             <td width="2%" align="center" class="knowledge-tab-exit"><a :href="urls.exit" class="btn_1">{{ labels.exit }}</a></td>
@@ -70,6 +87,15 @@ async function studyManual(manual) {
             <tr>
                 <td class="tbl-shp-sides ls">&nbsp;</td>
                 <td class="tbl-usi_bg knowledge-body" valign="top">
+                    <KnowledgeFrame v-if="isRules" variant="inset">
+                        <div class="knowledge-rules">
+                            <div class="knowledge-rules__title">{{ labels.rules_title }}</div>
+                            <ol>
+                                <li v-for="rule in ruleList" :key="rule">{{ rule }}</li>
+                            </ol>
+                        </div>
+                    </KnowledgeFrame>
+                    <template v-else>
                     <table class="coll brd2-all bg_l p10h p2v knowledge-summary" width="100%">
                         <tbody><tr>
                             <td align="left"><b>{{ labels.npc_name }}</b></td>
@@ -160,6 +186,7 @@ async function studyManual(manual) {
                         </KnowledgeFrame>
                         <div v-if="!manuals.length" class="empty-list"><b>{{ labels.no_manuals }}</b></div>
                     </KnowledgeFrame>
+                    </template>
                 </td>
                 <td class="tbl-shp-sides rs">&nbsp;</td>
             </tr>

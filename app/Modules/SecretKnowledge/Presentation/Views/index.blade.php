@@ -77,6 +77,22 @@
         .knowledge-card__action { flex: 0 0 auto; min-width: 120px; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
         .knowledge-card__done { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; color: #1e5e1e; font-weight: bold; background: #e3f3d9; border: 1px solid #7fa865; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
         .knowledge-card__done::before { content: '✓'; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; color: #fff; font-size: 10px; font-weight: bold; background: #4c8f2f; border-radius: 50%; }
+        .knowledge-inset { width: 100%; margin: 0 auto 12px; border-collapse: separate; border-spacing: 0; }
+        .knowledge-inset > tbody > tr:first-child, .knowledge-inset > tbody > tr:last-child { font-size: 0; line-height: 0; }
+        .knowledge-inset .common-inset-tl { background: url('/main/images/common-inset-tl.png') no-repeat; }
+        .knowledge-inset .common-inset-tr { background: url('/main/images/common-inset-tr.png') no-repeat; }
+        .knowledge-inset .common-inset-bl { background: url('/main/images/common-inset-bl.png') no-repeat; }
+        .knowledge-inset .common-inset-br { background: url('/main/images/common-inset-br.png') no-repeat; }
+        .knowledge-inset .common-inset-t { background: url('/main/images/common-inset-t.png') repeat-x; }
+        .knowledge-inset .common-inset-b { background: url('/main/images/common-inset-b.png') repeat-x; }
+        .knowledge-inset .common-inset-l { background: url('/main/images/common-inset-l.png') repeat-y; }
+        .knowledge-inset .common-inset-r { background: url('/main/images/common-inset-r.png') repeat-y; }
+        .knowledge-inset .common-inset-bg { padding: 0; background: #ffffd6; vertical-align: top; }
+        .knowledge-rules { padding: 10px 16px 8px; line-height: 1.5; text-align: left; }
+        .knowledge-rules__title { margin: 0 0 8px; padding: 0 0 7px; border-bottom: 1px solid #db9f73; color: #461c0b; font-size: 13px; font-weight: bold; }
+        .knowledge-rules ol { margin: 0; padding-left: 20px; }
+        .knowledge-rules li { margin: 0 0 6px; color: #461c0b; line-height: 1.45; }
+        .knowledge-rules li::marker { color: #b8452b; font-weight: bold; }
         .knowledge-section { margin: 4px 0 10px; color: #8d2616; font-size: 12px; font-weight: bold; text-align: center; }
         .study-modal { width: 440px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); margin: auto; padding: 0; border: 0; background: transparent; }
         .study-modal:modal { overscroll-behavior: contain; }

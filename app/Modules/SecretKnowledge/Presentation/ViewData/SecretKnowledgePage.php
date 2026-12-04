@@ -15,6 +15,7 @@ final class SecretKnowledgePage
     public static function make(int $npc, ?SecretKnowledgeSettings $settings, int $points, int $bundles, Collection $manuals, ?array $activeStudy): array
     {
         return [
+            'kind' => 'index',
             'points' => $points,
             'bundles' => $bundles,
             'bundle' => self::item($settings?->bundle),
@@ -35,6 +36,7 @@ final class SecretKnowledgePage
             ])->values(),
             'urls' => [
                 'index' => route('secret_knowledge.index', ['npc' => $npc]),
+                'rules' => route('secret_knowledge.rules', ['npc' => $npc]),
                 'exit' => route('location'),
                 'start' => route('secret_knowledge.bundle.start', ['npc' => $npc]),
                 'complete' => route('secret_knowledge.bundle.complete', ['npc' => $npc]),
@@ -46,6 +48,29 @@ final class SecretKnowledgePage
                 'requirements' => __('Требования'),
                 'yes' => __('Да'),
                 'no' => __('Нет'),
+            ],
+        ];
+    }
+
+    /** Вкладка «Правила»: объясняет, как собирать вороха и получать части боссов. */
+    public static function rules(int $npc, ?SecretKnowledgeSettings $settings): array
+    {
+        $min = $settings?->knowledge_gain_min;
+        $max = $settings?->knowledge_gain_max;
+
+        return [
+            'kind' => 'rules',
+            'urls' => [
+                'index' => route('secret_knowledge.index', ['npc' => $npc]),
+                'rules' => route('secret_knowledge.rules', ['npc' => $npc]),
+                'exit' => route('location'),
+            ],
+            'rules' => [
+                'gain' => $min === null ? null : ($min === $max ? (string) $min : $min.'–'.$max),
+            ],
+            'labels' => [
+                ...__('secret_knowledge'),
+                'exit' => __('Выход'),
             ],
         ];
     }

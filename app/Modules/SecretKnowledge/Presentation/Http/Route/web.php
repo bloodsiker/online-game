@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/npc/{npc}/secret-knowledge', [SecretKnowledgeController::class, 'index'])->name('secret_knowledge.index');
+    Route::get('/npc/{npc}/secret-knowledge/rules', [SecretKnowledgeController::class, 'rules'])->name('secret_knowledge.rules');
     Route::post('/npc/{npc}/secret-knowledge/bundle/start', [SecretKnowledgeController::class, 'startStudy'])
         ->middleware('throttle:30,1')->name('secret_knowledge.bundle.start');
     Route::post('/npc/{npc}/secret-knowledge/bundle/complete', [SecretKnowledgeController::class, 'completeStudy'])
