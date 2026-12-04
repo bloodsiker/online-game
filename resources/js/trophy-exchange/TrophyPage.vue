@@ -52,7 +52,7 @@ function openItem(event) {
 }
 
 function tooltip(event, mode) {
-    if (typeof window.showItemInfo === 'function') window.showItemInfo(event.currentTarget, event, mode);
+    if (typeof showItemInfo === 'function') showItemInfo(event.currentTarget, event, mode);
 }
 
 async function exchange(item) {
