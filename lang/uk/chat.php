@@ -47,6 +47,8 @@ return [
     'clan_boss_personal_reward' => 'Нагорода за шкоду босу <b>«:boss»</b>: :rewards',
     'clan_boss_clan_reward' => ':speak: Нагорода клану за боса <b>«:boss»</b>: :rewards',
     'clan_boss_run_expired' => ':speak: Похід до кланового підземелля <b>«:dungeon»</b> завершився за часом.',
+    'trophy_exchange' => 'Ви здали :count×«:item» й отримали <b>:amount×«:reward»</b>.',
+    'boss_reputation' => 'Перемога над босом принесла <b>+:points</b> репутації <b>«:reputation»</b>.',
     'reputation_exchange' => 'Ви здали :count×«:item» й отримали <b>+:points</b> репутації <b>«:reputation»</b>.',
     'reputation_item_used' => 'Ви використали :count×«:item» й отримали <b>+:points</b> репутації <b>«:reputation»</b>. Усього: <b>:total</b>.',
     'reputation_offering' => 'Ви піднесли :count×«:item» й отримали <b>+:points</b> репутації <b>«:reputation»</b>.:reward',

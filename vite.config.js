@@ -14,7 +14,7 @@ export default defineConfig({
                 'resources/js/shop/app.js', 'resources/js/trade/app.js', 'resources/js/clan/app.js', 'resources/js/location/app.js', 'resources/js/chest/app.js',
                 'resources/js/secret-knowledge/app.js', 'resources/js/location-loot/app.js', 'resources/js/who/app.js', 'resources/js/tool-workshop/app.js', 'resources/js/warehouse/app.js', 'resources/js/blacksmith/app.js', 'resources/js/auction/app.js', 'resources/js/post/app.js', 'resources/js/player-trade/app.js', 'resources/js/quests/app.js', 'resources/js/settings/app.js',
                 'resources/js/chat/shell.js', 'resources/js/chat/feed.js', 'resources/js/chat/input.js',
-                'resources/js/location-events/app.js', 'resources/js/map-frame/app.js', 'resources/js/reputation-exchange/app.js',
+                'resources/js/location-events/app.js', 'resources/js/map-frame/app.js', 'resources/js/reputation-exchange/app.js', 'resources/js/trophy-exchange/app.js',
                 'resources/js/npc-dialogue/app.js',
                 'resources/js/npc/app.js',
                 'resources/js/bank/app.js',

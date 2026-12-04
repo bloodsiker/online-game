@@ -18,6 +18,7 @@ readonly class ReputationExchangeStrategyResolver
     public function __construct(
         private LinearExchangeService $linear,
         private GambleExchangeService $gamble,
+        private TrophyExchangeService $trophy,
     ) {}
 
     public function resolve(Structure $structure): ReputationExchangeStrategy
@@ -27,6 +28,7 @@ readonly class ReputationExchangeStrategyResolver
         return match ($type) {
             ReputationExchangeType::LINEAR => $this->linear,
             ReputationExchangeType::GAMBLE => $this->gamble,
+            ReputationExchangeType::TROPHY => $this->trophy,
         };
     }
 }

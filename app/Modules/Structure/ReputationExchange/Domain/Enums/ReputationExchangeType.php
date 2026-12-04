@@ -8,4 +8,5 @@ enum ReputationExchangeType: string
 {
     case LINEAR = 'linear';
     case GAMBLE = 'gamble';
+    case TROPHY = 'trophy';
 }

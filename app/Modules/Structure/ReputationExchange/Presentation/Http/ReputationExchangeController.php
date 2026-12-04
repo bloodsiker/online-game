@@ -11,6 +11,7 @@ use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\ReputationExchange\Application\DTOs\GambleExchangePageDTO;
 use App\Modules\Structure\ReputationExchange\Application\DTOs\ReputationExchangePageDTO;
+use App\Modules\Structure\ReputationExchange\Application\DTOs\TrophyExchangePageDTO;
 use App\Modules\Structure\ReputationExchange\Domain\Services\ReputationExchangeStrategyResolver;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use DomainException;
@@ -57,7 +58,8 @@ class ReputationExchangeController extends Controller
         $page = $data['page'];
         $shareItemIds = $page instanceof ReputationExchangePageDTO
             ? array_column($page->items, 'shareItemId')
-            : ($page instanceof GambleExchangePageDTO ? array_column($page->resources, 'shareItemId') : []);
+            : ($page instanceof GambleExchangePageDTO ? array_column($page->resources, 'shareItemId')
+                : ($page instanceof TrophyExchangePageDTO ? array_merge(array_column($page->items, 'shareItemId'), [$page->rewardShareItemId]) : []));
 
         $shareItems = ShareItem::whereIn('id', $shareItemIds)->get();
         $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy($shareItems));
@@ -68,7 +70,7 @@ class ReputationExchangeController extends Controller
 
         return view($strategy->viewName(), [
             'page' => $page,
-            'mode' => $page instanceof GambleExchangePageDTO ? 'gamble' : 'linear',
+            'mode' => $page instanceof GambleExchangePageDTO ? 'gamble' : ($page instanceof TrophyExchangePageDTO ? 'trophy' : 'linear'),
             'actionUrl' => route('reputation_exchange.apply', ['id' => $id]),
             'infoBaseUrl' => url('/item/info/s'),
             'itemTooltipScript' => $this->tooltipCollector->renderScript(),
@@ -97,7 +99,9 @@ class ReputationExchangeController extends Controller
             $pageData = $strategy->getPageData($user, $structure);
 
             return response()->json([
+                'success' => $result->success,
                 'message' => $result->message,
+                'received' => $result->received,
                 'page' => $this->pagePayload($pageData['page']),
             ]);
         }
@@ -105,10 +109,10 @@ class ReputationExchangeController extends Controller
         return redirect()->back()->with('message', $result->message);
     }
 
-    private function pagePayload(ReputationExchangePageDTO|GambleExchangePageDTO $page): array
+    private function pagePayload(ReputationExchangePageDTO|GambleExchangePageDTO|TrophyExchangePageDTO $page): array
     {
         return [
-            'mode' => $page instanceof GambleExchangePageDTO ? 'gamble' : 'linear',
+            'mode' => $page instanceof GambleExchangePageDTO ? 'gamble' : ($page instanceof TrophyExchangePageDTO ? 'trophy' : 'linear'),
             'page' => json_decode(json_encode($page, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR),
         ];
     }

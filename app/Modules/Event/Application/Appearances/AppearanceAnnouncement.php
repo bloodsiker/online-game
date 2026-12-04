@@ -18,12 +18,19 @@ final class AppearanceAnnouncement
         $snapshot = $run->snapshot;
         $item = null;
         if ($run->type === 'item') {
+            $itemName = $snapshot['target'];
+            $quantity = (int) ($snapshot['entry']['quantity'] ?? 1);
+            if ($quantity > 1) {
+                foreach ($itemName as $locale => $translation) {
+                    $itemName[$locale] = $translation.' ('.$quantity.' шт.)';
+                }
+            }
             // Runs created before link support have no rarity in their snapshot.
             $rarity = $snapshot['target_rarity'] ?? ShareItem::whereKey($snapshot['entry']['id'])->value('rarity');
             $rarity = $rarity instanceof ItemRarity ? $rarity : (ItemRarity::tryFrom((string) $rarity) ?? ItemRarity::COMMON);
             $item = new LocalizedChatMessage('chat.appearance_item_link', [
                 'url' => route('items.info.share', ['id' => $snapshot['entry']['id']]),
-                'name' => ['translations' => $snapshot['target']],
+                'name' => ['translations' => $itemName],
                 'color' => $rarity->color(),
             ]);
         }

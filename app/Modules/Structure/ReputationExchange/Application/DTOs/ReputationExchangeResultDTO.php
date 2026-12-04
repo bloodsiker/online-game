@@ -9,5 +9,7 @@ final readonly class ReputationExchangeResultDTO
     public function __construct(
         public bool $success,
         public string $message,
+        /** @var array<string, int|string>|null */
+        public ?array $received = null,
     ) {}
 }

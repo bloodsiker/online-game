@@ -11,6 +11,8 @@ use App\Modules\Chat\Application\Services\ChatService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Party\Domain\Contracts\PartyRepositoryInterface;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
+use App\Modules\Reputation\Application\Services\ReputationService;
+use App\Modules\Reputation\Infrastructure\Persistence\Models\Reputation;
 use App\Modules\SecretKnowledge\Infrastructure\Persistence\Models\BossKnowledgeManual;
 use App\Modules\SecretKnowledge\Infrastructure\Persistence\Models\PlayerSecretKnowledge;
 use App\Modules\SecretKnowledge\Infrastructure\Persistence\Models\SecretKnowledgeSettings;
@@ -342,8 +344,34 @@ final class SecretKnowledgeService
                     $recipient,
                     new LocalizedChatMessage('chat.secret_knowledge_boss_part', ['item_id' => (int) $part->id]),
                 ));
+                $this->awardReputation($recipient, $manual);
             }
         }
+    }
+
+    /** +репутация за босса с изученным пособием, пока у игрока меньше очков, чем предел этого босса. */
+    private function awardReputation(User $recipient, BossKnowledgeManual $manual): void
+    {
+        if ($manual->reputation_id === null || (int) $manual->reputation_points <= 0 || $recipient->player === null) {
+            return;
+        }
+
+        $reputation = Reputation::query()->with('tiers')->find($manual->reputation_id);
+        if ($reputation === null) {
+            return;
+        }
+
+        $reputationService = app(ReputationService::class);
+        $current = (int) $reputationService->getOrCreate($recipient->player, $reputation)->points;
+        if ($manual->reputation_cap !== null && $current >= (int) $manual->reputation_cap) {
+            return;
+        }
+
+        $reputationService->addPoints($recipient->player, $reputation, (int) $manual->reputation_points, touchCooldown: false);
+        $this->chat->sendQuestToUser($recipient, new LocalizedChatMessage('chat.boss_reputation', [
+            'points' => (int) $manual->reputation_points,
+            'reputation' => LocalizedChatMessage::contentName($reputation),
+        ]));
     }
 
     /** @return array{points: int, bundleCount: int, manuals: Collection<int, BossKnowledgeManual>} */

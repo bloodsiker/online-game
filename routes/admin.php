@@ -67,6 +67,9 @@ Route::post('/secret-knowledge/settings', [SecretKnowledgeAdminController::class
 Route::post('/secret-knowledge/manuals', [SecretKnowledgeAdminController::class, 'saveManual'])->name('secret_knowledge.manuals.store');
 Route::post('/secret-knowledge/manuals/{manual}', [SecretKnowledgeAdminController::class, 'saveManual'])->name('secret_knowledge.manuals.update');
 Route::delete('/secret-knowledge/manuals/{manual}', [SecretKnowledgeAdminController::class, 'deleteManual'])->name('secret_knowledge.manuals.delete');
+Route::post('/secret-knowledge/trophies', [SecretKnowledgeAdminController::class, 'saveTrophy'])->name('secret_knowledge.trophies.store');
+Route::post('/secret-knowledge/trophies/{trophy}', [SecretKnowledgeAdminController::class, 'saveTrophy'])->name('secret_knowledge.trophies.update');
+Route::delete('/secret-knowledge/trophies/{trophy}', [SecretKnowledgeAdminController::class, 'deleteTrophy'])->name('secret_knowledge.trophies.delete');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

@@ -223,9 +223,14 @@ final class AppearanceService
         $translations = [];
         foreach (['ru', 'uk'] as $locale) {
             $snapshot = $run->snapshot;
+            $targetName = $snapshot['target'][$locale] ?? $snapshot['target']['ru'] ?? '';
+            $quantity = (int) ($snapshot['entry']['quantity'] ?? 1);
+            if ($run->type === 'item' && $quantity > 1) {
+                $targetName .= ' ('.$quantity.' шт.)';
+            }
             $translations[$locale] = strtr($variants[$index][$locale], [
                 ':territory' => $snapshot['territory'][$locale] ?? $snapshot['territory']['ru'] ?? '',
-                ':item' => $snapshot['target'][$locale] ?? $snapshot['target']['ru'] ?? '',
+                ':item' => $targetName,
                 ':monster' => $snapshot['target'][$locale] ?? $snapshot['target']['ru'] ?? '',
                 ':players' => $player, ':player' => $player,
             ]);
