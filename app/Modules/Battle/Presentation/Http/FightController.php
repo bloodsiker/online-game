@@ -10,6 +10,7 @@ use App\Modules\Battle\Application\Services\Combat\FightOrchestrator;
 use App\Modules\Battle\Application\Services\TrainingDummyService;
 use App\Modules\Battle\Application\UseCases\LeaveClanBossBattle;
 use App\Modules\Battle\Application\UseCases\RunAway;
+use App\Modules\Battle\Domain\Events\BattleUpdated;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleRound;
@@ -174,6 +175,7 @@ class FightController extends Controller
         }
 
         $battle = $fightDTO->getBattle();
+        $this->notifyBattle((int) $battle->id, (int) $user->id);
         $round = $fightDTO->getBattleRound();
         $player = $fightDTO->getPlayer();
         $playerDecorator = $this->statService->resolve($player);
@@ -227,6 +229,7 @@ class FightController extends Controller
         if ($battle === null) {
             return redirect()->route('location')->with('message', __('Этот противник больше недоступен.'));
         }
+        $this->notifyBattle((int) $battle->id, (int) $user->id);
 
         $randomAttackedMonster = BattleDetail::with(['locationMonster.monster'])
             ->where(['battle_id' => $battle->id, 'location_monster_id' => $id])
@@ -288,6 +291,7 @@ class FightController extends Controller
         } catch (\RuntimeException $exception) {
             return redirect()->route('fight.clan-boss', ['id' => $id])->with('message', $exception->getMessage());
         }
+        $this->notifyBattle($id, (int) Auth::id());
 
         return redirect()->route('clan_boss', ['id' => $structureId])
             ->with('success', __('Вы вышли из боя. Оставшиеся удары сохранены; клановый поход продолжается.'));
@@ -314,6 +318,7 @@ class FightController extends Controller
         } catch (HttpException $exception) {
             return redirect()->route('fight', ['id' => $id])->with('message', $exception->getMessage());
         }
+        $this->notifyBattle((int) $id, (int) $user->id);
         if ($fightDTO !== null) {
             $battle = $fightDTO->getBattle();
             $round = $fightDTO->getBattleRound();
@@ -384,6 +389,28 @@ class FightController extends Controller
         return $this->renderBattle('clan_boss', $this->pageData->battle(
             $battle, $player, $playerDecorator, $randomAttackedMonster, $lastRound, $fightDTO, $lair, $hitsLeft,
         ));
+    }
+
+    /**
+     * Сообщить остальным участникам боя, что состояние изменилось (через Reverb).
+     * Большинство боёв одиночные — тогда слать некому, сигнал не отправляем.
+     */
+    private function notifyBattle(int $battleId, int $userId): void
+    {
+        $hasOtherPlayers = BattleDetail::query()
+            ->where('battle_id', $battleId)
+            ->whereNotNull('user_id')
+            ->where('user_id', '!=', $userId)
+            ->exists();
+        if (! $hasOtherPlayers) {
+            return;
+        }
+
+        try {
+            BattleUpdated::dispatch($battleId, $userId);
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
     }
 
     private function renderBattle(string $view, array $page): View|JsonResponse

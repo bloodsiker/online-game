@@ -10,6 +10,13 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
     return (int) $user->id === (int) $id;
 });
 
+Broadcast::channel('battle.{battleId}', function ($user, $battleId) {
+    return \App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail::query()
+        ->where('battle_id', (int) $battleId)
+        ->where('user_id', $user->id)
+        ->exists();
+});
+
 Broadcast::channel('player.{playerId}', function ($user, $playerId) {
     return (int) $user->player_id === (int) $playerId;
 });

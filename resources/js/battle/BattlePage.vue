@@ -39,6 +39,7 @@ function applyBattle(next) {
         });
         announcedBattle = next.id;
     }
+    subscribeBattle();
 }
 
 async function readResponse(url, method) {
@@ -108,6 +109,87 @@ function exitAction(url) {
     if (!pending.value && !leaving && url) void performAction(url);
 }
 
+// Realtime: другие участники ударили / наложили эффект / вошли в бой — перечитываем состояние.
+let battleChannel = null;
+let channelName = null;
+let refreshTimer = null;
+let refreshing = false;
+// Не чаще одного обновления в секунду на игрока: в групповом бою нагрузка растёт линейно, а не квадратично.
+const REFRESH_MIN_INTERVAL = 1000;
+let lastRefreshAt = 0;
+
+function myUserId() {
+    return battle.value.allies?.find((ally) => ally.me)?.id ?? null;
+}
+
+async function refreshFromServer() {
+    const current = battle.value;
+    if (!current.active || pending.value || leaving || refreshing) return;
+    refreshing = true;
+    lastRefreshAt = Date.now();
+    try {
+        const data = await readResponse(current.urls.page, 'GET');
+        const next = data.battle;
+        // Пока ждали ответ, игрок мог сам сделать ход — его ответ свежее.
+        if (!next || pending.value || leaving || battle.value !== current) return;
+
+        // Сервер выбирает цель случайно — сохраняем текущую цель игрока, если она жива.
+        const keptTarget = current.target && next.enemies?.find((enemy) => enemy.id === current.target.id);
+        applyBattle({
+            ...next,
+            target: next.active ? (keptTarget ?? next.target) : next.target,
+            urls: keptTarget ? { ...next.urls, attack: current.urls.attack } : next.urls,
+            round: current.round,
+            trainingHtml: current.trainingHtml,
+            message: current.message,
+            player: next.player ?? current.player,
+        });
+    } catch {
+        // Не критично: актуальные данные придут со следующим действием.
+    } finally {
+        refreshing = false;
+    }
+}
+
+function onBattleUpdated(event) {
+    if (event?.userId != null && event.userId === myUserId()) return;
+    // Уже запланировано — этот сигнал заберёт то же обновление.
+    if (refreshTimer) return;
+    const wait = Math.max(250, lastRefreshAt + REFRESH_MIN_INTERVAL - Date.now());
+    refreshTimer = window.setTimeout(() => {
+        refreshTimer = null;
+        if (refreshing) {
+            onBattleUpdated();
+            return;
+        }
+        void refreshFromServer();
+    }, wait);
+}
+
+function subscribeBattle() {
+    const nextName = battle.value.active ? `battle.${battle.value.id}` : null;
+    if (nextName === channelName) return;
+    if (battleChannel) {
+        battleChannel.stopListening('.battle.updated', onBattleUpdated);
+        window.Echo?.leave(channelName);
+    }
+    channelName = nextName;
+    battleChannel = nextName && window.Echo ? window.Echo.private(nextName).listen('.battle.updated', onBattleUpdated) : null;
+}
+
+// Echo живёт в родительском окне: при уходе со страницы обязательно отписываемся,
+// иначе родитель будет вызывать обработчик выгруженного iframe.
+function unsubscribeBattle() {
+    window.clearTimeout(refreshTimer);
+    refreshTimer = null;
+    if (battleChannel) {
+        battleChannel.stopListening('.battle.updated', onBattleUpdated);
+        window.Echo?.leave(channelName);
+    }
+    battleChannel = null;
+    channelName = null;
+}
+
 function receivePlayerStats(event) {
     if (event.source !== window.parent || event.origin !== window.location.origin || !player.value) return;
     const { hp, mp } = event.data ?? {};
@@ -118,6 +200,7 @@ onMounted(() => {
     window.submitBattleAttack = submitBattleAttack;
     window.actionAttack = attack;
     window.addEventListener('message', receivePlayerStats);
+    window.addEventListener('pagehide', unsubscribeBattle);
     applyBattle(battle.value);
     // A fight may be opened by a form POST. Refresh the canonical GET URL later.
     if (battle.value.active && window.location.href !== battle.value.urls.page) {
@@ -131,6 +214,8 @@ onUnmounted(() => {
     delete window.battleTarget;
     delete window.availableMoves;
     window.removeEventListener('message', receivePlayerStats);
+    window.removeEventListener('pagehide', unsubscribeBattle);
+    unsubscribeBattle();
 });
 </script>
 

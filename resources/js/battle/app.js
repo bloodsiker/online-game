@@ -1,3 +1,4 @@
+import '../echo.js';
 import { createApp } from 'vue';
 import BattlePage from './BattlePage.vue';
 

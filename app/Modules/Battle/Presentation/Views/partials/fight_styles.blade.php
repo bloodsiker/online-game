@@ -136,6 +136,15 @@
         box-sizing: border-box;
     }
 
+    .bp-effects { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0 1px; padding: 0; list-style: none; white-space: normal; }
+    .bp-effect { position: relative; flex: 0 0 24px; width: 24px !important; max-width: 24px; height: 24px; margin: 0; padding: 0; box-sizing: border-box; border: 1px solid; border-radius: 3px; background: rgba(255, 255, 255, .35); cursor: help; }
+    .bp-effect-buff { border-color: #2e7d32; }
+    .bp-effect-debuff { border-color: #ba0000; }
+    .bp-effects .bp-effect img { display: block; width: 22px !important; height: 22px !important; max-width: 22px; object-fit: contain; border: 0; border-radius: 2px; }
+    .bp-effect-noimg { display: block; line-height: 22px; text-align: center; font-weight: bold; color: #5a1f00; }
+    .bp-effect-time { position: absolute; left: -1px; width: 24px; box-sizing: border-box; overflow: hidden; bottom: -9px; font-size: 8px; line-height: 9px; text-align: center; color: #fff; background: rgba(60, 25, 5, .85); border-radius: 2px; pointer-events: none; }
+    .bp-effect-stacks { position: absolute; top: -3px; right: -3px; min-width: 9px; padding: 0 2px; font-size: 8px; line-height: 10px; color: #fff; background: #7d390e; border-radius: 5px; text-align: center; pointer-events: none; }
+    .bp-effects { margin-bottom: 9px; }
     .bp-unit-name a { color: #5a1f00; }
     .bp-unit-name a:hover { color: #8b2f00; }
     .bp-unit-name a.color-red { color: #BA0000; font-weight: bold; }

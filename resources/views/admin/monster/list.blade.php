@@ -85,7 +85,7 @@
                             <thead>
                             <tr>
                                 <th width="50">ID</th>
-                                <th width="45"></th>
+                                <th width="58">Изображение</th>
                                 <th>Название</th>
                                 <th width="50">Ур.</th>
                                 <th width="80">HP</th>
@@ -102,8 +102,12 @@
                                 <tr style="vertical-align: middle">
                                     <td>{{ $monster->id }}</td>
                                     <td>
-                                        @if($monster->image)
-                                            <img src="{{ $monster->image }}" style="width:60px;height:60px;object-fit:contain;" alt="">
+                                        @php($thumbnail = $monster->thumbnail ?: $monster->image)
+                                        @if($thumbnail)
+                                            <img src="{{ $thumbnail }}"
+                                                 style="width:50px;height:50px;object-fit:contain;"
+                                                 alt="Миниатюра: {{ $monster->name }}"
+                                                 loading="lazy">
                                         @endif
                                     </td>
                                     <td>

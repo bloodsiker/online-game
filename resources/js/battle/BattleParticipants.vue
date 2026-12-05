@@ -1,14 +1,47 @@
 <script setup>
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import BattleFrame from './BattleFrame.vue';
 import { openFightInfo, statPercent, translate as t } from './battle-ui';
 
-defineProps({
+const props = defineProps({
     battle: { type: Object, required: true },
     player: { type: Object, required: true },
     pending: Boolean,
 });
 
 defineEmits(['leave']);
+
+// Таймеры эффектов: сервер отдаёт остаток в секундах, дальше отсчитываем на клиенте.
+const receivedAt = ref(Date.now());
+const now = ref(Date.now());
+let timer = null;
+watch(() => props.battle, () => { receivedAt.value = Date.now(); now.value = receivedAt.value; });
+onMounted(() => { timer = window.setInterval(() => { now.value = Date.now(); }, 1000); });
+onBeforeUnmount(() => window.clearInterval(timer));
+
+function remaining(effect) {
+    if (effect.remaining === null || effect.remaining === undefined) return null;
+    return Math.max(0, effect.remaining - Math.floor((now.value - receivedAt.value) / 1000));
+}
+
+function visibleEffects(enemy) {
+    return (enemy.effects || []).filter((effect) => remaining(effect) !== 0);
+}
+
+function formatTime(seconds) {
+    if (seconds === null) return '∞';
+    if (seconds >= 3600) return `${Math.floor(seconds / 3600)}${t('ч')}`;
+    if (seconds >= 60) return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    return `${seconds}${t('с')}`;
+}
+
+function effectTitle(effect) {
+    const time = remaining(effect);
+    const parts = [effect.name + (effect.stacks > 1 ? ` ×${effect.stacks}` : '')];
+    if (effect.description) parts.push(effect.description);
+    parts.push(`${t('Осталось')}: ${formatTime(time)}`);
+    return parts.join('\n');
+}
 
 function hpColor(hp) {
     const percent = statPercent(hp);
@@ -34,6 +67,15 @@ function hpColor(hp) {
                     </div>
                     <span class="bp-hp-text">{{ enemy.hp.current }}/{{ enemy.hp.max }}</span>
                 </div>
+                <ul v-if="visibleEffects(enemy).length" class="bp-effects" :aria-label="t('Эффекты')">
+                    <li v-for="effect in visibleEffects(enemy)" :key="effect.id" class="bp-effect"
+                        :class="effect.positive ? 'bp-effect-buff' : 'bp-effect-debuff'" :title="effectTitle(effect)">
+                        <img v-if="effect.image" :src="effect.image" :alt="effect.name">
+                        <span v-else class="bp-effect-noimg" aria-hidden="true">{{ effect.emoji || (effect.positive ? '+' : '−') }}</span>
+                        <span v-if="effect.stacks > 1" class="bp-effect-stacks">{{ effect.stacks }}</span>
+                        <span class="bp-effect-time">{{ formatTime(remaining(effect)) }}</span>
+                    </li>
+                </ul>
                 <a v-if="enemy.image && enemy.id === battle.target?.id" :href="enemy.url" class="bp-target-image" @click="openFightInfo">
                     <img :src="enemy.image" :alt="enemy.name">
                 </a>

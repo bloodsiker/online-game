@@ -9,6 +9,7 @@ use App\Modules\Battle\Application\Services\BattleLogTranslator;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleRound;
+use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterActiveEffect;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Player\Domain\DTO\StatSheet;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
@@ -18,6 +19,9 @@ use App\Modules\User\Domain\Settings\HotkeyActions;
 
 final class BattlePageData
 {
+    /** @var array<int, list<array<string, mixed>>>|null активные эффекты монстров боя по location_monster_id */
+    private ?array $monsterEffects = null;
+
     public function __construct(private readonly GameSettingsService $settings) {}
 
     public function battle(
@@ -33,6 +37,8 @@ final class BattlePageData
     ): array {
         $dead = $result?->isPlayerDead() ?? false;
         $active = ! $dead && $battle->status->isActive();
+        // Эффекты видны только в активном бою (противники и цель) — после смерти или завершения не читаем.
+        $this->monsterEffects = $active ? $this->loadMonsterEffects($battle) : [];
         $targetMonster = $active ? $this->monster($target?->locationMonster) : null;
         $location = route('location');
         $exitUrl = $lair && ! $dead ? route('clan_boss', $lair->id) : $location;
@@ -114,7 +120,46 @@ final class BattlePageData
             'image' => $instance->monster->thumbnail ?: $instance->monster->image,
             'url' => route('info.monster', $instance->id),
             'hp' => ['current' => $instance->hp_now, 'max' => $instance->hp_max],
+            'effects' => $this->monsterEffects[$instance->id] ?? [],
         ];
+    }
+
+    /**
+     * Положительные и отрицательные эффекты на монстрах боя: иконка, тип и сколько секунд осталось.
+     *
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function loadMonsterEffects(Battle $battle): array
+    {
+        $monsterIds = $battle->detailsWithMonsters->pluck('location_monster_id')->filter()->unique()->values();
+        if ($monsterIds->isEmpty()) {
+            return [];
+        }
+
+        $now = now();
+
+        return MonsterActiveEffect::query()
+            ->with('effect:id,name,description,image,type')
+            ->whereIn('location_monster_id', $monsterIds)
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', $now))
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (MonsterActiveEffect $active): bool => $active->effect !== null || $active->type !== null)
+            ->groupBy('location_monster_id')
+            ->map(fn ($group) => $group->map(fn (MonsterActiveEffect $active): array => [
+                'id' => $active->id,
+                // Эффекты механик босса (например, оглушение) бывают без записи в effects — тогда берём тип.
+                'name' => $active->effect ? (string) $active->effect->name : __((string) $active->type?->label()),
+                'description' => $active->effect?->description ? strip_tags((string) $active->effect->description) : null,
+                'image' => $active->effect?->image,
+                'emoji' => $active->type?->emoji(),
+                'positive' => $active->effect
+                    ? $active->effect->type === 'buff'
+                    : ($active->type?->isHoT() || $active->type === \App\Modules\Effect\Domain\Enums\ActiveEffectType::EXP_BOOST),
+                'stacks' => max(1, (int) $active->stacks),
+                'remaining' => $active->expires_at ? max(0, (int) $now->diffInSeconds($active->expires_at, false)) : null,
+            ])->values()->all())
+            ->all();
     }
 
     private function allies(Battle $battle, Player $player, array $state): array
