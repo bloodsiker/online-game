@@ -105,7 +105,7 @@ final class SettingsPagePresenter
             'settings_refresh_failed', 'connection_failed',
             'language', 'language_hint', 'chat_time_mode', 'chat_time_mode_hint', 'chat_timezone', 'chat_timezone_hint', 'chat_timezone_invalid',
             'server_time', 'local_time',
-            'chat', 'chat_sound_enabled', 'chat_sound_enabled_hint', 'volume', 'volume_hint',
+            'chat', 'chat_keep_private_recipient', 'chat_keep_private_recipient_hint', 'chat_sound_enabled', 'chat_sound_enabled_hint', 'volume', 'volume_hint',
             'sound_mention', 'sound_mention_hint', 'sound_private', 'sound_private_hint',
             'clan', 'sound_clan_hint', 'sound_trade', 'sound_trade_hint',
             'mute_open_chat', 'mute_open_chat_hint',

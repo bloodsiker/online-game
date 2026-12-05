@@ -19,6 +19,7 @@ const form = reactive({
     language: settings.language ?? 'ru',
     chat_time_mode: settings.chat_time_mode ?? 'server',
     chat_timezone: settings.chat_timezone ?? 'Europe/Kyiv',
+    chat_keep_private_recipient: settings.chat_keep_private_recipient !== false,
     chat_sound_enabled: Boolean(settings.chat_sound_enabled),
     volume: Number(settings.volume ?? 50),
     sound_mention: Number(settings.sound_mention ?? 0),
@@ -99,7 +100,7 @@ function submit() {
     body.set('chat_time_mode', form.chat_time_mode);
     body.set('chat_timezone', form.chat_timezone);
     const booleans = [
-        'chat_sound_enabled', 'mute_open_chat', 'show_map', 'show_hotbar',
+        'chat_keep_private_recipient', 'chat_sound_enabled', 'mute_open_chat', 'show_map', 'show_hotbar',
         'show_item_tooltips', 'weather_effects', 'catch_up_actions',
     ];
     booleans.forEach(field => body.set(field, form[field] ? '1' : '0'));
@@ -141,6 +142,11 @@ onBeforeUnmount(stopPreview);
                 <SettingField v-if="form.chat_time_mode === 'local'" :label="labels.chat_timezone" label-for="setting-chat-timezone" :hint="labels.chat_timezone_hint">
                     <SettingsSelect id="setting-chat-timezone" v-model="form.chat_timezone" name="chat_timezone"
                                     :label="labels.chat_timezone" :options="timezoneOptions" />
+                </SettingField>
+
+                <SettingField :label="labels.chat_keep_private_recipient" label-for="setting-chat-keep-private-recipient"
+                              :hint="labels.chat_keep_private_recipient_hint">
+                    <input id="setting-chat-keep-private-recipient" v-model="form.chat_keep_private_recipient" class="game-settings-checkbox" type="checkbox">
                 </SettingField>
 
                 <SettingField :label="labels.chat_sound_enabled" label-for="setting-chat-sound-enabled"

@@ -599,7 +599,8 @@
                                             throw new Error(data.message || gameTranslate('Не удалось применить заклинание.'));
                                         }
 
-                                        showHotbarMessage(data.message);
+                                        // Лог заклинания приходит HTML-ом (жирный, цвет) — окно чистит теги по белому списку.
+                                        if (data.message) showErrorIframe(data.message, { html: true });
                                         if (data.hp && data.mp) {
                                             const state = { hp: data.hp, mp: data.mp };
                                             sendToFrame('character-frame', state);

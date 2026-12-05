@@ -19,6 +19,8 @@ final class GameSettingsDefinition
         'catch_up_actions' => ['default' => false, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'weather_effects' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'auto_loot_enabled' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
+        // После отправки приватного сообщения в поле ввода остаётся prv[NAME] для продолжения переписки.
+        'chat_keep_private_recipient' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'chat_sound_enabled' => ['default' => false, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'volume' => ['default' => 50, 'type' => 'int', 'rules' => ['sometimes', 'required', 'integer', 'between:0,100']],
         'sound_mention' => ['default' => 0, 'type' => 'int', 'rules' => ['sometimes', 'required', 'integer', 'between:0,6']],

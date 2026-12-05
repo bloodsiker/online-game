@@ -73,7 +73,7 @@ async function sendText(text, preserveDraft = false) {
         });
         const data = await response.json();
         if (data.ok) {
-            if (!preserveDraft) message.value = '';
+            if (!preserveDraft) message.value = keptPrivatePrefix(text);
             error.value = '';
             return true;
         }
@@ -84,6 +84,14 @@ async function sendText(text, preserveDraft = false) {
         sending.value = false;
     }
     return false;
+}
+
+// Настройка «Оставлять адресата привата»: после отправки prv[NAME] остаётся в поле для продолжения переписки.
+function keptPrivatePrefix(text) {
+    let enabled = true;
+    try { enabled = window.top.gameSettings?.chat_keep_private_recipient !== false; } catch { /* другой origin */ }
+    const match = enabled ? text.match(/^\s*prv\[([^\]]+)\]/i) : null;
+    return match ? `prv[${match[1]}] ` : '';
 }
 
 function shareMapUrl(value) {

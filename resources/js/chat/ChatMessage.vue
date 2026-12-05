@@ -35,7 +35,10 @@ const clanUrl = (clanId) => props.urls.clanInfoBase + Number(clanId);
 const openClan = (clanId) => window.chatOpenClanInfo(clanUrl(clanId));
 const openUser = (userId) => window.chatOpenUserInfo(userId);
 const reply = (name) => window.replyToUser(name);
-const pickPlayer = (player) => window.chatPlayerClick(Number(player.id), player.name);
+// В привате клик по нику сразу готовит ответ в приват (prv[NAME]) собеседнику, а не to[NAME].
+const pickPlayer = (player) => (isPrivate.value
+    ? reply(props.msg.reply_to || player.name)
+    : window.chatPlayerClick(Number(player.id), player.name));
 
 onMounted(() => hydrateLinkTitles(root.value));
 watch(() => props.msg.content, () => queueMicrotask(() => root.value && hydrateLinkTitles(root.value)), { flush: 'post' });

@@ -109,7 +109,7 @@ class UseMagicSkill
 
         return new MagicSkillActionResultDTO(
             status: 'success',
-            message: $log->getLog() ?: sprintf('Применено: «%s»', $skill->name),
+            message: $log->getLog() ?: e(sprintf('Применено: «%s»', $skill->name)),
             hp: ['current' => $freshCaster->hp_now, 'max' => $freshSheet->getHpMax()],
             mp: ['current' => $freshCaster->mp_now, 'max' => $freshSheet->getMpMax()],
             cooldownUntil: $cooldownEndAt ? Carbon::parse($cooldownEndAt)->getTimestamp() : null,

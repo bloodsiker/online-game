@@ -77,7 +77,13 @@ class MagicSkillController extends Controller
             $request->integer('target_player_id') ?: null,
         );
 
-        return response()->json($result->toArray(), $result->httpCode);
+        $payload = $result->toArray();
+        // Лог заклинания — HTML с метками перевода боевого лога; панель показывает его как HTML.
+        if (isset($payload['message']) && is_string($payload['message'])) {
+            $payload['message'] = \App\Modules\Battle\Application\Services\BattleLogTranslator::render($payload['message']);
+        }
+
+        return response()->json($payload, $result->httpCode);
     }
 
     public function learnFromBook(int $item): JsonResponse

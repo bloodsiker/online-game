@@ -33,6 +33,7 @@ return array_replace_recursive(require base_path('vendor/laravel/framework/src/I
         'catch_up_actions' => 'Наздоганяюча дія',
         'show_item_tooltips' => 'Підказки предметів',
         'chat_sound_enabled' => 'Увімкнути звук сповіщень чату',
+        'chat_keep_private_recipient' => 'Залишати адресата приватного повідомлення',
         'mute_open_chat' => 'Без звуку у відкритому чаті',
     ],
 ]);

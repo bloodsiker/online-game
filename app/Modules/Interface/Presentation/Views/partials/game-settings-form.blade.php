@@ -1,6 +1,7 @@
 @php
     $settingHints = [
         'language' => __('ui.language_hint'),
+        'chat_keep_private_recipient' => __('ui.chat_keep_private_recipient_hint'),
         'chat_sound_enabled' => __('ui.chat_sound_enabled_hint'),
         'volume' => __('ui.volume_hint'),
         'sound_mention' => __('ui.sound_mention_hint'),
@@ -50,6 +51,8 @@
     <section class="game-settings-section">
         <h2>{{ __('ui.chat') }}</h2>
         <div class="game-settings-grid">
+            <input type="hidden" name="chat_keep_private_recipient" value="0">
+            @include('interface::partials.settings-checkbox', ['name' => 'chat_keep_private_recipient', 'label' => __('ui.chat_keep_private_recipient'), 'checked' => (bool) old('chat_keep_private_recipient', $gameSettings['chat_keep_private_recipient'] ?? true)])
             <input type="hidden" name="chat_sound_enabled" value="0">
             @foreach([
                 ['name' => 'chat_sound_enabled', 'label' => __('ui.chat_sound_enabled')],
