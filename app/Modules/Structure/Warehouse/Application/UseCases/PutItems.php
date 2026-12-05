@@ -31,10 +31,15 @@ class PutItems
         $countInWarehouse = $this->inventoryRepository->countWarehouseItems($user->id, $warehouse->id);
         $items = $this->inventoryRepository->getBackpackItemsForTransfer($user->id, array_map('intval', array_keys($putItems)));
 
+        if ($items->isEmpty()) {
+            return new WarehouseResultDTO(false, 'Эти предметы нельзя положить в хранилище.');
+        }
+
         $toInsert = [];
         $toStack = [];
         $toSubtract = [];
         $toDeleteItemIds = [];
+        $storedItems = [];
         $isLimit = false;
         $totalCost = 0;
         $newSlots = 0;
@@ -48,6 +53,10 @@ class PutItems
             $wantCount = (int) ($putItems[$item->item_id]['count'] ?? $item->count);
             $actualCount = min($wantCount, $item->count);
             $totalCost += 10;
+            $storedItems[] = [
+                'name' => $item->item->getNameWithTreasureTerritory(),
+                'count' => $actualCount,
+            ];
 
             $stackTarget = null;
             if ($item->item->itemInfo->is_stackable) {
@@ -104,9 +113,9 @@ class PutItems
         });
 
         if ($isLimit) {
-            return new WarehouseResultDTO(false, 'У вас не достаточно свободных мест в хранилище.');
+            return new WarehouseResultDTO(false, 'У вас не достаточно свободных мест в хранилище.', $storedItems);
         }
 
-        return new WarehouseResultDTO(true, '');
+        return new WarehouseResultDTO(true, '', $storedItems);
     }
 }

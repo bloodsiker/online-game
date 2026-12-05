@@ -77,6 +77,7 @@ class ClanWarehouseController extends Controller
         $countInWarehouse = ClanWarehouse::where('clan_id', $clan->id)
             ->where('structure_id', $clanWarehouse->id)
             ->count();
+        $storedItems = [];
 
         if ($request->isMethod('POST')) {
             $request->validate([
@@ -154,6 +155,10 @@ class ClanWarehouseController extends Controller
                 $putCount = $putItems[$item->item_id];
                 $wantCount = (int) ($putCount['count'] ?? $item->count);
                 $actualCount = min($wantCount, $item->count);
+                $storedItems[] = [
+                    'name' => $item->item->getNameWithTreasureTerritory(),
+                    'count' => $actualCount,
+                ];
 
                 $isStackable = $item->item->itemInfo->is_stackable;
                 $existing = $isStackable
@@ -227,7 +232,7 @@ class ClanWarehouseController extends Controller
         $countInWarehouse = ClanWarehouse::where('clan_id', $clan->id)->where('structure_id', $id)->count();
         $page = $this->presenter->clan($clanWarehouse, $clan, 'put', $backpackItems, $countInWarehouse, $this->collector->all());
 
-        return $this->respond($request, $page);
+        return $this->respond($request, $page, $storedItems);
     }
 
     public function take(Request $request, int $id): mixed
@@ -452,11 +457,16 @@ class ClanWarehouseController extends Controller
         return $this->respond($request, $page);
     }
 
-    private function respond(Request $request, array $page): mixed
+    private function respond(Request $request, array $page, array $storedItems = []): mixed
     {
         if ($request->expectsJson()) {
             if ($request->isMethod('POST')) {
-                return response()->json(['page' => $page, 'message' => __(session()->pull('message', '')), 'success' => true]);
+                return response()->json([
+                    'page' => $page,
+                    'message' => __(session()->pull('message', '')),
+                    'success' => true,
+                    'storedItems' => $storedItems,
+                ]);
             }
 
             return response()->json($page);

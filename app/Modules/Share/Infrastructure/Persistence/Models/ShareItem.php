@@ -122,7 +122,7 @@ class ShareItem extends Model
     {
         static::saving(function (self $item): void {
             if ($item->type === ShareItemType::TRADE_GOODS) {
-                foreach (['is_sell', 'is_give', 'is_droppable', 'is_auction_sellable', 'is_clan_warehouse_allowed', 'is_use', 'is_slot_usable', 'is_weight'] as $flag) {
+                foreach (['is_sell', 'is_give', 'is_droppable', 'is_auction_sellable', 'is_clan_warehouse_allowed', 'is_warehouse_allowed', 'is_use', 'is_slot_usable', 'is_weight'] as $flag) {
                     $item->$flag = false;
                 }
                 $item->is_stackable = true;
@@ -147,6 +147,7 @@ class ShareItem extends Model
         'is_auction_sellable' => false,
         'is_give' => true,
         'is_clan_warehouse_allowed' => true,
+        'is_warehouse_allowed' => true,
         'is_droppable' => true,
         'is_stackable' => false,
         'is_slot_usable' => false,
@@ -164,6 +165,7 @@ class ShareItem extends Model
         'is_sell' => 'boolean',
         'is_give' => 'boolean',
         'is_clan_warehouse_allowed' => 'boolean',
+        'is_warehouse_allowed' => 'boolean',
         'is_droppable' => 'boolean',
         'is_stackable' => 'boolean',
         'is_active' => 'boolean',

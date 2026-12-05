@@ -21,6 +21,7 @@ final class EnsureEmailIsVerified
         'verification.complete',
         'verification.resend',
         'logout',
+        'admin.impersonation.return',
     ];
 
     public function handle(Request $request, Closure $next): Response

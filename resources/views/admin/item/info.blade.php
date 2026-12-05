@@ -285,6 +285,13 @@
                                                 </select>
                                             </div>
                                             <div class="form-group">
+                                                <label class="col-form-label">Можно положить в хранилище</label>
+                                                <select class="form-control" name="is_warehouse_allowed">
+                                                    <option value="1" @selected($item->is_warehouse_allowed)>Да</option>
+                                                    <option value="0" @selected(!$item->is_warehouse_allowed)>Нет</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
                                                 <label class="col-form-label">Можно выбросить</label>
                                                 <select class="form-control" name="is_droppable">
                                                     <option value="1" @selected($item->is_droppable)>Да</option>

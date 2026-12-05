@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\PlayerController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Support\Facades\Route;
@@ -44,3 +45,7 @@ Route::get('/artifact_info.php', function (): mixed {
 });
 
 Route::middleware('auth')->group(function (): void {});
+
+Route::post('/admin/impersonation/return', [PlayerController::class, 'returnFromImpersonation'])
+    ->middleware('auth')
+    ->name('admin.impersonation.return');

@@ -39,6 +39,7 @@ class WarehouseController extends Controller
             if ($request->expectsJson()) {
                 return response()->json([
                     'message' => __($result->message), 'success' => $result->ok,
+                    'storedItems' => $result->items,
                     'page' => $this->presenter->personal($this->getPutPage->execute($user, $warehouse), 'put'),
                 ]);
             }

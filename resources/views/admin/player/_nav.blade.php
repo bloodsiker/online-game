@@ -3,6 +3,8 @@
     $items = [
         'edit' => ['route' => 'admin.player.info', 'label' => 'Редактирование', 'badge' => null],
         'backpack' => ['route' => 'admin.player.backpack', 'label' => 'Рюкзак', 'badge' => $nav['backpack'] ?? null],
+        'warehouses' => ['route' => 'admin.player.warehouses', 'label' => 'Хранилище', 'badge' => $nav['warehouses'] ?? null],
+        'bank' => ['route' => 'admin.player.bank', 'label' => 'Банк', 'badge' => null],
         'skills' => ['route' => 'admin.player.skills', 'label' => 'Навыки', 'badge' => $nav['skills'] ?? null],
         'reputations' => ['route' => 'admin.player.reputations', 'label' => 'Репутации', 'badge' => $nav['reputations'] ?? null],
         'quests' => ['route' => 'admin.player.quests', 'label' => 'Квесты', 'badge' => $nav['quests'] ?? null],
@@ -23,6 +25,12 @@
                     @endif
                 </a>
             @endforeach
+            <form action="{{ route('admin.player.impersonate', $player) }}" method="post" class="mb-0 ml-md-auto">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-warning">
+                    Войти как игрок
+                </button>
+            </form>
         </div>
     </div>
 </div>

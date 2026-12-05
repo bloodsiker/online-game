@@ -19,6 +19,7 @@ class EloquentWarehouseInventoryRepository implements WarehouseInventoryReposito
             ->join('share_items', 'items.share_item_id', '=', 'share_items.id')
             ->where('backpacks.user_id', $userId)
             ->where('equipped', 0)
+            ->where('share_items.is_warehouse_allowed', true)
             ->orderBy('share_items.type', 'desc')
             ->get();
     }
@@ -32,6 +33,7 @@ class EloquentWarehouseInventoryRepository implements WarehouseInventoryReposito
             ->where('backpacks.user_id', $userId)
             ->whereIn('backpacks.item_id', $itemIds)
             ->where('equipped', 0)
+            ->where('share_items.is_warehouse_allowed', true)
             ->get();
     }
 

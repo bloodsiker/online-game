@@ -335,6 +335,9 @@ Route::get('/player/{player}/mutes', [PlayerController::class, 'mutes'])->name('
 Route::get('/player/{player}/logins', [PlayerController::class, 'logins'])->name('player.logins');
 Route::get('/player/{player}/detention', [PlayerController::class, 'detention'])->name('player.detention');
 Route::get('/player/{player}/backpack', [PlayerController::class, 'backpack'])->name('player.backpack');
+Route::get('/player/{player}/warehouses', [PlayerController::class, 'warehouses'])->name('player.warehouses');
+Route::get('/player/{player}/bank', [PlayerController::class, 'bank'])->name('player.bank');
+Route::post('/player/{player}/impersonate', [PlayerController::class, 'impersonate'])->name('player.impersonate');
 Route::get('/player/{player}/quests', [PlayerController::class, 'quests'])->name('player.quests');
 Route::post('/player/{player}/level-up', [PlayerController::class, 'levelUp'])->name('player.level_up');
 Route::post('/player/{player}/backpack/add', [PlayerController::class, 'backpackAdd'])->name('player.backpack.add');

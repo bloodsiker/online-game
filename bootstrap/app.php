@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\InjectAdminImpersonationBanner;
 use App\Modules\Auth\Presentation\Http\Middleware\EnsureEmailIsVerified;
 use App\Modules\Auth\Presentation\Http\Middleware\EnsureSingleLoginSession;
 use App\Modules\Auth\Presentation\Http\Responses\ExpiredSessionResponse;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AddQueuedCookiesToResponse::class,
             StartSession::class,
             EnsureSingleLoginSession::class,
+            InjectAdminImpersonationBanner::class,
             ShareErrorsFromSession::class,
             ValidateCsrfToken::class,
             SubstituteBindings::class,

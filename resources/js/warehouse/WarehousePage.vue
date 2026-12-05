@@ -21,6 +21,13 @@ const { page, busy, stale, message, failed, notice, follow, navigate, mutate, re
     fallback: props.initialPage.labels['Не удалось обновить хранилище.'],
     result(data) {
         if (data.success === true) deliveryDialog.value?.close();
+        if (page.value.mode === 'put' && Array.isArray(data.storedItems) && data.storedItems.length > 0) {
+            const lines = data.storedItems.map(item => `${item.name} — ${item.count} ${t('шт.')}`);
+            window.top.openGameMessageModal?.({
+                title: t('Оставлены на хранение'),
+                message: lines.join('\n'),
+            });
+        }
         if (data.wallet) window.parent.sendToFrame?.('character-frame', data.wallet, window.location.origin);
     },
     applied(next) {

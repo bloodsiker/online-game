@@ -20,8 +20,11 @@ use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\Prison\Application\Services\DetentionService;
 use App\Modules\Structure\Prison\Infrastructure\Persistence\Models\PlayerDetention;
+use App\Modules\Structure\Warehouse\Infrastructure\Persistence\Models\Warehouse;
+use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class PlayerController extends Controller
@@ -74,6 +77,38 @@ class PlayerController extends Controller
         ]);
     }
 
+    public function impersonate(Request $request, Player $player): RedirectResponse
+    {
+        $admin = $request->user();
+        abort_unless($admin?->is_admin, 403);
+
+        $target = $player->user;
+        abort_if($target === null, 404, 'У персонажа нет аккаунта.');
+
+        $request->session()->put('admin_impersonator_id', (int) $admin->id);
+        $request->session()->put('admin_impersonator_player_id', (int) $admin->player_id);
+        Auth::guard('web')->login($target);
+        $request->session()->regenerate();
+
+        return redirect()->route('index')->with('success', 'Вы вошли в игру как '.$target->name.'.');
+    }
+
+    public function returnFromImpersonation(Request $request): RedirectResponse
+    {
+        $adminId = (int) $request->session()->get('admin_impersonator_id', 0);
+        $admin = $adminId > 0 ? User::query()->find($adminId) : null;
+        abort_unless($admin?->is_admin, 403, 'Не удалось восстановить аккаунт администратора.');
+
+        $playerId = (int) $request->session()->get('admin_impersonator_player_id', 0);
+        $request->session()->forget(['admin_impersonator_id', 'admin_impersonator_player_id']);
+        Auth::guard('web')->login($admin);
+        $request->session()->regenerate();
+
+        return $playerId > 0
+            ? redirect()->route('admin.player.info', $playerId)
+            : redirect()->route('admin.players');
+    }
+
     public function skills(Player $player): mixed
     {
         return view('admin.player.skills', $this->pageData($player));
@@ -121,6 +156,7 @@ class PlayerController extends Controller
             ->values();
 
         $backpackCount = Backpack::query()->where('user_id', $player->user_id)->count();
+        $user = $player->user;
 
         $communicationMutes = UserCommunicationMute::query()
             ->where('user_id', $player->user_id)
@@ -168,6 +204,8 @@ class PlayerController extends Controller
 
         $nav = [
             'backpack' => $backpackCount,
+            'warehouses' => Warehouse::query()->where('user_id', $player->user_id)->count(),
+            'bank' => $user !== null && ($user->bank_account || (int) $user->bank_balance > 0),
             'skills' => $player->skills->count(),
             'reputations' => $playerReputations->count(),
             'quests' => \DB::table('quest_players')->where('player_id', $player->id)->where('status', 'in_progress')->count(),
@@ -202,6 +240,40 @@ class PlayerController extends Controller
             ->get();
 
         return view('admin.player.backpack', ['player' => $player, 'backpack' => $backpack, 'nav' => $this->pageData($player)['nav']]);
+    }
+
+    public function warehouses(Player $player): mixed
+    {
+        $warehouses = Warehouse::query()
+            ->with(['structure.location.map', 'item.itemInfo'])
+            ->where('user_id', $player->user_id)
+            ->whereNull('delivery_id')
+            ->orderBy('structure_id')
+            ->orderBy('id')
+            ->get()
+            ->groupBy(fn (Warehouse $item): int => (int) $item->structure_id);
+
+        $structures = Structure::query()
+            ->where('type', Structure::TYPE_WAREHOUSE)
+            ->whereIn('id', $warehouses->keys())
+            ->with('location.map')
+            ->get()
+            ->keyBy('id');
+
+        return view('admin.player.warehouses', [
+            'player' => $player,
+            'warehouses' => $warehouses,
+            'structures' => $structures,
+            'nav' => $this->pageData($player)['nav'],
+        ]);
+    }
+
+    public function bank(Player $player): mixed
+    {
+        return view('admin.player.bank', [
+            'player' => $player->load('user'),
+            'nav' => $this->pageData($player)['nav'],
+        ]);
     }
 
     public function quests(Player $player): mixed

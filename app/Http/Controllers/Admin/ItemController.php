@@ -821,6 +821,7 @@ class ItemController extends Controller
         $item->is_auction_sellable = (bool) $request->input('is_auction_sellable', false);
         $item->is_give = (bool) $request->input('is_give', true);
         $item->is_clan_warehouse_allowed = (bool) $request->input('is_clan_warehouse_allowed', true);
+        $item->is_warehouse_allowed = (bool) $request->input('is_warehouse_allowed', true);
         $item->is_droppable = (bool) $request->input('is_droppable', true);
         $item->is_stackable = $type->isEquipment() || $type === ShareItemType::CHEST
             ? false
@@ -834,6 +835,7 @@ class ItemController extends Controller
             $item->is_auction_sellable = false;
             $item->is_give = false;
             $item->is_clan_warehouse_allowed = false;
+            $item->is_warehouse_allowed = false;
             $item->is_droppable = false;
             $item->is_stackable = false;
             $item->is_slot_usable = false;

@@ -9,5 +9,6 @@ final readonly class WarehouseResultDTO
     public function __construct(
         public bool $ok,
         public string $message,
+        public array $items = [],
     ) {}
 }
