@@ -23,7 +23,7 @@ final class SendClanMemberOnlineMessage
 
         $this->chatService->sendClanNotice(
             $event->clanId,
-            new LocalizedChatMessage('chat.clan_member_online', [
+            LocalizedChatMessage::forSex('chat.clan_member_online', $user->profile?->sex, [
                 'member' => new LocalizedChatMessage('chat.party_member', [
                     'name' => $user->name,
                     'level' => (int) ($user->player?->lvl ?? 0),

@@ -17,7 +17,7 @@ class SendMedalEarnedSystemMessage
         $player = $event->player;
 
         $this->chatService->sendSystem(
-            new LocalizedChatMessage($event->isFeat ? 'chat.medal_feat' : 'chat.medal', [
+            LocalizedChatMessage::forSex($event->isFeat ? 'chat.medal_feat' : 'chat.medal', $player->user?->profile?->sex, [
                 'user_id' => $player->user_id,
                 'medal' => LocalizedChatMessage::contentName($event->tier, $event->isFeat ? 'feat_medal_name' : 'medal_name'),
                 'reputation' => LocalizedChatMessage::contentName($event->tier->reputation),

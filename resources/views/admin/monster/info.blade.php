@@ -89,6 +89,22 @@
                                                 @endif
                                             </div>
                                             <div class="form-group">
+                                                <label class="col-form-label">Миниатюра</label>
+                                                @if($monster->thumbnail)
+                                                    <div class="mb-1">
+                                                        <img src="{{ $monster->thumbnail }}" alt=""
+                                                             style="width:100px;height:100px;object-fit:contain;border:1px solid #ddd;border-radius:4px;background:#f5f5f5;">
+                                                    </div>
+                                                @endif
+                                                <input type="file" class="form-control mt-1" name="thumbnail" accept="image/*">
+                                                @if($monster->getRawOriginal('thumbnail'))
+                                                    <div class="checkbox-custom checkbox-danger mt-1">
+                                                        <input type="checkbox" id="monster-delete-thumbnail" name="delete_thumbnail" value="1">
+                                                        <label for="monster-delete-thumbnail">Удалить миниатюру</label>
+                                                    </div>
+                                                @endif
+                                            </div>
+                                            <div class="form-group">
                                                 <label class="col-form-label">Босс</label>
                                                 <select class="form-control" name="is_boss">
                                                     <option value="0" @selected(!$monster->is_boss)>Нет</option>

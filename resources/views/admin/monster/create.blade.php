@@ -31,6 +31,10 @@
                                     <input type="file" class="form-control" name="image" id="monster-image" accept="image/*">
                                 </div>
                                 <div class="form-group">
+                                    <label class="col-form-label">Миниатюра</label>
+                                    <input type="file" class="form-control" name="thumbnail" accept="image/*">
+                                </div>
+                                <div class="form-group">
                                     <label class="col-form-label">Босс</label>
                                     <select class="form-control" name="is_boss">
                                         <option value="0" @selected(old('is_boss', '0') === '0')>Нет</option>

@@ -32,7 +32,7 @@ class DeclineClanInvite
         $joinRequest->update(['chat_message_id' => null]);
         $this->chatService->sendClanNotice(
             (int) $joinRequest->clan_id,
-            new LocalizedChatMessage('chat.clan_declined', ['member' => $this->memberLabel($user)]),
+            LocalizedChatMessage::forSex('chat.clan_declined', $user->profile?->sex, ['member' => $this->memberLabel($user)]),
         );
     }
 

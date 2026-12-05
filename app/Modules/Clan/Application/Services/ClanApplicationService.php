@@ -35,7 +35,7 @@ final readonly class ClanApplicationService
 
         $this->chatService->sendClanNotice(
             (int) $clan->id,
-            new LocalizedChatMessage('chat.clan_application_received', [
+            LocalizedChatMessage::forSex('chat.clan_application_received', $applicant->profile?->sex, [
                 'member' => $this->memberLabel($applicant),
             ]),
         );
@@ -82,7 +82,7 @@ final readonly class ClanApplicationService
 
         $this->chatService->sendClanNotice(
             (int) $clan->id,
-            new LocalizedChatMessage('chat.clan_joined', ['member' => $this->memberLabel($member)]),
+            LocalizedChatMessage::forSex('chat.clan_joined', $member->profile?->sex, ['member' => $this->memberLabel($member)]),
         );
     }
 

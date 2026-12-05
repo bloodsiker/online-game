@@ -24,7 +24,7 @@ class Npc extends Model
 
     public array $translatable = ['name', 'description'];
 
-    protected $fillable = ['name', 'description', 'image', 'location_id', 'hide_location', 'is_active'];
+    protected $fillable = ['name', 'description', 'image', 'thumbnail', 'location_id', 'hide_location', 'is_active'];
 
     protected $casts = [
         'hide_location' => 'boolean',
@@ -36,6 +36,11 @@ class Npc extends Model
         static::creating(function (Npc $npc): void {
             $npc->uuid ??= (string) Str::uuid();
         });
+    }
+
+    protected function thumbnail(): Attribute
+    {
+        return Attribute::make(get: fn (?string $value) => resolve_storage_image_url($value));
     }
 
     protected function image(): Attribute

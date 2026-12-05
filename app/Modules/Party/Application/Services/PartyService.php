@@ -144,7 +144,7 @@ class PartyService
 
         $this->chatService->sendSystemToParty(
             (int) $invite->party_id,
-            new LocalizedChatMessage('chat.party_joined', ['member' => $this->partyMemberLabel($user)]),
+            LocalizedChatMessage::forSex('chat.party_joined', $user->profile?->sex, ['member' => $this->partyMemberLabel($user)]),
         );
     }
 
@@ -160,7 +160,7 @@ class PartyService
         $this->removeInviteChatMessage($user, $invite);
         $this->chatService->sendSystemToParty(
             (int) $invite->party_id,
-            new LocalizedChatMessage('chat.party_declined', ['member' => $this->partyMemberLabel($user)]),
+            LocalizedChatMessage::forSex('chat.party_declined', $user->profile?->sex, ['member' => $this->partyMemberLabel($user)]),
         );
     }
 
@@ -192,7 +192,7 @@ class PartyService
 
         $this->chatService->sendSystemToParty(
             $partyId,
-            new LocalizedChatMessage('chat.party_kicked', ['member' => $kicked ? $this->partyMemberLabel($kicked) : $kickedName]),
+            LocalizedChatMessage::forSex('chat.party_kicked', $kicked?->profile?->sex, ['member' => $kicked ? $this->partyMemberLabel($kicked) : $kickedName]),
         );
 
         if ($kickedName !== null) {
@@ -222,7 +222,7 @@ class PartyService
         $this->partyRepository->removeMember($partyId, $userId);
 
         if ($leftName !== null) {
-            $this->broadcastToMembers($partyId, new LocalizedChatMessage('chat.party_left', ['member' => $this->partyMemberLabel(Auth::user())]));
+            $this->broadcastToMembers($partyId, LocalizedChatMessage::forSex('chat.party_left', Auth::user()?->profile?->sex, ['member' => $this->partyMemberLabel(Auth::user())]));
         }
     }
 

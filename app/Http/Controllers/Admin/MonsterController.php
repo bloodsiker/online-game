@@ -438,6 +438,15 @@ class MonsterController extends Controller
             $this->deleteStorageImage($monster->getRawOriginal('image'));
             $monster->image = null;
         }
+
+        if ($request->hasFile('thumbnail')) {
+            $oldThumbnail = $monster->getRawOriginal('thumbnail');
+            $monster->thumbnail = $this->imageStorage->storeOnPublicDisk($request->file('thumbnail'), 'monsters/thumbnails');
+            $this->deleteStorageImage($oldThumbnail);
+        } elseif ($request->boolean('delete_thumbnail')) {
+            $this->deleteStorageImage($monster->getRawOriginal('thumbnail'));
+            $monster->thumbnail = null;
+        }
     }
 
     private function storeImage(UploadedFile $file): string

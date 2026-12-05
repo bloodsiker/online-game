@@ -34,7 +34,7 @@ class AcceptClanInvite
         $joinRequest->update(['chat_message_id' => null]);
         $this->chatService->sendClanNotice(
             (int) $clan->id,
-            new LocalizedChatMessage('chat.clan_joined', ['member' => $this->memberLabel($user)]),
+            LocalizedChatMessage::forSex('chat.clan_joined', $user->profile?->sex, ['member' => $this->memberLabel($user)]),
         );
 
         return $clan;

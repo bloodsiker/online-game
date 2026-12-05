@@ -111,7 +111,7 @@ final class BattlePageData
             'id' => $instance->id,
             'name' => $instance->monster->name,
             'level' => $instance->monster->lvl,
-            'image' => $instance->monster->image,
+            'image' => $instance->monster->thumbnail ?: $instance->monster->image,
             'url' => route('info.monster', $instance->id),
             'hp' => ['current' => $instance->hp_now, 'max' => $instance->hp_max],
         ];

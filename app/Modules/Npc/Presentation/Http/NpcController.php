@@ -100,7 +100,7 @@ class NpcController extends Controller
             'npc' => [
                 'id' => $npc->id,
                 'name' => (string) $npc->name,
-                'image' => $npc->image ? asset($npc->image) : null,
+                'image' => ($npc->thumbnail ?: $npc->image) ? asset($npc->thumbnail ?: $npc->image) : null,
                 'description' => (string) $npc->description,
                 'url' => route('npc', ['id' => $npc->id]),
             ],

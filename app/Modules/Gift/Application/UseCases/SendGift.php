@@ -107,6 +107,6 @@ final class SendGift
         $gift = LocalizedChatMessage::contentName($shareItem);
         $this->systemMessage->toUser($recipient, $isAnonymous
             ? new LocalizedChatMessage('chat.gift_received_anonymous', ['gift' => $gift])
-            : new LocalizedChatMessage('chat.gift_received', ['gift' => $gift, 'user_id' => (int) $sender->id]));
+            : LocalizedChatMessage::forSex('chat.gift_received', $sender->profile?->sex, ['gift' => $gift, 'user_id' => (int) $sender->id]));
     }
 }

@@ -197,6 +197,15 @@ class NpcController extends Controller
             $this->deleteStorageImage($npc->getRawOriginal('image'));
             $npc->image = null;
         }
+
+        if ($request->hasFile('thumbnail')) {
+            $oldThumbnail = $npc->getRawOriginal('thumbnail');
+            $npc->thumbnail = $this->imageStorage->storeOnPublicDisk($request->file('thumbnail'), 'npc/thumbnails');
+            $this->deleteStorageImage($oldThumbnail);
+        } elseif ($request->boolean('delete_thumbnail')) {
+            $this->deleteStorageImage($npc->getRawOriginal('thumbnail'));
+            $npc->thumbnail = null;
+        }
     }
 
     /**

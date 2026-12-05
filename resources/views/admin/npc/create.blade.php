@@ -34,6 +34,10 @@
                             </div>
                             <input type="file" class="form-control" name="image" id="npc-image" accept="image/*">
                         </div>
+                        <div class="form-group">
+                            <label class="col-form-label">Миниатюра</label>
+                            <input type="file" class="form-control" name="thumbnail" accept="image/*">
+                        </div>
                         <div class="mt-3">
                             <button class="btn btn-primary">Создать</button>
                             <a href="{{ route('admin.npc') }}" class="btn btn-success">Назад</a>

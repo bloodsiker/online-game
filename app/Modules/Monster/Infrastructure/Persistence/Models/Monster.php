@@ -29,7 +29,7 @@ class Monster extends Model implements FightHitInterface
     public array $translatable = ['name', 'description'];
 
     protected $fillable = [
-        'lvl', 'name', 'description', 'image', 'hp', 'armor', 'dodge', 'critical', 'min_dmg', 'max_dmg', 'aggression',
+        'lvl', 'name', 'description', 'image', 'thumbnail', 'hp', 'armor', 'dodge', 'critical', 'min_dmg', 'max_dmg', 'aggression',
         'passive_type', 'passive_value', 'exp', 'min_money', 'max_money', 'attack_type', 'attack_style', 'magic_attack',
         'magic_power_coefficient', 'magic_resistance', 'is_boss', 'does_not_regenerate_hp', 'is_training_dummy', 'respawn_min_minutes', 'respawn_max_minutes',
     ];
@@ -47,6 +47,11 @@ class Monster extends Model implements FightHitInterface
         'passive_type' => CombatPassiveType::class,
         'respawn_at' => 'datetime',
     ];
+
+    protected function thumbnail(): Attribute
+    {
+        return Attribute::make(get: fn (?string $value) => resolve_storage_image_url($value));
+    }
 
     protected function image(): Attribute
     {

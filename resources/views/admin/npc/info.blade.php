@@ -56,6 +56,22 @@
                                 </div>
                             @endif
                         </div>
+                        <div class="form-group">
+                            <label class="col-form-label">Миниатюра</label>
+                            @if($npc->thumbnail)
+                                <div class="mb-1">
+                                    <img src="{{ $npc->thumbnail }}" alt=""
+                                         style="width:64px;height:64px;object-fit:contain;border:1px solid #ddd;border-radius:4px;background:#f5f5f5;">
+                                </div>
+                            @endif
+                            <input type="file" class="form-control mt-1" name="thumbnail" accept="image/*">
+                            @if($npc->getRawOriginal('thumbnail'))
+                                <div class="checkbox-custom checkbox-danger mt-1">
+                                    <input type="checkbox" id="npc-delete-thumbnail" name="delete_thumbnail" value="1">
+                                    <label for="npc-delete-thumbnail">Удалить миниатюру</label>
+                                </div>
+                            @endif
+                        </div>
                         <div class="mt-3">
                             <button class="btn btn-primary">Сохранить</button>
                             <a href="{{ route('admin.npc') }}" class="btn btn-success">Назад</a>
