@@ -150,7 +150,8 @@ final class BattlePageData
                 'id' => $active->id,
                 // Эффекты механик босса (например, оглушение) бывают без записи в effects — тогда берём тип.
                 'name' => $active->effect ? (string) $active->effect->name : __((string) $active->type?->label()),
-                'description' => $active->effect?->description ? strip_tags((string) $active->effect->description) : null,
+                // HTML из админки — как в тултипе эффектов героя.
+                'description' => $active->effect?->description ? (string) $active->effect->description : null,
                 'image' => $active->effect?->image,
                 'emoji' => $active->type?->emoji(),
                 'positive' => $active->effect

@@ -35,12 +35,28 @@ function formatTime(seconds) {
     return `${seconds}${t('с')}`;
 }
 
-function effectTitle(effect) {
-    const time = remaining(effect);
-    const parts = [effect.name + (effect.stacks > 1 ? ` ×${effect.stacks}` : '')];
-    if (effect.description) parts.push(effect.description);
-    parts.push(`${t('Осталось')}: ${formatTime(time)}`);
-    return parts.join('\n');
+// Время в тултипе — в формате тултипа эффектов героя («1м 5с»).
+function formatLong(seconds) {
+    if (seconds === null) return '∞';
+    if (seconds >= 3600) return `${Math.floor(seconds / 3600)}${t('ч')} ${Math.floor((seconds % 3600) / 60)}${t('м')}`;
+    if (seconds >= 60) return `${Math.floor(seconds / 60)}${t('м')} ${seconds % 60}${t('с')}`;
+    return `${seconds}${t('с')}`;
+}
+
+// Тултип position: fixed — не обрезается рамкой панели; ставим над иконкой, в пределах окна.
+function positionTooltip(event) {
+    const item = event.currentTarget;
+    const tip = item.querySelector('.bp-effect-tooltip');
+    if (!tip) return;
+    const padding = 6;
+    const gap = 7;
+    const icon = item.getBoundingClientRect();
+    const width = tip.offsetWidth;
+    const height = tip.offsetHeight;
+    const left = Math.min(Math.max(padding, icon.left + (icon.width - width) / 2), Math.max(padding, window.innerWidth - width - padding));
+    const top = icon.top - height - gap >= padding ? icon.top - height - gap : icon.bottom + gap;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${Math.min(Math.max(padding, top), Math.max(padding, window.innerHeight - height - padding))}px`;
 }
 
 function hpColor(hp) {
@@ -69,11 +85,17 @@ function hpColor(hp) {
                 </div>
                 <ul v-if="visibleEffects(enemy).length" class="bp-effects" :aria-label="t('Эффекты')">
                     <li v-for="effect in visibleEffects(enemy)" :key="effect.id" class="bp-effect"
-                        :class="effect.positive ? 'bp-effect-buff' : 'bp-effect-debuff'" :title="effectTitle(effect)">
+                        :class="effect.positive ? 'bp-effect-buff' : 'bp-effect-debuff'" tabindex="0"
+                        @mouseenter="positionTooltip" @focusin="positionTooltip">
                         <img v-if="effect.image" :src="effect.image" :alt="effect.name">
                         <span v-else class="bp-effect-noimg" aria-hidden="true">{{ effect.emoji || (effect.positive ? '+' : '−') }}</span>
                         <span v-if="effect.stacks > 1" class="bp-effect-stacks">{{ effect.stacks }}</span>
                         <span class="bp-effect-time">{{ formatTime(remaining(effect)) }}</span>
+                        <span class="bp-effect-tooltip" role="tooltip">
+                            <span class="bp-effect-tooltip-name">{{ effect.name }}<template v-if="effect.stacks > 1"> ×{{ effect.stacks }}</template></span>
+                            <span class="bp-effect-tooltip-description" v-html="effect.description || t('Активный эффект.')"></span>
+                            <span class="bp-effect-tooltip-duration">{{ t('Осталось:') }} {{ formatLong(remaining(effect)) }}</span>
+                        </span>
                     </li>
                 </ul>
                 <a v-if="enemy.image && enemy.id === battle.target?.id" :href="enemy.url" class="bp-target-image" @click="openFightInfo">

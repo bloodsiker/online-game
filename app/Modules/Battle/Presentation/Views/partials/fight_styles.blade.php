@@ -145,6 +145,13 @@
     .bp-effect-time { position: absolute; left: -1px; width: 24px; box-sizing: border-box; overflow: hidden; bottom: -9px; font-size: 8px; line-height: 9px; text-align: center; color: #fff; background: rgba(60, 25, 5, .85); border-radius: 2px; pointer-events: none; }
     .bp-effect-stacks { position: absolute; top: -3px; right: -3px; min-width: 9px; padding: 0 2px; font-size: 8px; line-height: 10px; color: #fff; background: #7d390e; border-radius: 5px; text-align: center; pointer-events: none; }
     .bp-effects { margin-bottom: 9px; }
+    /* Тултип как у эффектов героя (hero.css .effect-tooltip) */
+    .bp-effect-tooltip { position: fixed; z-index: 10; left: 0; top: 0; width: max-content; max-width: min(220px, calc(100vw - 12px)); max-height: calc(100vh - 12px); overflow-y: auto; padding: 6px 8px; border: 1px solid #9e6228; border-radius: 4px; background: linear-gradient(180deg, #fff0ca, #e8bd7d); box-shadow: 0 2px 7px rgba(32, 14, 3, .55), inset 0 0 0 1px rgba(255, 255, 255, .55); color: #4b2109; font-size: 10px; line-height: 1.25; text-align: left; white-space: normal; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .14s ease, transform .14s ease, visibility .14s; }
+    .bp-effect:hover .bp-effect-tooltip, .bp-effect:focus-within .bp-effect-tooltip { opacity: 1; visibility: visible; transform: translateY(0); }
+    .bp-effect:focus-visible { outline: 2px solid #7d390e; outline-offset: 1px; }
+    .bp-effect-tooltip-name { display: block; font-weight: bold; color: #6a2d0c; }
+    .bp-effect-tooltip-description { display: block; margin-top: 2px; }
+    .bp-effect-tooltip-duration { display: block; margin-top: 3px; color: #8b4a19; font-weight: bold; }
     .bp-unit-name a { color: #5a1f00; }
     .bp-unit-name a:hover { color: #8b2f00; }
     .bp-unit-name a.color-red { color: #BA0000; font-weight: bold; }
