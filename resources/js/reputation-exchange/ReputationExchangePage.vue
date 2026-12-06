@@ -198,7 +198,11 @@ const progress = computed(() => Math.max(0, Math.min(100, Number(page.value.prog
                                 <table class="coll w100 p10h p6v brd2-all"><tbody><tr class="bg_l">
                                     <td width="72"><div class="relic-frame"><img :src="imageUrl(resource.image)" class="relic-img" :alt="resource.name" :data-id="resource.shareItemId" @mouseover="showItemTooltip" @mouseout="hideItemTooltip" @click.stop="openGambleOptions(resource)"></div></td>
                                     <td><div class="exchange-item-name"><span class="relic-name" :style="{ color: resource.rarityColor }">{{ resource.name }}</span></div><div>У вас: <b class="redd">{{ resource.availableCount }}</b> шт.</div></td>
-                                    <td align="right" width="80"><button type="button" class="butt1 pointer" @click="openGambleOptions(resource)">Выбрать</button></td>
+                                    <td align="right" width="80">
+                                        <span class="butt1 pointer"><span>
+                                            <input type="button" value="Выбрать" @click.stop="openGambleOptions(resource)">
+                                        </span></span>
+                                    </td>
                                 </tr></tbody></table>
                             </td></tr>
                             <tr><td colspan="3"><img src="/img/bg/blank.gif" height="5" alt=""></td></tr>
@@ -227,7 +231,11 @@ const progress = computed(() => Math.max(0, Math.min(100, Number(page.value.prog
                         </div>
                     </form>
                 </div>
-                <div class="gamble-modal__actions"><button type="button" class="butt1 pointer" @click="closeGambleOptions">Закрыть</button></div>
+                <div class="gamble-modal__actions">
+                    <span class="butt1 pointer"><span>
+                        <input type="button" value="Закрыть" @click="closeGambleOptions">
+                    </span></span>
+                </div>
             </div></div></div>
             <div class="popup-left-bottom"><div class="popup-right-bottom"><div class="popup-bottom-center"></div></div></div>
         </div>
