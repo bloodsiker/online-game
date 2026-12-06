@@ -261,7 +261,7 @@ onUnmounted(() => {
                 <div v-if="scene.monsters.length" class="battle-description">
                     <div v-for="(monster, index) in scene.monsters" :key="monster.id">
                         <a :href="monster.infoUrl" class="color-red" :class="{ b: monster.isBoss }"
-                           @click="openInfo($event, 550)">{{ monster.name }}</a>
+                           @click="openInfo($event, 800)">{{ monster.name }}</a>
                         [<a :href="monster.attackUrl" :id="index === 0 ? 'weapon-attack' : undefined"
                             :title="index === 0 ? t('Атаковать первого монстра (Q)') : undefined"
                             @click.prevent="useGameAction(monster.attackUrl)">{{ t('атаковать') }}</a>]

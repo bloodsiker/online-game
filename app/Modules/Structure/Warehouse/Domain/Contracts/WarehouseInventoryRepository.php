@@ -55,4 +55,7 @@ interface WarehouseInventoryRepository
     public function deleteBackpackItems(int $userId, array $itemIds): void;
 
     public function createBackpackItem(int $userId, int $itemId, int $count): void;
+
+    /** Копия строки items для отделённой части стака: две ячейки не должны делить один items.id. */
+    public function duplicateItem(int $itemId): int;
 }

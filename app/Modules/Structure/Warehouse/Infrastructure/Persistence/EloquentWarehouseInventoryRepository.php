@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Structure\Warehouse\Infrastructure\Persistence;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
+use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Structure\Warehouse\Domain\Contracts\WarehouseInventoryRepository;
 use App\Modules\Structure\Warehouse\Infrastructure\Persistence\Models\Warehouse;
 use Illuminate\Database\Eloquent\Collection;
@@ -121,5 +122,13 @@ class EloquentWarehouseInventoryRepository implements WarehouseInventoryReposito
             'item_id' => $itemId,
             'count' => $count,
         ]);
+    }
+
+    public function duplicateItem(int $itemId): int
+    {
+        $copy = Item::query()->findOrFail($itemId)->replicate();
+        $copy->save();
+
+        return (int) $copy->id;
     }
 }

@@ -71,6 +71,8 @@ class PutItems
                     'structure_id' => $warehouse->id,
                     'item_id' => $item->item_id,
                     'count' => $actualCount,
+                    // Часть стака остаётся в рюкзаке — в хранилище кладём копию предмета, а не тот же items.id.
+                    'split' => $item->count > $actualCount,
                 ];
                 $newSlots++;
             }
@@ -96,7 +98,14 @@ class PutItems
             }
 
             if ($toInsert !== []) {
-                $this->inventoryRepository->insertWarehouseItems($toInsert);
+                $this->inventoryRepository->insertWarehouseItems(array_map(function (array $row): array {
+                    if ($row['split']) {
+                        $row['item_id'] = $this->inventoryRepository->duplicateItem((int) $row['item_id']);
+                    }
+                    unset($row['split']);
+
+                    return $row;
+                }, $toInsert));
             }
 
             foreach ($toSubtract as $sub) {

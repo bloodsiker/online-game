@@ -154,7 +154,7 @@ class UpgradeItemRarity
             if ($take === (int) $slot->count) {
                 $item = $slot->item;
                 $slot->delete();
-                if (! Backpack::query()->where('item_id', $item->id)->exists()) {
+                if (! $this->isItemReferencedElsewhere((int) $item->id)) {
                     $item->delete();
                 }
             } else {
@@ -167,5 +167,13 @@ class UpgradeItemRarity
         }
 
         return true;
+    }
+
+    /** Старые частичные переносы складов могли оставить один items.id сразу в нескольких ячейках. */
+    private function isItemReferencedElsewhere(int $itemId): bool
+    {
+        return Backpack::query()->where('item_id', $itemId)->exists()
+            || DB::table('warehouses')->where('item_id', $itemId)->exists()
+            || DB::table('clan_warehouses')->where('item_id', $itemId)->exists();
     }
 }

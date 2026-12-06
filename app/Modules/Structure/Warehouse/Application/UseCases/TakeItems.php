@@ -34,8 +34,9 @@ class TakeItems
             foreach ($items as $wItem) {
                 $wantCount = (int) ($takeItems[$wItem->item_id]['count'] ?? $wItem->count);
                 $actualCount = min($wantCount, $wItem->count);
+                $isPartial = $wItem->count > $actualCount;
 
-                if ($wItem->count <= $actualCount) {
+                if (! $isPartial) {
                     $this->inventoryRepository->deleteWarehouseItem($wItem);
                 } else {
                     $wItem->count -= $actualCount;
@@ -51,7 +52,11 @@ class TakeItems
                     $existing->count += $actualCount;
                     $this->inventoryRepository->saveBackpackItem($existing);
                 } else {
-                    $this->inventoryRepository->createBackpackItem($user->id, $wItem->item_id, $actualCount);
+                    // Часть стака остаётся в хранилище — в рюкзак кладём копию предмета, а не тот же items.id.
+                    $itemId = $isPartial
+                        ? $this->inventoryRepository->duplicateItem((int) $wItem->item_id)
+                        : (int) $wItem->item_id;
+                    $this->inventoryRepository->createBackpackItem($user->id, $itemId, $actualCount);
                 }
             }
         });

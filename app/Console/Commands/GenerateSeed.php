@@ -170,7 +170,7 @@ class GenerateSeed extends Command
     public function createExp()
     {
         $rows = [];
-        foreach (ExperienceCurve::table(100) as $lvl => $row) {
+        foreach (ExperienceCurve::table(ExperienceCurve::MAX_LEVEL) as $lvl => $row) {
             $rows[] = ['lvl' => $lvl, 'exp' => $row['exp'], 'exp_diff' => $row['exp_diff']];
         }
 

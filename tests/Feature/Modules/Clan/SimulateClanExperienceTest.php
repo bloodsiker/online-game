@@ -22,12 +22,12 @@ class SimulateClanExperienceTest extends TestCase
 
         $this->artisan('clan:simulate-experience', $options)
             ->expectsOutputToContain('фарм +5 lvl (зона 3% в клан) | личный опыт ×1.00')
-            ->expectsOutputToContain('347 011')
+            ->expectsOutputToContain('593 783')
             ->assertExitCode(0);
 
         $this->artisan('clan:simulate-experience', [...$options, '--experience-multiplier' => 2])
             ->expectsOutputToContain('личный опыт ×2.00')
-            ->expectsOutputToContain('906 801')
+            ->expectsOutputToContain('1 540 177')
             ->assertExitCode(0);
     }
 

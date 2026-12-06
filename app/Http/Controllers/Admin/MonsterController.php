@@ -91,6 +91,7 @@ class MonsterController extends Controller
         if ($request->isMethod('POST')) {
             $this->fillMonster($monster, $request);
             $monster->save();
+            MapMonstersCache::flush();
 
             return redirect()->back()->with('success', 'Сохранено.');
         }

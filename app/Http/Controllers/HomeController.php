@@ -69,7 +69,7 @@ class HomeController extends Controller
                 return Monster::query()
                     ->whereHas('locations', fn ($query) => $query->where('locations.map_id', $map->id))
                     ->orderBy('name->ru')
-                    ->get(['id', 'name', 'lvl', 'image', 'is_boss'])
+                    ->get(['id', 'name', 'lvl', 'thumbnail', 'image', 'is_boss'])
                     ->groupBy('name')
                     ->map(static function ($sameNameMonsters): array {
                         /** @var Monster $monster */
@@ -91,7 +91,7 @@ class HomeController extends Controller
                                 })
                                 ->values()
                                 ->all(),
-                            'image' => $monster->image,
+                            'image' => $monster->thumbnail ?: $monster->image,
                             'is_boss' => $sameNameMonsters->contains(static fn (Monster $item): bool => $item->isBoss()),
                         ];
                     })

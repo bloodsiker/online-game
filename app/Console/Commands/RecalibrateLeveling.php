@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 class RecalibrateLeveling extends Command
 {
-    protected $signature = 'game:recalibrate-leveling {--max-level=100}';
+    protected $signature = 'game:recalibrate-leveling {--max-level=200}';
 
     protected $description = 'Пересчитать таблицу опыта и мобов 1-50 уровня (см. MONSTERS) по формулам';
 

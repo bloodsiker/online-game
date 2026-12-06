@@ -14,6 +14,7 @@ use App\Modules\Clan\Domain\Models\ClanWarehouseLog;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ClanWarehouseItemTooltipStrategy;
 use App\Modules\Item\Application\ItemTooltip\Strategy\WarehouseLogItemTooltipStrategy;
+use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemContainerEntry;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
@@ -173,7 +174,8 @@ class ClanWarehouseController extends Controller
                         'clan_id' => $clan->id,
                         'structure_id' => $clanWarehouse->id,
                         'depositor_user_id' => $user->id,
-                        'item_id' => $item->item_id,
+                        // Часть стака остаётся в рюкзаке — на склад кладём копию предмета, а не тот же items.id.
+                        'item_id' => $item->count > $actualCount ? $this->duplicateItem((int) $item->item_id) : $item->item_id,
                         'count' => $actualCount,
                     ]);
                     if ($isStackable) {
@@ -346,7 +348,8 @@ class ClanWarehouseController extends Controller
                 } else {
                     $createdBackpackItem = Backpack::create([
                         'user_id' => $user->id,
-                        'item_id' => $wItem->item_id,
+                        // Часть стака остаётся на складе — в рюкзак кладём копию предмета, а не тот же items.id.
+                        'item_id' => $wItem->count > $actualCount ? $this->duplicateItem((int) $wItem->item_id) : $wItem->item_id,
                         'count' => $actualCount,
                     ]);
                     if ($isStackable) {
@@ -455,6 +458,14 @@ class ClanWarehouseController extends Controller
         $page = $this->presenter->clan($clanWarehouse, $clan, 'logs', $logs, 0, $this->collector->all(), $logs);
 
         return $this->respond($request, $page);
+    }
+
+    private function duplicateItem(int $itemId): int
+    {
+        $copy = Item::query()->findOrFail($itemId)->replicate();
+        $copy->save();
+
+        return (int) $copy->id;
     }
 
     private function respond(Request $request, array $page, array $storedItems = []): mixed
