@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Battle\Application\UseCases;
 
-use App\Modules\Battle\Domain\Enums\BattleStatus;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\ClanBossRunStage;
@@ -56,14 +55,6 @@ final class LeaveClanBossBattle
             // Leave the battle without creating a round or touching the player's
             // per-run attack batch: unused hits remain available on re-entry.
             $participant->delete();
-
-            $hasOtherParticipants = BattleDetail::query()
-                ->where('battle_id', $battle->id)
-                ->whereNotNull('user_id')
-                ->exists();
-            if (! $hasOtherParticipants) {
-                $battle->update(['status' => BattleStatus::FINISH]);
-            }
 
             return (int) $structure->id;
         });

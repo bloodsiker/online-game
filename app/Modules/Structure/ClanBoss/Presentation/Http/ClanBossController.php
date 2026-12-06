@@ -6,6 +6,7 @@ namespace App\Modules\Structure\ClanBoss\Presentation\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Battle\Application\Services\Battle\BattleOrchestrator;
+use App\Modules\Battle\Domain\Events\BattleUpdated;
 use App\Modules\Clan\Domain\Enums\ClanPermission;
 use App\Modules\Clan\Presentation\ViewData\ClanStructureResponse;
 use App\Modules\Dungeon\Application\Services\ClanBossRewardRecorder;
@@ -188,6 +189,12 @@ class ClanBossController extends Controller
 
         if ($battle === null) {
             return $this->lairResponse($request, $id, 'message', 'Босс сейчас недоступен.');
+        }
+
+        try {
+            BattleUpdated::dispatch((int) $battle->id, (int) $user->id);
+        } catch (\Throwable $exception) {
+            report($exception);
         }
 
         return ClanStructureResponse::action($request, redirect()->route('fight.clan-boss', ['id' => $battle->id]));

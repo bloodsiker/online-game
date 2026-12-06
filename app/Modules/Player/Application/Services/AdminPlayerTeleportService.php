@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Application\Services;
 
+use App\Modules\Battle\Application\Services\Combat\BattleFinishService;
 use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
 use App\Modules\Battle\Domain\Enums\BattleStatus;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
@@ -93,14 +94,9 @@ final readonly class AdminPlayerTeleportService
             $participant->status = BattleDetailStatus::DEATH;
             $participant->save();
 
-            $hasLivePlayers = BattleDetail::query()
-                ->where('battle_id', $battle->id)
-                ->whereNotNull('user_id')
-                ->where('status', BattleDetailStatus::LIFE)
-                ->exists();
-            if (! $hasLivePlayers) {
-                $battle->update(['status' => BattleStatus::FINISH]);
-            }
+            // Бой клановых боссов не закрывается без живых игроков: он общий на босса похода,
+            // иначе следующий удар клана создаст второй бой и второй журнал для того же босса.
+            app(BattleFinishService::class)->finishIfNoLivingPlayers($battle);
         }
     }
 }

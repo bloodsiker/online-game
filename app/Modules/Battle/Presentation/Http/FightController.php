@@ -107,7 +107,7 @@ class FightController extends Controller
             ->exists();
     }
 
-    public function clanBoss(int $id): View|JsonResponse
+    public function clanBoss(int $id): View|RedirectResponse|JsonResponse
     {
         $user = Auth::user();
         $battle = Battle::query()->findOrFail($id);
@@ -123,6 +123,13 @@ class FightController extends Controller
             ->where('type', Structure::TYPE_CLAN_BOSS)
             ->where('dungeon_id', $dungeon->id)
             ->firstOrFail();
+
+        if ($battle->status->isActive() && (
+            (int) $user->location_id !== (int) $battle->location_id
+            || ! $battle->detailsWithUsers()->where('user_id', $user->id)->where('status', 1)->exists()
+        )) {
+            return $this->actionResponse(redirect()->route('clan_boss', ['id' => $lair->id]));
+        }
 
         return $this->renderClanBossBattle($battle, $user, $lair);
     }
@@ -188,7 +195,6 @@ class FightController extends Controller
         }
 
         $battle = $fightDTO->getBattle();
-        $this->notifyBattle((int) $battle->id, (int) $user->id);
         $round = $fightDTO->getBattleRound();
         $player = $fightDTO->getPlayer();
         $playerDecorator = $this->statService->resolve($player);
@@ -197,6 +203,8 @@ class FightController extends Controller
         $player->loadMissing(['user' => static fn ($query) => $query->without('player')]);
 
         if ($fightDTO->isPlayerDead()) {
+            $this->notifyBattle((int) $battle->id, (int) $user->id);
+
             return $this->renderBattle('death', $this->pageData->battle($battle, $player, $playerDecorator, round: $round, result: $fightDTO));
         }
 
@@ -219,8 +227,35 @@ class FightController extends Controller
                 return redirect()->route('fight.clan-boss', ['id' => $id]);
             }
 
+            $run = $context['detail']->locationMonster?->clanBossStageState?->run;
+            if ($battle->status->isActive() && $run !== null) {
+                $batch = $this->clanBossService->playerAttackBatchStatus($run, $user);
+                if ($batch['hits_left'] === 0 && $batch['cooldown_until'] !== null) {
+                    try {
+                        $lairId = $this->leaveClanBossBattle->execute($user, $id);
+                        $this->notifyBattle($id, (int) $user->id);
+
+                        return redirect()->route('clan_boss', ['id' => $lairId])->with('message', __(
+                            'Вы использовали все удары. Пакет ударов восстановится через :duration.',
+                            ['duration' => format_game_duration((int) max(0, now()->diffInSeconds($batch['cooldown_until'], false)))],
+                        ));
+                    } catch (\RuntimeException $exception) {
+                        if ($exception instanceof \PDOException) {
+                            throw $exception;
+                        }
+
+                        // Another player may have finished the boss after this round.
+                        return redirect()->route('fight.clan-boss', ['id' => $id]);
+                    }
+                }
+            }
+
+            $this->notifyBattle($id, (int) $user->id);
+
             return $this->renderClanBossBattle($battle, $user, $context['lair'], $round, $fightDTO);
         }
+
+        $this->notifyBattle((int) $battle->id, (int) $user->id);
 
         return $this->renderBattle('attack', $this->pageData->battle(
             $battle, $player, $playerDecorator, $randomAttackedMonster, $round, $fightDTO, hitsLeft: $hitsLeft,
@@ -243,6 +278,10 @@ class FightController extends Controller
             return redirect()->route('location')->with('message', __('Этот противник больше недоступен.'));
         }
         $this->notifyBattle((int) $battle->id, (int) $user->id);
+
+        if ($this->clanBossDetailForBattle($battle) !== null) {
+            return $this->actionResponse(redirect()->route('fight.clan-boss', ['id' => $battle->id]));
+        }
 
         $randomAttackedMonster = BattleDetail::with(['locationMonster.monster'])
             ->where(['battle_id' => $battle->id, 'location_monster_id' => $id])
@@ -275,16 +314,17 @@ class FightController extends Controller
             ->groupBy('user_id')
             ->pluck('total_damage', 'user_id');
 
-        $participants = BattleDetail::query()
-            ->with('user.player')
-            ->where('battle_id', $id)
-            ->whereNotNull('user_id')
-            ->get()
-            ->unique('user_id')
-            ->filter(static fn (BattleDetail $detail): bool => $detail->user !== null)
-            ->map(fn (BattleDetail $detail): array => [
-                'user' => $detail->user,
-                'damage' => (int) ($damageByUser[$detail->user_id] ?? 0),
+        $participantIds = $battle->detailsWithUsers()->pluck('user_id');
+        if ($battle->detailsWithMonsters()->whereHas(
+            'locationMonster', fn ($query) => $query->whereNotNull('clan_boss_stage_state_id'),
+        )->exists()) {
+            $participantIds = $participantIds->merge($rounds->pluck('user_id'))->merge($damageByUser->keys());
+        }
+
+        $participants = User::query()->whereKey($participantIds->filter()->unique()->values()->all())->get()
+            ->map(fn (User $user): array => [
+                'user' => $user,
+                'damage' => (int) ($damageByUser[$user->id] ?? 0),
             ])
             ->sortByDesc('damage')
             ->values();

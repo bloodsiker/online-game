@@ -6,6 +6,9 @@ namespace App\Modules\Dungeon\Application\Services;
 
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Battle\Application\DTOs\AttackResultDTO;
+use App\Modules\Battle\Domain\Enums\BattleStatus;
+use App\Modules\Battle\Domain\Events\BattleUpdated;
+use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Clan\Domain\Enums\ClanPermission;
 use App\Modules\Clan\Domain\Models\Clan;
@@ -462,7 +465,7 @@ final class ClanBossService
             ->each(function (ClanBossRun $run) use (&$processed): void {
                 DB::transaction(function () use ($run): void {
                     $this->expireRun($run);
-                });
+                }, attempts: 3);
                 $processed++;
             });
 
@@ -594,6 +597,20 @@ final class ClanBossService
         MonsterOnLocation::query()
             ->whereKey($stageState->monster_on_location_id)
             ->update(['active' => 0]);
+
+        $battles = Battle::query()->where('status', BattleStatus::ACTIVE)
+            ->whereHas('details', fn ($query) => $query->where('location_monster_id', $stageState->monster_on_location_id));
+
+        foreach ((clone $battles)->orderBy('id')->lockForUpdate()->pluck('id') as $battleId) {
+            Battle::query()->whereKey($battleId)->update(['status' => BattleStatus::FINISH]);
+            DB::afterCommit(static function () use ($battleId): void {
+                try {
+                    BattleUpdated::dispatch((int) $battleId, null);
+                } catch (\Throwable $exception) {
+                    report($exception);
+                }
+            });
+        }
     }
 
     private function assertClanCooldownPassed(DungeonStage $stage, int $clanId): void

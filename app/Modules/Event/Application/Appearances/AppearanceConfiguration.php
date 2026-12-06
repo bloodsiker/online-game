@@ -97,8 +97,8 @@ final class AppearanceConfiguration
         foreach (['ru', 'uk'] as $locale) {
             $translation = $data['text'][$locale];
             preg_match_all('/:[a-z_]+/i', $translation, $matches);
-            if (array_diff($matches[0], [':territory', ':item', ':monster', ':player', ':players']) || $translation !== strip_tags($translation)) {
-                throw ValidationException::withMessages(['text.'.$locale => 'Разрешён обычный текст и переменные :territory, :item, :monster, :player, :players.']);
+            if (array_diff($matches[0], [':territory', ':item', ':monster', ':player', ':players', ':player_pick', ':player_find']) || $translation !== strip_tags($translation)) {
+                throw ValidationException::withMessages(['text.'.$locale => 'Разрешён обычный текст и переменные :territory, :item, :monster, :player, :players, :player_pick, :player_find.']);
             }
         }
         DB::transaction(function () use ($appearance, $variantId, $data): void {

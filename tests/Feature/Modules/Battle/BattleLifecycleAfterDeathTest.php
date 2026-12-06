@@ -47,6 +47,11 @@ class BattleLifecycleAfterDeathTest extends TestCase
             $table->unsignedTinyInteger('status')->default(1);
             $table->timestamps();
         });
+        Schema::create('monster_on_locations', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('clan_boss_stage_state_id')->nullable();
+            $table->boolean('active')->default(true);
+        });
         Schema::create('battle_rounds', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('battle_id');

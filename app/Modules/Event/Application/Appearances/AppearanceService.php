@@ -90,7 +90,8 @@ final class AppearanceService
         $snapshot['finder_user_id'] = (int) $user->id;
         $run->snapshot = $snapshot;
         $run->save();
-        $this->announce($run, 'success', $user->name, [app(AppearanceAnnouncement::class)->member($user)]);
+        $user->loadMissing('profile');
+        $this->announce($run, 'success', $user->name, [app(AppearanceAnnouncement::class)->member($user)], $user->profile?->sex);
         $this->scheduleAfterCompletion($run);
     }
 
@@ -216,10 +217,14 @@ final class AppearanceService
         return sprintf('Завершено появлений: %d. Запущено: %d.', $expired, $started);
     }
 
-    private function announce(AppearanceRun $run, string $phase, string $player = '', ?array $members = null): void
+    private function announce(AppearanceRun $run, string $phase, string $player = '', ?array $members = null, ?string $playerSex = null): void
     {
         $variants = $run->snapshot['messages'][$phase];
         $index = random_int(0, count($variants) - 1);
+        $variant = $variants[$index];
+        if ($run->type === 'item' && $phase === 'success') {
+            $variant = AppearancePlayerGrammar::normalizeItemSuccess($variant);
+        }
         $translations = [];
         foreach (['ru', 'uk'] as $locale) {
             $snapshot = $run->snapshot;
@@ -228,18 +233,19 @@ final class AppearanceService
             if ($run->type === 'item' && $quantity > 1) {
                 $targetName .= ' ('.$quantity.' шт.)';
             }
-            $translations[$locale] = strtr($variants[$index][$locale], [
+            $translations[$locale] = strtr($variant[$locale], [
                 ':territory' => $snapshot['territory'][$locale] ?? $snapshot['territory']['ru'] ?? '',
                 ':item' => $targetName,
                 ':monster' => $snapshot['target'][$locale] ?? $snapshot['target']['ru'] ?? '',
                 ':players' => $player, ':player' => $player,
+                ...AppearancePlayerGrammar::tokens($playerSex, $locale),
             ]);
         }
         $announcements = $run->announcements ?? [];
         $announcements[$phase] = ['variant' => $index, 'text' => $translations];
         $run->announcements = $announcements;
         $run->save();
-        app(ChatService::class)->sendSystem(app(AppearanceAnnouncement::class)->build($run, $variants[$index], $player, $members), type: ChatMessageType::Appearance);
+        app(ChatService::class)->sendSystem(app(AppearanceAnnouncement::class)->build($run, $variant, $player, $members, $playerSex), type: ChatMessageType::Appearance);
     }
 
     private function require(bool $condition, string $message): void

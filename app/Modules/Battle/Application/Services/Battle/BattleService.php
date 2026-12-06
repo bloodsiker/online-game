@@ -6,6 +6,7 @@ use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
 use App\Modules\Battle\Infrastructure\Persistence\BattleRepository;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
+use App\Modules\Dungeon\Application\Services\ClanBossService;
 use App\Modules\Dungeon\Application\UseCases\AdvanceSurvivalWave;
 use App\Modules\Dungeon\Application\UseCases\GetActiveDungeonSession;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
@@ -18,6 +19,7 @@ use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class BattleService
 {
@@ -199,13 +201,21 @@ class BattleService
 
     public function attackMonster(Location $location, int $id): ?Battle
     {
-        return $this->enterAtomically($location, fn (User $user) => $this->attackMonsterLocked($location, $id, $user));
+        $clanBossInstanceId = MonsterOnLocation::query()->whereKey($id)->whereNotNull('clan_boss_stage_state_id')->exists()
+            ? $id
+            : null;
+
+        return $this->enterAtomically(
+            $location,
+            fn (User $user) => $this->attackMonsterLocked($location, $id, $user),
+            $clanBossInstanceId,
+        );
     }
 
-    private function enterAtomically(Location $location, callable $enter): ?Battle
+    private function enterAtomically(Location $location, callable $enter, ?int $clanBossInstanceId = null): ?Battle
     {
         $actor = Auth::user();
-        $active = $this->battleRepository->findActiveBattleOnLocation($location);
+        $active = $this->battleRepository->findActiveBattleOnLocation($location, excludeClanBoss: true, clanBossInstanceId: $clanBossInstanceId);
         $ids = $active === null ? [$actor->id] : app(BattleActionLocks::class)->userIds($active->id, $actor->id);
 
         return DB::transaction(function () use ($location, $actor, $ids, $enter): ?Battle {
@@ -249,12 +259,10 @@ class BattleService
         // На локации бой может уже идти: моб напал первым или дерётся другой
         // игрок. Заводить второй бой нельзя — findActiveBattleOnLocation()
         // отдаёт старший, и удары уходят не в тот бой, что показан игроку.
-        $clanBossRunId = $monsterAttacked->clan_boss_stage_state_id !== null
-            ? (int) $monsterAttacked->clanBossStageState()->value('clan_boss_run_id')
-            : null;
+        $clanBossInstanceId = $monsterAttacked->clan_boss_stage_state_id !== null ? $id : null;
         $battle = $this->battleRepository->findActiveBattleOnLocation(
             $location, $session?->dungeon_run_id, $dungeonSessionId, forUpdate: true,
-            excludeClanBoss: true, clanBossRunId: $clanBossRunId,
+            excludeClanBoss: true, clanBossInstanceId: $clanBossInstanceId,
         );
 
         // An existing battle is locked before the spawn. With no battle, the entry mutex
@@ -263,6 +271,27 @@ class BattleService
         if ($monsterAttacked === null || $monsterAttacked->hp_now <= 0) {
             return null;
         }
+        if ($clanBossInstanceId !== null) {
+            if ($user->player->hp_now <= 0) {
+                return null;
+            }
+
+            try {
+                app(ClanBossService::class)->assertCanHit($user, $monsterAttacked);
+            } catch (RuntimeException $exception) {
+                // Database errors must reach the transaction retry handler.
+                if ($exception instanceof \PDOException) {
+                    throw $exception;
+                }
+
+                return null;
+            }
+
+            if ($battle?->details()->where('user_id', $user->id)->where('status', BattleDetailStatus::LIFE)->exists()) {
+                return $battle;
+            }
+        }
+
         if ($battle instanceof Battle) {
             $this->joinExistingBattle($battle, $user);
         } else {
@@ -274,7 +303,7 @@ class BattleService
             $this->battleRepository->createBattleDetails($battle, null, $monsterAttacked);
         }
 
-        $action = sprintf('<p>Вы напали на врага - <b>%s...</b></p>', $monsterAttacked->monster->name);
+        $action = sprintf('<p>Вы напали на врага - <b>%s...</b></p>', e($monsterAttacked->monster->name));
         $this->battleRepository->createBattleRound($battle, $action, $user);
 
         return $battle;

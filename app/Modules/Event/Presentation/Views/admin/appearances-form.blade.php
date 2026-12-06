@@ -44,7 +44,7 @@
 <hr>
 <h3>Варианты сообщений</h3>
 <p>Каждый вариант хранится отдельной записью с двумя переводами. Переносы строк допустимы. Количество вариантов не ограничено.</p>
-<p>Переменные: :territory — карта, :item — предмет, :monster — монстр, :player — нашедший, :players — участники с уроном. HTML и точная локация запрещены.</p>
+<p>Переменные: :territory — карта, :item — предмет, :monster — монстр, :player — нашедший, :players — участники с уроном, :player_pick и :player_find — глаголы с учётом пола нашедшего. HTML и точная локация запрещены.</p>
 @foreach($phases as $phase => $title)
 <section class="card mb-3"><div class="card-body">
 <h4>{{ $title }} ({{ $variantPages[$phase]->total() }})</h4>

@@ -67,6 +67,12 @@ readonly class BattleFinishService
      */
     public function finishIfNoLivingPlayers(Battle $battle): bool
     {
+        if ($battle->detailsWithMonsters()->whereHas(
+            'locationMonster', fn ($query) => $query->whereNotNull('clan_boss_stage_state_id')->where('active', 1),
+        )->exists()) {
+            return false;
+        }
+
         $hasLivingPlayers = BattleDetail::query()
             ->where('battle_id', $battle->id)
             ->whereNotNull('user_id')

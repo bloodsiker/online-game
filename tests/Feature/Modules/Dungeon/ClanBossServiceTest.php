@@ -9,6 +9,7 @@ use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Battle\Application\DTOs\AttackResultDTO;
 use App\Modules\Battle\Application\UseCases\LeaveClanBossBattle;
 use App\Modules\Battle\Domain\Enums\BattleStatus;
+use App\Modules\Battle\Infrastructure\Persistence\BattleRepository;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Chat\Application\Listeners\SendClanBossRewardMessage;
@@ -84,7 +85,7 @@ class ClanBossServiceTest extends TestCase
         $this->actingAs($fixtures['leader']);
         $controller = $this->app->make(ClanBossController::class);
         foreach (['index', 'open', 'attack'] as $action) {
-            $response = $controller->{$action}($fixtures['structure']->id);
+            $response = $controller->{$action}($fixtures['structure']->id, request());
             $this->assertSame(route('location'), $response->getTargetUrl());
             $this->assertSame(__('clan.boss_tax_required'), session('message'));
         }
@@ -359,7 +360,16 @@ class ClanBossServiceTest extends TestCase
 
         $this->assertSame($fixtures['structure']->id, $structureId);
         $this->assertDatabaseMissing('battle_details', ['id' => $participant->id]);
-        $this->assertSame(BattleStatus::FINISH, $battle->fresh()->status);
+        $this->assertSame(BattleStatus::ACTIVE, $battle->fresh()->status);
+        $location = $fixtures['leader']->currentLocation;
+        $repository = app(BattleRepository::class);
+        $this->assertSame($battle->id, $repository->findActiveBattleOnLocation(
+            $location, excludeClanBoss: true, clanBossInstanceId: $boss->id,
+        )?->id);
+        $this->assertNull($repository->findActiveBattleOnLocation(
+            $location, excludeClanBoss: true, clanBossInstanceId: $boss->id + 1,
+        ));
+        $this->assertNull($repository->findActiveBattleOnLocation($location, excludeClanBoss: true));
         $this->assertSame(3, (int) $attackState->fresh()->hits_in_batch);
         $this->assertTrue($run->fresh()->isActive());
     }
@@ -418,11 +428,21 @@ class ClanBossServiceTest extends TestCase
     {
         [$service, $fixtures] = $this->makeService();
         $run = $service->openRun($fixtures['structure'], $fixtures['leader']);
+        $battle = Battle::query()->create([
+            'location_id' => $fixtures['structure']->location_id,
+            'status' => BattleStatus::ACTIVE,
+            'rounds' => 0,
+        ]);
+        BattleDetail::query()->create([
+            'battle_id' => $battle->id,
+            'location_monster_id' => $this->currentBoss($run)->id,
+        ]);
         $run->update(['expires_at' => now()->subMinute()]);
 
         $processed = $service->expireOverdue(now());
 
         $this->assertSame(1, $processed);
+        $this->assertSame(BattleStatus::FINISH, $battle->fresh()->status);
         $this->assertSame(ClanBossRun::STATUS_EXPIRED, $run->fresh()->status);
         Event::assertDispatched(ClanBossRunExpired::class, fn (ClanBossRunExpired $event): bool => $event->clanId === $fixtures['clan']->id);
     }
@@ -488,7 +508,7 @@ class ClanBossServiceTest extends TestCase
 
         $this->actingAs($fixtures['leader']);
         $this->app->instance(ClanBossService::class, $service);
-        $data = $this->app->make(ClanBossController::class)->index($fixtures['structure']->id)->getData();
+        $data = $this->app->make(ClanBossController::class)->index($fixtures['structure']->id, request())->getData();
         $this->assertSame(100, (int) $data['myContribution']->damage);
         $this->assertSame(300, $data['myRunContribution']['damage']);
         $this->assertSame(5, $data['myRunContribution']['hits']);
@@ -497,7 +517,7 @@ class ClanBossServiceTest extends TestCase
         // На новом боссе ещё нет ударов: общий вклад не исчезает.
         $run->update(['current_stage_id' => $fixtures['stage2']->id]);
         ClanBossContribution::query()->where('clan_boss_run_id', $run->id)->where('dungeon_stage_id', $fixtures['stage2']->id)->delete();
-        $data = $this->app->make(ClanBossController::class)->index($fixtures['structure']->id)->getData();
+        $data = $this->app->make(ClanBossController::class)->index($fixtures['structure']->id, request())->getData();
         $this->assertNull($data['myContribution']);
         $this->assertSame(100, $data['myRunContribution']['damage']);
         $this->assertSame(2, $data['myRunContribution']['hits']);
@@ -535,13 +555,10 @@ class ClanBossServiceTest extends TestCase
         $this->app->instance(ClanBossService::class, $service);
         $controller = $this->app->make(ClanBossController::class);
 
-        $html = $controller->index($fixtures['structure']->id)->render();
-        $this->assertStringNotContainsString('КД клана', $html);
-        $this->assertStringNotContainsString('Окно босса', $html);
-        $this->assertStringNotContainsString('Босс исчезнет:', $html);
-        $this->assertSame('Текущий', $this->stageStatusText($html, $fixtures['stage1']->id));
-        $this->assertSame('Не открыт', $this->stageStatusText($html, $fixtures['stage2']->id));
-        $this->assertSame(1, preg_match('/data-stage-duration="'.$fixtures['stage1']->id.'"[^>]*>\s*—\s*<\/td>/', $html));
+        $page = $controller->index($fixtures['structure']->id, request())->getData()['page'];
+        $this->assertSame(ClanBossRunStage::STATUS_ACTIVE, $page['stages'][0]['status']);
+        $this->assertNull($page['stages'][1]['status']);
+        $this->assertSame('—', $page['stages'][0]['duration']);
 
         $this->travel(12)->minutes();
         $boss = $this->currentBoss($run);
@@ -561,13 +578,13 @@ class ClanBossServiceTest extends TestCase
             'status' => ClanBossRunStage::STATUS_EXPIRED,
         ]);
 
-        $view = $controller->index($fixtures['structure']->id);
+        $view = $controller->index($fixtures['structure']->id, request());
         $this->assertCount(2, $view->getData()['stageStates']);
-        $html = $view->render();
-        $this->assertSame('Повержен', $this->stageStatusText($html, $fixtures['stage1']->id));
-        $this->assertSame('Текущий', $this->stageStatusText($html, $fixtures['stage2']->id));
-        $this->assertSame(1, preg_match('/data-stage-duration="'.$fixtures['stage1']->id.'"[^>]*>\s*12 минут\s*<\/td>/', $html));
-        $this->assertSame(1, preg_match('/data-stage-duration="'.$fixtures['stage2']->id.'"[^>]*>\s*—\s*<\/td>/', $html));
+        $page = $view->getData()['page'];
+        $this->assertSame(ClanBossRunStage::STATUS_KILLED, $page['stages'][0]['status']);
+        $this->assertSame(ClanBossRunStage::STATUS_ACTIVE, $page['stages'][1]['status']);
+        $this->assertSame('12 минут', $page['stages'][0]['duration']);
+        $this->assertSame('—', $page['stages'][1]['duration']);
         $this->assertSame($fixtures['stage2']->id, $view->getData()['currentState']->dungeon_stage_id);
     }
 
@@ -583,23 +600,17 @@ class ClanBossServiceTest extends TestCase
 
         foreach ([ClanBossRunStage::STATUS_SKIPPED, ClanBossRunStage::STATUS_EXPIRED] as $status) {
             $state->update(['status' => $status]);
-            $html = $controller->index($fixtures['structure']->id)->render();
-            $this->assertSame('Время вышло', $this->stageStatusText($html, $fixtures['stage1']->id));
+            $page = $controller->index($fixtures['structure']->id, request())->getData()['page'];
+            $this->assertSame($status, $page['stages'][0]['status']);
         }
 
         $run->update(['status' => ClanBossRun::STATUS_EXPIRED]);
-        $view = $controller->index($fixtures['structure']->id);
+        $view = $controller->index($fixtures['structure']->id, request());
         $this->assertTrue($view->getData()['stageStates']->isEmpty());
-        $html = $view->render();
-        $this->assertSame('—', $this->stageStatusText($html, $fixtures['stage1']->id));
-        $this->assertSame('—', $this->stageStatusText($html, $fixtures['stage2']->id));
-    }
-
-    private function stageStatusText(string $html, int $stageId): string
-    {
-        $this->assertSame(1, preg_match('/<td[^>]*data-stage-status="'.$stageId.'"[^>]*>(.*?)<\/td>/s', $html, $matches));
-
-        return trim(strip_tags($matches[1]));
+        $page = $view->getData()['page'];
+        $this->assertNull($page['run']);
+        $this->assertNull($page['stages'][0]['status']);
+        $this->assertNull($page['stages'][1]['status']);
     }
 
     public function test_kill_distributes_full_gold_budget_proportionally_to_eligible_damage(): void

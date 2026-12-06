@@ -13,8 +13,11 @@ use Illuminate\Support\Facades\Storage;
 
 final class AppearanceAnnouncement
 {
-    public function build(AppearanceRun $run, array $variant, string $player, ?array $members = null): LocalizedChatMessage
+    public function build(AppearanceRun $run, array $variant, string $player, ?array $members = null, ?string $playerSex = null): LocalizedChatMessage
     {
+        if ($run->type === 'item' && $run->status === 'found') {
+            $variant = AppearancePlayerGrammar::normalizeItemSuccess($variant);
+        }
         $snapshot = $run->snapshot;
         $item = null;
         if ($run->type === 'item') {
@@ -44,6 +47,7 @@ final class AppearanceAnnouncement
                 default => strtr($part, [
                     ':territory' => $snapshot['territory'][$locale] ?? $snapshot['territory']['ru'] ?? '',
                     ':monster' => $name,
+                    ...AppearancePlayerGrammar::tokens($playerSex, $locale),
                 ]),
             }, preg_split('/(:item|:players|:player)(?![a-z_])/u', $variant[$locale], -1, PREG_SPLIT_DELIM_CAPTURE));
         }
