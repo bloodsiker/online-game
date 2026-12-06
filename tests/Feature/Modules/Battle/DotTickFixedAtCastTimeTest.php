@@ -83,6 +83,9 @@ class DotTickFixedAtCastTimeTest extends TestCase
             $table->timestamp('expires_at')->nullable();
             $table->integer('stacks')->default(0);
             $table->float('current_value')->nullable();
+            $table->unsignedInteger('pending_log_damage')->default(0);
+            $table->unsignedInteger('pending_log_exp')->default(0);
+            $table->timestamp('last_logged_at')->nullable();
             $table->float('tick_remainder')->default(0);
             $table->timestamps();
         });

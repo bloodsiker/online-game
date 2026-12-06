@@ -21,11 +21,15 @@ class MonsterActiveEffect extends Model
         'source_user_id',
         'location_monster_id', 'effect_id', 'battle_id', 'type',
         'applied_at', 'last_tick_at', 'expires_at', 'stacks', 'current_value',
+        'pending_log_damage', 'pending_log_exp', 'last_logged_at',
     ];
 
     protected $casts = [
         'applied_at' => 'datetime',
         'last_tick_at' => 'datetime',
+        'last_logged_at' => 'datetime',
+        'pending_log_damage' => 'integer',
+        'pending_log_exp' => 'integer',
         'expires_at' => 'datetime',
         'type' => ActiveEffectType::class,
     ];

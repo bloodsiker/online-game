@@ -9,6 +9,7 @@ use App\Modules\Battle\Application\Services\BattleLogTranslator;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleRound;
+use App\Modules\Effect\Domain\Enums\ActiveEffectType;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterActiveEffect;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Player\Domain\DTO\StatSheet;
@@ -69,18 +70,15 @@ final class BattlePageData
             'player' => $playerState,
             'currentLocation' => $dead ? $player->user->currentLocation?->name : null,
             'currentLocationId' => $dead ? $player->user->location_id : null,
-            'enemies' => $active ? $battle->detailsWithMonsters
-                ->filter(fn (BattleDetail $detail) => $detail->status->isLife() && $detail->locationMonster?->hp_now > 0)
-                ->sortByDesc(fn (BattleDetail $detail) => $detail->location_monster_id === ($targetMonster['id'] ?? null))
-                ->map(fn (BattleDetail $detail) => $this->monster($detail->locationMonster))
-                ->filter()->values()->all() : [],
-            'allies' => $active ? $this->allies($battle, $player, $playerState) : [],
+            'enemies' => $active ? $this->enemies($battle, $targetMonster['id'] ?? null) : [],
+            'allies' => $active ? $this->allies($battle, (int) $player->user_id, $player, $playerState) : [],
             'spells' => $targetMonster ? $this->spells($player) : [],
             'hitsLeft' => $hitsLeft,
             'trainingHtml' => $trainingHtml,
             'message' => session('message'),
             'urls' => [
                 'page' => route($lair ? 'fight.clan-boss' : 'fight', $battle->id),
+                'state' => route('fight.state', $battle->id),
                 'attack' => $targetMonster ? route($lair ? 'fight.clan-boss.attack' : 'fight.attack', [
                     'id' => $battle->id,
                     'monsterId' => $targetMonster['id'],
@@ -93,6 +91,23 @@ final class BattlePageData
             ],
             'exitLabel' => $dead ? __('Описание местности') : ($lair ? __('Вернуться к походу') : __('Сражение завершено... Далее')),
             'noTargetLabel' => $lair ? __('Босс побеждён. Вернуться к походу.') : __('Бой завершён... Далее'),
+        ];
+    }
+
+    /**
+     * Лёгкое состояние для realtime-обновления у других участников: только HP и эффекты.
+     * Без расчёта статов, заклинаний, настроек и выбора цели — это делает полная страница.
+     */
+    public function state(Battle $battle, int $userId): array
+    {
+        $active = $battle->status->isActive();
+        $this->monsterEffects = $active ? $this->loadMonsterEffects($battle) : [];
+
+        return [
+            'id' => $battle->id,
+            'active' => $active,
+            'enemies' => $active ? $this->enemies($battle) : [],
+            'allies' => $active ? $this->allies($battle, $userId) : [],
         ];
     }
 
@@ -156,19 +171,28 @@ final class BattlePageData
                 'emoji' => $active->type?->emoji(),
                 'positive' => $active->effect
                     ? $active->effect->type === 'buff'
-                    : ($active->type?->isHoT() || $active->type === \App\Modules\Effect\Domain\Enums\ActiveEffectType::EXP_BOOST),
+                    : ($active->type?->isHoT() || $active->type === ActiveEffectType::EXP_BOOST),
                 'stacks' => max(1, (int) $active->stacks),
                 'remaining' => $active->expires_at ? max(0, (int) $now->diffInSeconds($active->expires_at, false)) : null,
             ])->values()->all())
             ->all();
     }
 
-    private function allies(Battle $battle, Player $player, array $state): array
+    private function enemies(Battle $battle, ?int $targetId = null): array
     {
-        return $battle->detailsWithUsers->map(function (BattleDetail $detail) use ($player, $state) {
+        return $battle->detailsWithMonsters
+            ->filter(fn (BattleDetail $detail) => $detail->status->isLife() && $detail->locationMonster?->hp_now > 0)
+            ->sortByDesc(fn (BattleDetail $detail) => $detail->location_monster_id === $targetId)
+            ->map(fn (BattleDetail $detail) => $this->monster($detail->locationMonster))
+            ->filter()->values()->all();
+    }
+
+    private function allies(Battle $battle, int $userId, ?Player $player = null, ?array $state = null): array
+    {
+        return $battle->detailsWithUsers->map(function (BattleDetail $detail) use ($userId, $player, $state) {
             $user = $detail->user;
-            $isMe = $user?->id === $player->user_id;
-            $ally = $isMe ? $player : $user?->player;
+            $isMe = $user?->id === $userId;
+            $ally = $isMe && $player ? $player : $user?->player;
             if (! $ally) {
                 return null;
             }
@@ -180,8 +204,8 @@ final class BattlePageData
                 'level' => $ally->lvl,
                 'time' => $detail->updated_at?->format('H:i:s'),
                 'url' => route('info.user', $user->id),
-                'hp' => $isMe ? $state['hp'] : ['current' => $ally->hp_now, 'max' => $ally->hp_max],
-                'mp' => $isMe ? $state['mp'] : ['current' => $ally->mp_now, 'max' => $ally->mp_max],
+                'hp' => $isMe && $state ? $state['hp'] : ['current' => $ally->hp_now, 'max' => $ally->hp_max],
+                'mp' => $isMe && $state ? $state['mp'] : ['current' => $ally->mp_now, 'max' => $ally->mp_max],
             ];
         })->filter()->values()->all();
     }

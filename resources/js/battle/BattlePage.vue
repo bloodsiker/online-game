@@ -128,6 +128,24 @@ async function refreshFromServer() {
     refreshing = true;
     lastRefreshAt = Date.now();
     try {
+        // Лёгкий запрос: только HP и эффекты. Полную страницу берём, лишь если бой кончился или цель погибла.
+        if (current.urls.state && current.target) {
+            const light = (await readResponse(current.urls.state, 'GET')).battle;
+            if (!light || pending.value || leaving || battle.value !== current) return;
+            const target = light.active && light.enemies?.find((enemy) => enemy.id === current.target.id);
+            if (target) {
+                const myAlly = current.allies?.find((ally) => ally.me);
+                applyBattle({
+                    ...current,
+                    target,
+                    enemies: [target, ...light.enemies.filter((enemy) => enemy.id !== target.id)],
+                    // Своё HP/MP точнее в текущем состоянии (с учётом статов) — его не трогаем.
+                    allies: light.allies.map((ally) => (ally.me && myAlly ? { ...ally, hp: myAlly.hp, mp: myAlly.mp } : ally)),
+                });
+                return;
+            }
+        }
+
         const data = await readResponse(current.urls.page, 'GET');
         const next = data.battle;
         // Пока ждали ответ, игрок мог сам сделать ход — его ответ свежее.

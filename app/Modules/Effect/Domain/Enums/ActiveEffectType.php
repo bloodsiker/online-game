@@ -27,6 +27,15 @@ enum ActiveEffectType: string
         };
     }
 
+    /** @return list<string> значения DoT-типов — для выборок в БД */
+    public static function dotTypes(): array
+    {
+        return array_values(array_map(
+            static fn (self $type): string => $type->value,
+            array_filter(self::cases(), static fn (self $type): bool => $type->isDoT()),
+        ));
+    }
+
     public function isDoT(): bool
     {
         return match ($this) {

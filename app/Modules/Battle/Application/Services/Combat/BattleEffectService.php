@@ -496,23 +496,12 @@ class BattleEffectService
             }
 
             if ($effect->isDoT()) {
-                $lastTickAt = $effect->last_tick_at ?? $effect->applied_at ?? $effect->created_at ?? $now;
-                $tickUntil = $effect->expires_at !== null && $effect->expires_at->lt($now)
-                    ? $effect->expires_at
-                    : $now;
-                $tickSeconds = max(1, (int) ($effect->effect?->tick_interval ?: 1));
-                $dueTicks = intdiv(max(0, (int) $lastTickAt->diffInSeconds($tickUntil)), $tickSeconds);
+                [$tickDamage, $tickExp] = $this->applyDueDotTicks($effect, $locMonster, $battle, $now, $actor, $xpMultiplier);
+                // Урон, снятый фоновым тикером после последней строки лога, показываем вместе с текущим.
+                $damage = $tickDamage + (int) $effect->pending_log_damage;
+                $exp = $tickExp + (int) $effect->pending_log_exp;
 
-                if ($dueTicks > 0) {
-                    $damage = (int) $effect->current_value * $dueTicks;
-                    // DoT доводит монстра максимум до 1 HP: опыт даём только за реально снятые HP.
-                    $dealt = min(max(0, $locMonster->hp_now - 1), $damage);
-                    $exp = $this->awardDotExperience($effect, $locMonster, $dealt, $actor, $xpMultiplier);
-                    // DoT доводит монстра до 1 HP — добивание всегда за игроком.
-                    $this->monsterLootService->damage($locMonster, $damage, $effect->source_user_id, $battle->id, minimumHp: 1);
-                    $effect->last_tick_at = $lastTickAt->copy()->addSeconds($dueTicks * $tickSeconds);
-                    $effect->stacks = max(0, (int) $effect->stacks - $dueTicks);
-
+                if ($damage > 0) {
                     // «Ваше заклинание» и «ваш опыт» — только автору DoT; остальным участникам боя строка нейтральная.
                     $isOwnEffect = $actor === null || $effect->source_user_id === null || (int) $effect->source_user_id === (int) $actor->user_id;
                     $result->log(match (true) {
@@ -539,6 +528,7 @@ class BattleEffectService
                             $damage,
                         ),
                     });
+                    $this->markDotLogged($effect, $now);
                 }
 
                 if ($effect->expires_at !== null && $effect->expires_at->lte($now)) {
@@ -549,13 +539,134 @@ class BattleEffectService
                         BattleLogTranslator::contentName($locMonster->monster),
                     ));
                     $effect->delete();
-                } elseif ($dueTicks > 0) {
+                } elseif ($effect->isDirty()) {
                     $effect->save();
                 }
             }
         }
 
         return $isStunned;
+    }
+
+    /**
+     * Фоновый тик DoT на монстре (вне хода игрока): снимает накопленные тики, а строку в лог боя
+     * пишет не чаще раза в $logEverySeconds — суммой за период. Опыт получает автор эффекта.
+     * Вызывать внутри транзакции, после блокировки пользователей, игроков-авторов, боя и монстра.
+     *
+     * @param  array<int, Player>  $sources  авторы эффектов по user_id (заблокированы вызывающим)
+     * @param  array<int, float>  $xpMultipliers  множитель опыта по user_id
+     * @return array{changed: bool, log: string, userId: ?int}
+     */
+    public function tickMonsterDots(
+        MonsterOnLocation $locMonster,
+        Battle $battle,
+        CarbonInterface $now,
+        int $logEverySeconds,
+        array $sources,
+        array $xpMultipliers,
+    ): array {
+        $effects = MonsterActiveEffect::query()
+            ->where('location_monster_id', $locMonster->id)
+            ->whereIn('type', ActiveEffectType::dotTypes())
+            ->where(fn ($query) => $query->whereNull('battle_id')->orWhere('battle_id', $battle->id))
+            ->with('effect')
+            ->lockForUpdate()
+            ->get();
+
+        $changed = false;
+        $log = '';
+        $logUserId = null;
+
+        foreach ($effects as $effect) {
+            $sourceId = $effect->source_user_id !== null ? (int) $effect->source_user_id : null;
+            $source = $sourceId !== null ? ($sources[$sourceId] ?? null) : null;
+            [$damage, $exp] = $this->applyDueDotTicks(
+                $effect, $locMonster, $battle, $now, $source, $xpMultipliers[$sourceId] ?? 1.0, persistSource: true,
+            );
+            $effect->pending_log_damage = (int) $effect->pending_log_damage + $damage;
+            $effect->pending_log_exp = (int) $effect->pending_log_exp + $exp;
+            $changed = $changed || $damage > 0;
+
+            $expired = $effect->expires_at !== null && $effect->expires_at->lte($now);
+            $loggedAt = $effect->last_logged_at ?? $effect->applied_at ?? $effect->created_at ?? $now;
+            // applied_at в БД — ON UPDATE CURRENT_TIMESTAMP и сдвигается при каждом save, поэтому начало окна фиксируем сразу.
+            $effect->last_logged_at ??= $loggedAt;
+            $logDue = $expired || $loggedAt->diffInSeconds($now) >= $logEverySeconds;
+
+            if ($logDue && (int) $effect->pending_log_damage > 0) {
+                $log .= BattleLogTranslator::format(
+                    (int) $effect->pending_log_exp > 0
+                        ? '<p class="color-debuff">%s <b>%s</b> (%s) наносит %s %d урона. (опыт +%d)</p>'
+                        : '<p class="color-debuff">%s <b>%s</b> (%s) наносит %s %d урона.</p>',
+                    $effect->type->emoji(),
+                    $effect->type->label(),
+                    e((string) ($source?->user?->name ?? '—')),
+                    BattleLogTranslator::contentName($locMonster->monster),
+                    (int) $effect->pending_log_damage,
+                    (int) $effect->pending_log_exp,
+                );
+                $logUserId ??= $sourceId;
+                $this->markDotLogged($effect, $now);
+            }
+
+            if ($expired) {
+                $log .= BattleLogTranslator::format(
+                    '<p class="color-info">%s Эффект <b>%s</b> на %s рассеялся.</p>',
+                    $effect->type->emoji(),
+                    $effect->type->label(),
+                    BattleLogTranslator::contentName($locMonster->monster),
+                );
+                $logUserId ??= $sourceId;
+                $effect->delete();
+                $changed = true;
+            } elseif ($effect->isDirty()) {
+                $effect->save();
+            }
+        }
+
+        return ['changed' => $changed, 'log' => $log, 'userId' => $logUserId];
+    }
+
+    /**
+     * Снимает с монстра все целые тики DoT, накопившиеся с last_tick_at (не позже истечения эффекта).
+     * Неполный тик переносится: last_tick_at сдвигается ровно на снятые тики. Эффект не сохраняет.
+     *
+     * @return array{0: int, 1: int} [урон, опыт автору]
+     */
+    private function applyDueDotTicks(
+        MonsterActiveEffect $effect,
+        MonsterOnLocation $locMonster,
+        Battle $battle,
+        CarbonInterface $now,
+        ?Player $actor,
+        float $xpMultiplier,
+        bool $persistSource = false,
+    ): array {
+        $lastTickAt = $effect->last_tick_at ?? $effect->applied_at ?? $effect->created_at ?? $now;
+        $tickUntil = $effect->expires_at !== null && $effect->expires_at->lt($now) ? $effect->expires_at : $now;
+        $tickSeconds = max(1, (int) ($effect->effect?->tick_interval ?: 1));
+        $dueTicks = intdiv(max(0, (int) $lastTickAt->diffInSeconds($tickUntil)), $tickSeconds);
+        if ($dueTicks <= 0) {
+            return [0, 0];
+        }
+
+        $damage = (int) $effect->current_value * $dueTicks;
+        // DoT доводит монстра максимум до 1 HP: опыт даём только за реально снятые HP.
+        $dealt = min(max(0, $locMonster->hp_now - 1), $damage);
+        $exp = $this->awardDotExperience($effect, $locMonster, $dealt, $actor, $xpMultiplier, $persistSource);
+        // DoT доводит монстра до 1 HP — добивание всегда за игроком.
+        $this->monsterLootService->damage($locMonster, $damage, $effect->source_user_id, $battle->id, minimumHp: 1);
+        $effect->last_tick_at = $lastTickAt->copy()->addSeconds($dueTicks * $tickSeconds);
+        $effect->stacks = max(0, (int) $effect->stacks - $dueTicks);
+
+        return [$damage, $exp];
+    }
+
+    private function markDotLogged(MonsterActiveEffect $effect, CarbonInterface $now): void
+    {
+        $effect->pending_log_damage = 0;
+        $effect->pending_log_exp = 0;
+        $effect->last_logged_at = $now;
     }
 
     /**
@@ -568,6 +679,7 @@ class BattleEffectService
         int $dealt,
         ?Player $actor,
         float $xpMultiplier,
+        bool $persistSource = false,
     ): int {
         if ($dealt <= 0 || $actor === null || $effect->source_user_id === null) {
             return 0;
@@ -581,7 +693,7 @@ class BattleEffectService
             return 0;
         }
 
-        return app(MonsterExperienceService::class)->awardForDot($source, $actor, $locMonster->monster, $dealt, (int) $locMonster->hp_max, $xpMultiplier);
+        return app(MonsterExperienceService::class)->awardForDot($source, $actor, $locMonster->monster, $dealt, (int) $locMonster->hp_max, $xpMultiplier, $persistSource);
     }
 
     /**

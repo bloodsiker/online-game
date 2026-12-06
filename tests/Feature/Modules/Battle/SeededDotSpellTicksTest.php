@@ -108,6 +108,7 @@ class SeededDotSpellTicksTest extends TestCase
             $table->boolean('is_stackable')->default(false);
             $table->boolean('is_use')->default(false);
             $table->boolean('is_clan_warehouse_allowed')->default(true);
+            $table->boolean('is_warehouse_allowed')->default(true);
             $table->boolean('is_droppable')->default(true);
             $table->boolean('is_slot_usable')->default(false);
             $table->boolean('is_weight')->default(true);
@@ -147,6 +148,9 @@ class SeededDotSpellTicksTest extends TestCase
             $table->timestamp('expires_at')->nullable();
             $table->integer('stacks')->default(0);
             $table->float('current_value')->nullable();
+            $table->unsignedInteger('pending_log_damage')->default(0);
+            $table->unsignedInteger('pending_log_exp')->default(0);
+            $table->timestamp('last_logged_at')->nullable();
             $table->timestamps();
         });
         Schema::create('battles', function (Blueprint $table): void {

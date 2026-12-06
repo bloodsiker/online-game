@@ -1101,6 +1101,7 @@ class ClanBossServiceTest extends TestCase
             $table->boolean('is_auction_sellable')->default(false);
             $table->boolean('is_give')->default(true);
             $table->boolean('is_clan_warehouse_allowed')->default(true);
+            $table->boolean('is_warehouse_allowed')->default(true);
             $table->boolean('is_droppable')->default(true);
             $table->boolean('is_stackable')->default(false);
             $table->boolean('is_slot_usable')->default(false);

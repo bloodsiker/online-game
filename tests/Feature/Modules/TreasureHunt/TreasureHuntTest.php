@@ -86,6 +86,7 @@ final class TreasureHuntTest extends TestCase
             $table->boolean('is_give')->default(false);
             $table->boolean('is_auction_sellable')->default(false);
             $table->boolean('is_clan_warehouse_allowed')->default(false);
+            $table->boolean('is_warehouse_allowed')->default(true);
         });
         Schema::create('share_recipes', function (Blueprint $table): void {
             $table->id();

@@ -87,6 +87,19 @@ class FightController extends Controller
         ));
     }
 
+    /** Лёгкое состояние боя для realtime-обновления у остальных участников. */
+    public function state(int $id): JsonResponse
+    {
+        $userId = (int) Auth::id();
+        $battle = Battle::query()->findOrFail($id);
+        $battle->load(['detailsWithMonsters.locationMonster.monster', 'detailsWithUsers.user']);
+        abort_unless($battle->detailsWithUsers->contains('user_id', $userId), 403);
+
+        return response()
+            ->json(['battle' => $this->pageData->state($battle, $userId)])
+            ->header('Cache-Control', 'no-store');
+    }
+
     private function isTrainingDummyBattle(Battle $battle): bool
     {
         return BattleDetail::where('battle_id', $battle->id)

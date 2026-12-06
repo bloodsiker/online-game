@@ -12,6 +12,10 @@ Route::get('/fight/log/{id}', [FightController::class, 'log'])->whereNumber('id'
 Route::middleware(['auth', 'prison.context'])->group(function (): void {
     Route::get('/fights', [FightListController::class, 'index'])->name('fights');
     Route::get('/fight/{id}', [FightController::class, 'index'])->name('fight');
+    Route::get('/fight/{id}/state', [FightController::class, 'state'])
+        ->whereNumber('id')
+        ->middleware('throttle:180,1')
+        ->name('fight.state');
     Route::get('/clan-boss/battle/{id}', [FightController::class, 'clanBoss'])->name('fight.clan-boss');
     Route::post('/clan-boss/battle/{id}/attack/{monsterId}/{action}', [FightController::class, 'attackClanBoss'])
         ->middleware('throttle:120,1')

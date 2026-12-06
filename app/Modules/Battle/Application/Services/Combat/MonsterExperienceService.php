@@ -55,10 +55,17 @@ class MonsterExperienceService
 
     /**
      * Опыт за тик DoT: считает и начисляет $source, возвращает начисленное.
-     * Если $source — не игрок, чей раунд сейчас идёт ($actor), его опыт и уровень сохраняются здесь же.
+     * Если $source — не игрок, чей раунд сейчас идёт ($actor), или $persist, опыт и уровень сохраняются здесь же.
      */
-    public function awardForDot(Player $source, Player $actor, Monster $monster, int $damage, int $monsterMaxHp, float $xpMultiplier = 1.0): int
-    {
+    public function awardForDot(
+        Player $source,
+        Player $actor,
+        Monster $monster,
+        int $damage,
+        int $monsterMaxHp,
+        float $xpMultiplier = 1.0,
+        bool $persist = false,
+    ): int {
         if ($damage <= 0 || $monster->isTrainingDummy()) {
             return 0;
         }
@@ -66,7 +73,8 @@ class MonsterExperienceService
         $exp = $this->calculate($source, $monster, $damage, $monsterMaxHp, $xpMultiplier);
         $this->award($source, $monster, $exp);
 
-        if ($source->id !== $actor->id) {
+        // $persist — фоновый тик: раунда игрока нет, сохранять опыт и уровень некому, кроме нас.
+        if ($persist || $source->id !== $actor->id) {
             $this->levelUpService->raiseFromExperience($source, static function (): void {});
             $source->save();
         }

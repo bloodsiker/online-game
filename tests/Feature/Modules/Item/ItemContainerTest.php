@@ -37,7 +37,7 @@ final class ItemContainerTest extends TestCase
             $table->string('rarity')->default('common');
             $table->integer('expire')->nullable();
             $table->string('slot')->nullable();
-            foreach (['is_weight', 'is_active', 'is_auction_sellable', 'is_clan_warehouse_allowed', 'is_slot_usable', 'is_use'] as $flag) {
+            foreach (['is_weight', 'is_active', 'is_auction_sellable', 'is_clan_warehouse_allowed', 'is_warehouse_allowed', 'is_slot_usable', 'is_use'] as $flag) {
                 $table->boolean($flag)->default(false);
             }
             $table->integer('break_crystal')->default(0);
