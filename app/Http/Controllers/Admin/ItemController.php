@@ -631,7 +631,7 @@ class ItemController extends Controller
     public function addChestContent(Request $request, ShareItem $item): RedirectResponse
     {
         $this->ensureContentsSupported($item);
-        $data = $this->validateChestContent($request, includeItem: true);
+        $data = $this->validateChestContent($request, $item, includeItem: true);
         $containedItemId = (int) $data['share_item_id'];
 
         if ($containedItemId === (int) $item->id) {
@@ -650,7 +650,7 @@ class ItemController extends Controller
         $this->ensureContentsSupported($item);
         abort_unless($item->itemHasItems()->whereKey($containedItem->id)->exists(), 404);
 
-        $data = $this->validateChestContent($request);
+        $data = $this->validateChestContent($request, $item);
         $item->itemHasItems()->updateExistingPivot($containedItem->id, $this->chestContentPivot($data));
 
         return redirect()->back()->with('success', 'Параметры предмета обновлены.');
@@ -667,8 +667,21 @@ class ItemController extends Controller
     // ─────────────────────────────────────────────────────────────────────────
 
     /** @return array{share_item_id?: int|string, drop_chance: int|string, min_count: int|string, max_count: int|string} */
-    private function validateChestContent(Request $request, bool $includeItem = false): array
+    private function validateChestContent(Request $request, ShareItem $parent, bool $includeItem = false): array
     {
+        if ($parent->type === ShareItemType::HOLIDAY_GIFT) {
+            $rules = ['quantity' => ['required', 'integer', 'min:1', 'max:10000']];
+            if ($includeItem) {
+                $rules['share_item_id'] = [
+                    'required', 'integer',
+                    Rule::exists('share_items', 'id')->whereNotIn('type', [ShareItemType::HOLIDAY_GIFT->value]),
+                ];
+            }
+            $data = $request->validate($rules);
+
+            return $data + ['drop_chance' => 100, 'min_count' => $data['quantity'], 'max_count' => $data['quantity']];
+        }
+
         $rules = [
             'drop_chance' => ['required', 'integer', 'between:0,100'],
             'min_count' => ['required', 'integer', 'min:1', 'max:999999'],
@@ -697,7 +710,7 @@ class ItemController extends Controller
 
     private function ensureContentsSupported(ShareItem $item): void
     {
-        abort_unless(in_array($item->type, [ShareItemType::CHEST, ShareItemType::RESOURCE], true), 404);
+        abort_unless(in_array($item->type, [ShareItemType::CHEST, ShareItemType::RESOURCE, ShareItemType::HOLIDAY_GIFT], true), 404);
     }
 
     private function fillItem(ShareItem $item, Request $request): void
@@ -823,12 +836,20 @@ class ItemController extends Controller
         $item->is_clan_warehouse_allowed = (bool) $request->input('is_clan_warehouse_allowed', true);
         $item->is_warehouse_allowed = (bool) $request->input('is_warehouse_allowed', true);
         $item->is_droppable = (bool) $request->input('is_droppable', true);
-        $item->is_stackable = $type->isEquipment() || $type === ShareItemType::CHEST
+        $item->is_stackable = $type->isEquipment() || in_array($type, [ShareItemType::CHEST, ShareItemType::HOLIDAY_GIFT], true)
             ? false
             : (bool) $request->input('is_stackable', false);
         $item->is_weight = (bool) $request->input('is_weight', true);
         $item->is_slot_usable = (bool) $request->input('is_slot_usable', false);
-        $item->is_use = (bool) $request->input('is_use', false);
+        if ($type === ShareItemType::HOLIDAY_GIFT) {
+            $item->is_sell = false;
+            $item->is_auction_sellable = false;
+            $item->is_give = false;
+            $item->is_clan_warehouse_allowed = false;
+            $item->is_warehouse_allowed = false;
+            $item->is_slot_usable = false;
+        }
+        $item->is_use = $type !== ShareItemType::HOLIDAY_GIFT && (bool) $request->input('is_use', false);
         if ($request->filled('instant_reward_type')) {
             // Мгновенная награда существует только как шаблон для добычи.
             $item->is_sell = false;

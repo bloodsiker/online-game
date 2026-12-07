@@ -79,6 +79,7 @@ final class BackpackPageData
         }
 
         match ($type) {
+            Type::HOLIDAY_GIFT => $actions['use'] = route('holiday_gifts.open', $id),
             Type::CHEST => $actions['use'] = $has('lockedChestItemIds') ? route('items.lockpick.show', $id) : route('items.open_chest', $id),
             Type::ARROW => $actions['quiver'] = route('items.fill_quiver', $id),
             Type::CONTAINER => $actions['container'] = route('items.container.show', $id),
@@ -102,6 +103,7 @@ final class BackpackPageData
             'count' => (int) $entry->count,
             'actions' => $actions,
             'useMode' => match (true) {
+                $type === Type::HOLIDAY_GIFT => 'holidayGift',
                 $type === Type::CHEST => $has('lockedChestItemIds') ? 'lockpick' : 'chest',
                 $has('debuffTargetItemIds') => 'target',
                 $has('renameItemIds') => 'rename',
@@ -127,7 +129,7 @@ final class BackpackPageData
             'treasure_maps' => ['treasure.maps', ['treasure_map', 'treasure_map_fragment']],
             'recipes' => ['Рецепты', ['recipe']],
             'books' => ['Книги заклинаний', ['book', 'boss_manual']],
-            'chests' => ['Шкатулки', ['chest', 'lockpick']],
+            'chests' => ['Шкатулки', ['chest', 'holiday_gift', 'lockpick']],
             'gems' => ['Камни', ['gem', 'mount']],
             'runes' => ['Руны', ['rune', 'rune_key']],
             'trade_goods' => ['Торговые товары', ['trade_goods']],

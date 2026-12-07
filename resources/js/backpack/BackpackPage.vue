@@ -21,7 +21,7 @@ let pageUrl = window.location.href;
 
 const menuLabels = computed(() => ({
     info: t('Информация'), equip: t('Надеть'), unequip: t('Снять'),
-    use: t(['chest', 'lockpick'].includes(selected.value?.useMode) ? 'Открыть' : 'Использовать'),
+    use: t(['chest', 'holidayGift', 'lockpick'].includes(selected.value?.useMode) ? 'Открыть' : 'Использовать'),
     quiver: t('Пополнить колчан'), learn: t('Изучить'), chat: t('Отправить в чат'), drop: t('Выкинуть'),
     ...page.value.labels,
 }));
@@ -156,7 +156,13 @@ async function perform(action, item, payload) {
     if (result.message) {
         const title = action === 'quiver' ? t('Колчан') : t('Предмет использован');
         if ((action === 'use' || action === 'quiver') && window.top.openGameMessageModal) {
-            window.top.openGameMessageModal({ title, message: result.message });
+            const contents = item.useMode === 'holidayGift' && result.items?.length;
+            window.top.openGameMessageModal({
+                title,
+                message: contents ? result.itemsLabel : result.message,
+                items: contents ? result.items : undefined,
+                itemTooltips: contents ? result.itemTooltips : undefined,
+            });
         } else {
             showError(result.message);
         }

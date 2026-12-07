@@ -18,6 +18,9 @@
                     <li class="{{ request()->routeIs('admin.trade.*') ? 'nav-active' : '' }}">
                         <a class="nav-link" href="{{ route('admin.trade.index') }}"><i class="bx bx-transfer"></i><span>Вольный торг</span></a>
                     </li>
+                    <li class="{{ request()->routeIs('admin.holiday_gifts.*') ? 'nav-active' : '' }}">
+                        <a class="nav-link" href="{{ route('admin.holiday_gifts.index') }}"><i class="bx bx-gift"></i><span>Праздничные подарки</span></a>
+                    </li>
                     <li class="{{ request()->routeIs('admin.item_spawns.*') ? 'nav-active' : '' }}">
                         <a class="nav-link" href="{{ route('admin.item_spawns.index') }}"><i class="bx bx-leaf"></i><span>Появление предметов</span></a>
                     </li>

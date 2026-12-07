@@ -246,6 +246,7 @@ class LocationPageViewMapper
                 entryUrl: $entryUrl,
                 actions: $actions,
                 isHeal: $structure->isHeal(),
+                isHolidayGiftPoint: $structure->isHolidayGiftPoint(),
             );
         }
 
@@ -272,6 +273,7 @@ class LocationPageViewMapper
             $structure->isToolWorkshop() => route('tool_workshop', ['id' => $structure->id]),
             $structure->isHeal() => route('heal', ['id' => $structure->id]),
             $structure->isMageTower() => route('mage_tower', ['id' => $structure->id]),
+            $structure->isHolidayGiftPoint() => route('holiday_gifts.point', ['id' => $structure->id]),
             $structure->isMageTrainer() => route('mage_trainer', ['id' => $structure->id]),
             default => null,
         };

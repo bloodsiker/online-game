@@ -32,6 +32,9 @@
                                     <a class="nav-link" data-bs-target="#tab-recipe" href="#tab-recipe" data-bs-toggle="tab">Рецепт</a>
                                 </li>
                             @endif
+                            @if($item->type === \App\Modules\Share\Domain\Enums\ShareItemType::HOLIDAY_GIFT)
+                                <li class="nav-item"><a class="nav-link" href="#tab-holiday-contents" data-bs-toggle="tab">Содержимое подарка</a></li>
+                            @endif
                             @if($item->type === \App\Modules\Share\Domain\Enums\ShareItemType::CHEST)
                                 <li class="nav-item">
                                     <a class="nav-link" data-bs-target="#tab-lock" href="#tab-lock" data-bs-toggle="tab">Замок и ловушка</a>
@@ -399,6 +402,12 @@
                                             </div>
                                         </div>
                                         @include('admin.item.partials.chest-contents')
+                                    </div>
+                                @endif
+
+                                @if($item->type === \App\Modules\Share\Domain\Enums\ShareItemType::HOLIDAY_GIFT)
+                                    <div id="tab-holiday-contents" class="tab-pane">
+                                        @include('admin.item.partials.chest-contents', ['holidayGift' => true])
                                     </div>
                                 @endif
 
@@ -1210,7 +1219,7 @@
         </form>
     @endforeach
 
-    @if($item->type === \App\Modules\Share\Domain\Enums\ShareItemType::CHEST)
+    @if(in_array($item->type, [\App\Modules\Share\Domain\Enums\ShareItemType::CHEST, \App\Modules\Share\Domain\Enums\ShareItemType::HOLIDAY_GIFT], true))
         <form id="chest-content-add-form" action="{{ route('admin.item.chest_content.add', $item->id) }}" method="post" class="d-none">@csrf</form>
         @foreach($item->itemHasItems as $containedItem)
             <form id="chest-content-update-{{ $containedItem->id }}" action="{{ route('admin.item.chest_content.update', ['item' => $item->id, 'containedItem' => $containedItem->id]) }}" method="post" class="d-none">
@@ -1506,7 +1515,7 @@
     toggleRecipeResultMode();
     @endif
 
-    @if($item->type === \App\Modules\Share\Domain\Enums\ShareItemType::CHEST)
+    @if(in_array($item->type, [\App\Modules\Share\Domain\Enums\ShareItemType::CHEST, \App\Modules\Share\Domain\Enums\ShareItemType::HOLIDAY_GIFT], true))
     function formatChestContentItem(item) {
         if (!item.id || !item.image) return item.text;
 

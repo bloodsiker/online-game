@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import LocationFrame from './LocationFrame.vue';
+import HolidayTree from './HolidayTree.vue';
 import { publishLocation, updateContext } from './location-context';
 
 const props = defineProps({
@@ -12,6 +13,9 @@ const scene = shallowRef(props.initialScene);
 const bossNotice = ref('');
 const healing = ref(false);
 const moving = ref(false);
+const giftPointUrl = computed(() => scene.value.hasBattle || moving.value
+    ? null
+    : scene.value.structures.find(structure => structure.isHolidayGiftPoint)?.entryUrl);
 const t = window.gameTranslate;
 const actionArrow = '/img/icon/users-arrow.gif';
 const compassDirections = ['north', 'south', 'west', 'east', 'up', 'down'];
@@ -242,7 +246,8 @@ onUnmounted(() => {
 <template>
     <div id="boss-notice" role="status" :class="{ 'boss-notice-visible': bossNotice }">{{ bossNotice }}</div>
 
-    <div class="location-scene" :aria-busy="moving">
+    <div class="location-scene" :class="{ 'location-scene--holiday': scene.locationId === 5 }" :aria-busy="moving">
+        <HolidayTree v-if="scene.locationId === 5" :href="giftPointUrl" />
         <LocationFrame v-if="scene.image" class="location-image">
             <img :src="scene.image" :alt="scene.name">
         </LocationFrame>
@@ -322,3 +327,7 @@ onUnmounted(() => {
         </div>
     </div>
 </template>
+
+<style scoped>
+.location-scene--holiday { isolation: isolate; }
+</style>

@@ -22,7 +22,7 @@ export default defineConfig({
                 'resources/js/professions/app.js', 'resources/js/influence/app.js', 'resources/js/influence-shop/app.js', 'resources/js/events/app.js',
                 'resources/js/premium/app.js', 'resources/js/premium/topup.js', 'resources/js/premium/order.js',
                 'resources/js/clan-structures/app.js',
-                'resources/js/gifts/app.js', 'resources/js/healing/app.js', 'resources/js/gathering/app.js', 'resources/js/maps-overview/app.js', 'resources/js/festival/app.js', 'resources/js/referral/app.js', 'resources/js/referral/frame.js',
+                'resources/js/gifts/app.js', 'resources/js/holiday-gifts/app.js', 'resources/js/healing/app.js', 'resources/js/gathering/app.js', 'resources/js/maps-overview/app.js', 'resources/js/festival/app.js', 'resources/js/referral/app.js', 'resources/js/referral/frame.js',
                 'resources/js/friends/app.js', 'resources/js/friends/frame.js',
                 'resources/js/party/app.js', 'resources/js/mage-trainer/app.js',
                 'resources/js/magic-skills/app.js', 'resources/js/fights/app.js', 'resources/js/battle/app.js', 'resources/js/hero/app.js'],

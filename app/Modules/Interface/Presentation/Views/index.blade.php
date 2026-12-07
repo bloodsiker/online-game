@@ -19,6 +19,7 @@
     <title>{{ __('ui.game') }}</title>
     <script>window.gameSettings = @js($gameSettings ?? \App\Modules\User\Domain\Settings\GameSettingsDefinition::defaults());</script>
     <script src="{{ asset('js/notification-sounds.js') }}?v={{ filemtime(public_path('js/notification-sounds.js')) }}" data-sound-base="{{ asset('audio/notifications') }}/" defer></script>
+    <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}" defer></script>
     <link rel="stylesheet" type="text/css" href="{{ asset('css/main.css') }}?v={{ filemtime(public_path('css/main.css')) }}">
     @vite('resources/js/app.js')
     <style>
@@ -1309,8 +1310,30 @@
     </div>
 </div>
 
+<style>
+    #game-message-items { margin: 8px 0 0; padding: 2px; list-style: none; overflow-x: auto; }
+    #game-message-items:not([hidden]) { display: flex; justify-content: safe center; gap: 5px; }
+    #game-message-items li {
+        position: relative;
+        flex: 0 0 72px;
+        height: 71px;
+        background: url('/main/images/user-reward-frame.png') no-repeat;
+    }
+    #game-message-items li:focus-visible { outline: 2px solid #7d390e; }
+    #game-message-items img { position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; object-fit: contain; }
+    #game-message-items .bpdig {
+        position: absolute;
+        left: 7px;
+        bottom: 6px;
+        padding: 0 3px;
+        color: #fff;
+        background: rgba(55, 25, 8, .82);
+        font-weight: bold;
+        line-height: 14px;
+    }
+</style>
 <div id="game-message-overlay" class="error_div" style="display:none;z-index:1002;"></div>
-<div id="game-message-modal" style="display:none;position:fixed;z-index:1003;left:50%;top:50%;transform:translate(-50%,-50%);">
+<div id="game-message-modal" role="dialog" aria-modal="true" aria-labelledby="game-message-title" aria-describedby="game-message-content" style="display:none;position:fixed;z-index:1003;left:50%;top:50%;transform:translate(-50%,-50%);">
     <div class="popup_global_container" style="width:400px;">
         <div class="popup-top-left">
             <div class="popup-top-right">
@@ -1327,6 +1350,7 @@
                         <img width="60" height="60" style="display:block;object-fit:contain;" alt="">
                     </div>
                     <div id="game-message-content" style="text-align:center;font-size:12px;line-height:1.45;color:#2a1a0e;white-space:pre-wrap;overflow-wrap:anywhere;"></div>
+                    <ul id="game-message-items" aria-labelledby="game-message-content" hidden></ul>
                     <div id="game-message-actions" style="margin:14px 0 4px;text-align:center;"></div>
                 </div>
             </div>
@@ -3258,17 +3282,60 @@
         document.getElementById('pts-modal').style.display = 'block';
     }
 
+    function gameMessageItemImage(url) {
+        var image = typeof url === 'string' && url ? GameActionRequest.sameOriginUrl(url) : null;
+        return image && /^\/(?:storage|img|main\/images)\//.test(image.pathname) ? image.href : null;
+    }
+
+    function renderGameMessageItems(items, tooltips) {
+        var list = document.getElementById('game-message-items');
+        if (!list.hidden) window.hideItemTooltip?.();
+        list.replaceChildren();
+        list.hidden = !Array.isArray(items) || items.length === 0;
+        window.itemTooltip = tooltips || {};
+        if (list.hidden) return;
+
+        items.forEach(function (item) {
+            var slot = document.createElement('li');
+            slot.dataset.id = item.id;
+            slot.tabIndex = 0;
+            slot.setAttribute('aria-label', item.name + ' ×' + item.count);
+            var image = document.createElement('img');
+            image.alt = '';
+            image.src = gameMessageItemImage(item.image) || '/img/bg/empty_slot.gif';
+            slot.appendChild(image);
+            if (item.count > 1) {
+                var count = document.createElement('span');
+                count.className = 'bpdig';
+                count.textContent = item.count;
+                slot.appendChild(count);
+            }
+            slot.addEventListener('mouseenter', function (event) {
+                if (typeof showItemInfo === 'function') showItemInfo(slot, event, 2);
+            });
+            slot.addEventListener('focus', function () {
+                if (typeof showItemInfo !== 'function' || slot.matches(':hover')) return;
+                var rect = slot.getBoundingClientRect();
+                showItemInfo(slot, { clientX: rect.right, clientY: rect.top }, 2);
+            });
+            slot.addEventListener('mouseleave', function () { window.hideItemTooltip?.(); });
+            slot.addEventListener('blur', function () {
+                if (!list.querySelector('li:hover')) window.hideItemTooltip?.();
+            });
+            list.appendChild(slot);
+        });
+    }
+
     function openGameMessageModal(data) {
         document.getElementById('game-message-title').textContent = data.title;
         document.getElementById('game-message-content').textContent = data.message;
         var itemFrame = document.getElementById('game-message-item');
-        var itemImage = typeof data.itemImage === 'string' && data.itemImage
-            ? GameActionRequest.sameOriginUrl(data.itemImage)
-            : null;
-        itemFrame.hidden = !itemImage || !/^\/(?:storage|img|main\/images)\//.test(itemImage.pathname);
+        var itemImage = gameMessageItemImage(data.itemImage);
+        itemFrame.hidden = !itemImage;
         var image = itemFrame.querySelector('img');
         if (itemFrame.hidden) image.removeAttribute('src');
-        else image.src = itemImage.href;
+        else image.src = itemImage;
+        renderGameMessageItems(data.items, data.itemTooltips);
         setGameMessageModalActions(data.actions || [{ label: gameTranslate('Закрыть'), onClick: closeGameMessageModal }]);
         document.getElementById('game-message-overlay').style.display = 'block';
         document.getElementById('game-message-modal').style.display = 'block';
@@ -3364,6 +3431,7 @@
     }
 
     function closeGameMessageModal() {
+        renderGameMessageItems();
         document.getElementById('game-message-overlay').style.display = 'none';
         document.getElementById('game-message-modal').style.display = 'none';
     }

@@ -103,6 +103,7 @@ final class NpcPagePresenter
             ['test' => $structure->isExchange(), 'route' => 'exchange', 'icon' => 'img/icon/qst_store.gif'],
             ['test' => $structure->isClanSkillHall() && $page->hasClanMembership, 'route' => 'clan_skill_hall', 'icon' => 'img/icon/qst_default_start_new_m.gif'],
             ['test' => $structure->isReputationExchange(), 'route' => 'reputation_exchange', 'icon' => 'img/icon/qst_store.gif'],
+            ['test' => $structure->isHolidayGiftPoint(), 'route' => 'holiday_gifts.point', 'icon' => 'img/icon/qst_dlg_m.gif'],
             ['test' => $structure->isMageTrainer(), 'route' => 'mage_trainer', 'icon' => 'img/icon/qst_store.gif'],
         ];
 

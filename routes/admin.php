@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\ShopPurchaseLogController;
 use App\Http\Controllers\Admin\SkillController;
 use App\Http\Controllers\Admin\StructureController;
 use App\Http\Controllers\Admin\UserController;
+use App\Modules\HolidayGift\Presentation\AdminHolidayGiftController;
 use App\Modules\ItemAssembly\Presentation\Http\Admin\ItemAssemblyController;
 use App\Modules\ItemSpawn\Presentation\Http\Admin\ItemSpawnAdminController;
 use App\Modules\Payments\Presentation\Http\Admin\PaymentOrderController;
@@ -55,6 +56,10 @@ Route::post('/payment-settings', [PaymentOrderController::class, 'settings'])->n
 Route::post('/payment-settings/sync-rate', [PaymentOrderController::class, 'syncRate'])->middleware('throttle:6,1')->name('payment_orders.sync_rate');
 Route::post('/premium', [PremiumController::class, 'save'])->name('premium.save');
 Route::get('/secret-knowledge', [SecretKnowledgeAdminController::class, 'index'])->name('secret_knowledge');
+Route::get('/holiday-gifts', [AdminHolidayGiftController::class, 'page'])->name('holiday_gifts.index');
+Route::get('/holiday-gifts/{campaign}', [AdminHolidayGiftController::class, 'page'])->whereNumber('campaign')->name('holiday_gifts.edit');
+Route::post('/holiday-gifts', [AdminHolidayGiftController::class, 'save'])->name('holiday_gifts.store');
+Route::post('/holiday-gifts/{campaign}', [AdminHolidayGiftController::class, 'save'])->whereNumber('campaign')->name('holiday_gifts.update');
 Route::get('/item-spawns', [ItemSpawnAdminController::class, 'index'])->name('item_spawns.index');
 Route::post('/item-spawns/{rule}', [ItemSpawnAdminController::class, 'saveRule'])->whereNumber('rule')->name('item_spawns.rule');
 Route::post('/item-spawns/{rule}/items', [ItemSpawnAdminController::class, 'addItem'])->whereNumber('rule')->name('item_spawns.item.add');

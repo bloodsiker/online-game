@@ -75,6 +75,8 @@ class Structure extends Model
 
     public const TYPE_MAGE_TRAINER = 'mage_trainer';
 
+    public const TYPE_HOLIDAY_GIFTS = 'holiday_gifts';
+
     public const TYPES = [
         self::TYPE_SHOP => 'Магазин',
         self::TYPE_BARTER_SHOP => 'Бартерный магазин',
@@ -95,6 +97,7 @@ class Structure extends Model
         self::TYPE_PRISON => 'Темница',
         self::TYPE_MAGE_TOWER => 'Башня магов',
         self::TYPE_MAGE_TRAINER => 'Наставник магии',
+        self::TYPE_HOLIDAY_GIFTS => 'Праздничные подарки',
     ];
 
     protected $with = ['location'];
@@ -269,6 +272,11 @@ class Structure extends Model
     public function isMageTower(): bool
     {
         return $this->type === self::TYPE_MAGE_TOWER;
+    }
+
+    public function isHolidayGiftPoint(): bool
+    {
+        return $this->type === self::TYPE_HOLIDAY_GIFTS;
     }
 
     public function isMageTrainer(): bool

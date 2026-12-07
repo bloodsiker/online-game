@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Item\Infrastructure\Persistence\Models;
 
+use App\Modules\HolidayGift\Infrastructure\HolidayGiftClaim;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\TreasureHunt\Infrastructure\Persistence\Models\TreasureHunt;
@@ -105,6 +106,13 @@ class Item extends Model
     public function getDescription(): string
     {
         $description = (string) $this->itemInfo->description;
+        if ($this->itemInfo->type === ShareItemType::HOLIDAY_GIFT) {
+            $opensAt = $this->holidayGiftClaim?->campaign?->opens_at;
+
+            return $description.($opensAt !== null
+                ? '<p><b>'.e(__('holiday_gifts.opens_at', ['date' => $opensAt->format('d.m.Y H:i')])).'</b></p>'
+                : '');
+        }
         if ($this->itemInfo->type !== ShareItemType::TREASURE_MAP) {
             return $description;
         }
@@ -138,6 +146,11 @@ class Item extends Model
     public function itemInfo(): BelongsTo
     {
         return $this->belongsTo(ShareItem::class, 'share_item_id')->with(['recipe', 'recipe.items']);
+    }
+
+    public function holidayGiftClaim(): HasOne
+    {
+        return $this->hasOne(HolidayGiftClaim::class);
     }
 
     public function treasureHunt(): HasOne

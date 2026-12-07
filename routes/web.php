@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\PlayerController;
 use App\Http\Controllers\HomeController;
+use App\Modules\HolidayGift\Presentation\HolidayGiftController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Support\Facades\Route;
 
@@ -44,7 +45,11 @@ Route::get('/artifact_info.php', function (): mixed {
     return redirect()->route('items.info', ['id' => $id]);
 });
 
-Route::middleware('auth')->group(function (): void {});
+Route::middleware(['auth', 'prison.context'])->group(function (): void {
+    Route::get('/holiday-gifts/{id}', [HolidayGiftController::class, 'point'])->whereNumber('id')->name('holiday_gifts.point');
+    Route::post('/holiday-gifts/{id}/{campaign}/claim', [HolidayGiftController::class, 'claim'])->whereNumber(['id', 'campaign'])->name('holiday_gifts.claim');
+    Route::post('/items/holiday-gift/{id}/open', [HolidayGiftController::class, 'open'])->whereNumber('id')->name('holiday_gifts.open');
+});
 
 Route::post('/admin/impersonation/return', [PlayerController::class, 'returnFromImpersonation'])
     ->middleware('auth')

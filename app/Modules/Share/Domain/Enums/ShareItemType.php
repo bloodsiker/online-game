@@ -42,6 +42,7 @@ enum ShareItemType: string
     case BOOK = 'book';
     case BOSS_MANUAL = 'boss_manual';
     case CHEST = 'chest';
+    case HOLIDAY_GIFT = 'holiday_gift';
     case CONTAINER = 'container';
     case SCROLL = 'scroll';
     case TREASURE_MAP = 'treasure_map';
@@ -130,7 +131,7 @@ enum ShareItemType: string
 
     public function canBePacked(): bool
     {
-        return ! in_array($this, [self::CONTAINER, self::QUEST, self::TRADE_GOODS], true);
+        return ! in_array($this, [self::CONTAINER, self::QUEST, self::TRADE_GOODS, self::HOLIDAY_GIFT], true);
     }
 
     public function label(): string
@@ -174,6 +175,7 @@ enum ShareItemType: string
             self::BOOK => __('Книга заклинаний'),
             self::BOSS_MANUAL => __('secret_knowledge.boss_manual_type'),
             self::CHEST => __('Сундук'),
+            self::HOLIDAY_GIFT => __('holiday_gifts.item_type'),
             self::CONTAINER => __('item-container.type'),
             self::EAT => __('Еда'),
             self::GIFT => __('Подарок'),
@@ -211,6 +213,7 @@ enum ShareItemType: string
                 self::BOOK,
                 self::BOSS_MANUAL,
                 self::CHEST,
+                self::HOLIDAY_GIFT,
                 self::CONTAINER,
                 self::LOCKPICK,
                 self::TRADE_GOODS,

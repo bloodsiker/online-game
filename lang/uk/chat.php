@@ -8,6 +8,7 @@ return [
     'appearance_rich_notice' => ':uk',
     'appearance_item_link' => '<a class="chat-item" href=":url" target="_blank" rel="noopener" style="color: :color;" onclick="window.open(this.href, \'\', \'width=730,height=550,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no\'); return false;">:name</a>',
     'treasure_found' => 'Ви знайшли [[share_item_:item_id]]! Скриньку покладено до рюкзака. Репутація <b>«:reputation»</b>: +:amount.',
+    'holiday_gift_opened' => 'У подарунку: :contents.',
     'reward_exp' => '+:amount досвіду',
     'reward_money' => '+:amount монет',
     'reward_item' => 'предмет',
