@@ -109,6 +109,7 @@ function position([x, y], delay) {
 <template>
     <div class="backdrop" aria-hidden="true">
         <div class="tree-scene">
+            <div class="snowbank-base"></div>
             <div class="tree" :class="{ 'tree--highlighted': highlighted }">
                 <img ref="fir" src="/img/location/holiday-fir.webp" width="600" height="900" alt="" draggable="false">
                 <span v-for="(color, index) in starColors" :key="color" class="star-glow"
@@ -117,6 +118,7 @@ function position([x, y], delay) {
                       :style="position(point, -(100 - point[1]) * 0.046)"></span>
                 <span v-for="(style, index) in ornamentGlints" :key="index" class="glint" :style="style"></span>
             </div>
+            <div class="snowbank-front"></div>
             <div class="snow">
                 <span v-for="(style, index) in snowflakes" :key="index" class="snowflake" :style="style"></span>
             </div>
@@ -144,6 +146,38 @@ function position([x, y], delay) {
     transform-origin: 50% 98%;
 }
 .tree img { display: block; width: 100%; height: auto; }
+.snowbank-base, .snowbank-front {
+    position: absolute;
+    pointer-events: none;
+}
+.snowbank-base {
+    inset: auto -4% 0;
+    height: 13%;
+    background: radial-gradient(ellipse at 50% 78%, #465d7852, #465d781a 54%, transparent 73%);
+}
+.snowbank-base::before, .snowbank-base::after, .snowbank-front {
+    background:
+        radial-gradient(ellipse at 34% 15%, #fff 8%, #f7fbffed 31%, transparent 70%),
+        linear-gradient(165deg, #ebf5fb 16%, #d2e4f2 61%, #96b4cb);
+    box-shadow: inset 0 -0.45em 0.7em #7899b44d, 0 0.25em 0.6em #526b8540;
+}
+.snowbank-base::before, .snowbank-base::after {
+    content: '';
+    position: absolute;
+}
+.snowbank-base::before {
+    inset: 20% 49% 8% 7%;
+    border-radius: 56% 44% 20% 37% / 84% 76% 24% 16%;
+}
+.snowbank-base::after {
+    inset: 31% 4% 6% 53%;
+    border-radius: 43% 57% 36% 24% / 73% 86% 14% 27%;
+}
+.snowbank-front {
+    inset: auto 18% -1% 16%;
+    height: 5%;
+    border-radius: 61% 39% 25% 38% / 85% 76% 24% 15%;
+}
 .snow {
     display: none;
     position: absolute;
