@@ -45,6 +45,7 @@ class MessageRenderer
         ':buee:' => 'buee.gif',
         ':drink:' => 'drink.gif',
         ':horse:' => 'horse.gif',
+        ':marten:' => 'kunitsa.png',
         ':karate:' => 'karate.gif',
         ':king:' => 'king.gif',
         ':kiss:' => 'kiss.gif',
