@@ -10,6 +10,7 @@ return [
     'city/sewers' => 'city/sewers.php',
     'subcity/ash_depths' => 'ash_depths.php',
     'subcity/ash_foothills' => 'ash_foothills.php',
+    'subcity/bottomless_well' => 'bottomless_well.php',
     'subcity/granite_pass' => 'granite_pass.php',
     'subcity/main' => 'subcity/main.php',
     'subcity/overgrown_road' => 'overgrown_road.php',

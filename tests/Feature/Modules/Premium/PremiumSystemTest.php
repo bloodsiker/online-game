@@ -261,7 +261,7 @@ final class PremiumSystemTest extends TestCase
         $data = $this->configuration();
         $data['levels'][1]['bonuses']['experience_percent'] = 0;
         app(ManagePremium::class)->execute($data);
-        $request = Request::create('/premium/status');
+        $request = Request::create('/premium/status', 'GET', ['plain' => 1]);
         $request->setUserResolver(fn () => (new User)->forceFill(['id' => 1, 'money' => 10, 'diamond' => 100]));
         view()->share('errors', new ViewErrorBag);
         $html = app(PremiumController::class)->index($request, app(PremiumBonusService::class))->render();

@@ -23,6 +23,7 @@ class TimedPlayerControlEffectTest extends TestCase
         config()->set('database.default', 'sqlite');
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
+        Schema::create('magic_skills', fn (Blueprint $table) => $table->id());
 
         Schema::create('players', function (Blueprint $table): void {
             $table->id();

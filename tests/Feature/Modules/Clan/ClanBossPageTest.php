@@ -429,7 +429,13 @@ class ClanBossPageTest extends TestCase
             $table->unsignedBigInteger('required_active_effect_id')->nullable();
             $table->timestamps();
         });
+        Schema::create('appearance_runs', function (Blueprint $table): void {
+            $table->id();
+            $table->string('status');
+            $table->timestamp('expires_at');
+        });
         Schema::create('monster_on_locations', function (Blueprint $table): void {
+            $table->unsignedBigInteger('appearance_run_id')->nullable();
             $table->id();
             $table->unsignedBigInteger('location_id')->nullable();
             $table->unsignedBigInteger('dungeon_session_id')->nullable();

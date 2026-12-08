@@ -21,6 +21,9 @@ trait CreatesMagicFixture
                 $table->integer($field)->default($default);
             }
             $table->timestamp('last_regen_at')->nullable();
+            $table->unsignedInteger('fatigue')->default(0);
+            $table->timestamp('fatigue_updated_at')->nullable();
+            $table->timestamp('sleep_until')->nullable();
             $table->integer('regen_hp_start')->nullable();
             $table->integer('regen_mp_start')->nullable();
             $table->float('experience_multiplier')->default(1);
@@ -66,6 +69,8 @@ trait CreatesMagicFixture
             $table->timestamps();
         });
         Schema::create('magic_skill_effects', function (Blueprint $table): void {
+            $table->decimal('power_percent', 6, 2)->nullable();
+            $table->string('power_basis', 16)->nullable();
             $table->id();
             $table->unsignedBigInteger('magic_skill_id');
             $table->unsignedBigInteger('effect_id');

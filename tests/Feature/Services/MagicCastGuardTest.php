@@ -25,6 +25,9 @@ class MagicCastGuardTest extends TestCase
         Schema::create('players', function (Blueprint $table): void {
             $table->id();
             $table->integer('mp_now')->default(10);
+            $table->unsignedSmallInteger('fatigue')->default(0);
+            $table->timestamp('fatigue_updated_at')->nullable();
+            $table->timestamp('sleep_until')->nullable();
             // Player::$attributes defaults experience_multiplier to 1.0 on every insert.
             $table->float('experience_multiplier')->default(1.0);
             $table->integer('reputation_rating')->default(0);
@@ -93,6 +96,18 @@ class MagicCastGuardTest extends TestCase
             ->where('player_id', $player->id)->where('magic_skill_id', $skill->id)
             ->value('cooldown_end_at');
         $this->assertNotNull($cooldownEndAt);
+    }
+
+    public function test_free_training_cast_works_at_zero_mana_and_sets_cooldown(): void
+    {
+        $player = Player::forceCreate(['mp_now' => 0]);
+        $skill = MagicSkill::create(['name' => 'x', 'mana_cost' => 8, 'cooldown' => 30]);
+        DB::table('player_magic_skills')->insert(['player_id' => $player->id, 'magic_skill_id' => $skill->id]);
+        $guard = app(MagicCastGuard::class);
+
+        $this->assertTrue($guard->tryConsume($player, $skill, waiveManaCost: true)->ok);
+        $this->assertFalse($guard->tryConsume($player, $skill, waiveManaCost: true)->ok);
+        $this->assertSame(0, $player->fresh()->mp_now);
     }
 
     public function test_zero_cooldown_skill_never_blocks_repeat_casts(): void

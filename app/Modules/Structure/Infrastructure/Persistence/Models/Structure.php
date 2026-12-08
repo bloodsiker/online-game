@@ -77,6 +77,8 @@ class Structure extends Model
 
     public const TYPE_HOLIDAY_GIFTS = 'holiday_gifts';
 
+    public const TYPE_DUNGEON_ENTRANCE = 'dungeon_entrance';
+
     public const TYPES = [
         self::TYPE_SHOP => 'Магазин',
         self::TYPE_BARTER_SHOP => 'Бартерный магазин',
@@ -98,6 +100,7 @@ class Structure extends Model
         self::TYPE_MAGE_TOWER => 'Башня магов',
         self::TYPE_MAGE_TRAINER => 'Наставник магии',
         self::TYPE_HOLIDAY_GIFTS => 'Праздничные подарки',
+        self::TYPE_DUNGEON_ENTRANCE => 'Вход в данж',
     ];
 
     protected $with = ['location'];
@@ -277,6 +280,12 @@ class Structure extends Model
     public function isHolidayGiftPoint(): bool
     {
         return $this->type === self::TYPE_HOLIDAY_GIFTS;
+    }
+
+    /** Вход в данж (structures.dungeon_id) — открывает страницу данжа с кнопкой входа. */
+    public function isDungeonEntrance(): bool
+    {
+        return $this->type === self::TYPE_DUNGEON_ENTRANCE && $this->dungeon_id !== null;
     }
 
     public function isMageTrainer(): bool

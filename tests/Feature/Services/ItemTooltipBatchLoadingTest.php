@@ -23,6 +23,7 @@ class ItemTooltipBatchLoadingTest extends TestCase
         config()->set('database.default', 'sqlite');
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
+        (require database_path('migrations/2026_10_31_000001_create_treasure_hunts.php'))->up();
 
         $this->createTables();
         $this->seedBackpackItems(6);

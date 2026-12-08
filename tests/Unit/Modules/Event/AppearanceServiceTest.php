@@ -35,6 +35,7 @@ final class AppearanceServiceTest extends TestCase
         config()->set('database.connections.appearance_test', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => false]);
         config()->set('database.default', 'appearance_test');
         DB::purge('appearance_test');
+        (require database_path('migrations/2026_10_10_000000_create_user_profiles_table.php'))->up();
         self::assertSame(':memory:', DB::connection()->getDatabaseName());
         self::assertSame('sqlite', DB::connection()->getDriverName());
         foreach (['maps', 'locations', 'monsters', 'users'] as $name) {

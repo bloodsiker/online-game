@@ -46,6 +46,7 @@ final class PremiumAutoLootTest extends TestCase
             $table->timestamps();
         });
         Schema::create('monsters', function (Blueprint $table): void {
+            $table->boolean('is_boss')->default(false);
             $table->id();
             $table->integer('lvl')->default(10);
         });
@@ -393,7 +394,7 @@ final class PremiumAutoLootTest extends TestCase
         ]);
         $killer = User::without('player')->findOrFail(1);
         $monster = MonsterOnLocation::findOrFail(1);
-        $monster->setRelation('monster', (new Monster)->forceFill(['name' => 'Тест', 'min_money' => 50, 'max_money' => 50]));
+        $monster->setRelation('monster', (new Monster)->forceFill(['name' => 'Тест', 'is_boss' => false, 'min_money' => 50, 'max_money' => 50]));
         $monster->setRelation('location', (new Location)->forceFill(['map_id' => 10]));
 
         $service = app(DropService::class);

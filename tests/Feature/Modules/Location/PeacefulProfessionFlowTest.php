@@ -313,7 +313,7 @@ class PeacefulProfessionFlowTest extends TestCase
         ]);
 
         $requirements = Mockery::mock(ItemRequirementService::class);
-        $requirements->shouldReceive('check')->once()->andReturnNull();
+        $requirements->shouldNotReceive('check');
         $injuries = new PlayerInjuryService(Mockery::mock(RandomizerInterface::class));
 
         $service = new ItemService(
@@ -459,7 +459,7 @@ class PeacefulProfessionFlowTest extends TestCase
         $this->assertDatabaseMissing('backpacks', ['item_id' => 301]);
 
         $backpack = Mockery::mock(BackpackService::class);
-        $backpack->shouldReceive('addItemByShareItem')->once()->andReturn(new Backpack);
+        $backpack->shouldReceive('giveItemsByShareItem')->once()->andReturn([new Backpack]);
         $crafted = (new CraftProfessionItem($backpack, new PeacefulProfessionExperienceService))->execute($user, 1, 1);
 
         $this->assertTrue($crafted->ok);
@@ -480,6 +480,7 @@ class PeacefulProfessionFlowTest extends TestCase
         ]);
         $collector = Mockery::mock(ItemTooltipCollector::class);
         $collector->shouldReceive('collectFrom')->andReturnSelf();
+        $collector->shouldReceive('all')->andReturn([]);
         $collector->shouldReceive('renderScript')->andReturn('');
         $page = (new GetWorkshopPage($collector))->execute(user: User::findOrFail(1), structureId: 1, learnedOnly: false);
         $this->assertSame([2, 1, 3], array_column($page['recipes'], 'id'));
@@ -501,6 +502,7 @@ class PeacefulProfessionFlowTest extends TestCase
         $this->seedRecipe();
         $collector = Mockery::mock(ItemTooltipCollector::class);
         $collector->shouldReceive('collectFrom')->andReturnSelf();
+        $collector->shouldReceive('all')->andReturn([]);
         $collector->shouldReceive('renderScript')->andReturn('');
         $page = new GetWorkshopPage($collector);
         $user = User::query()->findOrFail(1);

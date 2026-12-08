@@ -186,7 +186,7 @@
                                     <td class="hit-who">
                                         <span class="hit-who-player">{{ $round->user?->name ?? '—' }}@if($round->user?->player?->lvl !== null) [{{ $round->user->player->lvl }}]@endif</span>
                                         @if($userHit->hp_after !== null)
-                                            @php $playerHpMax = $round->user?->player?->hp_max; @endphp
+                                            @php $playerHpMax = $hpMaxByUser[$round->user_id] ?? $round->user?->player?->hp_max; @endphp
                                             <span class="hit-hp">({{ $userHit->hp_after }}{{ $playerHpMax ? '/'.$playerHpMax : '' }})</span>
                                         @endif
                                     </td>

@@ -41,6 +41,20 @@ final readonly class DungeonRewardService
         }
     }
 
+    public function creditGold(User $user, int $amount): void
+    {
+        if ($amount > 0) {
+            $this->credit($user, 'money', $amount);
+        }
+    }
+
+    public function creditDiamonds(User $user, int $amount): void
+    {
+        if ($amount > 0) {
+            $this->credit($user, 'diamond', $amount);
+        }
+    }
+
     private function credit(User $user, string $currency, int $amount): void
     {
         $max = WalletBalanceLimits::MAX_BALANCE;

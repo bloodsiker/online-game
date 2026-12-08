@@ -126,4 +126,10 @@ return [
     'clan_application_received_f' => ':speak: :member подала заявку на вступление в клан.',
     'clan_member_online_f' => 'Игрок :member вошла в игру.',
     'gift_received_f' => 'Игрок [[user_:user_id]] подарила вам «:gift»! Подарок появился в вашей информации.',
+    'endless_gold_checkpoint' => '💰 «:dungeon», этаж :wave: зачислено <b>:gold</b> монет из накопления.',
+    'endless_gold_exit' => '💰 Вы покинули «:dungeon» после этажа :wave: зачислено <b>:gold</b> монет из накопления.',
+    'endless_item' => '🎁 «:dungeon», этаж :wave: получено [[share_item_:item_id]] ×:amount.',
+    'dungeon_weekly_reward' => '🏆 Рейтинг «:dungeon» за прошлую неделю: <b>:place место</b> (этаж :wave). Награда: <b>:diamond</b> бриллиантов и [[share_item_:item_id]] ×:amount.',
+    'dungeon_weekly_reward_diamond' => '🏆 Рейтинг «:dungeon» за прошлую неделю: <b>:place место</b> (этаж :wave). Награда: <b>:diamond</b> бриллиантов.',
+    'chest_opened' => 'В сундуке: :contents.',
 ];

@@ -329,7 +329,13 @@ class FightController extends Controller
             ->sortByDesc('damage')
             ->values();
 
-        return view('battle::log', compact('battle', 'rounds', 'participants'));
+        // Максимум HP — из полного листа статов (вещи, бафы), а не базовое players.hp_max.
+        $hpMaxByUser = $rounds->pluck('user')->filter(fn (?User $user): bool => $user?->player !== null)
+            ->unique('id')
+            ->mapWithKeys(fn (User $user): array => [$user->id => $this->statService->resolve($user->player)->getHpMax()])
+            ->all();
+
+        return view('battle::log', compact('battle', 'rounds', 'participants', 'hpMaxByUser'));
     }
 
     public function leaveClanBoss(int $id): RedirectResponse|JsonResponse

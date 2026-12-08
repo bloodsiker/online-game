@@ -275,7 +275,7 @@ class TradeFlowTest extends TestCase
             DB::table('trade_posts')->where('id', 1)->update(['name' => $name]);
             $npc->load('activeTradePost');
             app()->setLocale($locale);
-            $post = $controller->index(id: 1)->getData()['tradePost'];
+            $post = $controller->index(Request::create('/npc/1', 'GET', ['plain' => 1]), id: 1)->getData()['tradePost'];
             $this->assertInstanceOf(TradePost::class, $post);
             $this->assertSame($expected, $post->name);
             $html = view('trade::npc-shop', ['post' => $post])->render();
@@ -285,7 +285,7 @@ class TradeFlowTest extends TestCase
 
         DB::table('trade_posts')->where('id', 1)->update(['is_active' => false]);
         $npc->load('activeTradePost');
-        $this->assertNull($controller->index(id: 1)->getData()['tradePost']);
+        $this->assertNull($controller->index(Request::create('/npc/1', 'GET', ['plain' => 1]), id: 1)->getData()['tradePost']);
     }
 
     public function test_tabs_show_only_the_selected_trade_section(): void

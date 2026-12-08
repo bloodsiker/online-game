@@ -33,7 +33,6 @@ final class AuctionTransactionsTest extends TestCase
         $this->createInventoryTables();
         (require database_path('migrations/2026_03_26_000001_create_auction_orders_table.php'))->up();
         Schema::table('share_items', fn (Blueprint $table) => $table->boolean('is_auction_sellable')->default(true));
-        Schema::table('items', fn (Blueprint $table) => $table->integer('quiver_arrow_count')->default(0));
         Schema::create('auction_histories', function (Blueprint $table): void {
             $table->id();
             foreach (['buy_user_id', 'sell_user_id', 'structure_id', 'item_id', 'count', 'price'] as $column) {

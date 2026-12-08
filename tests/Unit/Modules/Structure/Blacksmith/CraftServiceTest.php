@@ -8,7 +8,7 @@ use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareRecipe;
 use App\Modules\Structure\Blacksmith\Domain\Policies\CanCraftRecipe;
 use App\Modules\Structure\Blacksmith\Domain\Services\CraftService;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class CraftServiceTest extends TestCase
 {

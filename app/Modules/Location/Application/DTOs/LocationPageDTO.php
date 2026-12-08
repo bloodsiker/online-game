@@ -34,5 +34,6 @@ final readonly class LocationPageDTO
         public LocationPlayerFrameDTO $playerFrame,
         public bool $hasClanMembership,
         public array $warnings = [],
+        public ?array $visualEffect = null,
     ) {}
 }

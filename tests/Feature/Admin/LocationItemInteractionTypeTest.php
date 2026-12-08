@@ -76,6 +76,7 @@ final class LocationItemInteractionTypeTest extends TestCase
             $table->timestamps();
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->unsignedInteger('quiver_arrow_count')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->integer('upgrade_lvl')->default(0);

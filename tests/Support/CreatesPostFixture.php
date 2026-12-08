@@ -28,6 +28,7 @@ trait CreatesPostFixture
             $table->timestamps();
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->unsignedInteger('quiver_arrow_count')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             foreach (['upgrade_lvl', 'upgrade_pity', 'upgrade_fail_streak', 'socket_count', 'rune_slot_count', 'additional_attack', 'count_use', 'is_open'] as $field) {

@@ -22,6 +22,7 @@ class MagicAttackStrategy implements AttackStrategyInterface
         private FightHitInterface $monster,
         private ?MagicSkill $magicSkill,
         private int $magicSkillLevel = 0,
+        private bool $waiveManaCost = false,
     ) {}
 
     public function getHits(): array
@@ -42,7 +43,7 @@ class MagicAttackStrategy implements AttackStrategyInterface
             ];
         }
 
-        $castAttempt = $this->castGuard->tryConsume($this->playerModel, $this->magicSkill, $this->magicSkillLevel);
+        $castAttempt = $this->castGuard->tryConsume($this->playerModel, $this->magicSkill, $this->magicSkillLevel, $this->waiveManaCost);
 
         if (! $castAttempt->ok) {
             return [

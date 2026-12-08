@@ -36,6 +36,9 @@ interface WarehouseInventoryRepository
 
     public function findWarehouseStack(int $userId, int $structureId, int $shareItemId): ?Warehouse;
 
+    /** @return Collection<int, Warehouse> */
+    public function getWarehouseStacks(int $userId, int $structureId, int $shareItemId): Collection;
+
     public function findBackpackStack(int $userId, int $shareItemId): ?Backpack;
 
     /**

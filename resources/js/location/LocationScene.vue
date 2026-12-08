@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import LocationFrame from './LocationFrame.vue';
-import HolidayTree from './HolidayTree.vue';
+import LocationVisualEffect from './LocationVisualEffect.vue';
 import { publishLocation, updateContext } from './location-context';
 
 const props = defineProps({
@@ -13,9 +13,16 @@ const scene = shallowRef(props.initialScene);
 const bossNotice = ref('');
 const healing = ref(false);
 const moving = ref(false);
-const giftPointUrl = computed(() => scene.value.hasBattle || moving.value
-    ? null
-    : scene.value.structures.find(structure => structure.isHolidayGiftPoint)?.entryUrl);
+const visualEffect = computed(() => scene.value.visualEffect);
+const backgroundEffect = computed(() => visualEffect.value?.placement === 'background');
+const framedEffect = computed(() => visualEffect.value?.placement === 'image');
+const effectHref = computed(() => {
+    const structureId = visualEffect.value?.structure_id;
+    if (!structureId || scene.value.hasBattle || moving.value) return null;
+
+    return scene.value.structures.find(structure => structure.id === structureId)?.entryUrl ?? null;
+});
+const showLocationImage = computed(() => scene.value.image && !(backgroundEffect.value && visualEffect.value.preset === 'bottomless_well'));
 const t = window.gameTranslate;
 const actionArrow = '/img/icon/users-arrow.gif';
 const compassDirections = ['north', 'south', 'west', 'east', 'up', 'down'];
@@ -246,10 +253,17 @@ onUnmounted(() => {
 <template>
     <div id="boss-notice" role="status" :class="{ 'boss-notice-visible': bossNotice }">{{ bossNotice }}</div>
 
-    <div class="location-scene" :class="{ 'location-scene--holiday': scene.locationId === 5 }" :aria-busy="moving">
-        <HolidayTree v-if="scene.locationId === 5" :href="giftPointUrl" />
-        <LocationFrame v-if="scene.image" class="location-image">
-            <img :src="scene.image" :alt="scene.name">
+    <div class="location-scene" :class="{ 'location-scene--background': backgroundEffect }" :aria-busy="moving">
+        <LocationVisualEffect v-if="backgroundEffect" :effect="visualEffect" :image="scene.image" :name="scene.name" :href="effectHref" />
+        <LocationFrame v-if="showLocationImage || (framedEffect && visualEffect.preset === 'holiday_tree')" class="location-image">
+            <LocationVisualEffect v-if="framedEffect && visualEffect.preset === 'bottomless_well'"
+                                  :effect="visualEffect" :image="scene.image" :name="scene.name" />
+            <div v-else-if="framedEffect && visualEffect.preset === 'holiday_tree'" class="location-picture-effect"
+                 :class="{ 'location-picture-effect--empty': !scene.image }">
+                <img v-if="scene.image" :src="scene.image" :alt="scene.name">
+                <LocationVisualEffect :effect="visualEffect" :name="scene.name" :href="effectHref" />
+            </div>
+            <img v-else :src="scene.image" :alt="scene.name">
         </LocationFrame>
         <div class="location-description">{{ scene.description }}</div>
         <div v-for="warning in scene.warnings || []" :key="warning" class="location-warning color-red" role="note">
@@ -329,5 +343,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.location-scene--holiday { isolation: isolate; }
+.location-scene--background { isolation: isolate; }
+.location-picture-effect { position: relative; }
+.location-picture-effect--empty { aspect-ratio: 1; }
 </style>

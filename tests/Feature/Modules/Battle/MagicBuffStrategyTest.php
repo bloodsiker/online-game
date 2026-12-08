@@ -41,6 +41,9 @@ class MagicBuffStrategyTest extends TestCase
             $table->id();
             $table->unsignedInteger('reputation_rating')->default(0);
             $table->integer('mp_now')->default(100);
+            $table->unsignedSmallInteger('fatigue')->default(0);
+            $table->timestamp('fatigue_updated_at')->nullable();
+            $table->timestamp('sleep_until')->nullable();
             $table->integer('hp_now')->default(10);
             $table->integer('hp_max')->default(100);
             $table->float('experience_multiplier')->default(1.0);
@@ -72,6 +75,8 @@ class MagicBuffStrategyTest extends TestCase
             $table->unsignedBigInteger('effect_id');
             $table->integer('chance')->default(100);
             $table->unsignedInteger('duration_seconds')->default(0);
+            $table->decimal('power_percent', 6, 2)->nullable();
+            $table->string('power_basis', 16)->nullable();
         });
         Schema::create('effects', function (Blueprint $table): void {
             $table->id();

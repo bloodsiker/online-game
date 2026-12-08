@@ -6,6 +6,7 @@ namespace App\Modules\Dungeon\Application\Mappers;
 
 use App\Modules\Dungeon\Application\DTOs\ActiveDungeonSessionDTO;
 use App\Modules\Dungeon\Application\DTOs\DungeonIndexPageDTO;
+use App\Modules\Dungeon\Application\DTOs\DungeonLeaderboardDTO;
 use App\Modules\Dungeon\Application\DTOs\DungeonShowPageDTO;
 use App\Modules\Dungeon\Application\DTOs\DungeonViewDTO;
 use App\Modules\Dungeon\Domain\Enums\DungeonDeathBehavior;
@@ -26,11 +27,12 @@ class DungeonViewMapper
         );
     }
 
-    public function mapShow(Dungeon $dungeon, ?DungeonSession $activeSession): DungeonShowPageDTO
+    public function mapShow(Dungeon $dungeon, ?DungeonSession $activeSession, ?DungeonLeaderboardDTO $leaderboard = null): DungeonShowPageDTO
     {
         return new DungeonShowPageDTO(
             dungeon: $this->mapDungeon($dungeon),
             activeSession: $this->mapActiveSession($activeSession),
+            leaderboard: $leaderboard,
         );
     }
 

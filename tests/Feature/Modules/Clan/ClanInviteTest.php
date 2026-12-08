@@ -47,6 +47,7 @@ class ClanInviteTest extends TestCase
         config()->set('database.default', 'sqlite');
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
+        (require database_path('migrations/2026_10_10_000000_create_user_profiles_table.php'))->up();
         $this->createTables();
 
         $leaderPlayerId = DB::table('players')->insertGetId(['lvl' => 10]);

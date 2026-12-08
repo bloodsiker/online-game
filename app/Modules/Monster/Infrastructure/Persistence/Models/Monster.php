@@ -248,6 +248,55 @@ class Monster extends Model implements FightHitInterface
         return max(1, (int) $this->lvl);
     }
 
+    /** Статы, которые растут множителем силы спавна (HP, урон, защита, награда). */
+    private const POWER_SCALED = ['hp', 'min_dmg', 'max_dmg', 'armor', 'magic_attack', 'magic_resistance', 'exp', 'min_money', 'max_money'];
+
+    /** Статы шанса — растут отдельным, более мягким множителем (шанс считается от разницы статов). */
+    private const CHANCE_SCALED = ['dodge', 'critical'];
+
+    /** Множители, если это масштабированная копия для конкретного спавна (бесконечный данж); null — видовая модель. */
+    private ?array $spawnScale = null;
+
+    protected static function booted(): void
+    {
+        static::saving(static function (self $monster): void {
+            if ($monster->spawnScale !== null && $monster->isDirty([...self::POWER_SCALED, ...self::CHANCE_SCALED])) {
+                throw new \LogicException('Нельзя сохранять масштабированные статы спавна в видовую модель монстра.');
+            }
+        });
+    }
+
+    /**
+     * Копия вида с усиленными статами для одного спавна. Оригинал не меняется; масштабированные значения
+     * помечены как исходные, поэтому случайный save() копии (например, scheduleRespawn) не запишет их в базу.
+     */
+    public function scaledCopy(float $power, float $chancePower): self
+    {
+        $copy = clone $this;
+        $attributes = $copy->getAttributes();
+        foreach (self::POWER_SCALED as $key) {
+            if (isset($attributes[$key])) {
+                $attributes[$key] = $key === 'min_dmg' || $key === 'max_dmg'
+                    ? round((float) $attributes[$key] * $power, 2)
+                    : (int) round((float) $attributes[$key] * $power);
+            }
+        }
+        foreach (self::CHANCE_SCALED as $key) {
+            if (isset($attributes[$key])) {
+                $attributes[$key] = (int) round((float) $attributes[$key] * $chancePower);
+            }
+        }
+        $copy->setRawAttributes($attributes, true);
+        $copy->spawnScale = ['power' => $power, 'chance' => $chancePower];
+
+        return $copy;
+    }
+
+    public function spawnPower(): float
+    {
+        return $this->spawnScale['power'] ?? 1.0;
+    }
+
     // Блок щитом — пока только у игроков; мобы не блокируют
     public function getBlockChance(): int
     {

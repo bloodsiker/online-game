@@ -113,7 +113,7 @@ class ShopItemOrderTest extends TestCase
     {
         $structure = Structure::findOrFail(22)->setRelation('categories', collect());
         $items = app(GetShopItems::class)->execute(22, 1);
-        $html = view('admin.structures.partials.shop_items_table', ['structure' => $structure, 'items' => $items, 'categoryId' => 1])->render();
+        $html = view('admin.structures.partials.shop_items_table', ['structure' => $structure, 'items' => $items, 'categoryId' => 1, 'itemClasses' => collect(), 'itemSets' => collect()])->render();
         $this->assertStringContainsString(route('admin.structure.info.shop_order', 22), $html);
         $this->assertStringContainsString('name="category_id" value="1"', $html);
         $this->assertStringContainsString('data-shop-sort-id="11"', $html);

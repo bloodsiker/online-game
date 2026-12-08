@@ -37,12 +37,16 @@ class RemoteWarehouseTest extends TestCase
             $table->boolean('is_active')->default(true);
         });
         (require database_path('migrations/2026_12_02_120000_add_warehouse_networks.php'))->up();
+        (require database_path('migrations/2026_12_02_150000_create_warehouse_delivery_routes.php'))->up();
         foreach (['maps', 'locations'] as $name) {
             Schema::create($name, function (Blueprint $table) use ($name): void {
                 $table->id();
                 $table->text('name');
                 if ($name === 'locations') {
                     $table->unsignedBigInteger('map_id')->nullable();
+                    foreach (['north', 'south', 'east', 'west', 'up', 'down'] as $direction) {
+                        $table->unsignedBigInteger($direction)->nullable();
+                    }
                 }
             });
         }

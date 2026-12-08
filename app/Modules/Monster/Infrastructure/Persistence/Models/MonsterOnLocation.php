@@ -42,7 +42,7 @@ class MonsterOnLocation extends Model
     protected $fillable = [
         'location_id', 'dungeon_session_id', 'world_event_run_id', 'clan_boss_stage_state_id',
         'monster_id', 'hp_max', 'hp_now',
-        'active', 'is_drop_money', 'current_phase', 'aggression',
+        'active', 'is_drop_money', 'current_phase', 'aggression', 'power', 'chance_power',
     ];
 
     protected $casts = [
@@ -207,6 +207,24 @@ class MonsterOnLocation extends Model
     public function monster(): BelongsTo
     {
         return $this->belongsTo(Monster::class, 'monster_id');
+    }
+
+    /**
+     * Спавн бесконечного данжа несёт свой множитель силы: вместо видовой модели отдаём её усиленную копию.
+     * Через эту связь бой читает все статы монстра, поэтому множитель достаточно применить здесь
+     * (и при ленивой, и при жадной загрузке Eloquent вызывает setRelation).
+     */
+    public function setRelation($relation, $value): static
+    {
+        if ($relation === 'monster' && $value instanceof Monster) {
+            $power = (float) ($this->attributes['power'] ?? 1);
+            $chancePower = (float) ($this->attributes['chance_power'] ?? 1);
+            if (abs($power - 1.0) > 0.0001 || abs($chancePower - 1.0) > 0.0001) {
+                $value = $value->scaledCopy($power, $chancePower);
+            }
+        }
+
+        return parent::setRelation($relation, $value);
     }
 
     public function clanBossStageState(): BelongsTo

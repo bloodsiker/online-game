@@ -290,6 +290,7 @@ final class ItemAssemblyTest extends TestCase
         Schema::create('locations', fn (Blueprint $table) => $table->id());
         $collector = \Mockery::mock(ItemTooltipCollector::class);
         $collector->shouldReceive('collectFrom')->twice()->andReturnSelf();
+        $collector->shouldReceive('all')->andReturn([]);
         $collector->shouldReceive('renderScript')->once()->andReturn('<script>window.itemTooltip={};</script>');
         $this->app->instance(ItemTooltipCollector::class, $collector);
         $page = app(GetKraftPage::class)->execute(auth()->user(), 8);

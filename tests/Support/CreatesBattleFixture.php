@@ -82,7 +82,13 @@ trait CreatesBattleFixture
             $table->boolean('does_not_regenerate_hp')->default(false);
             $table->timestamps();
         });
+        Schema::create('appearance_runs', function (Blueprint $table): void {
+            $table->id();
+            $table->string('status');
+            $table->timestamp('expires_at');
+        });
         Schema::create('monster_on_locations', function (Blueprint $table): void {
+            $table->unsignedBigInteger('appearance_run_id')->nullable();
             $table->id();
             $table->unsignedBigInteger('monster_id');
             $table->unsignedBigInteger('location_id');

@@ -22,12 +22,51 @@ use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItem;
 use Database\Seeders\LibraryClanBossesSeeder;
 use Database\Seeders\LibraryEquipmentSeeder;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class LibraryPublicPageTest extends TestCase
 {
-    use DatabaseTransactions;
+    use \Tests\Support\CreatesCatalogFixture;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->createCatalogTables();
+        Schema::create('structures', fn (Blueprint $table) => $table->id());
+        Schema::create('magic_skills', fn (Blueprint $table) => $table->id());
+        Schema::create('effects', fn (Blueprint $table) => $table->id());
+        foreach ([
+            '2025_01_06_161755_create_npc_table.php',
+            '2026_03_17_000002_create_clan_skill_definitions_table.php',
+            '2026_03_22_000001_create_reputation_tables.php',
+            '2026_03_29_000004_create_share_item_stats_table.php',
+            '2026_03_30_000004_create_share_item_requirements_table.php',
+            '2026_01_17_135621_create_share_item_effects_table.php',
+            '2026_09_07_000001_create_player_injuries_table.php',
+            '2026_09_07_000002_create_injury_types_and_link_player_injuries.php',
+            '2026_09_10_000005_create_library_tables.php',
+            '2026_09_19_000001_add_content_type_to_library_categories_table.php',
+        ] as $migration) {
+            (require database_path('migrations/'.$migration))->up();
+        }
+        foreach (['share_item_lockpick_configs', 'share_item_use_limits'] as $relation) {
+            Schema::create($relation, function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('share_item_id');
+            });
+        }
+        Schema::create('shop_items', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('structure_id');
+            $table->unsignedBigInteger('share_item_id');
+        });
+        $map = Map::query()->create(['name' => 'Тестовая карта', 'slug' => 'test-map', 'folder' => 'city/main']);
+        Location::query()->create(['name' => 'Тестовая площадь', 'map_id' => $map->id]);
+    }
+
 
     public function test_clan_boss_article_is_published_in_the_clan_category_in_both_languages(): void
     {
@@ -50,6 +89,7 @@ class LibraryPublicPageTest extends TestCase
 
     public function test_equipment_seeder_creates_tier_articles_with_item_cards(): void
     {
+        $this->createCatalogItem('Нагрудник «Мамонт»', ShareItemType::ARMOR);
         $this->seed(LibraryEquipmentSeeder::class);
 
         $category = LibraryCategory::query()->where('slug', 'snariazhenie')->firstOrFail();
@@ -361,7 +401,7 @@ class LibraryPublicPageTest extends TestCase
             'slug' => 'items-shortcode-test',
             'is_active' => true,
         ]);
-        $item = ShareItem::query()->firstOrFail();
+        $item = $this->createCatalogItem('Предмет для подсказки', ShareItemType::RESOURCE);
 
         LibraryArticle::query()->create([
             'category_id' => $category->id,
@@ -498,6 +538,12 @@ class LibraryPublicPageTest extends TestCase
             'status' => LibraryArticle::STATUS_PUBLISHED,
             'published_at' => now(),
         ]);
+        $this->createCatalogItem('Игровой талисман', ShareItemType::ARTIFACT);
+        $premium = $this->createCatalogItem('Премиум-талисман', ShareItemType::ARTIFACT);
+        \Illuminate\Support\Facades\DB::table('shop_items')->insert([
+            'structure_id' => 10,
+            'share_item_id' => $premium->id,
+        ]);
         $artifacts = ShareItem::query()
             ->where('type', ShareItemType::ARTIFACT->value)
             ->where('is_active', true)
@@ -563,6 +609,8 @@ class LibraryPublicPageTest extends TestCase
             'status' => LibraryArticle::STATUS_PUBLISHED,
             'published_at' => now(),
         ]);
+        $skill = ClanSkillDefinition::query()->create(['name' => 'Клановый навык', 'slug' => 'test-clan-skill']);
+        $skill->levels()->create(['level' => 1]);
         $skills = ClanSkillDefinition::query()->with('levels.magicSkill')->get();
 
         $this->assertNotEmpty($skills);
@@ -587,5 +635,14 @@ class LibraryPublicPageTest extends TestCase
             $skills->count(),
             substr_count($response->getContent(), 'class="library-clan-skills__icon"'),
         );
+    }
+
+    private function createCatalogItem(string $name, ShareItemType $type): ShareItem
+    {
+        return ShareItem::query()->create([
+            'name' => $name,
+            'type' => $type,
+            'image' => 'items/catalog-test.png',
+        ]);
     }
 }

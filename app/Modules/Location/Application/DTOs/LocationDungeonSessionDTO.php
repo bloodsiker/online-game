@@ -19,5 +19,12 @@ final readonly class LocationDungeonSessionDTO
         public bool $canExit,
         public string $exitUrl,
         public int $sessionId = 0,
+        public bool $isEndless = false,
+        public bool $waveCleared = false,
+        public int $pendingGold = 0,
+        public ?int $wavesToCheckpoint = null,
+        public bool $canStartNextWave = false,
+        public ?string $nextWaveUrl = null,
+        public int $aliveMonsters = 0,
     ) {}
 }

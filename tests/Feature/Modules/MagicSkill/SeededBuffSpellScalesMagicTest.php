@@ -143,6 +143,8 @@ class SeededBuffSpellScalesMagicTest extends TestCase
             $table->unsignedInteger('sort_order')->default(0);
         });
         Schema::create('magic_skill_effects', function (Blueprint $table): void {
+            $table->decimal('power_percent', 6, 2)->nullable();
+            $table->string('power_basis', 16)->nullable();
             $table->id();
             $table->unsignedBigInteger('magic_skill_id');
             $table->unsignedBigInteger('effect_id');
@@ -200,7 +202,7 @@ class SeededBuffSpellScalesMagicTest extends TestCase
             $table->timestamps();
         });
 
-        $spellSkillId = DB::table('skills')->insertGetId(['name' => 'Колдовство']);
+        $spellSkillId = DB::table('skills')->insertGetId(['name' => json_encode(['ru' => 'Колдовство'], JSON_THROW_ON_ERROR)]);
 
         foreach (['fire_spark', 'flame_barrage', 'incinerating_vortex'] as $slug) {
             MagicSkill::create([

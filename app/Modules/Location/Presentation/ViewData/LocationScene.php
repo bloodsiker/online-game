@@ -17,6 +17,7 @@ final class LocationScene
             'description' => $page->description,
             'warnings' => $page->warnings,
             'image' => $page->image,
+            'visualEffect' => $page->visualEffect,
             'hasBattle' => $page->hasBattle,
             'battleUrl' => $page->battleUrl,
             'monsters' => $page->hasBattle ? [] : $page->monsters,

@@ -30,6 +30,10 @@ class PlayerMovementBattleGuardTest extends TestCase
         config()->set('database.default', 'sqlite');
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
+        Schema::create('monster_on_locations', function (Blueprint $table): void {
+            $table->id();
+            $table->integer('hp_now')->default(0);
+        });
 
         Schema::create('battles', function (Blueprint $table): void {
             $table->id();

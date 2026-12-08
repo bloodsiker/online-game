@@ -154,9 +154,10 @@ async function perform(action, item, payload) {
     }
 
     if (result.message) {
-        const title = action === 'quiver' ? t('Колчан') : t('Предмет использован');
+        const isChest = action === 'use' && item.useMode === 'chest';
+        const title = action === 'quiver' ? t('Колчан') : (isChest ? t('Сундук открыт') : t('Предмет использован'));
         if ((action === 'use' || action === 'quiver') && window.top.openGameMessageModal) {
-            const contents = item.useMode === 'holidayGift' && result.items?.length;
+            const contents = (item.useMode === 'holidayGift' || isChest) && result.items?.length;
             window.top.openGameMessageModal({
                 title,
                 message: contents ? result.itemsLabel : result.message,

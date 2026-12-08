@@ -9,6 +9,7 @@ use App\Modules\Dungeon\Application\UseCases\EnterDungeon;
 use App\Modules\Dungeon\Application\UseCases\ExitDungeon;
 use App\Modules\Dungeon\Application\UseCases\GetDungeonIndexPage;
 use App\Modules\Dungeon\Application\UseCases\GetDungeonShowPage;
+use App\Modules\Dungeon\Application\UseCases\StartNextEndlessWave;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use RuntimeException;
@@ -20,6 +21,7 @@ class DungeonController extends Controller
         private readonly GetDungeonShowPage $getDungeonShowPage,
         private readonly EnterDungeon $enterDungeon,
         private readonly ExitDungeon $exitDungeon,
+        private readonly StartNextEndlessWave $startNextEndlessWave,
     ) {}
 
     public function index(): mixed
@@ -59,5 +61,16 @@ class DungeonController extends Controller
         }
 
         return redirect()->route('location')->with('info', 'Вы покинули данж.');
+    }
+
+    public function nextWave(): RedirectResponse
+    {
+        try {
+            $wave = $this->startNextEndlessWave->execute(Auth::user());
+
+            return redirect()->route('location')->with('info', __('Волна :wave началась!', ['wave' => $wave]));
+        } catch (RuntimeException $e) {
+            return redirect()->route('location')->withErrors(['dungeon' => $e->getMessage()]);
+        }
     }
 }

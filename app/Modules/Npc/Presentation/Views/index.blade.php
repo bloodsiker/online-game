@@ -540,8 +540,9 @@
         try {
             let experience = parseFloat('{{ $player->getPercentExp() }}');
             let lvl = parseInt('{{ $player->lvl }}');
-            let hp = { current: parseInt('{{ $player->hp_now }}'), max: parseInt('{{ $player->hp_max }}') };
-            let mp = { current: parseInt('{{ $player->mp_now }}'), max: parseInt('{{ $player->mp_max }}') };
+            @php $statSheet = app(\App\Modules\Player\Domain\Services\PlayerStatService::class)->resolve($player); @endphp
+            let hp = { current: parseInt('{{ $player->hp_now }}'), max: parseInt('{{ $statSheet->getHpMax() }}') };
+            let mp = { current: parseInt('{{ $player->mp_now }}'), max: parseInt('{{ $statSheet->getMpMax() }}') };
             let money = parseInt('{{ $player->user->money }}');
             let diamond = parseInt('{{ $player->user->diamond }}');
             parent.sendToFrame('character-frame', { hp, mp, experience, lvl, money, diamond });

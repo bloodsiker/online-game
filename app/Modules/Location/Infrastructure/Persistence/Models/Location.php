@@ -28,6 +28,7 @@ class Location extends Model
     {
         return [
             'last_respawn_monster_at' => 'datetime',
+            'visual_effect' => 'array',
         ];
     }
 

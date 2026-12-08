@@ -6,7 +6,7 @@ namespace Tests\Unit\Modules\Share;
 
 use App\Modules\Share\Domain\Enums\ItemRarity;
 use App\Modules\Share\Domain\Enums\ShareItemType;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class ShareItemTypeTest extends TestCase
 {

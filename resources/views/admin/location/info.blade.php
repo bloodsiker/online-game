@@ -17,7 +17,7 @@
                     <div class="card-body">
                         @include('admin.partials.content-translations', ['prefix' => 'location-'.$location->id, 'content' => $location])
                         <div class="form-group">
-                            <label class="col-form-label">Изображение</label>
+                            <label class="col-form-label" for="location-image">Изображение</label>
                             @if($location->image)
                                 <div class="mb-1">
                                     <img id="location-preview" src="{{ $location->image }}" alt=""
@@ -36,6 +36,13 @@
                                 </div>
                             @endif
                         </div>
+                        <div id="location-visual-editor"></div>
+                        <script type="application/json" id="location-visual-data">{!! \Illuminate\Support\Js::encode($visualEditor) !!}</script>
+                        @foreach($errors->getMessages() as $field => $messages)
+                            @if(str_starts_with($field, 'visual_effect'))
+                                <p class="text-danger" role="alert">{{ $messages[0] }}</p>
+                            @endif
+                        @endforeach
                         <div class="form-group">
                             <label class="col-form-label">Карта</label>
                             <select id="sel-map" name="map_id" class="form-control">
@@ -352,6 +359,7 @@
     </div>
 
 @push('footer_scripts')
+@vite('resources/js/location/admin-visuals.js')
 <script>
     document.getElementById('location-image').addEventListener('change', function () {
         const preview = document.getElementById('location-preview');

@@ -173,6 +173,8 @@ final class NewsPageTest extends TestCase
             $table->id();
         });
         Schema::create('magic_skill_effects', function (Blueprint $table): void {
+            $table->decimal('power_percent', 6, 2)->nullable();
+            $table->string('power_basis', 16)->nullable();
             $table->unsignedBigInteger('magic_skill_id');
             $table->unsignedBigInteger('effect_id');
             $table->integer('chance');

@@ -14,6 +14,6 @@ final readonly class LocationStructureDTO
         public string $entryUrl,
         public array $actions,
         public bool $isHeal,
-        public bool $isHolidayGiftPoint = false,
+        public ?int $id = null,
     ) {}
 }

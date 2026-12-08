@@ -40,6 +40,7 @@ class DungeonCoordinator
         private readonly DungeonRewardService $rewardService,
         private readonly TransactionManager $transactionManager,
         private readonly DetentionService $detentionService,
+        private readonly EndlessWaveService $endlessWaveService,
     ) {}
 
     public function enterSolo(Dungeon $dungeon, User $user): DungeonSession
@@ -140,7 +141,7 @@ class DungeonCoordinator
                 foreach ($participants as $user) {
                     $this->teleportUser($user, $dungeon->first_location_id);
                 }
-                $this->spawnMonstersForSession($dungeon, $leaderSession->id);
+                $this->spawnMonstersForSession($dungeon, $leaderSession->id, $participants->count());
             }
 
             return $leaderSession;
@@ -158,6 +159,16 @@ class DungeonCoordinator
         $returnLocationId = $session->dungeon->return_location_id ?? 6;
 
         $this->transactionManager->run(function () use ($user, $session, $returnLocationId) {
+            if ($session->dungeon?->isEndless()) {
+                $locked = DungeonSession::with('dungeon')->whereKey($session->id)->lockForUpdate()->first();
+                if ($locked !== null) {
+                    $root = DungeonSession::with('dungeon')->whereKey($locked->monsterSessionId())->lockForUpdate()->first();
+                    if ($root !== null) {
+                        $this->endlessWaveService->settleIfCleared($root);
+                    }
+                    $this->endlessWaveService->payOutOnExit($locked->refresh(), $user);
+                }
+            }
             $this->teleportUser($user, $returnLocationId);
             $this->markParticipantFinished($session, 'abandoned');
             $this->cleanupSessionMonsters($session);
@@ -256,6 +267,29 @@ class DungeonCoordinator
         };
     }
 
+    /** Бесконечный данж: следующая волна по кнопке в центре арены. */
+    public function startNextEndlessWave(User $user): int
+    {
+        $observed = $this->sessionRepository->findByUserId($user->id);
+        if ($observed === null || ! $observed->dungeon?->isEndless()) {
+            throw new RuntimeException('Вы не в бесконечном данже.');
+        }
+        if ($observed->isExpired()) {
+            $this->expireSessionIfNeeded($user);
+
+            throw new RuntimeException('Время похода истекло.');
+        }
+        $ids = $this->sessionUserIds($observed);
+
+        return $this->transactionManager->run(function () use ($observed, $ids, $user): int {
+            $this->lockSessionUsers($ids);
+            $root = DungeonSession::with('dungeon')->whereKey($observed->monsterSessionId())->lockForUpdate()->firstOrFail();
+            $lockedUser = User::without('player')->findOrFail($user->id);
+
+            return $this->endlessWaveService->startNextWave($root, $lockedUser);
+        });
+    }
+
     public function tryAdvanceSurvivalWave(DungeonSession $session, Location $location): void
     {
         $ids = $this->sessionUserIds($session);
@@ -278,6 +312,12 @@ class DungeonCoordinator
     private function advanceSurvivalWaveLocked(DungeonSession $session, Location $location): void
     {
         $dungeon = $location->dungeon;
+
+        if ($dungeon !== null && $dungeon->isEndless()) {
+            $this->endlessWaveService->settleIfCleared($session);
+
+            return;
+        }
 
         if ($dungeon === null || ! $dungeon->isSurvival() || $dungeon->wave_count === null) {
             return;
@@ -354,8 +394,15 @@ class DungeonCoordinator
         }
     }
 
-    private function spawnMonstersForSession(Dungeon $dungeon, int $sessionId): void
+    private function spawnMonstersForSession(Dungeon $dungeon, int $sessionId, int $participants = 1): void
     {
+        if ($dungeon->isEndless()) {
+            DungeonSession::query()->whereKey($sessionId)->orWhere('primary_session_id', $sessionId)->update(['current_wave' => 1]);
+            $this->endlessWaveService->spawnWave($dungeon, $sessionId, 1, $participants);
+
+            return;
+        }
+
         if ($dungeon->isSurvival()) {
             $location = Location::query()->with('monsters')->find($dungeon->first_location_id);
             if ($location !== null) {

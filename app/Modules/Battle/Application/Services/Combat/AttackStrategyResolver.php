@@ -52,6 +52,7 @@ readonly class AttackStrategyResolver
             $playerSkill = $this->playerMagicSkillService->getActiveSkillForBattle($player, $action);
             $magicSkillLevels = $this->playerSkillLevels($player, [Skill::SKILL_MAGIC_ID]);
             $magicSkillLevel = $this->skillLevelFrom($magicSkillLevels, Skill::SKILL_MAGIC_ID);
+            $waiveManaCost = $locMonster->monster->isTrainingDummy();
 
             if ($playerSkill instanceof MagicSkill && $playerSkill->isBuffSkill()) {
                 return new MagicBuffStrategy(
@@ -61,6 +62,7 @@ readonly class AttackStrategyResolver
                     playerModel: $player,
                     magicSkill: $playerSkill,
                     magicSkillLevel: $magicSkillLevel,
+                    waiveManaCost: $waiveManaCost,
                 );
             }
 
@@ -72,6 +74,7 @@ readonly class AttackStrategyResolver
                 monster: $monster,
                 magicSkill: $playerSkill,
                 magicSkillLevel: $magicSkillLevel,
+                waiveManaCost: $waiveManaCost,
             );
         }
 

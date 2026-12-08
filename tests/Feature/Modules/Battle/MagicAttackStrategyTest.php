@@ -29,6 +29,9 @@ class MagicAttackStrategyTest extends TestCase
             $table->id();
             $table->unsignedInteger('reputation_rating')->default(0);
             $table->integer('mp_now')->default(10);
+            $table->unsignedSmallInteger('fatigue')->default(0);
+            $table->timestamp('fatigue_updated_at')->nullable();
+            $table->timestamp('sleep_until')->nullable();
             // Player::$attributes defaults experience_multiplier to 1.0 on every insert.
             $table->float('experience_multiplier')->default(1.0);
             $table->timestamps();

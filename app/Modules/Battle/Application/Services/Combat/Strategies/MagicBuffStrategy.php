@@ -21,6 +21,7 @@ class MagicBuffStrategy implements AttackStrategyInterface
         private Player $playerModel,    // Player model для чтения/записи hp_now/mp_now
         private MagicSkill $magicSkill,
         private int $magicSkillLevel = 0,
+        private bool $waiveManaCost = false,
     ) {}
 
     public function getHits(): array
@@ -30,7 +31,7 @@ class MagicBuffStrategy implements AttackStrategyInterface
         // бесплатно по кулдауну, а ману могли списать дважды параллельные
         // запросы. Теперь оба боевых пути каста идут через один и тот же
         // MagicCastGuard (транзакция + lockForUpdate), как MagicAttackStrategy.
-        $castAttempt = $this->castGuard->tryConsume($this->playerModel, $this->magicSkill, $this->magicSkillLevel);
+        $castAttempt = $this->castGuard->tryConsume($this->playerModel, $this->magicSkill, $this->magicSkillLevel, $this->waiveManaCost);
 
         if (! $castAttempt->ok) {
             return [

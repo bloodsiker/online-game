@@ -169,6 +169,7 @@ final class ArtifactUpgradeTest extends TestCase
         $this->withoutExceptionHandling();
         $collector = Mockery::mock(ItemTooltipCollector::class);
         $collector->shouldReceive('collectFrom')->times(3)->andReturnSelf();
+        $collector->shouldReceive('all')->andReturn([]);
         $collector->shouldReceive('renderScript')->once()->andReturn('');
         $this->app->instance(ItemTooltipCollector::class, $collector);
         $this->get(route('blacksmith', ['id' => 8, 'section' => 'artifact-upgrade']))

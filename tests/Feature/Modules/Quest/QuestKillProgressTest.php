@@ -34,6 +34,11 @@ class QuestKillProgressTest extends TestCase
         config()->set('database.default', 'sqlite');
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
+        Schema::create('player_active_effects', function (Blueprint $table): void {
+            $table->unsignedBigInteger('player_id');
+            $table->unsignedBigInteger('effect_id')->nullable();
+            $table->timestamp('expires_at')->nullable();
+        });
         $this->createTables();
         QuestDefinitionsCache::flush();
     }

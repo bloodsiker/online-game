@@ -1,7 +1,13 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 
-const props = defineProps({ href: { type: String, default: null } });
+const props = defineProps({
+    href: { type: String, default: null },
+    position: { type: String, default: 'right' },
+    size: { type: Number, default: 100 },
+    embedded: Boolean,
+    preview: Boolean,
+});
 const fir = ref(null);
 const highlighted = ref(false);
 const hoverListeners = new AbortController();
@@ -54,6 +60,7 @@ function clearHighlight() {
 
 watch(() => props.href, clearHighlight);
 onMounted(() => {
+    if (props.preview) return;
     const options = { signal: hoverListeners.signal, passive: true };
     window.addEventListener('pointermove', trackFir, { ...options, capture: true });
     window.addEventListener('click', openGiftPoint, options);
@@ -62,7 +69,7 @@ onMounted(() => {
 });
 onUnmounted(() => {
     hoverListeners.abort();
-    clearHighlight();
+    if (!props.preview) clearHighlight();
 });
 
 // Positions follow the bulbs and ornaments in the original sprite.
@@ -107,8 +114,8 @@ function position([x, y], delay) {
 </script>
 
 <template>
-    <div class="backdrop" aria-hidden="true">
-        <div class="tree-scene">
+    <div class="backdrop" :class="{ 'backdrop--embedded': embedded }" aria-hidden="true">
+        <div class="tree-scene" :class="'tree-scene--' + position" :style="{ '--tree-scale': size / 100 }">
             <div class="snowbank-base"></div>
             <div class="tree" :class="{ 'tree--highlighted': highlighted }">
                 <img ref="fir" src="/img/location/holiday-fir.webp" width="600" height="900" alt="" draggable="false">
@@ -134,12 +141,22 @@ function position([x, y], delay) {
     overflow: hidden;
     pointer-events: none;
 }
+.backdrop--embedded {
+    position: absolute;
+    z-index: 0;
+    container-type: size;
+}
 .tree-scene {
     position: absolute;
     inset-block-end: 0;
     inset-inline-end: clamp(8px, 7vw, 110px);
-    width: min(92vw, 62dvh, 640px);
+    width: min(92vw, calc(62dvh * var(--tree-scale)), 640px);
 }
+.tree-scene--left { inset-inline: clamp(8px, 7vw, 110px) auto; }
+.tree-scene--center { inset-inline: 0; margin-inline: auto; }
+.backdrop--embedded .tree-scene { width: min(92cqw, calc(62cqh * var(--tree-scale))); }
+.backdrop--embedded .tree-scene--right { inset-inline: auto 4%; }
+.backdrop--embedded .tree-scene--left { inset-inline: 4% auto; }
 .tree {
     position: relative;
     opacity: 0.9;
@@ -238,7 +255,8 @@ function position([x, y], delay) {
     opacity: 0.16;
 }
 @media (max-width: 600px) {
-    .tree-scene { inset-inline-end: 4px; }
+    .tree-scene--right { inset-inline-end: 4px; }
+    .tree-scene--left { inset-inline-start: 4px; }
     .tree { opacity: 0.56; }
 }
 .tree--highlighted { opacity: 1; }

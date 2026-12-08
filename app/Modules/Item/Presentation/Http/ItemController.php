@@ -22,6 +22,7 @@ use App\Modules\Item\Application\UseCases\GetItemInfoPage;
 use App\Modules\Item\Application\UseCases\GetPickupItemsPage;
 use App\Modules\Item\Application\UseCases\HandOverToUser;
 use App\Modules\Item\Application\UseCases\OpenChest;
+use App\Modules\Item\Application\UseCases\OpenInventoryChest;
 use App\Modules\Item\Application\UseCases\PickUpInChest;
 use App\Modules\Item\Application\UseCases\TeleportByItem;
 use App\Modules\Item\Application\UseCases\UnequipItem;
@@ -175,7 +176,7 @@ class ItemController extends Controller
         return redirect()->back();
     }
 
-    public function openChest(Request $request, int $id): RedirectResponse|JsonResponse
+    public function openChest(Request $request, int $id, OpenInventoryChest $openInventoryChest): RedirectResponse|JsonResponse
     {
         if ($redirect = $this->lockedChestRedirect($id)) {
             return $request->expectsJson()
@@ -186,6 +187,11 @@ class ItemController extends Controller
         /** @var User $user */
         $user = Auth::user();
         try {
+            // Из рюкзака (запрос из интерфейса рюкзака) — сразу в рюкзак и окно с содержимым.
+            if ($request->expectsJson() && ($opened = $openInventoryChest->execute($user, $id)) !== null) {
+                return response()->json($opened, headers: ['Cache-Control' => 'no-store']);
+            }
+
             $itemId = $this->openChest->execute($user, $id);
         } catch (ChestUnavailableException $unavailable) {
             if ($request->expectsJson()) {

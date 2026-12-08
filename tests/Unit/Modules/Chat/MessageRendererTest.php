@@ -20,6 +20,7 @@ class MessageRendererTest extends TestCase
         config()->set('database.default', 'sqlite');
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
+        Schema::create('clan_members', fn (Blueprint $table) => $table->unsignedBigInteger('user_id'));
         config(['cache.default' => 'array']);
         Schema::connection('sqlite')->create('users', function (Blueprint $table): void {
             $table->id();

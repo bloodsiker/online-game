@@ -14,6 +14,7 @@ use App\Modules\Clan\Domain\Services\ClanLogService;
 use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
 use App\Modules\Npc\Infrastructure\Persistence\Models\Npc;
 use App\Modules\Player\Domain\Services\ExperienceService;
+use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Quest\Application\Services\QuestActionTransaction;
 use App\Modules\Quest\Application\Services\QuestTargetInfoService;
 use App\Modules\Quest\Application\UseCases\CompleteQuest;
@@ -702,6 +703,7 @@ class QuestController extends Controller
         if ($request->expectsJson()) {
             $player = Auth::user()->player->fresh();
             $user = $player->user;
+            $sheet = app(PlayerStatService::class)->resolve($player);
 
             return response()->json([
                 'completed' => true,
@@ -710,8 +712,8 @@ class QuestController extends Controller
                 'stats' => [
                     'experience' => $player->getPercentExp(),
                     'lvl' => $player->lvl,
-                    'hp' => ['current' => $player->hp_now, 'max' => $player->hp_max],
-                    'mp' => ['current' => $player->mp_now, 'max' => $player->mp_max],
+                    'hp' => ['current' => $player->hp_now, 'max' => $sheet->getHpMax()],
+                    'mp' => ['current' => $player->mp_now, 'max' => $sheet->getMpMax()],
                     'money' => $user->money,
                     'diamond' => $user->diamond,
                 ],

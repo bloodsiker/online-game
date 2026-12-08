@@ -17,6 +17,7 @@ use App\Modules\Location\Application\DTOs\LocationStructureDTO;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationGate;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationTrap;
+use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Player\Domain\DTO\StatSheet;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Carbon\Carbon;
@@ -109,6 +110,7 @@ class LocationPageViewMapper
             ),
             hasClanMembership: $user->clanMembership !== null,
             warnings: $this->trapWarnings((int) $location->id),
+            visualEffect: $location->visual_effect,
         );
     }
 
@@ -116,6 +118,10 @@ class LocationPageViewMapper
     {
         if ($dungeonSession === null) {
             return null;
+        }
+
+        if ($dungeonSession->dungeon->isEndless()) {
+            return $this->mapEndlessSession($dungeonSession, $locationId);
         }
 
         $isSurvival = $dungeonSession->dungeon->isSurvival();
@@ -145,6 +151,42 @@ class LocationPageViewMapper
                 : $dungeonSession->expires_at?->timestamp,
             canExit: $canExit,
             exitUrl: route('dungeon.exit'),
+        );
+    }
+
+    private function mapEndlessSession(object $dungeonSession, int $locationId): LocationDungeonSessionDTO
+    {
+        $dungeon = $dungeonSession->dungeon;
+        $currentWave = (int) $dungeonSession->current_wave;
+        $cleared = (int) $dungeonSession->cleared_wave >= $currentWave;
+        $atCenter = (int) $dungeon->first_location_id === $locationId;
+        $every = max(0, (int) $dungeon->checkpoint_every);
+        $doneWave = (int) $dungeonSession->cleared_wave;
+        $aliveMonsters = $cleared ? 0 : MonsterOnLocation::query()
+            ->where('dungeon_session_id', $dungeonSession->monsterSessionId())
+            ->where('active', 1)
+            ->count();
+
+        return new LocationDungeonSessionDTO(
+            name: (string) $dungeon->name,
+            isSurvival: true,
+            isTower: false,
+            currentWave: $currentWave,
+            waveCount: null,
+            currentStageNumber: null,
+            currentStageName: null,
+            allCleared: false,
+            expiresAtTimestamp: $dungeonSession->expires_at?->timestamp,
+            canExit: $atCenter,
+            exitUrl: route('dungeon.exit'),
+            sessionId: (int) $dungeonSession->id,
+            isEndless: true,
+            waveCleared: $cleared,
+            pendingGold: (int) $dungeonSession->pending_gold,
+            wavesToCheckpoint: $every > 0 ? $every - ($doneWave % $every) : null,
+            canStartNextWave: $atCenter && $cleared,
+            nextWaveUrl: route('dungeon.next-wave'),
+            aliveMonsters: $aliveMonsters,
         );
     }
 
@@ -246,7 +288,7 @@ class LocationPageViewMapper
                 entryUrl: $entryUrl,
                 actions: $actions,
                 isHeal: $structure->isHeal(),
-                isHolidayGiftPoint: $structure->isHolidayGiftPoint(),
+                id: (int) $structure->id,
             );
         }
 
@@ -275,6 +317,7 @@ class LocationPageViewMapper
             $structure->isMageTower() => route('mage_tower', ['id' => $structure->id]),
             $structure->isHolidayGiftPoint() => route('holiday_gifts.point', ['id' => $structure->id]),
             $structure->isMageTrainer() => route('mage_trainer', ['id' => $structure->id]),
+            $structure->isDungeonEntrance() => route('dungeon.show', ['id' => $structure->dungeon_id]),
             default => null,
         };
     }

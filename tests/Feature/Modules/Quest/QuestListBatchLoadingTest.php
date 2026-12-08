@@ -34,6 +34,7 @@ class QuestListBatchLoadingTest extends TestCase
         DB::purge('sqlite');
 
         $this->createTables();
+        Schema::create('monsters', fn (Blueprint $table) => $table->id());
         $this->seedQuests(5);
     }
 

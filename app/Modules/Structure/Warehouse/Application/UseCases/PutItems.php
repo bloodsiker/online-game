@@ -37,17 +37,38 @@ class PutItems
 
         $toInsert = [];
         $toStack = [];
+        $newStackIndexes = [];
+        $duplicateStacks = [];
         $toSubtract = [];
         $toDeleteItemIds = [];
         $storedItems = [];
         $isLimit = false;
         $totalCost = 0;
-        $newSlots = 0;
+
+        $stackableIds = $items->filter(fn ($item) => $item->item->itemInfo->is_stackable)
+            ->pluck('item.share_item_id')->unique();
+        foreach ($stackableIds as $shareItemId) {
+            $stacks = $this->inventoryRepository->getWarehouseStacks($user->id, $warehouse->id, (int) $shareItemId);
+            $target = $stacks->shift();
+            if ($target !== null) {
+                $toStack[$shareItemId] = ['warehouse' => $target, 'add' => $stacks->sum('count')];
+            }
+            if ($stacks->isNotEmpty()) {
+                $duplicateStacks[$shareItemId] = $stacks;
+                $countInWarehouse -= $stacks->count();
+            }
+        }
 
         foreach ($items as $item) {
-            if ($countInWarehouse + $newSlots >= $user->warehouse_count) {
+            $shareItemId = (int) $item->item->share_item_id;
+            $stackable = $item->item->itemInfo->is_stackable;
+            $hasStack = isset($toStack[$shareItemId]);
+            $newStackIndex = $stackable ? ($newStackIndexes[$shareItemId] ?? null) : null;
+
+            if (! $hasStack && $newStackIndex === null && $countInWarehouse + count($toInsert) >= $user->warehouse_count) {
                 $isLimit = true;
-                break;
+
+                continue;
             }
 
             $wantCount = (int) ($putItems[$item->item_id]['count'] ?? $item->count);
@@ -58,14 +79,14 @@ class PutItems
                 'count' => $actualCount,
             ];
 
-            $stackTarget = null;
-            if ($item->item->itemInfo->is_stackable) {
-                $stackTarget = $this->inventoryRepository->findWarehouseStack($user->id, $warehouse->id, $item->item->share_item_id);
-            }
-
-            if ($stackTarget) {
-                $toStack[] = ['warehouse' => $stackTarget, 'add' => $actualCount];
+            if ($hasStack) {
+                $toStack[$shareItemId]['add'] += $actualCount;
+            } elseif ($newStackIndex !== null) {
+                $toInsert[$newStackIndex]['count'] += $actualCount;
             } else {
+                if ($stackable) {
+                    $newStackIndexes[$shareItemId] = count($toInsert);
+                }
                 $toInsert[] = [
                     'user_id' => $user->id,
                     'structure_id' => $warehouse->id,
@@ -74,7 +95,6 @@ class PutItems
                     // Часть стака остаётся в рюкзаке — в хранилище кладём копию предмета, а не тот же items.id.
                     'split' => $item->count > $actualCount,
                 ];
-                $newSlots++;
             }
 
             if ($item->count <= $actualCount) {
@@ -91,10 +111,16 @@ class PutItems
             ));
         }
 
-        $this->transactionManager->run(function () use ($toStack, $toInsert, $toSubtract, $toDeleteItemIds, $user, $totalCost): void {
+        $this->transactionManager->run(function () use ($toStack, $duplicateStacks, $toInsert, $toSubtract, $toDeleteItemIds, $user, $totalCost): void {
             foreach ($toStack as $stack) {
                 $stack['warehouse']->count += $stack['add'];
                 $this->inventoryRepository->saveWarehouseItem($stack['warehouse']);
+            }
+
+            foreach ($duplicateStacks as $stacks) {
+                foreach ($stacks as $duplicate) {
+                    $this->inventoryRepository->deleteWarehouseItem($duplicate);
+                }
             }
 
             if ($toInsert !== []) {

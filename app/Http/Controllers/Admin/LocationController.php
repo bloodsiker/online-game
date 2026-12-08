@@ -9,6 +9,7 @@ use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Item\Domain\Enums\LocationItemInteractionType;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemOnLocation;
+use App\Modules\Location\Domain\Enums\LocationVisualPreset;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Monster\Domain\Services\MapMonstersCache;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
@@ -20,6 +21,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class LocationController extends Controller
@@ -68,7 +71,18 @@ class LocationController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        return view('admin.location.info', compact('location', 'locationItems'));
+        $visualEditor = [
+            'image' => $location->image,
+            'name' => (string) $location->name,
+            'effect' => $request->old('visual_effect', $location->visual_effect),
+            'presets' => array_column(array_map(fn (LocationVisualPreset $preset) => [
+                'id' => $preset->value, 'label' => $preset->label(),
+            ], LocationVisualPreset::cases()), 'label', 'id'),
+            'structures' => $location->structures()->without(['actions', 'influenceShopSections'])
+                ->orderBy('id')->get(['id', 'name'])->map(fn ($structure) => ['id' => $structure->id, 'name' => $structure->name]),
+        ];
+
+        return view('admin.location.info', compact('location', 'locationItems', 'visualEditor'));
     }
 
     public function addMonster(Request $request, Location $location): RedirectResponse
@@ -153,6 +167,9 @@ class LocationController extends Controller
 
     private function fillLocation(Location $location, Request $request, ContentTranslationEditor $translationEditor): void
     {
+        if ($request->has('visual_effect')) {
+            $location->visual_effect = $this->visualEffect($location, $request);
+        }
         $translationEditor->fill($location, $request, ['name', 'description'], ['name']);
         $location->map_id = (int) $request->input('map_id');
         $location->is_locked = (bool) $request->input('is_locked', false);
@@ -182,5 +199,52 @@ class LocationController extends Controller
     private function storeImage(UploadedFile $file): string
     {
         return $this->imageStorage->storeOnPublicDisk($file, 'locations');
+    }
+
+    private function visualEffect(Location $location, Request $request): ?array
+    {
+        $data = $request->validate([
+            'visual_effect' => ['required', 'array:preset,placement,position,size,structure_id,intensity,speed,density,points'],
+            'visual_effect.preset' => ['nullable', Rule::enum(LocationVisualPreset::class)],
+            'visual_effect.placement' => ['nullable', Rule::in(['image', 'background'])],
+            'visual_effect.position' => ['nullable', Rule::in(['left', 'center', 'right'])],
+            'visual_effect.size' => ['nullable', 'integer', 'between:25,140'],
+            'visual_effect.intensity' => ['nullable', 'integer', 'between:25,150'],
+            'visual_effect.speed' => ['nullable', 'integer', 'between:50,200'],
+            'visual_effect.density' => ['nullable', 'integer', 'between:25,100'],
+            'visual_effect.structure_id' => ['nullable', 'integer', Rule::exists('structures', 'id')->where(
+                fn ($query) => $query->where('location_id', $location->id)->where('is_active', true)
+            )],
+            'visual_effect.points' => ['sometimes', 'array:runes,embers'],
+            'visual_effect.points.*' => ['required', 'array', 'list', 'max:32'],
+            'visual_effect.points.*.*' => ['required', 'array', 'list', 'size:2'],
+            'visual_effect.points.*.*.*' => ['required', 'numeric', 'between:0,100'],
+        ])['visual_effect'];
+
+        $preset = LocationVisualPreset::tryFrom($data['preset'] ?? '');
+        if ($preset === null) {
+            return null;
+        }
+
+        $placement = $data['placement'] ?? ($preset === LocationVisualPreset::HOLIDAY_TREE ? 'background' : 'image');
+        if ($preset === LocationVisualPreset::BOTTOMLESS_WELL && ! $request->hasFile('image')
+            && ($request->boolean('delete_image') || ! $location->image)) {
+            throw ValidationException::withMessages(['visual_effect.preset' => 'Для эффекта «Бездонный колодец» загрузите изображение локации.']);
+        }
+
+        return [
+            'preset' => $preset->value,
+            'placement' => $placement,
+            'position' => $data['position'] ?? 'right',
+            'size' => (int) ($data['size'] ?? 100),
+            'structure_id' => $preset === LocationVisualPreset::HOLIDAY_TREE && isset($data['structure_id']) ? (int) $data['structure_id'] : null,
+            'intensity' => (int) ($data['intensity'] ?? 100),
+            'speed' => (int) ($data['speed'] ?? 100),
+            'density' => (int) ($data['density'] ?? 100),
+            'points' => array_map(
+                fn (array $points) => array_map(fn (array $point) => array_map(floatval(...), $point), $points),
+                $data['points'] ?? [],
+            ),
+        ];
     }
 }

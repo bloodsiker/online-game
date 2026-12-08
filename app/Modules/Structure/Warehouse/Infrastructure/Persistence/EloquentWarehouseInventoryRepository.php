@@ -8,6 +8,7 @@ use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Structure\Warehouse\Domain\Contracts\WarehouseInventoryRepository;
 use App\Modules\Structure\Warehouse\Infrastructure\Persistence\Models\Warehouse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class EloquentWarehouseInventoryRepository implements WarehouseInventoryRepository
@@ -70,13 +71,23 @@ class EloquentWarehouseInventoryRepository implements WarehouseInventoryReposito
 
     public function findWarehouseStack(int $userId, int $structureId, int $shareItemId): ?Warehouse
     {
+        return $this->warehouseStacks($userId, $structureId, $shareItemId)->first();
+    }
+
+    public function getWarehouseStacks(int $userId, int $structureId, int $shareItemId): Collection
+    {
+        return $this->warehouseStacks($userId, $structureId, $shareItemId)->get();
+    }
+
+    private function warehouseStacks(int $userId, int $structureId, int $shareItemId): Builder
+    {
         return Warehouse::select('warehouses.*')
             ->join('items', 'warehouses.item_id', '=', 'items.id')
             ->where('items.share_item_id', $shareItemId)
             ->where('warehouses.user_id', $userId)
             ->where('warehouses.structure_id', $structureId)
             ->whereNull('warehouses.delivery_id')
-            ->first();
+            ->orderBy('warehouses.id');
     }
 
     public function findBackpackStack(int $userId, int $shareItemId): ?Backpack

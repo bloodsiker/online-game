@@ -8,6 +8,8 @@ use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
 use App\Modules\Battle\Infrastructure\Persistence\BattleRepository;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Monster\Infrastructure\Persistence\Models\BossMechanic;
+use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
+use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterSummonPool;
 use App\Modules\Monster\Infrastructure\Persistence\MonsterOnLocationRepository;
 use Illuminate\Support\Collection;
@@ -78,6 +80,7 @@ class SummonMinionsMechanic extends BaseBossMechanic
                 $dungeonSessionId,
                 null,
             );
+            $this->inheritSpawnPower($context->getLocationMonster(), $spawned, $minion);
 
             $this->battleRepository->createBattleDetails($context->getBattle(), null, $spawned);
 
@@ -94,6 +97,20 @@ class SummonMinionsMechanic extends BaseBossMechanic
         ));
 
         $this->markAsTriggered($context);
+    }
+
+    /** Миньоны босса бесконечного данжа усилены тем же множителем волны, что и сам босс. */
+    private function inheritSpawnPower(MonsterOnLocation $boss, MonsterOnLocation $spawned, Monster $minion): void
+    {
+        $power = (float) ($boss->power ?? 1);
+        $chancePower = (float) ($boss->chance_power ?? 1);
+        if (abs($power - 1.0) < 0.0001 && abs($chancePower - 1.0) < 0.0001) {
+            return;
+        }
+
+        $hp = max(1, (int) round((int) $minion->hp * $power));
+        $spawned->forceFill(['power' => $power, 'chance_power' => $chancePower, 'hp_max' => $hp, 'hp_now' => $hp])->save();
+        $spawned->unsetRelation('monster');
     }
 
     /** Общее описание для любого босса: количество за призыв, лимит живых и перезарядка — из config. */

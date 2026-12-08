@@ -7,6 +7,7 @@ namespace App\Modules\Scheduler\Application\Services;
 use App\Modules\Auth\Infrastructure\GeoIp\GeoIpDatabaseUpdater;
 use App\Modules\Battle\Application\Services\Battle\BossRespawnService;
 use App\Modules\Clan\Application\UseCases\ProcessExpiredClanTaxes;
+use App\Modules\Dungeon\Application\UseCases\GrantDungeonWeeklyRewards;
 use App\Modules\Dungeon\Application\UseCases\ProcessExpiredClanBossRuns;
 use App\Modules\Dungeon\Application\UseCases\ProcessExpiredDungeonRuns;
 use App\Modules\Event\Application\Appearances\AppearanceService;
@@ -42,6 +43,8 @@ class ScheduledTaskRegistry
     public const PROCESS_DUNGEON_RUNS = 'dungeons.process_expired_runs';
 
     public const PROCESS_CLAN_BOSS_RUNS = 'dungeons.process_expired_clan_boss_runs';
+
+    public const DUNGEON_WEEKLY_REWARDS = 'dungeons.weekly_rewards';
 
     public const DATABASE_BACKUP = 'system.database_backup';
 
@@ -218,6 +221,14 @@ class ScheduledTaskRegistry
                     ScheduledTaskFrequency::EVERY_FIFTEEN_MINUTES,
                 ],
             ),
+            self::DUNGEON_WEEKLY_REWARDS => new ScheduledTaskDefinition(
+                key: self::DUNGEON_WEEKLY_REWARDS,
+                name: 'Недельные награды рейтинга данжей',
+                description: 'Выдаёт призы топу прошлой недели бесконечных данжей («Бездонный Колодец»). Каждое место выдаётся один раз, повторный запуск безопасен.',
+                defaultFrequency: ScheduledTaskFrequency::HOURLY,
+                allowedFrequencies: [ScheduledTaskFrequency::EVERY_FIFTEEN_MINUTES, ScheduledTaskFrequency::HOURLY],
+                lockSeconds: 600,
+            ),
             self::DATABASE_BACKUP => new ScheduledTaskDefinition(
                 key: self::DATABASE_BACKUP,
                 name: 'Резервная копия базы данных',
@@ -288,6 +299,10 @@ class ScheduledTaskRegistry
             self::PROCESS_CLAN_BOSS_RUNS => sprintf(
                 'Обработано клан-боссов: %d.',
                 $this->processExpiredClanBossRuns->execute(now()),
+            ),
+            self::DUNGEON_WEEKLY_REWARDS => sprintf(
+                'Выдано недельных наград данжей: %d.',
+                app(GrantDungeonWeeklyRewards::class)->execute(now()),
             ),
             self::DATABASE_BACKUP => $this->createDatabaseBackup(),
             self::UPDATE_GEOIP => app(GeoIpDatabaseUpdater::class)->updateIfOutdated(),

@@ -26,6 +26,11 @@ class PlayerStatServiceOptimizationTest extends TestCase
         config()->set('database.default', 'sqlite');
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
+        (require database_path('migrations/2026_09_09_000001_create_player_artifacts_table.php'))->up();
+        Schema::create('player_influence_medals', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+        });
 
         Schema::connection('sqlite')->create('items', function (Blueprint $table): void {
             $table->id();

@@ -14,13 +14,17 @@ class GetDungeonShowPage
         private readonly DungeonReadRepository $readRepository,
         private readonly GetActiveDungeonSession $getActiveDungeonSession,
         private readonly DungeonViewMapper $mapper,
+        private readonly GetDungeonLeaderboard $getDungeonLeaderboard,
     ) {}
 
     public function execute(int $userId, int $dungeonId): DungeonShowPageDTO
     {
+        $dungeon = $this->readRepository->findActiveByIdOrFail($dungeonId);
+
         return $this->mapper->mapShow(
-            $this->readRepository->findActiveByIdOrFail($dungeonId),
+            $dungeon,
             $this->getActiveDungeonSession->execute($userId),
+            $this->getDungeonLeaderboard->execute($dungeon, $userId, now()),
         );
     }
 }

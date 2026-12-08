@@ -222,6 +222,9 @@ class UseMagicSkillHealFormulaTest extends TestCase
         });
 
         Schema::create('players', function (Blueprint $table): void {
+            $table->unsignedInteger('fatigue')->default(0);
+            $table->timestamp('fatigue_updated_at')->nullable();
+            $table->timestamp('sleep_until')->nullable();
             $table->id();
             $table->unsignedBigInteger('user_id');
             $table->unsignedBigInteger('race_id');
@@ -315,6 +318,8 @@ class UseMagicSkillHealFormulaTest extends TestCase
         });
 
         Schema::create('magic_skill_effects', function (Blueprint $table): void {
+            $table->decimal('power_percent', 6, 2)->nullable();
+            $table->string('power_basis', 16)->nullable();
             $table->id();
             $table->unsignedBigInteger('magic_skill_id');
             $table->unsignedBigInteger('effect_id');

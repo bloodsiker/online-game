@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Reputation\Presentation\Services;
 
+use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Reputation\Application\DTOs\ReputationListPageDTO;
 use App\Modules\Reputation\Application\DTOs\ReputationPageDTO;
 
@@ -106,8 +107,8 @@ final class ReputationPagePresenter
             'stats' => $page->message && $page->messageType === 'success' ? [
                 'experience' => $page->player->getPercentExp(),
                 'lvl' => $page->player->lvl,
-                'hp' => ['current' => $page->player->hp_now, 'max' => $page->player->hp_max],
-                'mp' => ['current' => $page->player->mp_now, 'max' => $page->player->mp_max],
+                'hp' => ['current' => $page->player->hp_now, 'max' => app(PlayerStatService::class)->resolve($page->player)->getHpMax()],
+                'mp' => ['current' => $page->player->mp_now, 'max' => app(PlayerStatService::class)->resolve($page->player)->getMpMax()],
                 'money' => $page->player->user->money,
                 'diamond' => $page->player->user->diamond,
             ] : null,

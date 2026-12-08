@@ -22,6 +22,16 @@ final class AuctionNewOrderPageTest extends TestCase
         config()->set('database.default', 'sqlite');
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
+        Schema::create('backpacks', function (Blueprint $table): void {
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('item_id');
+            $table->boolean('equipped')->default(false);
+            $table->integer('count');
+        });
+        Schema::create('items', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('share_item_id');
+        });
         Schema::create('structures', function (Blueprint $table): void {
             $table->id();
             $table->string('type');

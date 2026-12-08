@@ -31,6 +31,12 @@ class HotTickBudgetTest extends TestCase
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
 
+        Schema::create('magic_skills', fn (Blueprint $table) => $table->id());
+        Schema::create('player_equipments', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('player_id');
+        });
+
         Schema::create('effects', function (Blueprint $table): void {
             $table->id();
             $table->string('name')->default('regen');
@@ -57,6 +63,7 @@ class HotTickBudgetTest extends TestCase
             $table->timestamps();
         });
         Schema::create('players', function (Blueprint $table): void {
+            $table->unsignedInteger('reputation_rating')->default(0);
             $table->id();
             $table->integer('hp_now')->default(100);
             $table->integer('hp_max')->default(100);

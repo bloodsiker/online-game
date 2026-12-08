@@ -398,6 +398,55 @@ class ItemService
         return $loot;
     }
 
+    /**
+     * Сундук из рюкзака открывается сразу: содержимое ложится в рюкзак, сам сундук исчезает —
+     * без отдельной страницы с подбором. Запертые сундуки и сундуки на локации идут обычным путём (null).
+     *
+     * @return list<array{share_item_id: int, name: string, image: string, count: int, reward_type?: string}>|null
+     *
+     * @throws ChestUnavailableException если в рюкзаке не хватает места
+     */
+    public function openInventoryChest(User $user, int $itemId): ?array
+    {
+        return DB::transaction(function () use ($user, $itemId): ?array {
+            $lockedUser = User::without('player')->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $chest = Item::query()->with('itemInfo.lockConfig')->whereKey($itemId)->lockForUpdate()->first();
+            if ($chest === null || ($this->accessibleChest($lockedUser, $itemId, $chest)[1] ?? null) !== 'inventory') {
+                return null;
+            }
+            if (($chest->itemInfo->lockConfig?->lock_required_skill ?? 0) > 0 && ! $chest->is_open) {
+                return null;
+            }
+
+            if (! $chest->is_open) {
+                $this->populateChest($chest);
+            }
+            if ($this->slotsNeededForChest($lockedUser, $chest) > max(0, $lockedUser->getBagCount() - $this->backpackService->getCountableItemsCount($lockedUser))) {
+                throw new ChestUnavailableException(__('В рюкзаке не хватает места, чтобы открыть сундук.'));
+            }
+
+            return $this->claimAllChestContents($lockedUser, $chest);
+        });
+    }
+
+    /** Сколько ячеек рюкзака добавит содержимое сундука (сам сундук свою ячейку освобождает). */
+    private function slotsNeededForChest(User $user, Item $chest): int
+    {
+        $needed = $chest->itemInfo->is_weight ? -1 : 0;
+        $slots = ItemInChest::query()->where('chest_id', $chest->id)->with('item.itemInfo.instantReward')->get();
+        foreach ($slots as $slot) {
+            $info = $slot->item?->itemInfo;
+            if ($info === null || ! $info->is_weight || $info->instantReward !== null) {
+                continue;
+            }
+            $needed += $info->is_stackable
+                ? (int) ($this->backpackService->getItem($user, $info) === null)
+                : max(1, (int) $slot->count);
+        }
+
+        return $needed;
+    }
+
     /** @return array{0: Item, 1: 'world'|'inventory'}|null */
     public function accessibleChest(User $user, int $itemId, ?Item $knownItem = null): ?array
     {

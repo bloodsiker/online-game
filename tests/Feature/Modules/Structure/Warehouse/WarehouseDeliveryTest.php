@@ -50,6 +50,9 @@ class WarehouseDeliveryTest extends TestCase
         Schema::create('locations', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
+            foreach (['north', 'south', 'east', 'west', 'up', 'down'] as $direction) {
+                $table->unsignedBigInteger($direction)->nullable();
+            }
         });
         Schema::create('structures', function (Blueprint $table): void {
             $table->id();
@@ -108,6 +111,8 @@ class WarehouseDeliveryTest extends TestCase
             $table->timestamps();
         });
         (require database_path('migrations/2026_12_02_130000_add_warehouse_deliveries.php'))->up();
+        (require database_path('migrations/2026_12_02_140000_add_speed_choice_to_warehouse_deliveries.php'))->up();
+        (require database_path('migrations/2026_12_02_150000_create_warehouse_delivery_routes.php'))->up();
         DB::table('users')->insert(['id' => 1, 'location_id' => 1615, 'money' => 1000, 'warehouse_count' => 20]);
         DB::table('warehouse_networks')->insert(['id' => 1, 'name' => 'Сеть']);
         DB::table('locations')->insert([['id' => 47, 'name' => 'Нейрин'], ['id' => 1615, 'name' => 'Карригмор']]);
@@ -147,7 +152,7 @@ class WarehouseDeliveryTest extends TestCase
         $this->assertSame(1, (int) $reservation->item_id);
         $this->assertSame(13, (int) DB::table('items')->value('upgrade_lvl'));
         $this->assertSame('Особый экземпляр', DB::table('items')->value('engraving'));
-        $this->assertSame(180, $delivery->arrives_at->getTimestamp() - $delivery->created_at->getTimestamp());
+        $this->assertSame(600, $delivery->arrives_at->getTimestamp() - $delivery->created_at->getTimestamp());
         $repository = app(EloquentWarehouseInventoryRepository::class);
         $this->assertSame(1, $repository->countWarehouseItems(1, 2));
         $this->assertCount(0, $repository->getWarehouseItemsForTransfer(1, 2, [1]));
@@ -160,7 +165,7 @@ class WarehouseDeliveryTest extends TestCase
         $delivery = $this->start(10);
         $service = app(WarehouseDeliveryService::class);
         $this->assertFalse($service->complete($delivery));
-        $this->travel(181)->seconds();
+        $this->travel($delivery->duration_seconds + 1)->seconds();
         $this->assertSame(1, $service->completeDue());
         $this->assertFalse($service->complete($delivery));
         $this->assertSame(1, DB::table('warehouses')->count());
@@ -216,7 +221,7 @@ class WarehouseDeliveryTest extends TestCase
     {
         DB::table('warehouses')->insert(['user_id' => 1, 'structure_id' => 2, 'item_id' => 1, 'count' => 2]);
         $delivery = $this->start(4);
-        $this->travel(181)->seconds();
+        $this->travel($delivery->duration_seconds + 1)->seconds();
         $this->assertTrue(app(WarehouseDeliveryService::class)->complete($delivery));
         $this->assertSame(1, DB::table('warehouses')->where('structure_id', 2)->count());
         $this->assertSame(6, (int) DB::table('warehouses')->where('structure_id', 2)->value('count'));
@@ -229,7 +234,7 @@ class WarehouseDeliveryTest extends TestCase
         DB::table('warehouses')->insert(['id' => 2, 'user_id' => 1, 'structure_id' => 1, 'item_id' => 2, 'count' => 1]);
         $delivery = app(WarehouseDeliveryService::class)->create(User::query()->without('player')->find(1), 2, 1, [1 => 2, 2 => 1], (string) Str::uuid());
         $this->assertSame(38, (int) $delivery->fee);
-        $this->travel(181)->seconds();
+        $this->travel($delivery->duration_seconds + 1)->seconds();
         app(WarehouseDeliveryService::class)->complete($delivery);
         $this->assertSame([1, 2], DB::table('warehouses')->where('structure_id', 2)->orderBy('item_id')->pluck('item_id')->all());
         $this->assertSame([13, 20], DB::table('items')->orderBy('id')->pluck('upgrade_lvl')->all());
@@ -252,7 +257,7 @@ class WarehouseDeliveryTest extends TestCase
         DB::table('clan_roles')->update(['permissions' => ClanPermission::DEPOSIT->bit() | ClanPermission::WITHDRAW_ITEMS->bit()]);
         $delivery = $this->start();
         $this->assertSame(['take'], DB::table('clan_warehouse_logs')->pluck('action')->all());
-        $this->travel(181)->seconds();
+        $this->travel($delivery->duration_seconds + 1)->seconds();
         $this->assertTrue(app(WarehouseDeliveryService::class)->complete($delivery));
         $this->assertSame(['take', 'put'], DB::table('clan_warehouse_logs')->orderBy('id')->pluck('action')->all());
         $this->assertFalse(app(WarehouseDeliveryService::class)->complete($delivery));

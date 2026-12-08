@@ -19,9 +19,9 @@ use Illuminate\Support\Facades\DB;
  */
 class MagicCastGuard
 {
-    public function tryConsume(Player $player, MagicSkill $skill, int $magicSkillLevel = 0): CastAttemptResult
+    public function tryConsume(Player $player, MagicSkill $skill, int $magicSkillLevel = 0, bool $waiveManaCost = false): CastAttemptResult
     {
-        return DB::transaction(function () use ($player, $skill, $magicSkillLevel): CastAttemptResult {
+        return DB::transaction(function () use ($player, $skill, $magicSkillLevel, $waiveManaCost): CastAttemptResult {
             // Combat already holds player before its pivot. Use the same order outside battle.
             $freshPlayer = Player::whereKey($player->id)->lockForUpdate()->first();
             $pivot = DB::table('player_magic_skills')
@@ -45,7 +45,7 @@ class MagicCastGuard
             }
 
             // «Колдовство» снижает стоимость маны той же кривой, что усиливает урон/хил (см. MagicHitCalculator::magicPower) — симметрично оружейному навыку.
-            $manaCost = (int) ceil($skill->mana_cost / HitCalculator::weaponSkillMultiplier($magicSkillLevel));
+            $manaCost = $waiveManaCost ? 0 : (int) ceil($skill->mana_cost / HitCalculator::weaponSkillMultiplier($magicSkillLevel));
 
             if ($freshPlayer === null || $freshPlayer->mp_now < $manaCost) {
                 return CastAttemptResult::failure(sprintf(__('Недостаточно маны, требуется %s'), $manaCost));

@@ -13,6 +13,7 @@ use App\Modules\Effect\Domain\Enums\ActiveEffectType;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterActiveEffect;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Player\Domain\DTO\StatSheet;
+use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\User\Application\Services\GameSettingsService;
@@ -23,7 +24,10 @@ final class BattlePageData
     /** @var array<int, list<array<string, mixed>>>|null активные эффекты монстров боя по location_monster_id */
     private ?array $monsterEffects = null;
 
-    public function __construct(private readonly GameSettingsService $settings) {}
+    public function __construct(
+        private readonly GameSettingsService $settings,
+        private readonly PlayerStatService $statService,
+    ) {}
 
     public function battle(
         Battle $battle,
@@ -72,7 +76,7 @@ final class BattlePageData
             'currentLocationId' => $dead ? $player->user->location_id : null,
             'enemies' => $active ? $this->enemies($battle, $targetMonster['id'] ?? null) : [],
             'allies' => $active ? $this->allies($battle, (int) $player->user_id, $player, $playerState) : [],
-            'spells' => $targetMonster ? $this->spells($player) : [],
+            'spells' => $targetMonster ? $this->spells($player, $target->locationMonster->monster->isTrainingDummy()) : [],
             'hitsLeft' => $hitsLeft,
             'trainingHtml' => $trainingHtml,
             'message' => session('message'),
@@ -197,6 +201,8 @@ final class BattlePageData
                 return null;
             }
 
+            $sheet = $isMe && $state ? null : $this->statService->resolve($ally);
+
             return [
                 'id' => $user->id,
                 'me' => $isMe,
@@ -204,13 +210,13 @@ final class BattlePageData
                 'level' => $ally->lvl,
                 'time' => $detail->updated_at?->format('H:i:s'),
                 'url' => route('info.user', $user->id),
-                'hp' => $isMe && $state ? $state['hp'] : ['current' => $ally->hp_now, 'max' => $ally->hp_max],
-                'mp' => $isMe && $state ? $state['mp'] : ['current' => $ally->mp_now, 'max' => $ally->mp_max],
+                'hp' => $sheet === null ? $state['hp'] : ['current' => $ally->hp_now, 'max' => $sheet->getHpMax()],
+                'mp' => $sheet === null ? $state['mp'] : ['current' => $ally->mp_now, 'max' => $sheet->getMpMax()],
             ];
         })->filter()->values()->all();
     }
 
-    private function spells(Player $player): array
+    private function spells(Player $player, bool $waiveManaCost): array
     {
         $spells = $player->activeMagicSkills;
         if ($spells->isEmpty()) {
@@ -222,7 +228,7 @@ final class BattlePageData
         return $spells->map(fn ($skill) => [
             'id' => $skill->id,
             'name' => $skill->name,
-            'mana' => $skill->mana_cost,
+            'mana' => $waiveManaCost ? 0 : $skill->mana_cost,
             'key' => isset($hotkeys[$skill->id]) ? HotkeyActions::label($hotkeys[$skill->id]) : null,
         ])->values()->all();
     }

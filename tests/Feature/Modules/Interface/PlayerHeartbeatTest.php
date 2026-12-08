@@ -49,6 +49,11 @@ class PlayerHeartbeatTest extends TestCase
         config()->set('database.connections.sqlite.database', ':memory:');
         config()->set('game.player_heartbeat_seconds', 10);
         DB::purge('sqlite');
+        (require database_path('migrations/2026_09_09_000001_create_player_artifacts_table.php'))->up();
+        Schema::create('player_influence_medals', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+        });
 
         $this->withoutMiddleware(ValidateCsrfToken::class);
         $this->createSchema();

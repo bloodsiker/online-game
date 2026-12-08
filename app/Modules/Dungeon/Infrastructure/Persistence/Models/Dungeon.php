@@ -34,6 +34,9 @@ class Dungeon extends Model
         'monster_respawn',
         'wave_count',
         'xp_multiplier',
+        'is_endless', 'power_per_wave', 'chance_per_wave',
+        'wave_monsters_base', 'wave_monsters_step', 'wave_monsters_max', 'wave_monsters_per_extra_player',
+        'checkpoint_every', 'boss_every', 'wave_gold_base', 'weekly_reward_min_wave',
     ];
 
     protected $casts = [
@@ -43,6 +46,9 @@ class Dungeon extends Model
         'is_active' => 'boolean',
         'is_clan_boss' => 'boolean',
         'monster_respawn' => 'boolean',
+        'is_endless' => 'boolean',
+        'power_per_wave' => 'float',
+        'chance_per_wave' => 'float',
     ];
 
     public function entryItem(): BelongsTo
@@ -108,6 +114,32 @@ class Dungeon extends Model
     public function runs(): HasMany
     {
         return $this->hasMany(DungeonRun::class);
+    }
+
+    public function wavePools(): HasMany
+    {
+        return $this->hasMany(DungeonWavePool::class);
+    }
+
+    public function checkpointRewards(): HasMany
+    {
+        return $this->hasMany(DungeonCheckpointReward::class);
+    }
+
+    public function weeklyRewards(): HasMany
+    {
+        return $this->hasMany(DungeonWeeklyReward::class)->orderBy('place');
+    }
+
+    public function records(): HasMany
+    {
+        return $this->hasMany(DungeonRecord::class);
+    }
+
+    /** Бесконечный survival: волны по всей арене данжа, сила растёт с номером волны, без финала. */
+    public function isEndless(): bool
+    {
+        return $this->isSurvival() && (bool) $this->is_endless;
     }
 
     public function requiresKey(): bool
