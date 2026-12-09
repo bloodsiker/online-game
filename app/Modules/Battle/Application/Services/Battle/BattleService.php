@@ -64,7 +64,8 @@ class BattleService
             // Survival: если все монстры волны мертвы — спавним следующую волну
         }
 
-        $battle = $this->battleRepository->findActiveBattleOnLocation($location, $dungeonRunId, $dungeonSessionId, forUpdate: true, excludeClanBoss: true);
+        $battle = $this->battleRepository->findLivingBattleForUser($location, $user->id, forUpdate: true)
+            ?? $this->battleRepository->findActiveBattleOnLocation($location, $dungeonRunId, $dungeonSessionId, forUpdate: true, excludeClanBoss: true, viewerUserId: $user->id);
         if ($battle instanceof Battle) {
             $battleDetails = BattleDetail::where(['user_id' => $user->id, 'battle_id' => $battle->id])->first();
             // Тренировка на чучеле — личное дело того, кто начал: вход на локацию не втягивает в неё чужих игроков
@@ -215,7 +216,8 @@ class BattleService
     private function enterAtomically(Location $location, callable $enter, ?int $clanBossInstanceId = null): ?Battle
     {
         $actor = Auth::user();
-        $active = $this->battleRepository->findActiveBattleOnLocation($location, excludeClanBoss: true, clanBossInstanceId: $clanBossInstanceId);
+        $active = ($clanBossInstanceId === null ? $this->battleRepository->findLivingBattleForUser($location, (int) $actor->id) : null)
+            ?? $this->battleRepository->findActiveBattleOnLocation($location, excludeClanBoss: true, clanBossInstanceId: $clanBossInstanceId, viewerUserId: (int) $actor->id);
         $ids = $active === null ? [$actor->id] : app(BattleActionLocks::class)->userIds($active->id, $actor->id);
 
         return DB::transaction(function () use ($location, $actor, $ids, $enter): ?Battle {
@@ -260,10 +262,11 @@ class BattleService
         // игрок. Заводить второй бой нельзя — findActiveBattleOnLocation()
         // отдаёт старший, и удары уходят не в тот бой, что показан игроку.
         $clanBossInstanceId = $monsterAttacked->clan_boss_stage_state_id !== null ? $id : null;
-        $battle = $this->battleRepository->findActiveBattleOnLocation(
-            $location, $session?->dungeon_run_id, $dungeonSessionId, forUpdate: true,
-            excludeClanBoss: true, clanBossInstanceId: $clanBossInstanceId,
-        );
+        $battle = ($clanBossInstanceId === null ? $this->battleRepository->findLivingBattleForUser($location, $user->id, forUpdate: true) : null)
+            ?? $this->battleRepository->findActiveBattleOnLocation(
+                $location, $session?->dungeon_run_id, $dungeonSessionId, forUpdate: true,
+                excludeClanBoss: true, clanBossInstanceId: $clanBossInstanceId, viewerUserId: $user->id,
+            );
 
         // An existing battle is locked before the spawn. With no battle, the entry mutex
         // makes it safe to validate the locked spawn before creating any participant rows.
@@ -290,6 +293,12 @@ class BattleService
             if ($battle?->details()->where('user_id', $user->id)->where('status', BattleDetailStatus::LIFE)->exists()) {
                 return $battle;
             }
+        }
+
+        // Чучело — личная тренировка: в чужой бой не вступаем, заводим свой.
+        if ($battle instanceof Battle && $monsterAttacked->monster?->isTrainingDummy()
+            && ! BattleDetail::where(['battle_id' => $battle->id, 'user_id' => $user->id, 'status' => BattleDetailStatus::LIFE])->exists()) {
+            $battle = null;
         }
 
         if ($battle instanceof Battle) {

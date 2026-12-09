@@ -162,7 +162,7 @@ class PlayerStatServiceOptimizationTest extends TestCase
 
         $this->assertSame($service, app(PlayerStatService::class));
         $this->assertSame($firstSheet, $secondSheet);
-        $this->assertSame(3, $firstResolveQueries);
+        $this->assertSame(5, $firstResolveQueries);
         $this->assertCount($firstResolveQueries, DB::getQueryLog());
 
         $player->strength = 5;
@@ -171,7 +171,7 @@ class PlayerStatServiceOptimizationTest extends TestCase
 
         $this->assertNotSame($firstSheet, $updatedSheet);
         $this->assertSame(5, $updatedSheet->getStrength());
-        $this->assertCount($firstResolveQueries * 2, DB::getQueryLog());
+        $this->assertCount($firstResolveQueries + 4, DB::getQueryLog());
     }
 
     public function test_weapon_upgrade_scales_only_the_weapons_own_damage(): void

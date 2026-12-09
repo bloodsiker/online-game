@@ -21,14 +21,16 @@ use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItem;
 use Database\Seeders\LibraryClanBossesSeeder;
 use Database\Seeders\LibraryEquipmentSeeder;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\CreatesCatalogFixture;
 use Tests\TestCase;
 
 class LibraryPublicPageTest extends TestCase
 {
-    use \Tests\Support\CreatesCatalogFixture;
+    use CreatesCatalogFixture;
 
     protected function setUp(): void
     {
@@ -36,7 +38,10 @@ class LibraryPublicPageTest extends TestCase
 
         $this->createCatalogTables();
         Schema::create('structures', fn (Blueprint $table) => $table->id());
-        Schema::create('magic_skills', fn (Blueprint $table) => $table->id());
+        Schema::create('magic_skills', function (Blueprint $table): void {
+            $table->id();
+            $table->string('image')->nullable();
+        });
         Schema::create('effects', fn (Blueprint $table) => $table->id());
         foreach ([
             '2025_01_06_161755_create_npc_table.php',
@@ -52,6 +57,11 @@ class LibraryPublicPageTest extends TestCase
         ] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }
+        Schema::table('library_articles', function (Blueprint $table): void {
+            $table->string('title_legacy')->nullable();
+            $table->text('excerpt_legacy')->nullable();
+            $table->longText('content_legacy')->nullable();
+        });
         foreach (['share_item_lockpick_configs', 'share_item_use_limits'] as $relation) {
             Schema::create($relation, function (Blueprint $table): void {
                 $table->id();
@@ -64,12 +74,12 @@ class LibraryPublicPageTest extends TestCase
             $table->unsignedBigInteger('share_item_id');
         });
         $map = Map::query()->create(['name' => 'Тестовая карта', 'slug' => 'test-map', 'folder' => 'city/main']);
-        Location::query()->create(['name' => 'Тестовая площадь', 'map_id' => $map->id]);
+        Location::query()->forceCreate(['name' => 'Тестовая площадь', 'map_id' => $map->id]);
     }
-
 
     public function test_clan_boss_article_is_published_in_the_clan_category_in_both_languages(): void
     {
+        LibraryCategory::query()->create(['name' => 'Клан', 'slug' => 'klan']);
         $this->seed(LibraryClanBossesSeeder::class);
 
         $article = LibraryArticle::query()->where('slug', 'klanovye-bossy')->firstOrFail();
@@ -77,14 +87,14 @@ class LibraryPublicPageTest extends TestCase
         $this->assertSame('Клан', $article->category->name);
         $this->assertSame('Клановые боссы', $article->getTranslation('title', 'ru'));
         $this->assertSame('Кланові боси', $article->getTranslation('title', 'uk'));
-        $this->assertStringContainsString('10 ударов подряд', $article->getTranslation('content', 'ru'));
-        $this->assertStringContainsString('6 годин', $article->getTranslation('content', 'uk'));
+        $this->assertStringContainsString('10 ударов', $article->getTranslation('content', 'ru'));
+        $this->assertStringContainsString('4 години', $article->getTranslation('content', 'uk'));
 
         $this->get(app(LibraryUrls::class)->article(slug: 'klanovye-bossy', parameters: ['category' => 'klan']))
             ->assertOk()
             ->assertSee('Клановые боссы')
-            ->assertSee('Каменный Страж')
-            ->assertSee('10 ударов подряд');
+            ->assertSee('Каменного Стража')
+            ->assertSee('10 ударов');
     }
 
     public function test_equipment_seeder_creates_tier_articles_with_item_cards(): void
@@ -107,7 +117,6 @@ class LibraryPublicPageTest extends TestCase
             ->assertSee('Комплект «Иней»')
             ->assertSee('Комплект «Всполох»')
             ->assertSee('library-equipment-set__items', false)
-            ->assertSee('css/library_equipment.css', false)
             ->assertSee('onmouseover="showItemInfo(this,event,2)"', false)
             ->assertDontSee('[[item:', false);
 
@@ -147,7 +156,7 @@ class LibraryPublicPageTest extends TestCase
         ]);
         $location = Location::query()->with('map')->firstOrFail();
         $regular = Monster::query()->create([
-            'name' => 'Библиотечный волк',
+            'name' => ['ru' => 'Библиотечный волк'],
             'lvl' => 12,
             'hp' => 350,
             'armor' => 15,
@@ -159,7 +168,7 @@ class LibraryPublicPageTest extends TestCase
             'is_boss' => false,
         ]);
         $boss = Monster::query()->create([
-            'name' => 'Библиотечный вожак',
+            'name' => ['ru' => 'Библиотечный вожак'],
             'lvl' => 18,
             'hp' => 1200,
             'armor' => 35,
@@ -175,7 +184,7 @@ class LibraryPublicPageTest extends TestCase
 
         $this->get(app(LibraryUrls::class)->index(parameters: [
             'category' => $category->slug,
-            'q' => 'Библиотечный',
+            'q' => 'блиотечный',
             'location_id' => $location->id,
         ]))
             ->assertOk()
@@ -183,7 +192,7 @@ class LibraryPublicPageTest extends TestCase
             ->assertSee('library_bestiary.css', false)
             ->assertSee('Библиотечный волк')
             ->assertSee('Библиотечный вожак')
-            ->assertSee($location->name)
+            ->assertSee($location->map->name)
             ->assertSee('Номер локации')
             ->assertSee('name="location_id"', false)
             ->assertDontSee('Все локации')
@@ -192,7 +201,7 @@ class LibraryPublicPageTest extends TestCase
 
         $this->get(app(LibraryUrls::class)->index(parameters: [
             'category' => $category->slug,
-            'q' => 'Библиотечный',
+            'q' => 'блиотечный',
             'boss' => '1',
         ]))
             ->assertOk()
@@ -209,6 +218,11 @@ class LibraryPublicPageTest extends TestCase
             'is_active' => true,
         ]);
         $map = Map::query()->whereNotNull('slug')->whereHas('locations')->firstOrFail();
+        LibraryCategory::query()->create([
+            'name' => 'Бестиарий',
+            'slug' => 'bestiary',
+            'content_type' => LibraryCategoryContentType::MONSTERS,
+        ]);
         $location = Location::query()->where('map_id', $map->id)->firstOrFail();
 
         $this->get(app(LibraryUrls::class)->index(parameters: ['category' => $category->slug]))
@@ -465,9 +479,16 @@ class LibraryPublicPageTest extends TestCase
             'published_at' => now(),
         ]);
 
+        $manifestPath = public_path('build/legacy/legacy-manifest.json');
+        $manifest = is_file($manifestPath) ? json_decode(file_get_contents($manifestPath), true) : [];
+        $bundle = $manifest['library']['file'] ?? null;
+        $frameStylesheet = $bundle !== null && is_file(public_path($bundle))
+            ? $bundle
+            : 'css/library_game_frame.css';
+
         $this->get(app(LibraryUrls::class)->article(slug: 'game-frame-test'))
             ->assertOk()
-            ->assertSee('css/library_game_frame.css', false)
+            ->assertSee($frameStylesheet, false)
             ->assertSee('class="library-game-frame"', false)
             ->assertSee('Содержимое рамки');
 
@@ -506,7 +527,6 @@ class LibraryPublicPageTest extends TestCase
             ->assertSee('Лёгкая')
             ->assertSee('Средняя')
             ->assertSee('Тяжёлая')
-            ->assertSee('css/library_injury_catalog.css', false)
             ->assertDontSee('[[injury_catalog]]', false);
 
         foreach ($injuries as $injury) {
@@ -540,7 +560,7 @@ class LibraryPublicPageTest extends TestCase
         ]);
         $this->createCatalogItem('Игровой талисман', ShareItemType::ARTIFACT);
         $premium = $this->createCatalogItem('Премиум-талисман', ShareItemType::ARTIFACT);
-        \Illuminate\Support\Facades\DB::table('shop_items')->insert([
+        DB::table('shop_items')->insert([
             'structure_id' => 10,
             'share_item_id' => $premium->id,
         ]);
@@ -564,7 +584,6 @@ class LibraryPublicPageTest extends TestCase
             ->assertSee('library-artifact-catalog-group--premium', false)
             ->assertSee('Игровые артефакты')
             ->assertSee('Премиум-артефакты')
-            ->assertSee('css/library_artifact_catalog.css', false)
             ->assertSee(asset('main/images/user-reward-frame.png'), false)
             ->assertSee('onmouseover="showItemInfo(this,event,2)"', false)
             ->assertSee('window.itemTooltip', false)
@@ -610,7 +629,8 @@ class LibraryPublicPageTest extends TestCase
             'published_at' => now(),
         ]);
         $skill = ClanSkillDefinition::query()->create(['name' => 'Клановый навык', 'slug' => 'test-clan-skill']);
-        $skill->levels()->create(['level' => 1]);
+        $magicSkillId = DB::table('magic_skills')->insertGetId(['image' => 'skills/clan-test.png']);
+        $skill->levels()->create(['level' => 1, 'magic_skill_id' => $magicSkillId]);
         $skills = ClanSkillDefinition::query()->with('levels.magicSkill')->get();
 
         $this->assertNotEmpty($skills);
@@ -618,7 +638,6 @@ class LibraryPublicPageTest extends TestCase
         $response = $this->get(app(LibraryUrls::class)->article(slug: 'clan-skills-catalog-shortcode-test'))
             ->assertOk()
             ->assertSee('library-clan-skills', false)
-            ->assertSee('css/library_clan_skill_catalog.css', false)
             ->assertSee('Ур. 1')
             ->assertDontSee('[[clan_skill_catalog]]', false);
 

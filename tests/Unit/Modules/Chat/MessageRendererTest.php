@@ -112,7 +112,9 @@ class MessageRendererTest extends TestCase
         $this->assertStringContainsString('data-name="BlooDSikeR"', $html);
         $this->assertStringContainsString('chatPlayerClick(Number(this.dataset.uid || 0), this.dataset.name); return false;', $html);
         $this->assertStringContainsString('class="chat-to-recipient n player-link" data-uid="17"', $html);
-        $this->assertStringContainsString('>BlooDSikeR</a></span> хай', $html);
+        $this->assertStringContainsString('>BlooDSikeR</a> <a', $html);
+        $this->assertStringContainsString('chatOpenUserInfo(17)', $html);
+        $this->assertStringContainsString('</a></span> хай', $html);
     }
 
     public function test_mention_nickname_is_escaped_in_text_and_attribute(): void

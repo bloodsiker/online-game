@@ -70,6 +70,22 @@ class BattleTransactionsTest extends TestCase
         $this->assertSame(3, DB::table('battle_rounds')->distinct()->count('round_number'));
     }
 
+    public function test_training_dummy_battle_is_personal_for_each_player(): void
+    {
+        DB::table('monsters')->where('id', DB::table('monster_on_locations')->where('id', 1)->value('monster_id'))
+            ->update(['is_training_dummy' => true]);
+
+        $first = $this->enter();
+        $second = $this->enter(2);
+
+        $this->assertNotSame($first, $second);
+        $this->assertSame($first, $this->enter(), 'повторное нападение — в свой же бой');
+        $this->assertDatabaseCount('battles', 2);
+        $this->assertSame(1, DB::table('battle_details')->where('battle_id', $first)->whereNotNull('user_id')->count());
+        $this->assertSame(1, DB::table('battle_details')->where('battle_id', $second)->whereNotNull('user_id')->count());
+        $this->assertSame(2, DB::table('battle_details')->where('location_monster_id', 1)->count());
+    }
+
     public function test_entry_rechecks_current_location_and_dungeon_scope(): void
     {
         DB::table('users')->where('id', 1)->update(['location_id' => 2]);

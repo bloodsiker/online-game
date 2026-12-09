@@ -210,6 +210,8 @@ class UseMagicSkillHealFormulaTest extends TestCase
             $table->timestamp('expires_at')->nullable();
         });
         Schema::create('locations', function (Blueprint $table): void {
+            $table->unsignedBigInteger('dungeon_id')->nullable();
+            $table->unsignedBigInteger('map_id')->nullable();
             $table->id();
             $table->string('name');
             $table->timestamps();

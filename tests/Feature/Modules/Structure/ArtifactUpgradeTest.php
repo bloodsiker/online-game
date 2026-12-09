@@ -172,7 +172,7 @@ final class ArtifactUpgradeTest extends TestCase
         $collector->shouldReceive('all')->andReturn([]);
         $collector->shouldReceive('renderScript')->once()->andReturn('');
         $this->app->instance(ItemTooltipCollector::class, $collector);
-        $this->get(route('blacksmith', ['id' => 8, 'section' => 'artifact-upgrade']))
+        $this->get(route('blacksmith', ['id' => 8, 'section' => 'artifact-upgrade', 'plain' => 1]))
             ->assertOk()->assertSee('Заточка артефактов')->assertSee('Артефакт +12')
             ->assertSee('expected_level', false)->assertSee('Кристалл')
             ->assertSee('<b>Кузня:</b> Заточка артефактов', false)

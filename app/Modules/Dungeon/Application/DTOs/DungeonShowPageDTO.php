@@ -10,5 +10,6 @@ final readonly class DungeonShowPageDTO
         public DungeonViewDTO $dungeon,
         public ?ActiveDungeonSessionDTO $activeSession,
         public ?DungeonLeaderboardDTO $leaderboard = null,
+        public ?DungeonEndlessRulesDTO $endlessRules = null,
     ) {}
 }

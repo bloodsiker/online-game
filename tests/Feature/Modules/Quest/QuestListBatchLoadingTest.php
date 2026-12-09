@@ -35,6 +35,8 @@ class QuestListBatchLoadingTest extends TestCase
 
         $this->createTables();
         Schema::create('monsters', fn (Blueprint $table) => $table->id());
+        Schema::create('locations', fn (Blueprint $table) => $table->id());
+        Schema::create('npcs', fn (Blueprint $table) => $table->id());
         $this->seedQuests(5);
     }
 
@@ -59,7 +61,7 @@ class QuestListBatchLoadingTest extends TestCase
             questTargetInfoService: new QuestTargetInfoService,
         );
 
-        $view = $controller->list(Request::create('/quests', 'GET', ['tab' => 'started']));
+        $view = $controller->list(Request::create('/quests', 'GET', ['tab' => 'started', 'plain' => 1]));
         $quests = $view->getData()['quests']->getCollection();
 
         $this->assertCount(5, $quests);

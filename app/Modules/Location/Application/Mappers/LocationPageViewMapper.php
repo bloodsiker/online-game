@@ -187,6 +187,7 @@ class LocationPageViewMapper
             canStartNextWave: $atCenter && $cleared,
             nextWaveUrl: route('dungeon.next-wave'),
             aliveMonsters: $aliveMonsters,
+            checkpointEvery: $every > 0 ? $every : null,
         );
     }
 

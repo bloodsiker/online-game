@@ -28,7 +28,7 @@ class BattleRepository
      * а общий бой ищется по конкретному экземпляру босса ($clanBossInstanceId). Иначе игроки чужого клана
      * и обычные нападающие втягиваются в чужой бой на общей локации логова.
      */
-    public function findActiveBattleOnLocation(Location $location, ?int $dungeonRunId = null, ?int $monsterSessionId = null, bool $forUpdate = false, bool $excludeClanBoss = false, ?int $clanBossInstanceId = null): ?Battle
+    public function findActiveBattleOnLocation(Location $location, ?int $dungeonRunId = null, ?int $monsterSessionId = null, bool $forUpdate = false, bool $excludeClanBoss = false, ?int $clanBossInstanceId = null, ?int $viewerUserId = null): ?Battle
     {
         return $this->getQuery()
             ->where(['location_id' => $location->id, 'status' => BattleStatus::ACTIVE])
@@ -46,6 +46,24 @@ class BattleRepository
                 'locationMonster',
                 fn ($spawn) => $spawn->whereNotNull('clan_boss_stage_state_id'),
             )))
+            // Тренировка на чучеле — личный бой: чужие такие бои не считаются «боем на локации».
+            ->when($viewerUserId !== null, fn (Builder $query) => $query->where(fn (Builder $visible) => $visible
+                ->whereDoesntHave('details', fn ($detail) => $detail->whereHas('locationMonster.monster', fn ($monster) => $monster->where('is_training_dummy', true)))
+                ->orWhereHas('details', fn ($detail) => $detail->where('user_id', $viewerUserId))))
+            ->when($forUpdate, fn ($query) => $query->lockForUpdate())
+            ->orderBy('id')->first();
+    }
+
+    /** Активный бой на локации, в котором игрок сейчас сражается (кроме боёв с клановым боссом). */
+    public function findLivingBattleForUser(Location $location, int $userId, bool $forUpdate = false): ?Battle
+    {
+        return $this->getQuery()
+            ->where(['location_id' => $location->id, 'status' => BattleStatus::ACTIVE])
+            ->whereHas('details', fn ($detail) => $detail->where('user_id', $userId)->where('status', BattleDetailStatus::LIFE))
+            ->whereDoesntHave('details', fn ($detail) => $detail->whereHas(
+                'locationMonster',
+                fn ($spawn) => $spawn->whereNotNull('clan_boss_stage_state_id'),
+            ))
             ->when($forUpdate, fn ($query) => $query->lockForUpdate())
             ->orderBy('id')->first();
     }

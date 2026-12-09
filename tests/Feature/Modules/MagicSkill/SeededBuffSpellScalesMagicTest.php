@@ -6,6 +6,7 @@ namespace Tests\Feature\Modules\MagicSkill;
 
 use App\Modules\Battle\Application\Services\Combat\MagicHitCalculator;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
+use App\Modules\Player\Domain\Services\PlayerStatFormulas;
 use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
@@ -36,7 +37,13 @@ class SeededBuffSpellScalesMagicTest extends TestCase
         // Схема — объединение того, что нужно сидеру книг и что трогает
         // PlayerStatService::resolve(). Полный набор миграций на sqlite не
         // поднимается (см. SeededDotSpellTicksTest), поэтому таблицы ручные.
+        (require database_path('migrations/2026_09_09_000001_create_player_artifacts_table.php'))->up();
+        Schema::create('player_influence_medals', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+        });
         Schema::create('players', function (Blueprint $table): void {
+            $table->unsignedInteger('reputation_rating')->default(0);
             $table->id();
             $table->unsignedBigInteger('user_id')->nullable();
             $table->unsignedInteger('lvl')->default(1);
@@ -177,6 +184,10 @@ class SeededBuffSpellScalesMagicTest extends TestCase
             $table->timestamps();
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->boolean('is_stackable')->default(false);
+            $table->boolean('is_use')->default(false);
+            $table->boolean('is_clan_warehouse_allowed')->default(true);
+            $table->boolean('is_warehouse_allowed')->default(true);
             $table->id();
             $table->string('name');
             $table->string('type')->default('resource');
@@ -250,7 +261,7 @@ class SeededBuffSpellScalesMagicTest extends TestCase
 
         // min == max — бросок детерминирован, разница в уроне идёт только от магсилы.
         $damageBefore = $calculator->hit($sheetBefore, $dummy, minDamage: 10, maxDamage: 10, powerCoefficient: 1.0)->getDamage();
-        $this->assertSame(50, $damageBefore, '10 брошенных + 40 интеллекта × 1.0');
+        $this->assertSame(10 + (int) round(PlayerStatFormulas::cappedIntelligence(40, 12)), $damageBefore);
 
         // Так бафф ложится на игрока вне боя — см. UseMagicSkill → BattleEffectService::applyEffectToPlayer().
         PlayerActiveEffect::create([
@@ -267,7 +278,7 @@ class SeededBuffSpellScalesMagicTest extends TestCase
         $damageAfter = $calculator->hit($sheetAfter, $dummy, minDamage: 10, maxDamage: 10, powerCoefficient: 1.0)->getDamage();
 
         $this->assertSame(50, $sheetAfter->getIntelligence(), '+25% к 40 интеллекта');
-        $this->assertSame(60, $damageAfter);
+        $this->assertSame(10 + (int) round(PlayerStatFormulas::cappedIntelligence(50, 12)), $damageAfter);
         $this->assertGreaterThan($damageBefore, $damageAfter, 'бафф обязан реально увеличивать урон заклинаний');
     }
 

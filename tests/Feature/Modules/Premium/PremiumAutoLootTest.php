@@ -89,6 +89,7 @@ final class PremiumAutoLootTest extends TestCase
             $table->string('reward_type');
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->integer('quiver_arrow_count')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             foreach (['upgrade_lvl', 'upgrade_pity', 'upgrade_fail_streak', 'socket_count', 'rune_slot_count', 'additional_attack', 'count_use', 'is_open'] as $field) {
@@ -112,6 +113,7 @@ final class PremiumAutoLootTest extends TestCase
             $table->timestamps();
         });
         Schema::create('item_on_locations', function (Blueprint $table): void {
+            $table->unsignedBigInteger('loot_party_id')->nullable();
             $table->unsignedBigInteger('loot_owner_id')->nullable();
             $table->timestamp('loot_reserved_until')->nullable();
             $table->id();

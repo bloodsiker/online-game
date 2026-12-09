@@ -106,110 +106,102 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <table cellpadding="0" cellspacing="0" width="100%" height="100%" border="0">
-        <tbody>
-        <tr>
-            <td width="100%">
-                <table cellpadding="0" cellspacing="0" width="100%" height="100%" border="0">
-                    <tbody>
-                    <tr>
-                        <td width="41">
-                            <table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0">
-                                <tbody>
-                                <tr height="61"><td><img src="/img/bg/chat/tbl-main_chat-left-top.gif" width="41" height="61" alt=""></td></tr>
-                                <tr><td class="tbl-main_chat-left-center">&nbsp;</td></tr>
-                                </tbody>
-                            </table>
-                        </td>
-                        <td valign="top">
-                            <table width="100%" border="0" height="100%" cellspacing="0" cellpadding="0">
-                                <tbody>
-                                <tr height="35">
-                                    <td class="tbl-main_chat-top">
-                                        <table width="100%" height="35" border="0" cellspacing="0" cellpadding="0" class="tbl-main_chat-top-left">
-                                            <tbody>
-                                            <tr height="35">
-                                                <td height="35">
-                                                    <div class="channel-tabs-container" style="width: 100%;">
-                                                        <ul id="channel_tabs" :title="labels.channels">
-                                                            <li v-for="channel in channels" :key="channel.slug"
-                                                                class="channel" :class="{ selected: selectedChannel === channel.slug }"
-                                                                :data-channel="channel.slug" :data-channel-code="channel.code"
-                                                                @click="changePreset(channel.code)"><span class="ch settings"><span class="settings-color" :style="{ backgroundColor: channel.color }"></span><span class="settings-cover"></span></span><span class="text">{{ labels[channel.slug] }}</span></li>
-                                                        </ul>
-                                                    </div>
-                                                </td>
-                                                <td>&nbsp;</td>
-                                                <td width="13"><img id="fightlog_but_IMGL" :src="`/img/bg/chat/4_left_${fightlogState}.png`" alt=""></td>
-                                                <td id="fightlog_but_TD" width="50" :class="`tbl-main_chatchng-${fightlogOpen ? 'act' : 'ina'}-c`">
-                                                    <a id="fightlog_but_A" href="#" :class="fightlogOpen ? 'tbl-main_chatchng-link' : 'tbl-main_chatchng-link_inact'"
-                                                       @click.prevent="fightlogOpen = !fightlogOpen">{{ labels.fightLog }}</a>
-                                                </td>
-                                                <td width="20"><img id="fightlog_but_IMGR" :src="`/img/bg/chat/4_right_${fightlogState}.png`" alt=""></td>
-                                            </tr>
-                                            </tbody>
-                                        </table>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0">
-                                            <tbody>
-                                            <tr>
-                                                <td valign="top">
-                                                    <iframe id="chat-frame" ref="chatFrame" name="chat_text" height="100%" width="100%" frameborder="0" :src="urls.chatText"></iframe>
-                                                </td>
-                                                <td v-show="fightlogOpen" id="fightlog" width="330">
-                                                    <iframe name="chat_log" scrolling="yes" :src="urls.chatLog" frameborder="0" height="100%" width="100%"></iframe>
-                                                </td>
-                                            </tr>
-                                            </tbody>
-                                        </table>
-                                    </td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </td>
-                        <td width="335px" valign="top">
-                            <table width="100%" border="0" height="100%" cellspacing="0" cellpadding="0">
-                                <tbody>
-                                <tr height="35">
-                                    <td colspan="3" class="tbl-main_chat-top-right">
-                                        <ul id="chat_user_list">
-                                            <li v-for="tab in whoTabs" :key="tab.type"
-                                                :class="[tab.type, { selected: whoTab === tab.type }]" :data-type="tab.type"
-                                                :title="tab.title" @click="selectWho(tab.type)">
-                                                <span class="icon"><img :src="`/img/bg/chat/${tab.icon}`" :alt="tab.label"></span>
-                                                <span class="title">{{ tab.label }}</span>
-                                            </li>
-                                        </ul>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="tbl-main_separator-v" width="3"><img src="/img/icon/d.gif" width="3" height="1" alt=""></td>
-                                    <td valign="top" height="100%">
-                                        <iframe id="who-frame" ref="whoFrame" height="100%" width="100%" scrolling="auto" frameborder="0" :src="urls.who[whoTab]"></iframe>
-                                    </td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </td>
-                        <td width="37" valign="top">
-                            <table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0">
-                                <tbody>
-                                <tr height="61"><td><img src="/img/bg/chat/tbl-main_chat-right-top.gif" width="37" height="61" alt=""></td></tr>
-                                <tr><td class="tbl-main_chat-right-center"><img src="/img/icon/d.gif" width="37" height="1" alt=""></td></tr>
-                                </tbody>
-                            </table>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
-            </td>
-        </tr>
-        <tr style="height: 40px">
-            <td colspan="2"><iframe id="bottom-frame" ref="bottomFrame" height="45px" width="100%" frameborder="0" :src="urls.chatAction"></iframe></td>
-        </tr>
-        </tbody>
-    </table>
+    <div class="chat-shell">
+        <table cellpadding="0" cellspacing="0" width="100%" height="100%" border="0">
+            <tbody>
+            <tr>
+                <td width="41">
+                    <table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0">
+                        <tbody>
+                        <tr height="61"><td><img src="/img/bg/chat/tbl-main_chat-left-top.gif" width="41" height="61" alt=""></td></tr>
+                        <tr><td class="tbl-main_chat-left-center">&nbsp;</td></tr>
+                        </tbody>
+                    </table>
+                </td>
+                <td valign="top">
+                    <table width="100%" border="0" height="100%" cellspacing="0" cellpadding="0">
+                        <tbody>
+                        <tr height="35">
+                            <td class="tbl-main_chat-top">
+                                <table width="100%" height="35" border="0" cellspacing="0" cellpadding="0" class="tbl-main_chat-top-left">
+                                    <tbody>
+                                    <tr height="35">
+                                        <td height="35">
+                                            <div class="channel-tabs-container" style="width: 100%;">
+                                                <ul id="channel_tabs" :title="labels.channels">
+                                                    <li v-for="channel in channels" :key="channel.slug"
+                                                        class="channel" :class="{ selected: selectedChannel === channel.slug }"
+                                                        :data-channel="channel.slug" :data-channel-code="channel.code"
+                                                        @click="changePreset(channel.code)"><span class="ch settings"><span class="settings-color" :style="{ backgroundColor: channel.color }"></span><span class="settings-cover"></span></span><span class="text">{{ labels[channel.slug] }}</span></li>
+                                                </ul>
+                                            </div>
+                                        </td>
+                                        <td>&nbsp;</td>
+                                        <td width="13"><img id="fightlog_but_IMGL" :src="`/img/bg/chat/4_left_${fightlogState}.png`" alt=""></td>
+                                        <td id="fightlog_but_TD" width="50" :class="`tbl-main_chatchng-${fightlogOpen ? 'act' : 'ina'}-c`">
+                                            <a id="fightlog_but_A" href="#" :class="fightlogOpen ? 'tbl-main_chatchng-link' : 'tbl-main_chatchng-link_inact'"
+                                               @click.prevent="fightlogOpen = !fightlogOpen">{{ labels.fightLog }}</a>
+                                        </td>
+                                        <td width="20"><img id="fightlog_but_IMGR" :src="`/img/bg/chat/4_right_${fightlogState}.png`" alt=""></td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0">
+                                    <tbody>
+                                    <tr>
+                                        <td class="chat-shell__frame">
+                                            <iframe id="chat-frame" ref="chatFrame" name="chat_text" height="100%" width="100%" frameborder="0" :src="urls.chatText"></iframe>
+                                        </td>
+                                        <td v-show="fightlogOpen" id="fightlog" class="chat-shell__frame" width="330">
+                                            <iframe name="chat_log" scrolling="yes" :src="urls.chatLog" frameborder="0" height="100%" width="100%"></iframe>
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </td>
+                <td width="335px" valign="top">
+                    <table width="100%" border="0" height="100%" cellspacing="0" cellpadding="0">
+                        <tbody>
+                        <tr height="35">
+                            <td colspan="3" class="tbl-main_chat-top-right">
+                                <ul id="chat_user_list">
+                                    <li v-for="tab in whoTabs" :key="tab.type"
+                                        :class="[tab.type, { selected: whoTab === tab.type }]" :data-type="tab.type"
+                                        :title="tab.title" @click="selectWho(tab.type)">
+                                        <span class="icon"><img :src="`/img/bg/chat/${tab.icon}`" :alt="tab.label"></span>
+                                        <span class="title">{{ tab.label }}</span>
+                                    </li>
+                                </ul>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="tbl-main_separator-v" width="3"><img src="/img/icon/d.gif" width="3" height="1" alt=""></td>
+                            <td class="chat-shell__frame">
+                                <iframe id="who-frame" ref="whoFrame" height="100%" width="100%" scrolling="auto" frameborder="0" :src="urls.who[whoTab]"></iframe>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </td>
+                <td width="37" valign="top">
+                    <table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0">
+                        <tbody>
+                        <tr height="61"><td><img src="/img/bg/chat/tbl-main_chat-right-top.gif" width="37" height="61" alt=""></td></tr>
+                        <tr><td class="tbl-main_chat-right-center"><img src="/img/icon/d.gif" width="37" height="1" alt=""></td></tr>
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <iframe id="bottom-frame" ref="bottomFrame" height="45" width="100%" frameborder="0" :src="urls.chatAction"></iframe>
+    </div>
 </template>

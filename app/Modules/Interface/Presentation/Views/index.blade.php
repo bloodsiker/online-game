@@ -35,6 +35,38 @@
             font-size: 14px;
         }
 
+        .game-layout {
+            display: grid;
+            grid-template-rows: 90px minmax(0, 1fr) 12px minmax(105px, 30%);
+            height: 100%;
+        }
+        .game-layout > .tbl-main_top-bg {
+            display: grid;
+            align-items: center;
+            height: auto;
+        }
+        .game-panels {
+            display: flex;
+            min-height: 0;
+        }
+        .game-panel {
+            flex: 0 0 auto;
+        }
+        #game-panel {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+        .game-panel-frame {
+            position: relative;
+        }
+        .game-panel-frame > iframe {
+            position: absolute;
+            inset: 0;
+        }
+        .game-layout iframe {
+            display: block;
+        }
+
         .pts-form__free { text-align: center; margin-bottom: 8px; font-size: 11px; color: #2a1a0e; }
         .pts-form__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid #e8d4c0; }
         .pts-form__row label { width: 82px; flex-shrink: 0; font-weight: bold; color: #2a1a0e; }
@@ -239,27 +271,20 @@
     <img src="{{ asset('img/bg/main_corner_right.png') }}" width="65" height="66" border="0">
 </div>
 
-<table cellpadding="0" cellspacing="0" width="100%" height="69%" border="0">
-    <tbody>
-    <tr class="tbl-main_top-bg" style="height: 90px">
-        <td colspan="3">
-            <iframe id="menu-frame" width="100%" height="78px" frameborder="0" src="{{ route('menu') }}"></iframe>
-        </td>
-    </tr>
-    <tr>
-{{--        <td>--}}
-{{--            <iframe id="interface-frame" width="100%" height="100%" frameborder="0" src="{{ route('interface') }}"></iframe><--}}
-{{--        </td>--}}
-
-        <td width="220px">
-            <table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0" align="center">
+<div class="game-layout">
+    <div class="tbl-main_top-bg">
+        <iframe id="menu-frame" width="100%" height="78" frameborder="0" src="{{ route('menu') }}"></iframe>
+    </div>
+    <div class="game-panels">
+        <div class="game-panel">
+            <table width="258" height="100%" border="0" cellspacing="0" cellpadding="0" align="center">
                 <tbody>
                 <tr height="33">
                     <td width="19" valign="bottom" align="right" class="tbl-sts tbl-sts-lt"><b></b></td>
                     <td class="tbl-sts_top" align="left" valign="top"></td>
                     <td width="19" valign="bottom" class="tbl-sts tbl-sts-rt"><b></b></td>
                 </tr>
-                <tr height="100%">
+                <tr>
                     <td class="tbl-sts_left" valign="top">
                         <table width="19" height="100%" border="0" cellspacing="0" cellpadding="0">
                             <tbody>
@@ -275,9 +300,9 @@
                             </tbody>
                         </table>
                     </td>
-                    <td id="hero_content" class="bgg" align="left" valign="top" width="100%">
+                    <td id="hero_content" class="bgg game-panel-frame" align="left" valign="top" width="100%">
 
-                        <iframe width="220px" name="hero" height="100%" frameborder="0" id="character-frame" src="{{ route('hero') }}"></iframe>
+                        <iframe width="100%" name="hero" height="100%" frameborder="0" id="character-frame" src="{{ route('hero') }}"></iframe>
 
                     </td>
                     <td valign="top" class="tbl-sts_right">
@@ -303,11 +328,11 @@
                 </tr>
                 </tbody>
             </table>
-        </td>
+        </div>
         @if(($gameSettings['show_map'] ?? true) && ($gameSettings['map_side'] ?? 'right') === 'left')
             @include('interface::partials.sidebar-map')
         @endif
-        <td id="game-panel" width="100%" height="100%">
+        <div class="game-panel" id="game-panel">
             <table width="100%" height="100%" border="0" cellspacing="0" cellpadding="0" align="center">
                 <tbody>
                 <tr height="33">
@@ -315,7 +340,7 @@
                     <td class="tbl-sts_top" align="left" valign="top"></td>
                     <td width="19" valign="bottom" class="tbl-sts tbl-sts-rt"><b></b></td>
                 </tr>
-                <tr height="100%">
+                <tr>
                     <td class="tbl-sts_left" valign="top">
                         <table width="19" height="100%" border="0" cellspacing="0" cellpadding="0">
                             <tbody>
@@ -332,7 +357,7 @@
                         </table>
                     </td>
 
-                    <td id="body_content" class="bgg" align="left" valign="top" width="100%" style="position: relative" height="100%">
+                    <td id="body_content" class="bgg game-panel-frame" align="left" valign="top" width="100%">
 
                         <iframe width="100%" name="game" height="100%" frameborder="0" id="game-frame" src="{{ route('location') }}"></iframe>
 
@@ -825,41 +850,25 @@
                 </tr>
                 </tbody>
             </table>
-        </td>
-
-        {{-- Optional sidebar map --}}
+        </div>
         @if(($gameSettings['show_map'] ?? true) && ($gameSettings['map_side'] ?? 'right') !== 'left')
             @include('interface::partials.sidebar-map')
         @endif
-        {{-- End sidebar map --}}
-    </tr>
-    <tr>
-        <td colspan="4" height="9">
-            <table border="0" cellpadding="0" cellspacing="0" width="100%">
-                <tbody>
-                <tr>
-                    <td height="9" width="66" class="tbl-main_left-bottom-bg"></td>
-                    <td height="9" class="tbl-main_center-bottom"><img src="{{ asset('img/icon/d.gif') }}" alt="" height="9"></td>
-                    <td height="9" width="64" class="tbl-main_right-bottom-bg"></td>
-                </tr>
-                <tr>
-                    <td colspan="4" height="3"></td>
-                </tr>
-                </tbody>
-            </table>
-        </td>
-    </tr>
-    </tbody>
-</table>
-<table cellpadding="0" cellspacing="0" width="100%" height="30%" border="0">
-    <tbody>
-    <tr>
-        <td>
-            <iframe id="chat-frame" height="100%" width="100%" frameborder="0" scrolling="no" src="{{ route('chat') }}"></iframe>
-        </td>
-    </tr>
-    </tbody>
-</table>
+    </div>
+    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tbody>
+        <tr>
+            <td width="66" class="tbl-main_left-bottom-bg"></td>
+            <td class="tbl-main_center-bottom"></td>
+            <td width="64" class="tbl-main_right-bottom-bg"></td>
+        </tr>
+        <tr>
+            <td colspan="3" height="3"></td>
+        </tr>
+        </tbody>
+    </table>
+    <iframe id="chat-frame" height="100%" width="100%" frameborder="0" scrolling="no" src="{{ route('chat') }}"></iframe>
+</div>
 
 <style>
     #artifact_alt .aa-table {

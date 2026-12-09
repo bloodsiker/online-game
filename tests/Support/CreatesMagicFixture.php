@@ -28,6 +28,10 @@ trait CreatesMagicFixture
             $table->integer('regen_mp_start')->nullable();
             $table->float('experience_multiplier')->default(1);
         });
+        Schema::create('player_equipments', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('player_id');
+        });
         Schema::create('magic_skills', function (Blueprint $table): void {
             $table->id();
             $table->json('name');

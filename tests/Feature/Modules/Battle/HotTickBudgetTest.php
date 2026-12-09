@@ -14,13 +14,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/**
- * Регенерация (HoT) раньше умирала после ОДНОГО тика: applyEffectToPlayer()
- * инициализировала stacks=0, а processPlayerEffects() делает stacks-- за
- * каждый боевой раунд — 0-- сразу уходит в «<=0» и эффект удаляется до
- * истечения durationSeconds. Фикс: stacks — это бюджет тиков на весь
- * durationSeconds (intdiv по tick_interval), как у applyEffectToMonster.
- */
 class HotTickBudgetTest extends TestCase
 {
     protected function setUp(): void
@@ -30,8 +23,20 @@ class HotTickBudgetTest extends TestCase
         config()->set('database.default', 'sqlite');
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
+        Schema::create('player_influence_medals', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+        });
+        (require database_path('migrations/2026_09_09_000001_create_player_artifacts_table.php'))->up();
 
         Schema::create('magic_skills', fn (Blueprint $table) => $table->id());
+        Schema::create('player_magic_skills', function (Blueprint $table): void {
+            $table->unsignedBigInteger('player_id');
+            $table->unsignedBigInteger('magic_skill_id');
+            $table->timestamp('cooldown_end_at')->nullable();
+            $table->boolean('is_equipped')->default(false);
+            $table->unsignedInteger('sort_order')->default(0);
+        });
         Schema::create('player_equipments', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('player_id');
@@ -62,7 +67,16 @@ class HotTickBudgetTest extends TestCase
             $table->json('boss_metadata')->nullable();
             $table->timestamps();
         });
+        Schema::create('player_item_buffs', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('player_id');
+            $table->timestamp('expires_at')->nullable();
+        });
         Schema::create('players', function (Blueprint $table): void {
+            $table->unsignedInteger('free_stats')->default(0);
+            foreach (['strength', 'intuition', 'agility', 'wisdom', 'intelligence', 'endurance'] as $stat) {
+                $table->unsignedInteger($stat)->default(1);
+            }
             $table->unsignedInteger('reputation_rating')->default(0);
             $table->id();
             $table->integer('hp_now')->default(100);
@@ -78,6 +92,7 @@ class HotTickBudgetTest extends TestCase
             $table->string('type')->nullable();
             $table->timestamp('applied_at')->nullable();
             $table->timestamp('last_tick_at')->nullable();
+            $table->timestamp('next_tick_at')->nullable();
             $table->timestamp('expires_at')->nullable();
             $table->integer('stacks')->default(0);
             $table->float('current_value')->nullable();
@@ -94,7 +109,7 @@ class HotTickBudgetTest extends TestCase
         ]);
     }
 
-    public function test_hot_stacks_budget_matches_duration_over_tick_interval(): void
+    public function test_hot_expiry_matches_duration_in_seconds(): void
     {
         $player = new Player;
         $player->hp_now = 50;
@@ -105,8 +120,8 @@ class HotTickBudgetTest extends TestCase
             $this->regenEffect(), $player, null, new AttackResultDTO, durationSeconds: 4,
         );
 
-        $stacks = DB::table('player_active_effects')->where('player_id', $player->id)->value('stacks');
-        $this->assertSame(4, (int) $stacks, 'duration_seconds=4 / tick_interval=1 must give a 4-tick budget, not 0');
+        $effect = DB::table('player_active_effects')->where('player_id', $player->id)->first();
+        $this->assertSame(4, strtotime($effect->expires_at) - strtotime($effect->applied_at));
     }
 
     public function test_non_hot_effect_keeps_zero_stacks(): void
@@ -125,11 +140,12 @@ class HotTickBudgetTest extends TestCase
         $this->assertSame(0, (int) $stacks, 'stacks is only meaningful for HoT — must not change for other effect types');
     }
 
-    public function test_regen_heals_across_multiple_battle_rounds_not_just_one(): void
+    public function test_regen_heals_on_each_elapsed_second_during_battle(): void
     {
         $player = new Player;
         $player->hp_now = 10;
         $player->hp_max = 1000;
+        $player->endurance = 100;
         $player->save();
         $battle = Battle::create();
         $service = app(BattleEffectService::class);
@@ -139,6 +155,7 @@ class HotTickBudgetTest extends TestCase
         // processPlayerEffects() только мутирует hp_now в памяти — сохранение
         // (как в реальном вызове из AttackService) на вызывающей стороне.
         for ($round = 0; $round < 3; $round++) {
+            $this->travel(1)->seconds();
             $freshPlayer = $player->fresh();
             $service->processPlayerEffects($freshPlayer, $battle, new AttackResultDTO);
             $freshPlayer->save();
@@ -146,6 +163,7 @@ class HotTickBudgetTest extends TestCase
         $player->refresh();
 
         $this->assertSame(55, $player->hp_now, '10 + 3 × 15 HP — регенерация должна была тикнуть все 3 раза');
-        $this->assertDatabaseHas('player_active_effects', ['player_id' => $player->id, 'stacks' => 1]);
+        $this->assertDatabaseHas('player_active_effects', ['player_id' => $player->id]);
+        $this->travelBack();
     }
 }

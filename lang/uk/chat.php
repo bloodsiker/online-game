@@ -112,6 +112,7 @@ return [
     'world_boss_defeated_f_8' => ':knight1: <b>«:boss»</b> повалено рукою :member. Трофеї чекають на відважну героїню!',
     'world_boss_defeated_f_9' => ':knight1: Ще одна легенда впала: <b>«:boss»</b> не встояв перед :member!',
     'world_boss_defeated_f_10' => ':knight1: :member вистояла в сутичці з <b>«:boss»</b> і здобула перемогу!',
+    'boss_link' => '<a href=":url" target="_blank" rel="noopener" class="chat-boss-link" style="color:inherit;" title="Інформація про монстра" onclick="window.open(this.href, \'\', \'width=730,height=550,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no\'); return false;">:name</a>',
     'boss_defeat_member' => ':clan_icon <a href="#" class="player-link n" data-uid=":user_id" data-name=":name" onclick="chatPlayerClick(Number(this.dataset.uid), this.dataset.name); return false;"><b>:name</b></a> <small class="chat-level" style="color:#666;">[:level]</small> <a href="#" onclick="chatOpenUserInfo(:user_id); return false;" title="Інформація про персонажа"><img src=":icon" width="10" height="10" align="absmiddle" alt=""></a>',
     'gift_received' => 'Гравець [[user_:user_id]] подарував вам «:gift»! Подарунок з’явився у вашій інформації.',
     'gift_received_anonymous' => 'Анонім подарував вам «:gift»! Подарунок з’явився у вашій інформації.',

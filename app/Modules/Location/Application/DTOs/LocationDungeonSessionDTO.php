@@ -26,5 +26,6 @@ final readonly class LocationDungeonSessionDTO
         public bool $canStartNextWave = false,
         public ?string $nextWaveUrl = null,
         public int $aliveMonsters = 0,
+        public ?int $checkpointEvery = null,
     ) {}
 }

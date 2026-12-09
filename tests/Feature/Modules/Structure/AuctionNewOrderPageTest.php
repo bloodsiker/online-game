@@ -39,6 +39,7 @@ final class AuctionNewOrderPageTest extends TestCase
         });
         Schema::create('locations', fn (Blueprint $table) => $table->id());
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->boolean('is_weight')->default(true);
             $table->id();
             $table->json('name');
             $table->string('type');
@@ -67,7 +68,7 @@ final class AuctionNewOrderPageTest extends TestCase
         $collector->shouldReceive('renderScript')->once()->andReturn('<script>window.itemTooltip={};</script>');
         $this->app->instance(ItemTooltipCollector::class, $collector);
         $this->actingAs((new User)->forceFill(['id' => 1, 'money' => 100, 'diamond' => 0])->setRelation('player', null));
-        $request = Request::create('/auction/13/new-order', 'GET', ['page' => 2, 'siid' => 1, 'filter' => ['name' => 'Предмет', 'type' => 'resource']]);
+        $request = Request::create('/auction/13/new-order', 'GET', ['plain' => 1, 'page' => 2, 'siid' => 1, 'filter' => ['name' => 'Предмет', 'type' => 'resource']]);
         $this->app->instance('request', $request);
         $view = app(AuctionController::class)->newOrder($request, 13);
         $data = $view->getData();

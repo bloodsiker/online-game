@@ -24,8 +24,34 @@ class TimedPlayerControlEffectTest extends TestCase
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
         Schema::create('magic_skills', fn (Blueprint $table) => $table->id());
+        Schema::create('player_equipments', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('player_id');
+        });
+        Schema::create('player_magic_skills', function (Blueprint $table): void {
+            $table->unsignedBigInteger('player_id');
+            $table->unsignedBigInteger('magic_skill_id');
+            $table->timestamp('cooldown_end_at')->nullable();
+            $table->boolean('is_equipped')->default(false);
+            $table->unsignedInteger('sort_order')->default(0);
+        });
 
+        (require database_path('migrations/2026_09_09_000001_create_player_artifacts_table.php'))->up();
+        Schema::create('player_influence_medals', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+        });
+        Schema::create('player_item_buffs', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('player_id');
+            $table->timestamp('expires_at')->nullable();
+        });
         Schema::create('players', function (Blueprint $table): void {
+            $table->unsignedInteger('free_stats')->default(0);
+            foreach (['strength', 'intuition', 'agility', 'wisdom', 'intelligence', 'endurance'] as $stat) {
+                $table->unsignedInteger($stat)->default(1);
+            }
+            $table->unsignedInteger('reputation_rating')->default(0);
             $table->id();
             $table->integer('hp_now')->default(100);
             $table->integer('hp_max')->default(100);

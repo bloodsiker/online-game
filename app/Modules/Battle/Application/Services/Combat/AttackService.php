@@ -963,7 +963,10 @@ readonly class AttackService
             $prefix = $player->user->profile?->sex === 'female' ? 'chat.world_boss_defeated_f' : 'chat.world_boss_defeated';
             $this->chatService->sendWorldBossDefeated(new LocalizedChatMessage($variant === 1 ? $prefix : $prefix.'_'.$variant, [
                 'member' => $this->bossDefeatMemberLabel($player),
-                'boss' => LocalizedChatMessage::contentName($locationMonster->monster),
+                'boss' => new LocalizedChatMessage('chat.boss_link', [
+                    'url' => route('info.monster.catalog', ['id' => (int) $locationMonster->monster_id]),
+                    'name' => LocalizedChatMessage::contentName($locationMonster->monster),
+                ]),
             ]));
         }
 

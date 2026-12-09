@@ -62,6 +62,29 @@
             line-height: 1.45;
         }
         .dng-board tr.dng-me td { background: #f3e2b8; }
+        .dng-section { margin: 12px 0 6px; border: 1px solid #c08a59; border-radius: 5px;
+            background: rgba(255,248,216,.35) url({{ asset('img/bg/common-bg.png') }}) repeat; box-shadow: inset 0 0 0 2px rgba(255,246,209,.48); }
+        .dng-section-header { position: relative; display: flex; align-items: center; gap: 7px; padding: 7px 10px 6px; cursor: pointer; list-style: none;
+            border-bottom: 1px solid #c58c59; background: linear-gradient(to bottom, rgba(255,241,195,.9), rgba(223,177,119,.72));
+            box-shadow: inset 0 1px rgba(255,255,255,.65); border-radius: 5px 5px 0 0; }
+        .dng-section:not([open]) .dng-section-header { border-bottom: 0; border-radius: 5px; }
+        .dng-section-header::-webkit-details-marker { display: none; }
+        .dng-section-header:focus-visible { outline: 2px solid #743216; outline-offset: -2px; }
+        .dng-section-header::before { width: 22px; height: 20px; content: ''; background: url({{ asset('main/images/magic_sep.png') }}) 0 0 no-repeat; }
+        .dng-section-header::after { position: absolute; top: 50%; right: 9px; width: 43px; height: 20px; margin-top: -10px; content: '';
+            background: url({{ asset('main/images/magic_sep.png') }}) right top no-repeat; }
+        .dng-section-header span { color: #54230e; font-weight: bold; font-family: Georgia, 'Times New Roman', serif; font-size: 13px;
+            letter-spacing: .2px; text-shadow: 0 1px rgba(255,255,255,.6); }
+        .dng-section-arrow { flex: 0 0 23px; width: 23px; height: 23px; background: url({{ asset('main/images/gui/btn-select.png') }}) no-repeat 0 0; }
+        .dng-section[open] .dng-section-arrow { background-position: -46px 0; }
+        .dng-section-body { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 9px 12px 2px; }
+        .dng-rules-col { flex: 1 1 260px; min-width: 0; }
+        .dng-rules-col h4 { margin: 0 0 4px; font-size: 11px; color: #8b3a00; text-transform: uppercase; letter-spacing: .05em; }
+        .dng-rules-col ul { margin: 0 0 6px; padding-left: 16px; color: #3d2a12; line-height: 1.45; }
+        .dng-rules-col li { margin-bottom: 3px; }
+        .dng-rules-warn { color: #8d2616; }
+        .dng-rules-table { margin: 4px 12px 0; width: calc(100% - 24px); }
+        .dng-section-note { padding: 5px 12px 9px; color: #857767; }
 
         .dng-prizes {
             margin-top: 10px;
@@ -253,6 +276,68 @@
                     </tbody>
                 </table>
 
+
+                @if ($rules = $page->endlessRules)
+                    @php
+                        $descentRules = array_values(array_filter([
+                            __('На дне — арена из 9 клеток. В центре безопасно, твари появляются на крайних клетках и нападают сами.'),
+                            __('Этаж зачищен, когда на арене не осталось живых тварей. Следующую волну вы начинаете сами — кнопкой в центре арены.'),
+                            __('С каждым этажом твари сильнее на :p% (здоровье, урон, броня), а опыта и золота с них больше.', ['p' => $rules->powerPerWavePercent]),
+                            $rules->bossEvery > 0 ? __('Каждый :n-й этаж охраняет Страж Колодца — босс с особой способностью: щит, призыв, отражение урона или регенерация с яростью.', ['n' => $rules->bossEvery]) : null,
+                            __('Время похода ограничено таймером. Смерть или конец времени завершают поход.'),
+                        ]));
+                        $rewardRules = array_values(array_filter([
+                            __('За каждый зачищенный этаж золото копится в накоплении.').' <b>'.e(__('Уйти с наградой')).'</b> '.e(__('можно после любого зачищенного этажа — накопление зачислится в кошелёк.')),
+                            $rules->checkpointEvery > 0 ? e(__('Каждый :n-й этаж — контрольная точка: накопление зачисляется автоматически, а в рюкзак падает сундук.', ['n' => $rules->checkpointEvery])) : null,
+                            $rules->weeklyRewardMinWave > 0 ? e(__('Лучшие спуски недели (от :n этажа) получают призы — см. рейтинг ниже.', ['n' => $rules->weeklyRewardMinWave])) : null,
+                        ]));
+                        $floorRewards = [...$rules->checkpointRewards, ...$rules->floorDrops];
+                    @endphp
+                    <details class="dng-section" open>
+                        <summary class="dng-section-header">
+                            <span class="dng-section-arrow" aria-hidden="true"></span>
+                            <span>{{ __('Свод правил Колодца') }}</span>
+                        </summary>
+                        <div class="dng-section-body">
+                            <div class="dng-rules-col">
+                                <h4>{{ __('Спуск') }}</h4>
+                                <ul>
+                                    @foreach ($descentRules as $rule)
+                                        <li>{{ $rule }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                            <div class="dng-rules-col">
+                                <h4>{{ __('Награды') }}</h4>
+                                <ul>
+                                    @foreach ($rewardRules as $rule)
+                                        <li>{!! $rule !!}</li>
+                                    @endforeach
+                                    <li class="dng-rules-warn">{{ __('Смерть, конец времени или выход посреди волны — накопление сгорает. Сундуки и уже зачисленное золото остаются.') }}</li>
+                                </ul>
+                            </div>
+                        </div>
+                        @if ($floorRewards !== [])
+                            <table class="coll w100 p10h p4v brd2-all dng-rules-table" cellspacing="0" cellpadding="0" border="0">
+                                <tbody>
+                                <tr class="bg_l">
+                                    <td class="b">{{ __('Когда') }}</td>
+                                    <td class="b">{{ __('Награда') }}</td>
+                                    <td class="b" width="70" align="center">{{ __('Шанс') }}</td>
+                                </tr>
+                                @foreach ($floorRewards as $reward)
+                                    <tr class="brd2-top">
+                                        <td class="black">{{ $reward->floors }}</td>
+                                        <td><b style="color: {{ $reward->itemColor }};">{{ $reward->itemName }}</b>@if ($reward->amount > 1) ×{{ $reward->amount }}@endif</td>
+                                        <td align="center" class="black">{{ rtrim(rtrim(number_format($reward->chance, 1, '.', ''), '0'), '.') }}%</td>
+                                    </tr>
+                                @endforeach
+                                </tbody>
+                            </table>
+                            <div class="dng-section-note">{{ __('Осколки Бездны принимает Лавка Горнила у входа в Колодец.') }}</div>
+                        @endif
+                    </details>
+                @endif
 
                 @if ($board = $page->leaderboard)
                     <div class="dng-board-title">{{ __('Рейтинг недели') }}</div>

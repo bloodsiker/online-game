@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Dungeon\Application\Mappers;
 
 use App\Modules\Dungeon\Application\DTOs\ActiveDungeonSessionDTO;
+use App\Modules\Dungeon\Application\DTOs\DungeonEndlessRulesDTO;
+use App\Modules\Dungeon\Application\DTOs\DungeonFloorRewardDTO;
 use App\Modules\Dungeon\Application\DTOs\DungeonIndexPageDTO;
 use App\Modules\Dungeon\Application\DTOs\DungeonLeaderboardDTO;
 use App\Modules\Dungeon\Application\DTOs\DungeonShowPageDTO;
 use App\Modules\Dungeon\Application\DTOs\DungeonViewDTO;
 use App\Modules\Dungeon\Domain\Enums\DungeonDeathBehavior;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\Dungeon;
+use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonCheckpointReward;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
 use Illuminate\Support\Collection;
 
@@ -33,7 +36,47 @@ class DungeonViewMapper
             dungeon: $this->mapDungeon($dungeon),
             activeSession: $this->mapActiveSession($activeSession),
             leaderboard: $leaderboard,
+            endlessRules: $this->mapEndlessRules($dungeon),
         );
+    }
+
+    private function mapEndlessRules(Dungeon $dungeon): ?DungeonEndlessRulesDTO
+    {
+        if (! $dungeon->isEndless()) {
+            return null;
+        }
+
+        $rewards = $dungeon->checkpointRewards()->with('shareItem')->orderBy('wave_from')->get()
+            ->filter(fn (DungeonCheckpointReward $reward): bool => $reward->shareItem !== null);
+        $map = fn (DungeonCheckpointReward $reward): DungeonFloorRewardDTO => new DungeonFloorRewardDTO(
+            floors: $this->floorsLabel($reward),
+            itemName: (string) $reward->shareItem->name,
+            itemColor: $reward->shareItem->rarity?->color() ?? '',
+            amount: max(1, (int) $reward->amount),
+            chance: (float) $reward->drop_chance,
+        );
+
+        return new DungeonEndlessRulesDTO(
+            checkpointEvery: (int) $dungeon->checkpoint_every,
+            bossEvery: (int) $dungeon->boss_every,
+            powerPerWavePercent: (int) round((float) $dungeon->power_per_wave * 100),
+            weeklyRewardMinWave: (int) $dungeon->weekly_reward_min_wave,
+            checkpointRewards: $rewards->filter(fn (DungeonCheckpointReward $reward): bool => $reward->every_waves > 1)->map($map)->values()->all(),
+            floorDrops: $rewards->filter(fn (DungeonCheckpointReward $reward): bool => $reward->every_waves === 1)->map($map)->values()->all(),
+        );
+    }
+
+    private function floorsLabel(DungeonCheckpointReward $reward): string
+    {
+        $every = (int) $reward->every_waves;
+        $from = (int) $reward->wave_from;
+        if ($every === 1) {
+            return __('любой этаж');
+        }
+
+        $range = $reward->wave_to !== null ? $from.'–'.$reward->wave_to : $from.'+';
+
+        return __('каждый :n-й этаж', ['n' => $every]).' ('.$range.')';
     }
 
     public function mapActiveSession(?DungeonSession $session): ?ActiveDungeonSessionDTO

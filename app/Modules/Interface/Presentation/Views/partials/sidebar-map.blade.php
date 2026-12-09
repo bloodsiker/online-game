@@ -1,4 +1,4 @@
-<td class="td-map{{ ($gameSettings['map_side'] ?? 'right') === 'left' ? ' td-map--left' : '' }}" id="td-map" style="position: relative; overflow: visible;">
+<div class="game-panel td-map{{ ($gameSettings['map_side'] ?? 'right') === 'left' ? ' td-map--left' : '' }}" id="td-map" style="position: relative; overflow: visible;">
             <div class="map-toggle-btn" onclick="toggleMap()" title="{{ __('Карта') }}">
                 <span class="map-toggle-arrow{{ ($gameSettings['show_map'] ?? true) ? ' open' : '' }}" id="map-toggle-arrow"></span>
             </div>
@@ -10,7 +10,7 @@
                     <td class="tbl-sts_top" align="left" valign="top"></td>
                     <td width="19" valign="bottom" class="tbl-sts tbl-sts-rt"><b></b></td>
                 </tr>
-                <tr height="100%">
+                <tr>
                     <td class="tbl-sts_left" valign="top">
                         <table width="19" height="100%" border="0" cellspacing="0" cellpadding="0">
                             <tbody>
@@ -26,9 +26,9 @@
                             </tbody>
                         </table>
                     </td>
-                    <td id="map_content" class="bgg" align="left" valign="top" width="100%">
+                    <td id="map_content" class="bgg game-panel-frame" align="left" valign="top" width="100%">
 
-                        <iframe width="300px" name="map" height="100%" frameborder="0" id="map-frame" src="{{ route('on_map', ['hide' => 1]) }}"></iframe>
+                        <iframe width="100%" name="map" height="100%" frameborder="0" id="map-frame" src="{{ route('on_map', ['hide' => 1]) }}"></iframe>
 
                     </td>
                     <td valign="top" class="tbl-sts_right">
@@ -59,4 +59,4 @@
             @include('interface::partials.map-fullscreen-button')
             <button type="button" class="map-settings-btn" id="map-settings-btn" hidden
                     title="{{ __('ui.map_settings') }}" aria-label="{{ __('ui.map_settings') }}" aria-haspopup="dialog" onclick="openMapSettings()">&#9881;</button>
-        </td>
+        </div>
