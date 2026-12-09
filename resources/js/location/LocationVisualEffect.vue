@@ -11,19 +11,21 @@ defineProps({
 
 const HolidayTree = defineAsyncComponent(() => import('./HolidayTree.vue'));
 const BottomlessWellEntrance = defineAsyncComponent(() => import('./BottomlessWellEntrance.vue'));
+const CityFountain = defineAsyncComponent(() => import('./CityFountain.vue'));
 </script>
 
 <template>
     <HolidayTree v-if="effect.preset === 'holiday_tree'" :href="href" :position="effect.position" :size="effect.size"
                  :embedded="preview || effect.placement === 'image'" :preview="preview" />
-    <div v-else-if="effect.preset === 'bottomless_well' && image"
-         :class="{ 'well-as-background': !preview && effect.placement === 'background' }">
-        <BottomlessWellEntrance :image="image" :name="name" :effect="effect" />
+    <div v-else-if="image && (effect.preset === 'bottomless_well' || effect.preset === 'city_fountain')"
+         :class="{ 'effect-as-background': !preview && effect.placement === 'background' }">
+        <BottomlessWellEntrance v-if="effect.preset === 'bottomless_well'" :image="image" :name="name" :effect="effect" />
+        <CityFountain v-else :image="image" :name="name" :effect="effect" />
     </div>
 </template>
 
 <style scoped>
-.well-as-background {
+.effect-as-background {
     position: fixed;
     inset: 0;
     z-index: -1;
@@ -33,5 +35,5 @@ const BottomlessWellEntrance = defineAsyncComponent(() => import('./BottomlessWe
     overflow: hidden;
     background: #150f18;
 }
-.well-as-background > * { width: min(100vw, 100dvh); }
+.effect-as-background > * { width: min(100vw, 100dvh); }
 </style>

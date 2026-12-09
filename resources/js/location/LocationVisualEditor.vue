@@ -19,11 +19,12 @@ const newImage = ref(null);
 const deleteImage = ref(false);
 const image = computed(() => newImage.value ?? (deleteImage.value ? null : props.initial.image));
 const isTree = computed(() => effect.preset === 'holiday_tree');
+const supportsPoints = computed(() => effect.preset === 'bottomless_well');
 const pointType = ref('runes');
 const x = ref(50);
 const y = ref(50);
 const pointTypes = { runes: 'Руны', embers: 'Источники искр' };
-const wellSettings = [
+const imageSettings = [
     { key: 'intensity', label: 'Яркость (%)', min: 25, max: 150 },
     { key: 'speed', label: 'Скорость (%)', min: 50, max: 200 },
     { key: 'density', label: 'Плотность частиц (%)', min: 25, max: 100 },
@@ -53,7 +54,7 @@ function addPoint(pointX, pointY) {
 }
 
 function addPointFromPreview(event) {
-    if (isTree.value) return;
+    if (!supportsPoints.value) return;
     const art = event.currentTarget.querySelector('img');
     if (!art) return;
     const rect = art.getBoundingClientRect();
@@ -117,14 +118,14 @@ onUnmounted(() => {
             </template>
             <template v-else>
                 <div class="row">
-                    <div v-for="setting in wellSettings" :key="setting.key" class="col-sm-4 form-group">
+                    <div v-for="setting in imageSettings" :key="setting.key" class="col-sm-4 form-group">
                         <label :for="'location-effect-' + setting.key">{{ setting.label }}</label>
                         <input :id="'location-effect-' + setting.key" v-model.number="effect[setting.key]" :name="'visual_effect[' + setting.key + ']'"
                                :min="setting.min" :max="setting.max" type="number" required class="form-control">
                     </div>
                 </div>
-                <p v-if="!image" class="text-muted small">Для предпросмотра колодца загрузите изображение локации.</p>
-                <div v-else class="form-group">
+                <p v-if="!image" class="text-muted small">Для предпросмотра эффекта загрузите изображение локации.</p>
+                <div v-else-if="supportsPoints" class="form-group">
                     <label for="location-effect-points">Точки на изображении</label>
                     <select id="location-effect-points" v-model="pointType" class="form-control" aria-describedby="location-point-help">
                         <option v-for="(label, type) in pointTypes" :key="type" :value="type">{{ label }}</option>
@@ -140,23 +141,27 @@ onUnmounted(() => {
                     <button v-if="effect.points[pointType].length" type="button" class="btn btn-default btn-sm"
                             @click="effect.points[pointType] = []">Вернуть стандартные точки</button>
                 </div>
-                <template v-for="(points, type) in effect.points" :key="type">
-                    <template v-for="(point, index) in points" :key="index">
-                        <input v-for="(coordinate, axis) in point" :key="axis" type="hidden"
-                               :name="`visual_effect[points][${type}][${index}][${axis}]`" :value="coordinate">
+                <template v-if="supportsPoints">
+                    <template v-for="(points, type) in effect.points" :key="type">
+                        <template v-for="(point, index) in points" :key="index">
+                            <input v-for="(coordinate, axis) in point" :key="axis" type="hidden"
+                                   :name="`visual_effect[points][${type}][${index}][${axis}]`" :value="coordinate">
+                        </template>
                     </template>
                 </template>
             </template>
             <div v-if="isTree || image" class="location-effect-preview" :class="{
-                     'location-effect-preview--tree': isTree, 'location-effect-preview--points': !isTree,
+                     'location-effect-preview--tree': isTree, 'location-effect-preview--points': supportsPoints,
                  }" @click="addPointFromPreview">
                 <img v-if="isTree && effect.placement === 'image' && image" :src="image" alt="">
                 <LocationVisualEffect :effect="previewEffect" :image="image" :name="initial.name" preview />
-                <span v-if="!isTree" v-for="(point, index) in effect.points[pointType]" :key="index"
-                      class="location-effect-marker" :style="{ left: point[0] + '%', top: point[1] + '%' }"
-                      aria-hidden="true">{{ index + 1 }}</span>
+                <template v-if="supportsPoints">
+                    <span v-for="(point, index) in effect.points[pointType]" :key="index"
+                          class="location-effect-marker" :style="{ left: point[0] + '%', top: point[1] + '%' }"
+                          aria-hidden="true">{{ index + 1 }}</span>
+                </template>
             </div>
-            <div v-if="!isTree && effect.points[pointType].length" class="mt-2 d-flex flex-wrap gap-1">
+            <div v-if="supportsPoints && effect.points[pointType].length" class="mt-2 d-flex flex-wrap gap-1">
                 <button v-for="(point, index) in effect.points[pointType]" :key="index" type="button" class="btn btn-default btn-sm"
                         :aria-label="'Удалить точку ' + (index + 1)" @click="effect.points[pointType].splice(index, 1)">
                     {{ index + 1 }} ×

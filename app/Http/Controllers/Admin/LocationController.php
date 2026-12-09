@@ -227,9 +227,9 @@ class LocationController extends Controller
         }
 
         $placement = $data['placement'] ?? ($preset === LocationVisualPreset::HOLIDAY_TREE ? 'background' : 'image');
-        if ($preset === LocationVisualPreset::BOTTOMLESS_WELL && ! $request->hasFile('image')
+        if ($preset !== LocationVisualPreset::HOLIDAY_TREE && ! $request->hasFile('image')
             && ($request->boolean('delete_image') || ! $location->image)) {
-            throw ValidationException::withMessages(['visual_effect.preset' => 'Для эффекта «Бездонный колодец» загрузите изображение локации.']);
+            throw ValidationException::withMessages(['visual_effect.preset' => 'Для эффекта «'.$preset->label().'» загрузите изображение локации.']);
         }
 
         return [

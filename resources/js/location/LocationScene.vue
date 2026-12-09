@@ -22,7 +22,8 @@ const effectHref = computed(() => {
 
     return scene.value.structures.find(structure => structure.id === structureId)?.entryUrl ?? null;
 });
-const showLocationImage = computed(() => scene.value.image && !(backgroundEffect.value && visualEffect.value.preset === 'bottomless_well'));
+const usesAnimatedImage = computed(() => ['bottomless_well', 'city_fountain'].includes(visualEffect.value?.preset));
+const showLocationImage = computed(() => scene.value.image && !(backgroundEffect.value && usesAnimatedImage.value));
 const t = window.gameTranslate;
 const actionArrow = '/img/icon/users-arrow.gif';
 const compassDirections = ['north', 'south', 'west', 'east', 'up', 'down'];
@@ -256,7 +257,7 @@ onUnmounted(() => {
     <div class="location-scene" :class="{ 'location-scene--background': backgroundEffect }" :aria-busy="moving">
         <LocationVisualEffect v-if="backgroundEffect" :effect="visualEffect" :image="scene.image" :name="scene.name" :href="effectHref" />
         <LocationFrame v-if="showLocationImage || (framedEffect && visualEffect.preset === 'holiday_tree')" class="location-image">
-            <LocationVisualEffect v-if="framedEffect && visualEffect.preset === 'bottomless_well'"
+            <LocationVisualEffect v-if="framedEffect && usesAnimatedImage"
                                   :effect="visualEffect" :image="scene.image" :name="scene.name" />
             <div v-else-if="framedEffect && visualEffect.preset === 'holiday_tree'" class="location-picture-effect"
                  :class="{ 'location-picture-effect--empty': !scene.image }">
