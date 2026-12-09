@@ -44,8 +44,12 @@ class GetReputationExchangePage
             ->mapWithKeys(static fn ($item) => [(int) $item->item->share_item_id => (int) $item->count])
             ->all();
 
+        $acceptedIds = $exchangeItems->groupBy('share_item_id')
+            ->map(fn ($rows) => ReputationExchange::pickFor($rows, (int) $currentPoints)?->id)
+            ->filter()->values()->all();
+
         $items = $exchangeItems->map(
-            static fn (ReputationExchange $item): ReputationExchangeViewItemDTO => new ReputationExchangeViewItemDTO(
+            fn (ReputationExchange $item): ReputationExchangeViewItemDTO => new ReputationExchangeViewItemDTO(
                 id: (int) $item->id,
                 shareItemId: (int) $item->shareItem->id,
                 name: (string) $item->shareItem->name,
@@ -55,7 +59,7 @@ class GetReputationExchangePage
                 minReputation: (int) $item->min_reputation,
                 maxReputation: (int) $item->max_reputation,
                 availableCount: $availableCounts[(int) $item->share_item_id] ?? 0,
-                isCurrentBracket: $item->isAcceptedAt($currentPoints),
+                isCurrentBracket: in_array((int) $item->id, $acceptedIds, true),
             )
         )->all();
 

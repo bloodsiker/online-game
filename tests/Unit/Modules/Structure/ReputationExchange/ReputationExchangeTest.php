@@ -11,6 +11,9 @@ use App\Modules\Structure\ReputationExchange\Application\DTOs\GambleExchangePage
 use App\Modules\Structure\ReputationExchange\Application\DTOs\ReputationExchangePageDTO;
 use App\Modules\Structure\ReputationExchange\Infrastructure\Persistence\Models\ReputationExchange;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ReputationExchangeTest extends TestCase
@@ -77,5 +80,52 @@ class ReputationExchangeTest extends TestCase
 
         $this->assertFalse($lowTierRelic->isAcceptedAt(1_000));
         $this->assertTrue($thousandTierRelic->isAcceptedAt(1_000));
+    }
+
+    public function test_haldor_accepts_higher_tier_relics_after_five_hundred_until_their_caps(): void
+    {
+        config()->set('database.default', 'sqlite');
+        config()->set('database.connections.sqlite.database', ':memory:');
+        DB::purge('sqlite');
+
+        Schema::create('reputations', function (Blueprint $table): void {
+            $table->id();
+            $table->json('name');
+        });
+        Schema::create('reputation_exchanges', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedInteger('reputation_id');
+            $table->unsignedInteger('min_reputation');
+            $table->unsignedInteger('max_reputation');
+        });
+
+        DB::table('reputations')->insert([
+            ['id' => 1, 'name' => json_encode(['ru' => 'Искатели реликтов'], JSON_THROW_ON_ERROR)],
+            ['id' => 2, 'name' => json_encode(['ru' => 'Алое Братство'], JSON_THROW_ON_ERROR)],
+        ]);
+        foreach ([0, 500, 1_000, 1_500, 2_000, 2_500] as $min) {
+            DB::table('reputation_exchanges')->insert([
+                'reputation_id' => 1, 'min_reputation' => $min, 'max_reputation' => $min + 500,
+            ]);
+        }
+        DB::table('reputation_exchanges')->insert([
+            'reputation_id' => 2, 'min_reputation' => 500, 'max_reputation' => 1_000,
+        ]);
+
+        $migration = require database_path('migrations/2026_12_09_120000_allow_higher_tier_relics_at_haldor.php');
+        $migration->up();
+
+        $relics = ReputationExchange::where('reputation_id', 1)->orderBy('max_reputation')->get();
+        $this->assertFalse($relics->first()->isAcceptedAt(500));
+        foreach ($relics->skip(1) as $relic) {
+            $this->assertTrue($relic->isAcceptedAt(500));
+            $this->assertTrue($relic->isAcceptedAt($relic->max_reputation - 1));
+            $this->assertFalse($relic->isAcceptedAt($relic->max_reputation));
+        }
+        $this->assertSame(500, ReputationExchange::where('reputation_id', 2)->value('min_reputation'));
+
+        $migration->down();
+        $this->assertSame([0, 500, 1_000, 1_500, 2_000, 2_500], ReputationExchange::where('reputation_id', 1)
+            ->orderBy('max_reputation')->pluck('min_reputation')->all());
     }
 }

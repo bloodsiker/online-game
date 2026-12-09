@@ -51,4 +51,18 @@ class ReputationExchange extends Model
     {
         return $currentPoints < 500 || $this->isInBracket($currentPoints);
     }
+
+    /**
+     * Строка обмена, по которой сейчас принимают предмет: предмет может быть записан
+     * несколькими строками (разные очки для разных диапазонов) — берётся текущий диапазон,
+     * иначе ближайший более высокий.
+     *
+     * @param  iterable<self>  $rows  строки одного предмета
+     */
+    public static function pickFor(iterable $rows, int $currentPoints): ?self
+    {
+        $accepted = collect($rows)->filter(fn (self $row): bool => $row->isAcceptedAt($currentPoints))->sortBy('min_reputation');
+
+        return $accepted->first(fn (self $row): bool => $row->isInBracket($currentPoints)) ?? $accepted->first();
+    }
 }

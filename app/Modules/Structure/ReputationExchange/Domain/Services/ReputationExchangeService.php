@@ -27,12 +27,12 @@ readonly class ReputationExchangeService
             throw new DomainException('Неверное количество для обмена.');
         }
 
-        $exchange = ReputationExchange::with('reputation', 'shareItem')
+        $rows = ReputationExchange::with('reputation', 'shareItem')
             ->where('structure_id', $structureId)
             ->where('share_item_id', $shareItemId)
-            ->first();
+            ->get();
 
-        if (! $exchange) {
+        if ($rows->isEmpty()) {
             throw new DomainException('Этот реликт здесь не принимают.');
         }
 
@@ -48,9 +48,10 @@ readonly class ReputationExchangeService
         }
 
         $player = $user->player;
-        $currentPoints = $this->reputationService->getOrCreate($player, $exchange->reputation)->points;
+        $currentPoints = (int) $this->reputationService->getOrCreate($player, $rows->first()->reputation)->points;
+        $exchange = ReputationExchange::pickFor($rows, $currentPoints);
 
-        if (! $exchange->isAcceptedAt($currentPoints)) {
+        if ($exchange === null) {
             throw new DomainException('Этот предмет сейчас не принимают — попробуйте другой, подходящий вашему уровню репутации.');
         }
 
