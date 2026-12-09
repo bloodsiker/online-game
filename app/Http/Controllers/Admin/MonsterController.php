@@ -425,6 +425,9 @@ class MonsterController extends Controller
         $monster->min_money = (int) $request->input('min_money', 0);
         $monster->max_money = (int) $request->input('max_money', 0);
         $monster->is_boss = (bool) $request->input('is_boss', false);
+        if ($request->has('mute_defeat_announcement')) {
+            $monster->mute_defeat_announcement = $request->boolean('mute_defeat_announcement');
+        }
         $monster->does_not_regenerate_hp = $request->boolean('does_not_regenerate_hp', $monster->is_boss);
         $monster->is_training_dummy = $request->boolean('is_training_dummy');
         $monster->respawn_min_minutes = $request->filled('respawn_min_minutes') ? (int) $request->input('respawn_min_minutes') : null;

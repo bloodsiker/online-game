@@ -12,15 +12,16 @@ defineProps({
 const HolidayTree = defineAsyncComponent(() => import('./HolidayTree.vue'));
 const BottomlessWellEntrance = defineAsyncComponent(() => import('./BottomlessWellEntrance.vue'));
 const CityFountain = defineAsyncComponent(() => import('./CityFountain.vue'));
+const MistyGate = defineAsyncComponent(() => import('./MistyGate.vue'));
+const imageEffects = { bottomless_well: BottomlessWellEntrance, city_fountain: CityFountain, misty_gate: MistyGate };
 </script>
 
 <template>
     <HolidayTree v-if="effect.preset === 'holiday_tree'" :href="href" :position="effect.position" :size="effect.size"
                  :embedded="preview || effect.placement === 'image'" :preview="preview" />
-    <div v-else-if="image && (effect.preset === 'bottomless_well' || effect.preset === 'city_fountain')"
+    <div v-else-if="image && imageEffects[effect.preset]"
          :class="{ 'effect-as-background': !preview && effect.placement === 'background' }">
-        <BottomlessWellEntrance v-if="effect.preset === 'bottomless_well'" :image="image" :name="name" :effect="effect" />
-        <CityFountain v-else :image="image" :name="name" :effect="effect" />
+        <component :is="imageEffects[effect.preset]" :image="image" :name="name" :effect="effect" />
     </div>
 </template>
 

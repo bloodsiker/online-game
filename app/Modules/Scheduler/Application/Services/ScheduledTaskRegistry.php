@@ -6,6 +6,7 @@ namespace App\Modules\Scheduler\Application\Services;
 
 use App\Modules\Auth\Infrastructure\GeoIp\GeoIpDatabaseUpdater;
 use App\Modules\Battle\Application\Services\Battle\BossRespawnService;
+use App\Modules\Battle\Application\UseCases\PruneBattleLogs;
 use App\Modules\Clan\Application\UseCases\ProcessExpiredClanTaxes;
 use App\Modules\Dungeon\Application\UseCases\GrantDungeonWeeklyRewards;
 use App\Modules\Dungeon\Application\UseCases\ProcessExpiredClanBossRuns;
@@ -16,9 +17,11 @@ use App\Modules\Festival\Application\Services\FestivalLifecycleService;
 use App\Modules\Interface\Application\UseCases\ProcessDuePlayerStates;
 use App\Modules\ItemSpawn\Application\Services\MapItemSpawner;
 use App\Modules\Monster\Application\Services\MonsterMovementService;
+use App\Modules\Monster\Application\UseCases\PruneDeadMonsterSpawns;
 use App\Modules\Npc\Application\Services\NpcMovementService;
 use App\Modules\Payments\Infrastructure\Nbu\NbuExchangeRate;
 use App\Modules\Player\Application\UseCases\PruneExpiredPlayerInjuries;
+use App\Modules\Scheduler\Application\UseCases\PruneScheduledTaskRuns;
 use App\Modules\Scheduler\Domain\DTOs\ScheduledTaskDefinition;
 use App\Modules\Scheduler\Domain\Enums\ScheduledTaskFrequency;
 use App\Modules\Structure\Warehouse\Application\Services\WarehouseDeliveryService;
@@ -47,6 +50,8 @@ class ScheduledTaskRegistry
     public const DUNGEON_WEEKLY_REWARDS = 'dungeons.weekly_rewards';
 
     public const DATABASE_BACKUP = 'system.database_backup';
+
+    public const PRUNE_OLD_LOGS = 'system.prune_old_logs';
 
     public const MOVE_NPCS = 'npcs.move';
 
@@ -229,6 +234,15 @@ class ScheduledTaskRegistry
                 allowedFrequencies: [ScheduledTaskFrequency::EVERY_FIFTEEN_MINUTES, ScheduledTaskFrequency::HOURLY],
                 lockSeconds: 600,
             ),
+            self::PRUNE_OLD_LOGS => new ScheduledTaskDefinition(
+                key: self::PRUNE_OLD_LOGS,
+                name: 'Очистка старых логов',
+                description: 'Удаляет завершённые бои старше срока хранения целиком — сам бой, участников, урон, раунды и удары (game.battle_log_retention_days, по умолчанию 14 дней; бои с боссами не трогает), мёртвые спавны монстров, на которые больше никто не ссылается, и историю запусков планировщика старше game.scheduler_history_retention_days (7 дней).',
+                defaultFrequency: ScheduledTaskFrequency::HOURLY,
+                allowedFrequencies: [ScheduledTaskFrequency::HOURLY, ScheduledTaskFrequency::DAILY],
+                lockSeconds: 900,
+                successHistoryIntervalSeconds: 86400,
+            ),
             self::DATABASE_BACKUP => new ScheduledTaskDefinition(
                 key: self::DATABASE_BACKUP,
                 name: 'Резервная копия базы данных',
@@ -304,11 +318,22 @@ class ScheduledTaskRegistry
                 'Выдано недельных наград данжей: %d.',
                 app(GrantDungeonWeeklyRewards::class)->execute(now()),
             ),
+            self::PRUNE_OLD_LOGS => $this->pruneOldLogs(),
             self::DATABASE_BACKUP => $this->createDatabaseBackup(),
             self::UPDATE_GEOIP => app(GeoIpDatabaseUpdater::class)->updateIfOutdated(),
             self::SYNC_NBU_RATE => sprintf('Курс НБУ: %s грн за 1 USD.', number_format($this->nbuExchangeRate->sync(), 4, '.', '')),
             default => throw new InvalidArgumentException('Неизвестная задача планировщика.'),
         };
+    }
+
+    private function pruneOldLogs(): string
+    {
+        $battles = app(PruneBattleLogs::class)->execute(now(), (int) config('game.battle_log_retention_days'), budgetSeconds: 120);
+        // После боёв: спавны, на которые ссылались удалённые бои, освободились.
+        $spawns = app(PruneDeadMonsterSpawns::class)->execute(now(), (int) config('game.battle_log_retention_days'), budgetSeconds: 60);
+        $runs = app(PruneScheduledTaskRuns::class)->execute(now(), (int) config('game.scheduler_history_retention_days'));
+
+        return sprintf('Удалено боёв: %d (раундов: %d); мёртвых спавнов монстров: %d; записей истории планировщика: %d.', $battles['battles'], $battles['rounds'], $spawns, $runs);
     }
 
     private function processFestival(): string

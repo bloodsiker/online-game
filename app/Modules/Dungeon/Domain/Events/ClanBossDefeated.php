@@ -15,5 +15,6 @@ final class ClanBossDefeated implements ShouldDispatchAfterCommit
     public function __construct(
         public readonly int $clanId,
         public readonly array $bossNameTranslations,
+        public readonly bool $muteAnnouncement = false,
     ) {}
 }

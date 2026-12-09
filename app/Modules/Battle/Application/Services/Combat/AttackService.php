@@ -956,18 +956,20 @@ readonly class AttackService
         if ($locationMonster->monster->isBoss() && $locationMonster->appearance_run_id === null) {
             $locationMonster->monster->scheduleRespawn();
 
-            // 10 вариантов объявления (chat.world_boss_defeated, _2 … _10); ключ сохраняется в сообщении,
-            // поэтому все видят один и тот же вариант, каждый на своём языке.
-            $variant = $this->random->between(1, 10);
-            // Для героини — женские формы (chat.world_boss_defeated_f, _f_2 … _f_10).
-            $prefix = $player->user->profile?->sex === 'female' ? 'chat.world_boss_defeated_f' : 'chat.world_boss_defeated';
-            $this->chatService->sendWorldBossDefeated(new LocalizedChatMessage($variant === 1 ? $prefix : $prefix.'_'.$variant, [
-                'member' => $this->bossDefeatMemberLabel($player),
-                'boss' => new LocalizedChatMessage('chat.boss_link', [
-                    'url' => route('info.monster.catalog', ['id' => (int) $locationMonster->monster_id]),
-                    'name' => LocalizedChatMessage::contentName($locationMonster->monster),
-                ]),
-            ]));
+            if (! $locationMonster->monster->mute_defeat_announcement) {
+                // 10 вариантов объявления (chat.world_boss_defeated, _2 … _10); ключ сохраняется в сообщении,
+                // поэтому все видят один и тот же вариант, каждый на своём языке.
+                $variant = $this->random->between(1, 10);
+                // Для героини — женские формы (chat.world_boss_defeated_f, _f_2 … _f_10).
+                $prefix = $player->user->profile?->sex === 'female' ? 'chat.world_boss_defeated_f' : 'chat.world_boss_defeated';
+                $this->chatService->sendWorldBossDefeated(new LocalizedChatMessage($variant === 1 ? $prefix : $prefix.'_'.$variant, [
+                    'member' => $this->bossDefeatMemberLabel($player),
+                    'boss' => new LocalizedChatMessage('chat.boss_link', [
+                        'url' => route('info.monster.catalog', ['id' => (int) $locationMonster->monster_id]),
+                        'name' => LocalizedChatMessage::contentName($locationMonster->monster),
+                    ]),
+                ]));
+            }
         }
 
         MonsterActiveEffect::where('location_monster_id', $locationMonster->id)->delete();

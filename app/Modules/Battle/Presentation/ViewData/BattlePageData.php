@@ -69,7 +69,7 @@ final class BattlePageData
             'round' => $round ? [
                 'number' => $round->round_number,
                 'monster' => $this->monster($dead ? $result->getAttackedMonster()?->locationMonster : $round->locationMonster),
-                'html' => BattleLogTranslator::render($round->action).BattleLogTranslator::render($result?->getSideLog()),
+                'html' => BattleLogTranslator::render($round->fullAction()).BattleLogTranslator::render($result?->getSideLog()),
             ] : null,
             'player' => $playerState,
             'currentLocation' => $dead ? $player->user->currentLocation?->name : null,

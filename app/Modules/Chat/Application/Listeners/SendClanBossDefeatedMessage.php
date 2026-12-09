@@ -14,6 +14,10 @@ final class SendClanBossDefeatedMessage
 
     public function handle(ClanBossDefeated $event): void
     {
+        if ($event->muteAnnouncement) {
+            return;
+        }
+
         $this->chatService->sendClanNotice(
             $event->clanId,
             new LocalizedChatMessage('chat.clan_boss_defeated', [

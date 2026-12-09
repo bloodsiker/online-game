@@ -381,6 +381,7 @@ final class ClanBossService
         ClanBossDefeated::dispatch(
             clanId: (int) $run->clan_id,
             bossNameTranslations: $monster->getTranslations('name'),
+            muteAnnouncement: (bool) $monster->mute_defeat_announcement,
         );
 
         if ($stageState->stage->clan_cooldown_seconds !== null) {

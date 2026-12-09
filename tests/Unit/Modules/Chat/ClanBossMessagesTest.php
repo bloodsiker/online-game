@@ -70,6 +70,18 @@ final class ClanBossMessagesTest extends TestCase
         ]);
     }
 
+    public function test_muted_boss_defeat_is_not_sent_to_the_clan_channel(): void
+    {
+        $chat = Mockery::mock(ChatService::class);
+        $chat->shouldNotReceive('sendClanNotice');
+
+        (new SendClanBossDefeatedMessage($chat))->handle(new ClanBossDefeated(
+            clanId: 17,
+            bossNameTranslations: ['ru' => 'Страж'],
+            muteAnnouncement: true,
+        ));
+    }
+
     private function expectClanNotice(int $clanId, string $ukMessage): void
     {
         $chat = Mockery::mock(ChatService::class);

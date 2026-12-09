@@ -32,6 +32,7 @@ class Monster extends Model implements FightHitInterface
         'lvl', 'name', 'description', 'image', 'thumbnail', 'hp', 'armor', 'dodge', 'critical', 'min_dmg', 'max_dmg', 'aggression',
         'passive_type', 'passive_value', 'exp', 'min_money', 'max_money', 'attack_type', 'attack_style', 'magic_attack',
         'magic_power_coefficient', 'magic_resistance', 'is_boss', 'does_not_regenerate_hp', 'is_training_dummy', 'respawn_min_minutes', 'respawn_max_minutes',
+        'mute_defeat_announcement',
     ];
 
     protected $attributes = [
@@ -40,6 +41,7 @@ class Monster extends Model implements FightHitInterface
 
     protected $casts = [
         'is_boss' => 'boolean',
+        'mute_defeat_announcement' => 'boolean',
         'does_not_regenerate_hp' => 'boolean',
         'is_training_dummy' => 'boolean',
         'attack_type' => MonsterAttackType::class,

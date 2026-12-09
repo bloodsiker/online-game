@@ -124,7 +124,9 @@ final class AppearanceService
         $run->status = 'killed';
         $run->finished_at = now();
         $run->save();
-        $this->announce($run, 'success', $players->pluck('name')->implode(', '), $members);
+        if (! $spawn->monster?->mute_defeat_announcement) {
+            $this->announce($run, 'success', $players->pluck('name')->implode(', '), $members);
+        }
         $this->scheduleAfterCompletion($run);
     }
 

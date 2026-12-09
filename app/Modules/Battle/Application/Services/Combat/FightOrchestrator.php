@@ -262,10 +262,18 @@ readonly class FightOrchestrator
         $finishDTO = $this->finishService->checkAndFinish($battle, $battleLocation, $user);
 
         $fullLog = (new AttackResultDTO)->merge($playerLog)->merge($monsterLog);
-        $battleRound->action = $fullLog->getLog();
+        // Текст удара хранится в battle_round_hits; дублировать его в раунде незачем (это половина объёма логов).
+        // Раунд без ударов (нет ни игрока, ни монстра) хранит текст у себя, как раньше.
+        $fullText = $fullLog->getLog();
+        $hasHits = $playerLog->getLog() !== '' || $monsterLog->getLog() !== '';
+        $battleRound->action = $hasHits ? '' : $fullText;
         $battleRound->save();
 
         $this->saveHits($battleRound, $user->id, $attackedMonster->location_monster_id, $playerHpAfterRound, $monsterHpAfterPlayerAttack, $playerLog, $monsterLog);
+
+        // В ответе игроку текст нужен сразу: оставляем его в объекте, но не пишем в базу.
+        $battleRound->setAttribute('action', $fullText);
+        $battleRound->syncOriginalAttribute('action');
 
         if ($isBoss) {
             $this->saveBossMetadata($battle, $battleRound, $locationMonster);

@@ -282,6 +282,20 @@ class BattleTransactionsTest extends TestCase
         $this->assertDatabaseCount('battle_test_kills', 1);
     }
 
+    public function test_round_text_is_stored_once_in_hits_not_duplicated_in_the_round(): void
+    {
+        $id = $this->enter();
+        $fight = app(FightOrchestrator::class)->attack($id, 1, 0);
+
+        $round = DB::table('battle_rounds')->where('battle_id', $id)->orderByDesc('id')->first();
+        $hits = DB::table('battle_round_hits')->where('battle_round_id', $round->id)->orderBy('id')->pluck('action');
+
+        $this->assertNotEmpty($hits, 'удары записаны');
+        $this->assertSame('', (string) $round->action, 'текст раунда в базе не дублируется');
+        $this->assertSame($hits->implode(''), $fight->getBattleRound()->fullAction());
+        $this->assertNotSame('', (string) $fight->getBattleRound()->action, 'ответ игроку содержит текст сразу');
+    }
+
     public function test_deadlock_retries_the_round_without_duplicating_damage(): void
     {
         $id = $this->enter();

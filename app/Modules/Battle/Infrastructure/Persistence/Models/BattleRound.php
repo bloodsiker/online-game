@@ -41,4 +41,18 @@ class BattleRound extends Model
     {
         return $this->hasMany(BattleRoundHit::class, 'battle_round_id');
     }
+
+    /**
+     * Полный текст раунда. Для раундов с ударами он не хранится в action (там пусто — тот же текст лежит в
+     * battle_round_hits), поэтому собирается из ударов в порядке записи: сначала игрок, потом монстр.
+     */
+    public function fullAction(): string
+    {
+        $action = (string) $this->action;
+        if ($action !== '') {
+            return $action;
+        }
+
+        return $this->hits->sortBy('id')->pluck('action')->implode('');
+    }
 }

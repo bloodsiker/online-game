@@ -41,6 +41,7 @@
                                         <option value="1" @selected(old('is_boss') === '1')>Да</option>
                                     </select>
                                 </div>
+                                @include('admin.monster.partials.mute-defeat-announcement')
                                 <div class="checkbox-custom checkbox-primary mb-3">
                                     <input type="hidden" name="does_not_regenerate_hp" value="0">
                                     <input type="checkbox" id="does-not-regenerate-hp" name="does_not_regenerate_hp" value="1" @checked(old('does_not_regenerate_hp', old('is_boss') === '1'))>

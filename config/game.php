@@ -13,6 +13,11 @@ return [
 
     'support_email' => env('SUPPORT_EMAIL', 'eternum.rpg.game@gmail.com'),
 
+    // Хранение боёв: завершённые бои старше N дней удаляются целиком (раунды, удары, участники, урон), так же мёртвые спавны монстров.
+    // Бои с боссами не трогаются: на них ссылаются главная страница и лог побед. История запусков планировщика — отдельный срок.
+    'battle_log_retention_days' => (int) env('BATTLE_LOG_RETENTION_DAYS', 14),
+    'scheduler_history_retention_days' => (int) env('SCHEDULER_HISTORY_RETENTION_DAYS', 7),
+
     'online_timeout_minutes' => (int) env('PLAYER_ONLINE_TIMEOUT_MINUTES', 30),
     /*
     |--------------------------------------------------------------------------

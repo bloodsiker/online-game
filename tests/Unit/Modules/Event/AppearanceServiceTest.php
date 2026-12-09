@@ -116,6 +116,7 @@ final class AppearanceServiceTest extends TestCase
         (require base_path('database/migrations/2026_12_03_120000_create_appearance_events.php'))->up();
         (require base_path('database/migrations/2026_12_03_140000_normalize_appearance_event_content.php'))->up();
         (require base_path('database/migrations/2026_12_03_160000_add_appearance_auto_start.php'))->up();
+        (require database_path('migrations/2026_12_09_150000_add_mute_defeat_announcement_to_monsters.php'))->up();
         $chat = Mockery::mock(ChatService::class);
         $chat->shouldReceive('sendSystem')->andReturn(new ChatMessage);
         $this->app->instance(ChatService::class, $chat);
@@ -331,6 +332,23 @@ final class AppearanceServiceTest extends TestCase
         self::assertSame('killed', $run->fresh()->status);
         self::assertSame([1], $run->fresh()->snapshot['participant_ids']);
         self::assertSame($saved, $run->fresh()->announcements);
+    }
+
+    public function test_muted_monster_completes_appearance_event_without_announcing_victory(): void
+    {
+        DB::table('monsters')->where('id', 7)->update(['mute_defeat_announcement' => true]);
+        $run = $this->launch();
+        $startAnnouncements = $run->fresh()->announcements;
+        $chat = Mockery::mock(ChatService::class);
+        $chat->shouldNotReceive('sendSystem');
+        $this->app->instance(ChatService::class, $chat);
+
+        DB::transaction(fn () => $this->service->killed(MonsterOnLocation::firstOrFail(), 42));
+
+        $finished = $run->fresh();
+        self::assertSame('killed', $finished->status);
+        self::assertSame(42, $finished->snapshot['battle_id']);
+        self::assertSame($startAnnouncements, $finished->announcements);
     }
 
     public function test_expiry_waits_for_active_battle_and_cleans_up_once(): void
