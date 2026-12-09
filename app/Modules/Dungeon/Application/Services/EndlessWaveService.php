@@ -12,6 +12,7 @@ use App\Modules\Dungeon\Infrastructure\Persistence\Models\Dungeon;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonCheckpointReward;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonWavePool;
+use App\Modules\Item\Infrastructure\Persistence\Models\ItemOnLocation;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
@@ -31,6 +32,12 @@ use RuntimeException;
  */
 final readonly class EndlessWaveService
 {
+    /** Доплата силы Стражу за этаж: этаж 10 — ×1.3, 20 — ×1.6, 30 — ×1.9 сверх общего множителя волны. */
+    private const BOSS_POWER_PER_WAVE = 0.03;
+
+    /** То же для уворота/крита Стража. */
+    private const BOSS_CHANCE_PER_WAVE = 0.015;
+
     public function __construct(
         private BackpackService $backpackService,
         private DungeonRewardService $rewardService,
@@ -106,7 +113,10 @@ final readonly class EndlessWaveService
         $cellIndex = 0;
 
         if ($boss !== null) {
-            $this->spawn($cells[$cellIndex++ % $cells->count()], $monsterSessionId, $boss->monster, $boss->aggression, $power, $chancePower);
+            // Стражи сделаны 50-м уровнем, а пул мобов с глубиной растёт до 67-го — без доплаты босс к 30-му этажу слабее моба.
+            $bossBonus = 1 + self::BOSS_POWER_PER_WAVE * $wave;
+            $this->spawn($cells[$cellIndex++ % $cells->count()], $monsterSessionId, $boss->monster, $boss->aggression,
+                $power * $bossBonus, $chancePower * (1 + self::BOSS_CHANCE_PER_WAVE * $wave));
         }
 
         for ($i = 0; $i < $count; $i++) {
@@ -190,10 +200,23 @@ final readonly class EndlessWaveService
 
         $sessions = $this->runSessions($root);
         $next = (int) $root->current_wave + 1;
+        $this->dropLeftoverLoot($dungeon, $root->monsterSessionId());
         DungeonSession::query()->whereKey($sessions->pluck('id'))->update(['current_wave' => $next]);
         $this->spawnWave($dungeon, $root->monsterSessionId(), $next, $sessions->count());
 
         return $next;
+    }
+
+    /**
+     * Этажи Колодца — одна и та же арена: не поднятый дроп прошлого этажа не должен лежать на следующем.
+     * Помечаем его просроченным — он сразу скрыт, а записи удалит штатная очистка (items:delete-expired-location).
+     */
+    private function dropLeftoverLoot(Dungeon $dungeon, int $monsterSessionId): void
+    {
+        ItemOnLocation::query()
+            ->where('dungeon_session_id', $monsterSessionId)
+            ->whereIn('location_id', Location::query()->where('dungeon_id', $dungeon->id)->select('id'))
+            ->update(['expires_at' => now()->subSecond()]);
     }
 
     /** Выход между волнами: накопление зачисляется. Посреди волны накопление сгорает. */

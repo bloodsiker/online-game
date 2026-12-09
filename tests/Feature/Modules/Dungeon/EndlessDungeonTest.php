@@ -65,8 +65,12 @@ class EndlessDungeonTest extends TestCase
             'hp_now' => 200, 'hp_max' => 200, 'active' => 1, 'power' => 2, 'chance_power' => 1.5,
         ]);
 
+        DB::table('monsters')->where('id', 1)->update(['min_money' => 50, 'max_money' => 80, 'exp' => 10]);
         $scaled = MonsterOnLocation::query()->with('monster')->findOrFail($spawn->id)->monster;
         $this->assertSame(200, (int) $scaled->hp);
+        $this->assertSame(50, (int) $scaled->min_money, 'золото с моба не растёт с силой волны');
+        $this->assertSame(80, (int) $scaled->max_money);
+        $this->assertSame(20, (int) $scaled->exp, 'опыт растёт');
         $this->assertSame(20.0, (float) $scaled->min_dmg);
         $this->assertSame(30, $scaled->getArmor());
         $this->assertSame(15, $scaled->getDodge());
@@ -151,6 +155,36 @@ class EndlessDungeonTest extends TestCase
         $this->assertSame(2, $this->service()->startNextWave($this->root(), $user->fresh()));
         $this->assertSame(2, (int) DungeonSession::findOrFail(1)->current_wave);
         $this->assertSame(4, MonsterOnLocation::query()->where('active', 1)->count());
+    }
+
+    public function test_boss_gets_extra_power_on_top_of_wave_multiplier(): void
+    {
+        DB::table('monsters')->insert(['id' => 2, 'name' => 'Страж Колодца', 'hp' => 100, 'is_boss' => true]);
+        DB::table('dungeon_wave_pools')->insert(['dungeon_id' => 1, 'wave_from' => 1, 'monster_id' => 2, 'weight' => 1, 'is_boss' => true]);
+
+        $this->service()->spawnWave($this->root()->dungeon, 1, 10, 1);
+
+        $boss = MonsterOnLocation::query()->where('monster_id', 2)->firstOrFail();
+        $mob = MonsterOnLocation::query()->where('monster_id', 1)->firstOrFail();
+        $this->assertSame('1.450', number_format((float) $mob->power, 3));
+        $this->assertSame('1.885', number_format((float) $boss->power, 3), '1.45 × (1 + 0.03 × 10)');
+        $this->assertSame(189, (int) $boss->hp_max);
+    }
+
+    public function test_next_wave_hides_leftover_loot_of_previous_floor(): void
+    {
+        DB::table('users')->where('id', 1)->update(['location_id' => 10]);
+        DB::table('items')->insert([['id' => 901, 'share_item_id' => 1], ['id' => 902, 'share_item_id' => 1]]);
+        DB::table('item_on_locations')->insert([
+            ['item_id' => 901, 'location_id' => 11, 'dungeon_session_id' => 1, 'expires_at' => null],
+            ['item_id' => 902, 'location_id' => 2, 'dungeon_session_id' => null, 'expires_at' => null],
+        ]);
+        DB::table('dungeon_sessions')->update(['current_wave' => 1, 'cleared_wave' => 1]);
+
+        $this->service()->startNextWave($this->root(), User::findOrFail(1));
+
+        $this->assertNotNull(DB::table('item_on_locations')->where('item_id', 901)->value('expires_at'), 'дроп своего похода исчезает');
+        $this->assertNull(DB::table('item_on_locations')->where('item_id', 902)->value('expires_at'), 'дроп вне арены не трогаем');
     }
 
     public function test_exit_pays_pending_gold_only_between_waves(): void

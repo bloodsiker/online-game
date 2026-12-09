@@ -249,7 +249,8 @@ class Monster extends Model implements FightHitInterface
     }
 
     /** Статы, которые растут множителем силы спавна (HP, урон, защита, награда). */
-    private const POWER_SCALED = ['hp', 'min_dmg', 'max_dmg', 'armor', 'magic_attack', 'magic_resistance', 'exp', 'min_money', 'max_money'];
+    /** Золото с моба не растёт с силой волны (иначе Колодец даёт слишком много денег) — только опыт. */
+    private const POWER_SCALED = ['hp', 'min_dmg', 'max_dmg', 'armor', 'magic_attack', 'magic_resistance', 'exp'];
 
     /** Статы шанса — растут отдельным, более мягким множителем (шанс считается от разницы статов). */
     private const CHANCE_SCALED = ['dodge', 'critical'];
