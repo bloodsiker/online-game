@@ -22,7 +22,7 @@ const effectHref = computed(() => {
 
     return scene.value.structures.find(structure => structure.id === structureId)?.entryUrl ?? null;
 });
-const usesAnimatedImage = computed(() => ['bottomless_well', 'city_fountain', 'misty_gate'].includes(visualEffect.value?.preset));
+const usesAnimatedImage = computed(() => ['bottomless_well', 'city_fountain', 'misty_gate', 'southern_gate'].includes(visualEffect.value?.preset));
 const showLocationImage = computed(() => scene.value.image && !(backgroundEffect.value && usesAnimatedImage.value));
 const t = window.gameTranslate;
 const actionArrow = '/img/icon/users-arrow.gif';

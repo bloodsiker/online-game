@@ -13,7 +13,12 @@ const HolidayTree = defineAsyncComponent(() => import('./HolidayTree.vue'));
 const BottomlessWellEntrance = defineAsyncComponent(() => import('./BottomlessWellEntrance.vue'));
 const CityFountain = defineAsyncComponent(() => import('./CityFountain.vue'));
 const MistyGate = defineAsyncComponent(() => import('./MistyGate.vue'));
-const imageEffects = { bottomless_well: BottomlessWellEntrance, city_fountain: CityFountain, misty_gate: MistyGate };
+const imageEffects = {
+    bottomless_well: BottomlessWellEntrance,
+    city_fountain: CityFountain,
+    misty_gate: MistyGate,
+    southern_gate: MistyGate,
+};
 </script>
 
 <template>

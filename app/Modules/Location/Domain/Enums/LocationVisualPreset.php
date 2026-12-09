@@ -10,6 +10,7 @@ enum LocationVisualPreset: string
     case HOLIDAY_TREE = 'holiday_tree';
     case CITY_FOUNTAIN = 'city_fountain';
     case MISTY_GATE = 'misty_gate';
+    case SOUTHERN_GATE = 'southern_gate';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum LocationVisualPreset: string
             self::HOLIDAY_TREE => 'Новогодняя ёлка',
             self::CITY_FOUNTAIN => 'Городской фонтан',
             self::MISTY_GATE => 'Факелы у ворот',
+            self::SOUTHERN_GATE => 'Южные ворота',
         };
     }
 }
