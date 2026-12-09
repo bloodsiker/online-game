@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import BattleActions from './BattleActions.vue';
 import BattleParticipants from './BattleParticipants.vue';
 import { openFightInfo, translate as t } from './battle-ui';
@@ -7,10 +7,33 @@ import { openFightInfo, translate as t } from './battle-ui';
 const props = defineProps({ initialBattle: { type: Object, required: true } });
 const battle = shallowRef(props.initialBattle);
 const player = shallowRef(battle.value.player);
+const gameFrame = window.frameElement?.id === 'game-frame' ? window.frameElement : null;
+const healthWarning = computed(() => {
+    const hp = player.value?.hp;
+    if (!battle.value.active || battle.value.dead || !(hp?.current > 0) || !(hp.max > 0)) return null;
+
+    const percent = hp.current * 100;
+    if (percent <= hp.max * 15) return 'critical';
+    return percent <= hp.max * 25 ? 'low' : null;
+});
 const message = ref(battle.value.message ?? '');
 const pending = ref(false);
 let leaving = false;
 let announcedBattle = null;
+
+function showHealthWarning() {
+    if (healthWarning.value) {
+        gameFrame?.setAttribute('data-health-warning', healthWarning.value);
+    } else {
+        clearHealthWarning();
+    }
+}
+
+function clearHealthWarning() {
+    gameFrame?.removeAttribute('data-health-warning');
+}
+
+watch(healthWarning, showHealthWarning, { flush: 'sync' });
 
 function applyBattle(next) {
     battle.value = next;
@@ -72,6 +95,7 @@ async function performAction(url) {
         }
         if (data.redirect) {
             leaving = true;
+            clearHealthWarning();
             window.battleTarget = null;
             window.location.assign(data.redirect);
         } else {
@@ -211,7 +235,7 @@ function unsubscribeBattle() {
 function receivePlayerStats(event) {
     if (event.source !== window.parent || event.origin !== window.location.origin || !player.value) return;
     const { hp, mp } = event.data ?? {};
-    if (hp && mp) player.value = { ...player.value, hp, mp };
+    if (hp) player.value = { ...player.value, hp, mp: mp ?? player.value.mp };
 }
 
 onMounted(() => {
@@ -219,7 +243,10 @@ onMounted(() => {
     window.actionAttack = attack;
     window.addEventListener('message', receivePlayerStats);
     window.addEventListener('pagehide', unsubscribeBattle);
+    window.addEventListener('pagehide', clearHealthWarning);
+    window.addEventListener('pageshow', showHealthWarning);
     applyBattle(battle.value);
+    showHealthWarning();
     // A fight may be opened by a form POST. Refresh the canonical GET URL later.
     if (battle.value.active && window.location.href !== battle.value.urls.page) {
         window.history.replaceState(window.history.state, '', battle.value.urls.page);
@@ -233,12 +260,15 @@ onUnmounted(() => {
     delete window.availableMoves;
     window.removeEventListener('message', receivePlayerStats);
     window.removeEventListener('pagehide', unsubscribeBattle);
+    window.removeEventListener('pagehide', clearHealthWarning);
+    window.removeEventListener('pageshow', showHealthWarning);
+    clearHealthWarning();
     unsubscribeBattle();
 });
 </script>
 
 <template>
-    <div class="battle-layout">
+    <div class="battle-layout" :data-health-warning="gameFrame ? null : healthWarning">
         <div v-if="battle.active" class="battle-col-actions">
             <template v-if="battle.target">
                 <p>

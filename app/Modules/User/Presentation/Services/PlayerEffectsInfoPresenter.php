@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\User\Presentation\Services;
 
+use App\Modules\Forum\Domain\Services\ForumHtmlSanitizer;
 use App\Modules\Interface\Application\DTOs\HeroEffectDTO;
 use App\Modules\Interface\Application\Mappers\HeroPageViewMapper;
 use App\Modules\Interface\Domain\Contracts\InterfaceReadRepository;
@@ -11,6 +12,7 @@ use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
 use App\Modules\Share\Domain\Enums\PassiveBonusStatType;
 use App\Modules\Share\Domain\Enums\ShareItemStatType;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 /**
  * Временные эффекты персонажа для публичной страницы «Информация об эффектах»
@@ -21,10 +23,11 @@ final class PlayerEffectsInfoPresenter
     public function __construct(
         private readonly InterfaceReadRepository $readRepository,
         private readonly HeroPageViewMapper $heroMapper,
+        private readonly ForumHtmlSanitizer $html,
     ) {}
 
     /**
-     * @return list<array{id: string, name: string, image: ?string, description: ?string, isCurse: bool,
+     * @return list<array{id: string, name: string, image: ?string, description: ?HtmlString, isCurse: bool,
      *     kind: string, remaining: int, stacks: int, dispellable: bool, source: ?string, skill: ?string,
      *     modifiers: list<array{label: string, value: string, positive: bool}>}>
      */
@@ -39,12 +42,13 @@ final class PlayerEffectsInfoPresenter
         return collect($mapped)->map(function (HeroEffectDTO $dto, int $index) use ($active): array {
             $activeEffect = $active[$index];
             $effect = $activeEffect->effect;
+            $description = $this->html->clean($dto->description);
 
             return [
                 'id' => $dto->id,
                 'name' => $dto->name,
                 'image' => $dto->image,
-                'description' => $dto->description,
+                'description' => $description === '' ? null : new HtmlString($description),
                 'isCurse' => $dto->isCurse,
                 'kind' => $dto->isCurse ? __('Отрицательный') : ($effect?->type === 'neutral' ? __('Нейтральный') : __('Положительный')),
                 'remaining' => $dto->duration,
