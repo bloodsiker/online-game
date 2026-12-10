@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Item\Application\Mappers;
 
 use App\Modules\Item\Application\DTOs\ItemInfoPageDTO;
+use App\Modules\Item\Application\ItemTooltip\BookSpellInfo;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipStatsBuilder;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationGate;
+use App\Modules\MagicSkill\Domain\Enums\MagicSkillRequirementType;
+use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkillRequirement;
 use App\Modules\Player\Domain\Enums\PlayerStatKey;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Share\Domain\Enums\ShareItemRequirementType;
@@ -90,6 +93,24 @@ class ItemInfoPageViewMapper
             ];
         }
 
+        // Гримуар: что он учит и какие требования нужны для изучения (те же, что проверяет LearnMagicSkillFromBook).
+        $bookSpell = null;
+        $spell = BookSpellInfo::skillFor($shareItem);
+        if ($spell !== null) {
+            foreach (BookSpellInfo::requirements($spell) as $requirement) {
+                $requirements[] = [
+                    'label' => $requirement->label(),
+                    'value' => (int) $requirement->min_value,
+                    'met' => $this->isSpellRequirementMet($viewer, $requirement),
+                ];
+            }
+            $bookSpell = [
+                'label' => BookSpellInfo::kindLabel($spell),
+                'name' => (string) $spell->name,
+                'url' => route('magic_skill.info', ['skill' => $spell->id]),
+            ];
+        }
+
         return new ItemInfoPageDTO(
             itemId: $itemId,
             shareItemId: (int) $shareItem->id,
@@ -114,6 +135,7 @@ class ItemInfoPageViewMapper
             runes: $runes,
             craftUsages: $this->buildCraftUsages($shareItem),
             recipeCraft: $this->buildRecipeCraft($shareItem),
+            bookSpell: $bookSpell,
         );
     }
 
@@ -235,6 +257,19 @@ class ItemInfoPageViewMapper
             ShareItemRequirementType::LEVEL => $viewer->lvl >= $requirement->min_value,
             ShareItemRequirementType::STAT => $this->statValue($viewer, $requirement->stat_key) >= $requirement->min_value,
             ShareItemRequirementType::SKILL => ($viewer->skills->firstWhere('skill_id', $requirement->skill_id)?->lvl ?? 0) >= $requirement->min_value,
+        };
+    }
+
+    private function isSpellRequirementMet(?Player $viewer, MagicSkillRequirement $requirement): bool
+    {
+        if ($viewer === null) {
+            return true;
+        }
+
+        return match ($requirement->type) {
+            MagicSkillRequirementType::LEVEL => $viewer->lvl >= $requirement->min_value,
+            MagicSkillRequirementType::STAT => $this->statValue($viewer, $requirement->stat_key) >= $requirement->min_value,
+            MagicSkillRequirementType::SKILL => ($viewer->skills->firstWhere('skill_id', $requirement->skill_id)?->lvl ?? 0) >= $requirement->min_value,
         };
     }
 

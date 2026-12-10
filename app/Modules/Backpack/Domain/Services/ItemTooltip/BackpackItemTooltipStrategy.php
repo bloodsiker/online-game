@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Backpack\Domain\Services\ItemTooltip;
 
+use App\Modules\Item\Application\ItemTooltip\BookSpellInfo;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipDto;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipPriceFormatter;
@@ -27,6 +28,7 @@ class BackpackItemTooltipStrategy implements ItemTooltipStrategyInterface
             'item.gems.gemInfo',
             'item.runes.runeInfo',
         ]);
+        BookSpellInfo::preload($backpacks->pluck('item.itemInfo'));
 
         foreach ($backpacks as $backpack) {
             $item = $backpack->item;

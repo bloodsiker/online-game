@@ -288,6 +288,19 @@
                                                                                 @endforeach
                                                                             @endif
 
+                                                                            @if ($page->bookSpell !== null)
+                                                                                <tr>
+                                                                                    <td class="{{ $light ? 'tbl-sts_bg-light' : '' }} tbl-usi_brd-bottom"><b style="color:#8b4a00;">{{ $page->bookSpell['label'] }}:</b></td>
+                                                                                    <td class="{{ $light ? 'tbl-sts_bg-light' : '' }} tbl-usi_brd-bottom" align="right" style="padding-right: 3px"><b><a href="{{ $page->bookSpell['url'] }}" onclick="window.open(this.href,'','width=730,height=550,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;">{{ $page->bookSpell['name'] }}</a></b></td>
+                                                                                </tr>
+                                                                                @php $light = ! $light; @endphp
+                                                                                <tr>
+                                                                                    <td class="{{ $light ? 'tbl-sts_bg-light' : '' }} tbl-usi_brd-bottom">{{ __('Изучить') }}:</td>
+                                                                                    <td class="{{ $light ? 'tbl-sts_bg-light' : '' }} tbl-usi_brd-bottom" align="right" style="padding-right: 3px"><b class="tbl_red">{{ __('Наставник магии') }}</b></td>
+                                                                                </tr>
+                                                                                @php $light = ! $light; @endphp
+                                                                            @endif
+
                                                                             @if (count($page->requirements) > 0)
                                                                                 <tr>
                                                                                     <td class="{{ $light ? 'tbl-sts_bg-light' : '' }} tbl-usi_brd-bottom" colspan="2"><b style="color:#8b4a00;">{{ __("Требования:") }}</b></td>
@@ -375,7 +388,7 @@
                                                                                 @php $light = ! $light; @endphp
                                                                             @endif
 
-                                                                            @if ($page->stats === [] && $page->gatheringRequirement === null && $page->recipeCraft === null && $page->craftUsages === [] && $page->requirements === [] && $page->gems === [] && $page->runes === [] && ! $page->noGive && ! $page->noWeight && ! $page->description && ! $page->gateLocations)
+                                                                            @if ($page->stats === [] && $page->gatheringRequirement === null && $page->recipeCraft === null && $page->craftUsages === [] && $page->requirements === [] && $page->bookSpell === null && $page->gems === [] && $page->runes === [] && ! $page->noGive && ! $page->noWeight && ! $page->description && ! $page->gateLocations)
                                                                                 <tr>
                                                                                     <td class="tbl-sts_bg-light" colspan="2">{{ __("Обычный предмет без особых свойств.") }}</td>
                                                                                 </tr>

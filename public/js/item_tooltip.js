@@ -343,6 +343,14 @@ let renderItemInfo = (id) => {
             bg = !bg;
         }
     }
+    // Строки specialInfo с top: true (что учит гримуар и где) идут выше «Требований», остальные — ниже, как раньше.
+    if (a.specialInfo && a.specialInfo.length > 0) {
+        for (i in a.specialInfo) {
+            if (!a.specialInfo[i].top) continue;
+            content += '<tr class="skill_list ' + (bg ? 'list_dark' : '') + '"><td class="dark b">' + a.specialInfo[i].title + '</td><td class="red b" align="right">' + a.specialInfo[i].value + '</td></tr>';
+            bg = !bg;
+        }
+    }
     if (a.requirements && a.requirements.length > 0) {
         content += '<tr class="skill_list ' + (bg ? 'list_dark' : '') + '"><td colspan="2"><b style="color:#8b4a00;">' + itemTooltipTranslate("Требования:") + '</b></td></tr>';
         bg = !bg;
@@ -457,6 +465,7 @@ let renderItemInfo = (id) => {
     }
     if (a.specialInfo && a.specialInfo.length > 0) {
         for (i in a.specialInfo) {
+            if (a.specialInfo[i].top) continue;
             content += '<tr class="skill_list ' + (bg ? 'list_dark' : '') + '"><td class="dark b">' + a.specialInfo[i].title + '</td><td class="red b" align="right">' + a.specialInfo[i].value + '</td></tr>';
             bg = !bg;
         }

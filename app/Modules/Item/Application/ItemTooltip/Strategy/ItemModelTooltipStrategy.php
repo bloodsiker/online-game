@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Item\Application\ItemTooltip\Strategy;
 
+use App\Modules\Item\Application\ItemTooltip\BookSpellInfo;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipDto;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipPriceFormatter;
@@ -33,6 +34,7 @@ final class ItemModelTooltipStrategy implements ItemTooltipStrategyInterface
             'gems.gemInfo',
             'runes.runeInfo',
         ]);
+        BookSpellInfo::preload($items->pluck('itemInfo'));
 
         foreach ($items as $item) {
             $itemInfo = $item->itemInfo;

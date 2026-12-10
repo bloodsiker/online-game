@@ -128,6 +128,15 @@ final class ItemTooltipStatsBuilder
     /** @return list<array{title: string, value: string}> */
     public static function buildSpecialInfo(ShareItem $item): array
     {
+        $spell = BookSpellInfo::skillFor($item);
+        if ($spell !== null) {
+            return [
+                // top: в тултипе эти строки идут выше блока «Требования» (item_tooltip.js).
+                ['title' => BookSpellInfo::kindLabel($spell), 'value' => (string) $spell->name, 'top' => true],
+                ['title' => __('Изучить'), 'value' => __('Наставник магии'), 'top' => true],
+            ];
+        }
+
         if ($item->type === ShareItemType::TREASURE_MAP) {
             $item->loadMissing('treasureMapConfig');
             $config = $item->treasureMapConfig;
@@ -319,6 +328,20 @@ final class ItemTooltipStatsBuilder
                 'skill_id' => $req->skill_id,
                 'min_value' => $req->min_value,
             ];
+        }
+
+        // Гримуар: требования для изучения заклинания (item_tooltip.js сам красит их по статам игрока).
+        $spell = BookSpellInfo::skillFor($item);
+        if ($spell !== null) {
+            foreach (BookSpellInfo::requirements($spell) as $req) {
+                $reqs[] = [
+                    'title' => $req->label(),
+                    'type' => $req->type->value,
+                    'stat_key' => $req->stat_key,
+                    'skill_id' => $req->skill_id,
+                    'min_value' => $req->min_value,
+                ];
+            }
         }
 
         return $reqs;

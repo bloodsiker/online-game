@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Item\Application\ItemTooltip\Strategy;
 
+use App\Modules\Item\Application\ItemTooltip\BookSpellInfo;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipDto;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipPriceFormatter;
@@ -26,6 +27,7 @@ class ShareItemTooltipStrategy implements ItemTooltipStrategyInterface
             'requirements.skill',
             'lockpickConfig',
         ]);
+        BookSpellInfo::preload($shareItems);
 
         foreach ($shareItems as $shareItem) {
             $collector->add(new ItemTooltipDto(

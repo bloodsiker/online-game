@@ -14,6 +14,7 @@ final readonly class ItemInfoPageDTO
      * @param  list<array{title: string, value: string}>  $runes
      * @param  list<array{profession: string, level: int, resultName: string, resultUrl: string}>  $craftUsages
      * @param  array{profession: string, level: int, resultName: string, resultColor: string, resultUrl: string, ingredients: list<array{name: string, color: string, url: string, count: int}>}|null  $recipeCraft
+     * @param  array{label: string, name: string, url: string}|null  $bookSpell  что учит гримуар
      */
     public function __construct(
         public int $itemId,
@@ -39,5 +40,6 @@ final readonly class ItemInfoPageDTO
         public array $runes = [],
         public array $craftUsages = [],
         public ?array $recipeCraft = null,
+        public ?array $bookSpell = null,
     ) {}
 }
