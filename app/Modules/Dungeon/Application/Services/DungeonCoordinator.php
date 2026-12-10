@@ -484,6 +484,16 @@ class DungeonCoordinator
             return;
         }
 
+        // Лог боя показывает монстра через его спавн (имя, уровень, HP), а внешний ключ обнуляет ссылку у участников
+        // и раундов, когда спавн удалён, — поэтому спавны, на которые ссылаются бои, не удаляем: деактивируем и
+        // отвязываем от похода (иначе каскад по сессии снёс бы их вместе с ней). Остальные удаляем как раньше;
+        // отвязанные мёртвые спавны уберёт PruneDeadMonsterSpawns, когда бои уйдут по сроку хранения.
+        MonsterOnLocation::query()
+            ->where('dungeon_session_id', $monsterSessionId)
+            ->where(fn ($query) => $query
+                ->whereExists(fn ($used) => $used->selectRaw('1')->from('battle_details as bd')->whereColumn('bd.location_monster_id', 'monster_on_locations.id'))
+                ->orWhereExists(fn ($used) => $used->selectRaw('1')->from('battle_rounds as br')->whereColumn('br.location_monster_id', 'monster_on_locations.id')))
+            ->update(['active' => 0, 'dungeon_session_id' => null]);
         MonsterOnLocation::query()->where('dungeon_session_id', $monsterSessionId)->delete();
         $this->cleanupDungeonLocationItems($session->dungeon_id, $monsterSessionId);
     }

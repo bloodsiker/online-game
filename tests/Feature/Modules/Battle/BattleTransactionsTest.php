@@ -390,6 +390,21 @@ class BattleTransactionsTest extends TestCase
         $this->assertDatabaseCount('dungeon_sessions', 0);
     }
 
+    public function test_ending_a_dungeon_run_keeps_spawns_used_by_battle_logs(): void
+    {
+        $id = $this->enter();
+        $this->seedDungeonReward();
+        DB::table('monster_on_locations')->insert(['id' => 1, 'monster_id' => 1, 'location_id' => 1, 'dungeon_session_id' => 1]);
+        DB::table('monster_on_locations')->insert(['id' => 2, 'monster_id' => 1, 'location_id' => 1, 'dungeon_session_id' => 1]);
+        DB::table('dungeon_sessions')->update(['expires_at' => now()->subSecond()]);
+
+        $this->assertTrue(app(DungeonCoordinator::class)->expireSessionIfNeeded($this->economyUser()));
+
+        $this->assertDatabaseHas('monster_on_locations', ['id' => 1, 'active' => 0, 'dungeon_session_id' => null]);
+        $this->assertDatabaseMissing('monster_on_locations', ['id' => 2]);
+        $this->assertDatabaseHas('battle_details', ['battle_id' => $id, 'location_monster_id' => 1]);
+    }
+
     public function test_expiry_does_not_close_unrelated_battle_or_teleport_a_former_participant(): void
     {
         $this->seedDungeonReward(shared: true);

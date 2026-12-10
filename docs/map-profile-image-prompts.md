@@ -25,6 +25,7 @@ Wide cinematic panoramic landscape, strict 5:2 aspect ratio (2.5:1), painterly d
 | 17 | Пепельные Глубины | Вход в Пепельные Глубины (карта подготовлена, локаций пока нет). |
 | 18 | Подскальная дорога | Дорога у подножия скалы между Карригмором и Заваленной Штольней (локаций пока нет). |
 | 20 | Заречье | Каменистый выход от западных ворот Нейрина, полуразваленный мост через реку, маленький пригород за рекой. |
+| 21 | Бездонный Колодец | Дно огромной вертикальной шахты под Пепельными Глубинами: круглая арена из чёрного базальта, светящийся фиолетовый провал в центре, лавовые трещины, рунные камни, цепи. |
 
 Подземелья (карта «dungeon») в публичном профиле игрока не показываются — для них промпты не нужны.
 
@@ -128,4 +129,10 @@ Fantasy MMORPG location banner: an old road running beneath a towering rock clif
 
 ```text
 Fantasy MMORPG location banner: the riverside suburb west of a fantasy capital: a stony road leaving the city's western gate, a half-ruined old stone-and-timber bridge with missing planks and sagging handrails crossing a calm dark river, a small humble suburb of a few cottages with smoking chimneys and warm lit windows on the far bank, reeds along the water, late afternoon sky with soft mist over the river, dangerous yet quietly welcoming mood. Wide cinematic panoramic landscape, strict 5:2 aspect ratio (2.5:1), painterly dark-fantasy MMORPG environment concept art, rich detail, atmospheric depth, warm gold light against deep shadows, one consistent art style for the whole series. Composition: the main subject sits in the upper two-thirds; the bottom 30% is a calm, darker foreground (ground, water, mist) with no important details, because the website overlays a dark gradient and the map name there. No characters, no creatures in the foreground, no text, no letters, no watermark, no frame, no border. --ar 5:2
+```
+
+## 21. Бездонный Колодец
+
+```text
+Fantasy MMORPG location banner: the bottom of the Bottomless Well, a vast circular arena at the foot of an enormous vertical shaft: a broad floor of black basalt with cracks of glowing orange lava and drifting embers, ringed by sheer fused-glass basalt walls rising out of the frame on both sides; in the centre a dark round chasm leading even deeper, a cold violet glow pouring up from it and mixing with the warm lava light; ancient carved warding stones with faint violet runes circling the chasm, rusted iron chains and a broken winch hanging down from the shadows above, a narrow spiral stair of rough steps climbing the left wall, a faint silhouette of a hulking basalt guardian far in the distance, ash and smoke in the air and, high above, a tiny pale circle of grey daylight barely visible through the haze. Warm orange lava light against cold violet shadows, claustrophobic, dark and dangerous. The glowing chasm is the main subject, slightly left of centre; keep the upper-right corner calm and dark with little detail (the website overlays the location number there). Wide cinematic panoramic landscape, strict 5:2 aspect ratio (2.5:1), painterly dark-fantasy MMORPG environment concept art, rich detail, atmospheric depth, warm gold light against deep shadows, one consistent art style for the whole series. Composition: the main subject sits in the upper two-thirds; the bottom 30% is a calm, darker foreground (ground, water, mist) with no important details, because the website overlays a dark gradient and the map name there. No characters, no creatures in the foreground, no text, no letters, no watermark, no frame, no border. --ar 5:2
 ```
