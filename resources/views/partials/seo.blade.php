@@ -17,8 +17,10 @@
     $seoTitle = trim((string) ($title ?? __('homepage.seo_title')));
     $seoDescription = trim((string) \Illuminate\Support\Str::limit(strip_tags((string) ($description ?? __('homepage.seo_description'))), 157, '…'));
     $seoKeywords = trim((string) ($keywords ?? __('homepage.seo_keywords')));
-    $seoImage = $image ?? asset('img/og-image.jpg');
-    $seoUrl = $url ?? url()->current();
+    // canonical, og:url и hreflang всегда ведут на основной домен (игра открывается и по второму) — см. CanonicalUrl.
+    $seoRebase = static fn (?string $absolute): ?string => \App\Support\CanonicalUrl::rebase($absolute);
+    $seoImage = $seoRebase($image ?? asset('img/og-image.jpg'));
+    $seoUrl = $seoRebase($url ?? url()->current());
     $seoType = $type ?? 'website';
     $seoLocale = app()->getLocale();
     $seoOgLocale = $seoLocale === 'uk' ? 'uk_UA' : 'ru_RU';
@@ -33,7 +35,7 @@
 <meta name="robots" content="index, follow, max-image-preview:large">
 @endif
 @foreach (($alternates ?? []) as $altLocale => $altUrl)
-<link rel="alternate" hreflang="{{ $altLocale }}" href="{{ $altUrl }}">
+<link rel="alternate" hreflang="{{ $altLocale }}" href="{{ $seoRebase($altUrl) }}">
 @endforeach
 
 <meta property="og:site_name" content="{{ $seoSite }}">

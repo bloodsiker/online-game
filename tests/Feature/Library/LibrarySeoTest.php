@@ -28,6 +28,39 @@ final class LibrarySeoTest extends TestCase
         Schema::create('users', function (Blueprint $table): void {
             $table->id();
             $table->timestamp('last_online_at')->nullable();
+            $table->boolean('is_admin')->default(false);
+        });
+        // Карта сайта собирает ещё и публичные страницы игры (карты, предметы, монстры, NPC, кланы, игроки) — таблицы пустые.
+        Schema::create('maps', function (Blueprint $table): void {
+            $table->id();
+            $table->string('slug')->nullable();
+            $table->string('folder')->default('');
+            $table->timestamps();
+        });
+        Schema::create('share_items', function (Blueprint $table): void {
+            $table->id();
+            $table->timestamps();
+        });
+        Schema::create('monsters', function (Blueprint $table): void {
+            $table->id();
+            $table->boolean('is_training_dummy')->default(false);
+            $table->timestamps();
+        });
+        Schema::create('npcs', function (Blueprint $table): void {
+            $table->id();
+            $table->boolean('is_active')->default(true);
+            $table->string('uuid')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('clans', function (Blueprint $table): void {
+            $table->id();
+            $table->timestamps();
+        });
+        Schema::create('players', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+            $table->integer('lvl')->default(1);
+            $table->timestamps();
         });
         $migration = require database_path('migrations/2026_09_10_000005_create_library_tables.php');
         $migration->up();
@@ -35,6 +68,41 @@ final class LibrarySeoTest extends TestCase
             $table->string('content_type')->default('articles');
         });
         (require database_path('migrations/2026_09_16_000001_create_forum_tables.php'))->up();
+    }
+
+    public function test_second_domain_points_canonical_og_and_hreflang_to_the_primary_domain(): void
+    {
+        $this->article();
+        config(['app.url' => 'https://eternum-rpg.com']);
+
+        $response = $this->get('https://eternum-rpg.online/uk/library/guide/treasure')->assertOk();
+        $xpath = $this->xpath($response->getContent());
+
+        $this->assertSame('https://eternum-rpg.com/uk/library/guide/treasure', $xpath->evaluate('string(//link[@rel="canonical"]/@href)'));
+        $this->assertSame('https://eternum-rpg.com/uk/library/guide/treasure', $xpath->evaluate('string(//meta[@property="og:url"]/@content)'));
+        $this->assertSame('https://eternum-rpg.com/ru/library/guide/treasure', $xpath->evaluate('string(//link[@hreflang="ru"]/@href)'));
+    }
+
+    public function test_robots_and_sitemap_on_second_domain_list_only_primary_domain_urls(): void
+    {
+        config(['app.url' => 'https://eternum-rpg.com']);
+
+        $robots = $this->get('https://eternum-rpg.online/robots.txt')->assertOk()->getContent();
+        $this->assertStringContainsString('Sitemap: https://eternum-rpg.com/sitemap.xml', $robots);
+
+        $sitemap = $this->get('https://eternum-rpg.online/sitemap.xml')->assertOk()->getContent();
+        $this->assertStringNotContainsString('eternum-rpg.online', $sitemap);
+        $this->assertStringContainsString('<loc>https://eternum-rpg.com/', $sitemap);
+    }
+
+    public function test_primary_domain_keeps_its_own_urls(): void
+    {
+        $this->article();
+        config(['app.url' => 'https://eternum-rpg.com']);
+
+        $response = $this->get('https://eternum-rpg.com/uk/library/guide/treasure')->assertOk();
+
+        $this->assertSame('https://eternum-rpg.com/uk/library/guide/treasure', $this->xpath($response->getContent())->evaluate('string(//link[@rel="canonical"]/@href)'));
     }
 
     public function test_article_metadata_and_body_use_url_language_and_clean_canonical(): void

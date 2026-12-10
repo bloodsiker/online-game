@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Library\Presentation\Http;
 
 use App\Modules\Interface\Presentation\Services\SiteSitemap;
+use App\Support\CanonicalUrl;
 use Illuminate\Http\Response;
 
 final class LibrarySitemapController
@@ -17,7 +18,7 @@ final class LibrarySitemapController
 
     public function robots(): Response
     {
-        return response("User-agent: *\nDisallow:\n\nSitemap: ".route('sitemap')."\n")
+        return response("User-agent: *\nDisallow:\n\nSitemap: ".CanonicalUrl::rebase(route('sitemap'))."\n")
             ->header('Content-Type', 'text/plain; charset=UTF-8');
     }
 }

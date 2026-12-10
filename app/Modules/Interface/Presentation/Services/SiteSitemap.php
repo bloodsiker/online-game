@@ -6,6 +6,7 @@ namespace App\Modules\Interface\Presentation\Services;
 
 use App\Modules\Forum\Presentation\Services\ForumSitemap;
 use App\Modules\Library\Presentation\Services\LibrarySitemap;
+use App\Support\CanonicalUrl;
 
 final readonly class SiteSitemap
 {
@@ -14,6 +15,9 @@ final readonly class SiteSitemap
     /** @return list<array{url: string, lastmod: ?string}> */
     public function entries(): array
     {
-        return [['url' => route('index'), 'lastmod' => null], ...$this->library->entries(), ...$this->forum->entries(), ...$this->content->entries()];
+        $entries = [['url' => route('index'), 'lastmod' => null], ...$this->library->entries(), ...$this->forum->entries(), ...$this->content->entries()];
+
+        // Карта сайта перечисляет только адреса основного домена: игра открывается и по второму, но индексировать нужен один.
+        return array_map(fn (array $entry): array => ['url' => (string) CanonicalUrl::rebase($entry['url'])] + $entry, $entries);
     }
 }
