@@ -33,6 +33,12 @@ async function saveGame(body) {
 async function saveProfile(body) {
     await api.mutate(page.value.routes.profileUpdate, body);
 }
+
+function repeatTutorial() {
+    const body = new FormData();
+    body.set('character_tutorial_pending', '1');
+    return saveGame(body);
+}
 </script>
 
 <template>
@@ -53,6 +59,15 @@ async function saveProfile(body) {
         <div v-if="message" class="password-message" :class="{ 'is-success': !failed }" role="status" aria-live="polite">
             {{ message }}
         </div>
+
+        <section v-if="page.tab === 'game'" class="game-settings game-settings-section" aria-labelledby="tutorial-settings-title">
+            <h2 id="tutorial-settings-title">{{ page.labels.tutorialTitle }}</h2>
+            <p class="game-settings-note">{{ page.labels.tutorialHint }}</p>
+            <div class="game-settings-actions">
+                <span class="butt1 pointer"><span><input type="button" :value="page.labels.repeatTutorial"
+                    :disabled="busy" @click="repeatTutorial"></span></span>
+            </div>
+        </section>
 
         <GameSettingsForm v-if="page.tab === 'game'" :game="page.game" :labels="page.labels" :routes="page.routes"
                           :busy="busy" :on-save="saveGame" />

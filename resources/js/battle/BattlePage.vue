@@ -9,6 +9,7 @@ const battle = shallowRef(props.initialBattle);
 const player = shallowRef(battle.value.player);
 const gameFrame = window.frameElement?.id === 'game-frame' ? window.frameElement : null;
 const healthWarning = computed(() => {
+    if (document.getElementById('battle-app')?.dataset.lowHealthWarning === '0') return null;
     const hp = player.value?.hp;
     if (!battle.value.active || battle.value.dead || !(hp?.current > 0) || !(hp.max > 0)) return null;
 

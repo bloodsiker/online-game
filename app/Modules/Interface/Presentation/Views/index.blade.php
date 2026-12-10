@@ -22,6 +22,9 @@
     <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}" defer></script>
     <link rel="stylesheet" type="text/css" href="{{ asset('css/main.css') }}?v={{ filemtime(public_path('css/main.css')) }}">
     @vite('resources/js/app.js')
+    @if ($gameSettings['character_tutorial_pending'] ?? false)
+        @vite('resources/js/character-tutorial/app.js')
+    @endif
     <style>
         html {
             height: 100%;
@@ -3003,6 +3006,7 @@
                 close: closePtsModal,
                 saved: result => {
                     if (version === ptsOpenVersion) closePtsModal();
+                    window.dispatchEvent(new Event('character-stat-points-saved'));
                     const message = gameTranslate(result.message);
                     const game = document.getElementById('game-frame')?.contentWindow;
                     const stats = result.character_stats;
@@ -3525,5 +3529,8 @@
         });
     })();
 </script>
+@if ($gameSettings['character_tutorial_pending'] ?? false)
+    @include('interface::partials.character-tutorial')
+@endif
 </body>
 </html>

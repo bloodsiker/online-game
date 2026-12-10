@@ -10,6 +10,7 @@ use App\Modules\Player\Application\UseCases\RegisterPlayerProfile;
 use App\Modules\Race\Infrastructure\Persistence\Models\Race;
 use App\Modules\Race\Infrastructure\Persistence\Models\RaceAvatar;
 use App\Modules\Referral\Application\UseCases\ApplyReferralCode;
+use App\Modules\User\Application\Services\GameSettingsService;
 use App\Modules\User\Domain\Events\UserRegistered;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,7 @@ class RegisterController extends Controller
     public function __construct(
         private readonly RegisterPlayerProfile $registerPlayerProfile,
         private readonly ApplyReferralCode $applyReferralCode,
+        private readonly GameSettingsService $gameSettings,
     ) {}
 
     public function index(Request $request): View
@@ -54,6 +56,7 @@ class RegisterController extends Controller
         ]);
 
         $this->registerPlayerProfile->execute($user, $request->integer('race'));
+        $this->gameSettings->update($user->id, ['character_tutorial_pending' => true]);
 
         $avatarPath = Schema::hasTable('race_avatars')
             ? RaceAvatar::query()

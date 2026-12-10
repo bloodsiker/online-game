@@ -54,6 +54,13 @@ class InterfaceController extends Controller
         return $this->gameView();
     }
 
+    public function finishCharacterTutorial(Request $request): JsonResponse
+    {
+        $this->gameSettings->update($request->user()->id, ['character_tutorial_pending' => false]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function interface()
     {
         return view('interface::interface');

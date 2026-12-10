@@ -37,6 +37,7 @@ const form = reactive({
     map_side: settings.map_side ?? 'right',
     show_item_tooltips: Boolean(settings.show_item_tooltips),
     weather_effects: Boolean(settings.weather_effects),
+    low_health_warning: settings.low_health_warning !== false,
     catch_up_actions: Boolean(settings.catch_up_actions),
     hidden_players_maps: (settings.hidden_players_maps ?? []).map(Number),
     hotkeys: Object.fromEntries(props.game.hotkeys.map(row => [row.action, row.value ?? row.default])),
@@ -101,7 +102,7 @@ function submit() {
     body.set('chat_timezone', form.chat_timezone);
     const booleans = [
         'chat_keep_private_recipient', 'chat_sound_enabled', 'mute_open_chat', 'show_map', 'show_hotbar',
-        'show_item_tooltips', 'weather_effects', 'catch_up_actions',
+        'show_item_tooltips', 'weather_effects', 'low_health_warning', 'catch_up_actions',
     ];
     booleans.forEach(field => body.set(field, form[field] ? '1' : '0'));
     if (props.game.autoLootAvailable) {
@@ -226,6 +227,9 @@ onBeforeUnmount(stopPreview);
                 </SettingField>
                 <SettingField :label="labels.weather_effects" label-for="setting-weather-effects" :hint="labels.weather_effects_hint">
                     <input id="setting-weather-effects" v-model="form.weather_effects" class="game-settings-checkbox" type="checkbox">
+                </SettingField>
+                <SettingField :label="labels.low_health_warning" label-for="setting-low-health-warning" :hint="labels.low_health_warning_hint">
+                    <input id="setting-low-health-warning" v-model="form.low_health_warning" class="game-settings-checkbox" type="checkbox">
                 </SettingField>
                 <SettingField :label="labels.catch_up_actions" label-for="setting-catch-up-actions" :hint="labels.catch_up_actions_hint">
                     <input id="setting-catch-up-actions" v-model="form.catch_up_actions" class="game-settings-checkbox" type="checkbox">

@@ -8,6 +8,7 @@ final class GameSettingsDefinition
 {
     /** Only implemented settings belong here. Add each new key with its type, default and validation. */
     private const DEFINITIONS = [
+        'character_tutorial_pending' => ['default' => false, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'language' => ['default' => 'ru', 'type' => 'language', 'rules' => ['sometimes', 'required', 'string', 'in:ru,uk']],
         'chat_time_mode' => ['default' => 'server', 'type' => 'chat_time_mode', 'rules' => ['sometimes', 'required', 'string', 'in:server,local']],
         'chat_timezone' => ['default' => 'Europe/Kyiv', 'type' => 'timezone', 'rules' => ['sometimes', 'required', 'string', 'max:64']],
@@ -18,6 +19,7 @@ final class GameSettingsDefinition
         // «Догоняющее действие»: нажатие перехода во время кулдауна откладывается и выполняется, когда кулдаун закончится.
         'catch_up_actions' => ['default' => false, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'weather_effects' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
+        'low_health_warning' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'auto_loot_enabled' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         // После отправки приватного сообщения в поле ввода остаётся prv[NAME] для продолжения переписки.
         'chat_keep_private_recipient' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],

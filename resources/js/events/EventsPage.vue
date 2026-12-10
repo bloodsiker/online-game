@@ -130,11 +130,19 @@ onBeforeUnmount(() => {
         <p v-if="message" role="status" class="events-message">{{ message }}</p>
         <button v-if="stale && !busy" type="button" @click="refresh">{{ t('Обновить') }}</button>
 
-        <GameFrame v-if="page.mode === 'activity'">
+        <GameFrame v-if="page.mode === 'activity'" class="activity-frame">
             <template #header>
                 <nav class="event-periods" :aria-label="t('Активности')">
-                    <a v-for="(label, group) in periods" :key="group" class="tbl-usi-hdr mbg" :aria-current="page.group === group ? 'page' : undefined"
-                       :href="eventUrl('activity', group)" @click="follow($event, eventUrl('activity', group))">{{ t(label) }}</a>
+                    <table border="0" cellspacing="0" cellpadding="0"><tbody><tr height="22">
+                        <template v-for="(label, group) in periods" :key="group">
+                            <td class="tbl-usi-hdr lc"><b></b></td>
+                            <td class="tbl-usi-hdr mbg">
+                                <a :aria-current="page.group === group ? 'page' : undefined"
+                                   :href="eventUrl('activity', group)" @click="follow($event, eventUrl('activity', group))">{{ t(label) }}</a>
+                            </td>
+                            <td class="tbl-usi-hdr rc"><b></b></td>
+                        </template>
+                    </tr></tbody></table>
                 </nav>
             </template>
             <div class="activity-toggle">
@@ -149,11 +157,11 @@ onBeforeUnmount(() => {
                         <div class="activity-card__reward">
                             <ItemIcon class="user-rewards__item-pic" :id="activity.rewardItemId" :image="activity.iconUrl"
                                       :name="activity.title" :href="activity.rewardUrl" :framed="false" />
-                            <div class="bpdig">{{ activity.iconCount }}</div>
+                            <span class="bpdig">{{ activity.iconCount }}</span>
                         </div>
                         <div class="activity-card__data">
                             <h3>{{ activity.title }}</h3>
-                            <table class="coll w100 p10h p4v brd2-all"><tbody>
+                            <table class="activity-card__progress coll w100 p10h p4v brd2-all"><tbody>
                                 <tr class="bg_l"><th scope="row">{{ t('Прогресс:') }}</th><td><b class="grnn">{{ activity.progressCurrent }}</b> / {{ activity.progressTotal }}</td></tr>
                                 <tr class="bg_l"><th scope="row">{{ t('Бонус:') }}</th><td v-html="activity.bonusHtml ?? t('Нет')"></td></tr>
                             </tbody></table>
@@ -197,16 +205,23 @@ onBeforeUnmount(() => {
 .events-message, .events-empty { text-align:center; color:#685142; }
 .events-empty { padding:40px 20px; }
 .events-empty h2 { color:#7a3010; font-size:16px; }
-.event-periods { display:flex; justify-content:center; gap:8px; }
-.event-periods a { color:#ffe9ba; padding-inline:12px; }
+.event-periods table { margin-inline:auto; }
+.event-periods a { color:#ffe9ba; text-decoration:none; }
 .event-periods a[aria-current="page"] { text-decoration:underline; }
 .activity-toggle { padding:5px; text-align:center; }
-.activity-card { min-height:150px; padding:8px; }
-.activity-card__top { display:flex; gap:8px; }
-.activity-card__reward { position:relative; }
-.activity-card__reward img { width:60px; height:60px; object-fit:contain; }
-.activity-card__data { flex:1; text-align:center; }
+.activity-frame .store-grid { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin:0; padding:6px 4px; }
+.activity-frame .store-grid .activity-card { width:min(360px, 100%); min-height:150px; margin:0; padding:8px; }
+.activity-card__top { display:flex; gap:8px; align-items:flex-start; }
+.activity-card__reward { position:relative; flex:none; }
+.activity-card__reward .user-rewards__item-pic { display:block; box-sizing:content-box; }
+.activity-card__reward img { display:block; width:60px; height:60px; object-fit:contain; }
+.activity-card__reward .bpdig { position:absolute; top:auto; bottom:6px; left:6px; pointer-events:none; }
+.activity-card__data { flex:1; min-width:0; text-align:center; }
 .activity-card__data h3 { margin:0 0 10px; color:darkred; font-size:14px; }
+.activity-card__progress :is(th, td) { padding:4px 8px; border-bottom:1px solid #db9f73; }
+.activity-card__progress td { width:1%; }
+.activity-card__progress tr:first-child td,
+.activity-card__progress td:has(> span img) { white-space:nowrap; }
 .activity-card__description { margin-top:6px; text-align:left; }
 .event-medal { object-fit:contain; vertical-align:middle; }
 </style>

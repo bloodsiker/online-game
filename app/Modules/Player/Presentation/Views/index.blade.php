@@ -461,8 +461,8 @@
                                 @endphp
 
                                 <x-game.inset-frame class="char-card">
-                                    <div class="char-card-title">
-                                        <a href="/b/use.php?bid=14" style="color:#563e2f;text-decoration:none;">{{ __('Основные характеристики') }}</a>
+                                    <div class="char-card-title" id="character-primary-stats">
+                                        <span style="color:#563e2f;">{{ __('Основные характеристики') }}</span>
                                     </div>
                                     <div class="char-card-body">
                                         @include('player::partials.character-stat-rows', ['rows' => $primaryStats])

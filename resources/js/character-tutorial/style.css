@@ -1,0 +1,91 @@
+#character-tutorial-highlight {
+    --tutorial-dim: rgba(17, 11, 8, 0.74);
+    position: fixed;
+    z-index: 1004;
+    inset: 0;
+    background: var(--tutorial-dim);
+    pointer-events: none;
+}
+
+#character-tutorial-highlight[data-step="points"] {
+    --tutorial-dim: rgba(17, 11, 8, 0.4);
+}
+
+#character-tutorial-highlight[data-has-target] {
+    inset: var(--target-top) auto auto var(--target-left);
+    width: var(--target-width);
+    height: var(--target-height);
+    background: transparent;
+    outline: 2px solid #ffd269;
+    border-radius: 5px;
+    box-shadow: 0 0 0 4px #805124b3, 0 0 16px 4px #ffcf6eaa, 0 0 0 150vmax var(--tutorial-dim);
+}
+
+#character-tutorial {
+    position: fixed;
+    z-index: 1005;
+    box-sizing: border-box;
+    inset: auto;
+    width: min(300px, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    overflow: auto;
+    margin: 0;
+    padding: 12px;
+    color: #4c2617;
+    background: linear-gradient(#fff1c7, #f1d293);
+    border: 2px solid #986435;
+    border-radius: 7px;
+    box-shadow: 0 3px 12px #381a1766;
+    font: 12px/1.5 Tahoma, sans-serif;
+}
+
+#character-tutorial h2 {
+    margin: 0 0 6px;
+    color: #7c2d16;
+    font-size: 14px;
+}
+
+#character-tutorial p {
+    margin: 0 0 8px;
+}
+
+#character-tutorial [role="status"]:empty {
+    display: none;
+}
+
+.character-tutorial__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.character-tutorial__actions button,
+#character-tutorial-resume {
+    padding: 4px 8px;
+    color: #582817;
+    background: #ffe7a5;
+    border: 1px solid #986435;
+    border-radius: 4px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.character-tutorial__actions button:hover,
+#character-tutorial-resume:hover {
+    background: #ffd478;
+}
+
+.character-tutorial__actions button {
+    padding: 2px 6px;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+#character-tutorial-resume {
+    position: fixed;
+    z-index: 1004;
+    right: 12px;
+    top: 95px;
+    box-shadow: 0 2px 6px #381a174d;
+    font: 12px Tahoma, sans-serif;
+}

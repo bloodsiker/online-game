@@ -108,7 +108,7 @@
 <div class="menu-wrap" id="html-menu">
     <a class="menu-btn" href="#" onclick="menuGo(true, '{{ route('location') }}'); return false;">{{ __('ui.location') }}</a>
     <a class="menu-btn" href="#" onclick="goToGathering(); return false;">{{ __('ui.gathering') }}</a>
-    <a class="menu-btn" href="#" onclick="menuGo(true, '{{ route('character') }}', true); return false;">{{ __('ui.character') }}</a>
+    <a class="menu-btn" data-tutorial-character href="#" onclick="processMenu('m_character'); return false;">{{ __('ui.character') }}</a>
     <a class="menu-btn" href="#" onclick="menuGo(false, '{{ route('character.professions') }}', true); return false;">{{ __('ui.professions') }}</a>
     <a class="menu-btn" href="#" onclick="menuGo(false, '{{ route('settings') }}', true); return false;">{{ __('ui.settings') }}</a>
     <a class="menu-btn" href="#" onclick="menuGo(false, '{{ route('backpack') }}', true); return false;">{{ __('ui.backpack') }}</a>
@@ -196,6 +196,30 @@
     // Канвас-меню вызывает глобальный processMenu(command) при клике по пункту
     function processMenu(command) {
         if (menuCommands[command]) menuCommands[command]();
+    }
+
+    function characterTutorialMenuRect() {
+        const fallback = document.querySelector('[data-tutorial-character]');
+        if (fallback.getClientRects().length) return fallback.getBoundingClientRect();
+
+        const menu = document.querySelector('#top_mnu_cont canvas');
+        const parentItem = window.top_mnu?.main?.view?.items?.find(item => item.data.id === 3);
+        const submenuOpen = parentItem?.mode === 1;
+        const item = submenuOpen ? parentItem.items?.find(item => item.data.id === 21) : parentItem;
+        const bounds = item?.back?.getBounds();
+        if (!menu || !bounds?.width || !bounds.height) return null;
+
+        const rect = menu.getBoundingClientRect();
+        const scaleX = rect.width / 745;
+        const scaleY = rect.height / 78;
+        const target = new DOMRect(
+            rect.left + bounds.x * scaleX,
+            rect.top + bounds.y * scaleY,
+            bounds.width * scaleX,
+            bounds.height * scaleY,
+        );
+        target.step = submenuOpen ? 'submenu' : 'menu';
+        return target;
     }
 
     // Пункты подменю «Персонаж» (21-25) мигать не умеют — вместо них мигает родитель (id 3)
@@ -425,6 +449,9 @@
             } catch (e) { /* декоративный эффект не должен ломать меню */ }
         }
         canvas.EventManager.addEventListener(canvas.app.topMenu.Event.ENTER_FRAME, null, function () {
+            if (window.parent.updateCharacterTutorialMenu) {
+                window.parent.updateCharacterTutorialMenu(characterTutorialMenuRect());
+            }
             var model = canvas.app.topMenu.model;
             if (!model || !window.top_mnu) return;
             var items = window.top_mnu.main.view.items;

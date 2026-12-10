@@ -332,7 +332,7 @@
     @include('battle::partials.fight_styles')
 </head>
 <body data-sound-context="battle" data-sound-battle="{{ $page['active'] ? $page['id'] : '' }}">
-    <div id="battle-app"></div>
+    <div id="battle-app" data-low-health-warning="{{ auth()->check() && ! app(\App\Modules\User\Application\Services\GameSettingsService::class)->get(auth()->id())['low_health_warning'] ? '0' : '1' }}"></div>
     <script type="application/json" id="battle-data">{!! \Illuminate\Support\Js::encode($page) !!}</script>
 </body>
 </html>
