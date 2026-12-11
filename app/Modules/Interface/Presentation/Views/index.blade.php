@@ -1386,6 +1386,21 @@
         GameActionRequest.submit(@js(route('logout')));
     }
 
+    function confirmDungeonExit(form, message) {
+        openGameMessageModal({
+            title: @js(__('Выход из данжа')),
+            message: message,
+            actions: [
+                { label: @js(__('ui.exit')), onClick: function () {
+                    closeGameMessageModal();
+                    if (form.isConnected) HTMLFormElement.prototype.submit.call(form);
+                } },
+                { label: @js(__('ui.cancel')), onClick: closeGameMessageModal },
+            ],
+        });
+        return false;
+    }
+
     function toggleFullscreen() {
         if (document.fullscreenElement) {
             document.exitFullscreen();

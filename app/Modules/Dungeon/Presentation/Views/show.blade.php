@@ -448,11 +448,12 @@
                         @else
                             <b class="butt1 pointer"><b><input value="{{ __('В данж') }}" type="button" onclick="location.href='{{ route('location') }}'" style="width: 100px;" class="redd"></b></b>
                         @endif
-                        <form method="POST" action="{{ route('dungeon.exit') }}">
+                        <form method="POST" action="{{ route('dungeon.exit') }}"
+                              onsubmit="return typeof window.top.confirmDungeonExit === 'function' ? window.top.confirmDungeonExit(this, @js(__('Вы уверены, что хотите выйти из данжа?'))) : confirm(@js(__('Вы уверены, что хотите выйти из данжа?')))">
                             @csrf
                             <b class="butt1 pointer"><b><input value="{{ __('Покинуть') }}" type="submit" style="width: 100px;"></b></b>
                         </form>
-                    @elseif (! $page->activeSession && $atEntrance && (config('game.dungeons_entry_enabled') || auth()->user()?->is_admin))
+                    @elseif ($page->dungeon->entryReady && ! $page->activeSession && $atEntrance && (config('game.dungeons_entry_enabled') || auth()->user()?->is_admin))
                         <form method="POST" action="{{ route('dungeon.enter', $page->dungeon->id) }}">
                             @csrf
                             <b class="butt1 pointer"><b><input value="{{ __('Войти') }}" type="submit" style="width: 100px;" class="redd"></b></b>

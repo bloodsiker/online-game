@@ -113,6 +113,7 @@ class DungeonViewMapper
             deathBehaviorLabel: $dungeon->death_behavior->label(),
             deathReturnLocationId: $dungeon->death_return_location_id,
             monsterRespawn: (bool) $dungeon->monster_respawn,
+            entryReady: $dungeon->isEntryReady(),
         );
     }
 }

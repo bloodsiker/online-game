@@ -104,7 +104,8 @@
                                 @else
                                     <b class="butt1 pointer"><b><input value="{{ __('В данж') }}" type="button" onclick="location.href='{{ route('location') }}'" style="width: 100px;" class="redd"></b></b>
                                 @endif
-                                <form method="POST" action="{{ route('dungeon.exit') }}" style="display:inline; margin:0;">
+                                <form method="POST" action="{{ route('dungeon.exit') }}" style="display:inline; margin:0;"
+                                      onsubmit="return typeof window.top.confirmDungeonExit === 'function' ? window.top.confirmDungeonExit(this, @js(__('Вы уверены, что хотите выйти из данжа?'))) : confirm(@js(__('Вы уверены, что хотите выйти из данжа?')))">
                                     @csrf
                                     <b class="butt1 pointer"><b><input value="{{ __('Покинуть') }}" type="submit" style="width: 100px;"></b></b>
                                 </form>

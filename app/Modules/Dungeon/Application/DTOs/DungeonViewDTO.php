@@ -23,5 +23,6 @@ final readonly class DungeonViewDTO
         public string $deathBehaviorLabel,
         public ?int $deathReturnLocationId,
         public bool $monsterRespawn,
+        public bool $entryReady = true,
     ) {}
 }

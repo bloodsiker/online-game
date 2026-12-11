@@ -141,7 +141,7 @@
         @if($page->dungeonSession->canExit)
             &nbsp;
             <form method="POST" action="{{ $page->dungeonSession->exitUrl }}" style="display:inline;"
-                @if($page->dungeonSession->isEndless && ! $page->dungeonSession->waveCleared) onsubmit="return confirm(@js(__('Волна не зачищена — накопление сгорит. Выйти?')))" @endif>
+                onsubmit="return typeof window.top.confirmDungeonExit === 'function' ? window.top.confirmDungeonExit(this, @js($page->dungeonSession->isEndless && ! $page->dungeonSession->waveCleared ? __('Волна не зачищена — накопление сгорит. Выйти?') : __('Вы уверены, что хотите выйти из данжа?'))) : confirm(@js(__('Вы уверены, что хотите выйти из данжа?')))">
                 @csrf
                 <button type="submit" style="background:#a33; color:#fff; border:none; padding:2px 8px; cursor:pointer; font-size:11px;">{{ $page->dungeonSession->isEndless && $page->dungeonSession->waveCleared ? __("Уйти с наградой") : __("Выйти из данжа") }}</button>
             </form>

@@ -56,6 +56,12 @@ class Dungeon extends Model
         return $this->belongsTo(ShareItem::class, 'entry_share_item_id');
     }
 
+    public function isEntryReady(): bool
+    {
+        // Временно закрыто на время подготовки контента.
+        return ! in_array($this->getTranslation('name', 'ru'), ['Тёмное Подземелье', 'Темное Подземелье'], true);
+    }
+
     public function map(): BelongsTo
     {
         return $this->belongsTo(Map::class);

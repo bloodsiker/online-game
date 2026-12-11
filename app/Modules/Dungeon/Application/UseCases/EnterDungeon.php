@@ -20,6 +20,9 @@ class EnterDungeon
     public function execute(User $user, int $dungeonId): void
     {
         $dungeon = $this->readRepository->findByIdOrFail($dungeonId);
+        if (! $dungeon->isEntryReady()) {
+            throw new \RuntimeException(__('Данж ещё не готов.'));
+        }
         if ($this->coordinator->resumeExistingSessionIfAllowed($dungeon, $user) !== null) {
             return;
         }
