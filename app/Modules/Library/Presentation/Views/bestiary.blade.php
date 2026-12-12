@@ -54,11 +54,20 @@
                        placeholder="Например: 6">
             </label>
             <label>
-                <span>Тип</span>
+                <span>Босс</span>
                 <select class="library-search-field" name="boss">
                     <option value="all" @selected(($filters['boss'] ?? 'all') === 'all')>Все</option>
                     <option value="0" @selected(($filters['boss'] ?? 'all') === '0')>Обычные</option>
                     <option value="1" @selected(($filters['boss'] ?? 'all') === '1')>Боссы</option>
+                </select>
+            </label>
+            <label>
+                <span>{{ __('Раса') }}</span>
+                <select class="library-search-field" name="monster_type">
+                    <option value="">{{ __('Все расы') }}</option>
+                    @foreach(\App\Modules\Monster\Domain\Enums\MonsterType::cases() as $monsterType)
+                        <option value="{{ $monsterType->value }}" @selected(($filters['monster_type'] ?? '') === $monsterType->value)>{{ $monsterType->icon() }} {{ $monsterType->label() }}</option>
+                    @endforeach
                 </select>
             </label>
         </div>
@@ -99,6 +108,7 @@
                         <span><b>Урон:</b> {{ format_money($monster->min_dmg) }}–{{ format_money($monster->max_dmg) }}</span>
                         <span><b>Броня:</b> {{ format_money($monster->armor) }}</span>
                         <span><b>Атака:</b> {{ $monster->attack_type?->label() ?? 'Физическая' }}</span>
+                        @if($monster->monster_type)<span><b>{{ __('Раса') }}:</b> {{ $monster->monster_type->icon() }} {{ $monster->monster_type->label() }}</span>@endif
                     </span>
                     <span class="library-bestiary-card__habitat">
                         <b>Обитает:</b>

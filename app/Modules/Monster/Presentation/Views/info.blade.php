@@ -231,6 +231,12 @@
                                                     <td class="brd2-top brd2-bt b">Уровень</td>
                                                     <td class="brd2-top brd2-bt b redd" align="right">{{ $page->monster->lvl }}</td>
                                                 </tr>
+                                                @if($page->monster->monster_type)
+                                                <tr class="{{ $row++ % 2 === 0 ? 'bg_l' : '' }}">
+                                                    <td class="brd2-top brd2-bt b">{{ __('Раса') }}</td>
+                                                    <td class="brd2-top brd2-bt b redd" align="right">{{ $page->monster->monster_type->icon() }} {{ $page->monster->monster_type->label() }}</td>
+                                                </tr>
+                                                @endif
                                                 @if($page->monster->hp)
                                                 <tr class="{{ $row++ % 2 === 0 ? 'bg_l' : '' }}">
                                                     <td class="brd2-top brd2-bt b">Жизнь</td>

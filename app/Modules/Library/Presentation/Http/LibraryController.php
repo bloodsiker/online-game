@@ -16,6 +16,7 @@ use App\Modules\Library\Presentation\Services\LibraryShortcodeRenderer;
 use App\Modules\Library\Presentation\Services\LibraryUrls;
 use App\Modules\Location\Application\UseCases\GetMapsPage;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
+use App\Modules\Monster\Domain\Enums\MonsterType;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,6 +48,7 @@ class LibraryController extends Controller
                 'map_id' => ['nullable', 'integer', 'exists:maps,id'],
                 'location_id' => ['nullable', 'integer', 'exists:locations,id'],
                 'boss' => ['nullable', Rule::in(['all', '0', '1'])],
+                'monster_type' => ['nullable', Rule::enum(MonsterType::class)],
             ]);
 
             return view('library::bestiary', [

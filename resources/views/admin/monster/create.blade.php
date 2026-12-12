@@ -97,6 +97,15 @@
                                     </select>
                                 </div>
                                 <div class="form-group">
+                                    <label class="col-form-label">Раса (тип) монстра</label>
+                                    <select class="form-control" name="monster_type">
+                                        <option value="">— без типа —</option>
+                                        @foreach (\App\Modules\Monster\Domain\Enums\MonsterType::cases() as $monsterType)
+                                            <option value="{{ $monsterType->value }}" @selected(old('monster_type') === $monsterType->value)>{{ $monsterType->icon() }} {{ $monsterType->label() }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="form-group">
                                     <label class="col-form-label">Магическая атака</label>
                                     <input type="number" min="0" class="form-control" name="magic_attack" value="{{ old('magic_attack', 0) }}">
                                 </div>
