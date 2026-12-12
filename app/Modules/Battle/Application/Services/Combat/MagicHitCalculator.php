@@ -13,8 +13,9 @@ use App\Modules\Player\Domain\Services\PlayerStatFormulas;
  * Магия не уворачивается и не блокируется щитом (см. спеку
  * docs/superpowers/specs/2026-08-22-magic-combat-system-design.md, правило 1) —
  * единственная защита цели — magic_resistance. Крит магии — отдельное от
- * физического правило: не контестуется со статой защитника (в отличие от
- * HitCalculator::isCritical()), а даётся исключительно экипировкой атакующего
+ * физического правило: не контестуется критом защитника (в отличие от
+ * HitCalculator::isCritical()), но шанс гасится его магическим сопротивлением
+ * (см. MAGIC_CRIT_RESIST_MAX_CUT), а даётся исключительно экипировкой атакующего
  * (getMagicCriticalChance(), база 0 — по умолчанию маг без такого оружия не
  * критует вовсе), но, как и физический крит, упирается в мягкий потолок —
  * PlayerStatFormulas::effectiveMagicCriticalChance() асимптотически
@@ -35,6 +36,15 @@ readonly class MagicHitCalculator
     /** Знаменатель формулы резиста на референсном уровне: damageMultiplier = A/(A+resist) */
     private const MAGIC_RESIST_CONSTANT = 220.0;
 
+    /**
+     * Магическое сопротивление цели режет и шанс маг-крита (у воина крит оспаривается критом цели,
+     * у мага оспаривать было нечем): шанс уменьшается на MAX долю * r/(r+K), где r — сопротивление,
+     * K — то же значение «перевеса», что у физических шансов (HitCalculator::SOFTCAP_K, с масштабом уровня).
+     */
+    private const MAGIC_CRIT_RESIST_MAX_CUT = 0.6;
+
+    private const MAGIC_CRIT_RESIST_K = 55.0;
+
     public function hit(
         FightHitInterface $attacker,
         FightHitInterface $defender,
@@ -48,16 +58,19 @@ readonly class MagicHitCalculator
         $rolled = random_int(min($minDamage, $maxDamage), max($minDamage, $maxDamage));
         $rawDamage = $rolled + (int) round($this->magicPower($attacker, $magicSkillLevel) * $powerCoefficient);
 
-        $magicCritChance = PlayerStatFormulas::effectiveMagicCriticalChance($attacker->getMagicCriticalChance());
+        $resistConstant = self::MAGIC_RESIST_CONSTANT * $this->levelScale($attacker, $defender);
+        $damageMultiplier = $resistConstant / ($resistConstant + $defender->getMagicResistance());
+
+        $critSoftcap = self::MAGIC_CRIT_RESIST_K * $this->levelScale($attacker, $defender);
+        $resist = max(0, $defender->getMagicResistance());
+        $critCut = self::MAGIC_CRIT_RESIST_MAX_CUT * $resist / ($resist + $critSoftcap);
+        $magicCritChance = PlayerStatFormulas::effectiveMagicCriticalChance($attacker->getMagicCriticalChance()) * (1 - $critCut);
         $isCrit = $magicCritChance > 0
             && random_int(1, 10000) <= (int) round($magicCritChance * 100);
         if ($isCrit) {
             $dto->setCritical(true);
             $rawDamage = (int) round($rawDamage * PlayerStatFormulas::effectiveCritDamage($attacker->getMagicCritDamage()) / 100);
         }
-
-        $resistConstant = self::MAGIC_RESIST_CONSTANT * $this->levelScale($attacker, $defender);
-        $damageMultiplier = $resistConstant / ($resistConstant + $defender->getMagicResistance());
 
         $final = max(1, (int) round($rawDamage * $damageMultiplier));
 

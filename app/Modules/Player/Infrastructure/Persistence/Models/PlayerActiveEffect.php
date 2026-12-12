@@ -70,6 +70,11 @@ class PlayerActiveEffect extends Model
         return $this->type?->isControl() ?? false;
     }
 
+    public function isRestriction(): bool
+    {
+        return $this->type?->isRestriction() ?? false;
+    }
+
     public function isDoT(): bool
     {
         return $this->type?->isDoT() ?? false;

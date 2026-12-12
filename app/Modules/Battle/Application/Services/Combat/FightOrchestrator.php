@@ -8,6 +8,7 @@ use App\Modules\Battle\Application\Services\Battle\BattleActionLocks;
 use App\Modules\Battle\Application\Services\BattleLogTranslator;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossMechanicsService;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossPhaseService;
+use App\Modules\Battle\Application\Services\Combat\Boss\BossRevivalService;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossShieldService;
 use App\Modules\Battle\Application\Services\TrainingDummyService;
 use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
@@ -192,6 +193,11 @@ readonly class FightOrchestrator
 
         // «Второе дыхание»: раз за бой при HP < 20% (только если игрок ещё жив)
         $this->attackService->trySecondWind($player, $battle, $monsterLog);
+
+        // Воскрешение босса: сразу в момент смерти, даже если урн, миньонов и соратников в бою уже нет.
+        if ($isBoss && $locationMonster->hp_now <= 0) {
+            app(BossRevivalService::class)->tryRevive($locationMonster, $battle, $playerLog);
+        }
 
         if ($locationMonster->hp_now <= 0) {
             if ($clanBossStage !== null) {

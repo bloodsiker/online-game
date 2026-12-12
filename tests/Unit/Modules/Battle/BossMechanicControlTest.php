@@ -18,12 +18,14 @@ final class BossMechanicControlTest extends TestCase
             Mechanics\LifeDrainMechanic::class, Mechanics\AoeAttackMechanic::class, Mechanics\DebuffPlayerMechanic::class,
             Mechanics\SummonMinionsMechanic::class, Mechanics\TeleportMechanic::class, Mechanics\MirrorImageMechanic::class,
             Mechanics\BuffSelfMechanic::class, Mechanics\EnrageMechanic::class, Mechanics\BerserkMechanic::class,
+            Mechanics\MassDebuffMechanic::class, Mechanics\DispelPlayersMechanic::class,
         ] as $class) {
             yield class_basename($class) => [$class, true];
         }
         foreach ([
             Mechanics\ShieldMechanic::class, Mechanics\ImmunityMechanic::class, Mechanics\ReflectDamageMechanic::class,
             Mechanics\DamageToHealMechanic::class, Mechanics\RegenerationMechanic::class, Mechanics\DeathExplosionMechanic::class,
+            Mechanics\ReviveMechanic::class,
         ] as $class) {
             yield class_basename($class) => [$class, false];
         }

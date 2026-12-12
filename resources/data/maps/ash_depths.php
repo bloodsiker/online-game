@@ -14,7 +14,7 @@ return [
     'cells' => [
         1 => [
             11 => [2072, 'br bl'],
-            23 => [2073, 'br bl'],
+            23 => [2073, 'bt br bl', 'main', ['level' => ['down', 'i6PxvtbuoD', 2083]]],
         ],
         2 => [
             4 => [2056, 'bt bl'],

@@ -108,4 +108,25 @@ class MagicHitCalculatorTest extends TestCase
         $this->assertTrue($hit->isCritical());
         $this->assertSame(24, $hit->getDamage());
     }
+
+    public function test_target_magic_resistance_lowers_magic_crit_rate(): void
+    {
+        $calc = new MagicHitCalculator;
+        $attacker = new StubCombatant(level: 65, magicCriticalChance: 30);
+        $plain = new StubCombatant(level: 65, magicResistance: 0);
+        $resistant = new StubCombatant(level: 65, magicResistance: 650);
+
+        $crits = static function (StubCombatant $defender) use ($calc, $attacker): int {
+            $count = 0;
+            for ($i = 0; $i < 4000; $i++) {
+                $count += $calc->hit($attacker, $defender, minDamage: 10, maxDamage: 10, powerCoefficient: 0.0)->isCritical() ? 1 : 0;
+            }
+
+            return $count;
+        };
+
+        $this->assertEqualsWithDelta(0.30, $crits($plain) / 4000, 0.04);
+        // 650 сопротивления на 65 ур. режут шанс примерно на 40%: 30% -> ~18%.
+        $this->assertEqualsWithDelta(0.18, $crits($resistant) / 4000, 0.04);
+    }
 }

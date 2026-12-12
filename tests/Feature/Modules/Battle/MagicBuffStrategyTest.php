@@ -37,6 +37,14 @@ class MagicBuffStrategyTest extends TestCase
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
 
+        Schema::create('player_active_effects', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('player_id');
+            $table->string('type')->nullable();
+            $table->timestamp('expires_at')->nullable();
+            $table->float('current_value')->nullable();
+        });
+
         Schema::create('players', function (Blueprint $table): void {
             $table->id();
             $table->unsignedInteger('reputation_rating')->default(0);

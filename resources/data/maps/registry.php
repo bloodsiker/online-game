@@ -9,6 +9,8 @@ return [
     'city/main' => 'city/main.php',
     'city/sewers' => 'city/sewers.php',
     'subcity/ash_depths' => 'ash_depths.php',
+    'subcity/underground_passages' => 'underground_passages.php',
+    'subcity/deep_halls' => 'deep_halls.php',
     'subcity/ash_foothills' => 'ash_foothills.php',
     'subcity/bottomless_well' => 'bottomless_well.php',
     'subcity/granite_pass' => 'granite_pass.php',

@@ -25,6 +25,8 @@ use Illuminate\Support\Collection;
  *   min_count/max_count: int — случайный диапазон (приоритетнее count)
  *   max_active: int|null — не призывать новых, если уже живо >= этого числа
  *     миньонов, призванных ЭТОЙ механикой (null = без ограничения)
+ *   grants_barrier: bool — пока жив хоть один призванный этой механикой миньон, босс неуязвим
+ *     (см. BossSummonBarrierService)
  *   cooldown_turns: int — обязателен, если механика должна призывать
  *     миньонов периодически, а не один раз за бой (см. BossMechanicsService)
  *
@@ -89,6 +91,9 @@ class SummonMinionsMechanic extends BaseBossMechanic
         }
 
         $this->rememberSummoned($context, $spawnedLocationMonsterIds);
+        if ($this->getConfig('grants_barrier', false)) {
+            $context->setMechanicData("mechanic_{$this->mechanic->id}_barrier", true);
+        }
 
         $context->addLog(BattleLogTranslator::format(
             '<p><b class="color-summon">👥 %s призывает на помощь: %s!</b></p>',

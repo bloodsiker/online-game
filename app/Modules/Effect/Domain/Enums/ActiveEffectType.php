@@ -13,6 +13,10 @@ enum ActiveEffectType: string
     case BURN = 'burn';
     case REGEN = 'regen';
     case EXP_BOOST = 'exp_boost';
+    /** Безмолвие: запрет на использование заклинаний на время. */
+    case SILENCE = 'silence';
+    /** Ослепление: удары и заклинания могут промахнуться (current_value — шанс промаха в %). */
+    case BLIND = 'blind';
 
     public function isStun(): bool
     {
@@ -25,6 +29,21 @@ enum ActiveEffectType: string
             self::STUN, self::PARALYSIS => true,
             default => false,
         };
+    }
+
+    /** Статус на реальное время (секунды), который не пропускает ход, но ограничивает действия. */
+    public function isRestriction(): bool
+    {
+        return match ($this) {
+            self::SILENCE, self::BLIND => true,
+            default => false,
+        };
+    }
+
+    /** Эффект с реальным временем действия: контроль или ограничение. */
+    public function isTimedStatus(): bool
+    {
+        return $this->isControl() || $this->isRestriction();
     }
 
     /** @return list<string> значения DoT-типов — для выборок в БД */
@@ -59,6 +78,8 @@ enum ActiveEffectType: string
             self::BURN => '🔥',
             self::REGEN => '💚',
             self::EXP_BOOST => '✨',
+            self::SILENCE => '🤐',
+            self::BLIND => '🌫️',
         };
     }
 
@@ -72,6 +93,8 @@ enum ActiveEffectType: string
             self::BURN => 'Ожог',
             self::REGEN => 'Регенерация',
             self::EXP_BOOST => 'Прилив опыта',
+            self::SILENCE => 'Безмолвие',
+            self::BLIND => 'Ослепление',
         };
     }
 }

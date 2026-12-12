@@ -42,7 +42,7 @@ class HeroPageViewMapper
                 ? (int) $appliedAt->diffInSeconds($activeEffect->expires_at, false)
                 : $remainingSeconds;
 
-            $isCurse = $activeEffect->type?->isDoT() || $activeEffect->type?->isControl()
+            $isCurse = $activeEffect->type?->isDoT() || $activeEffect->type?->isControl() || $activeEffect->type?->isRestriction()
                 || ($activeEffect->effect && in_array($activeEffect->effect->type, ['debuff']));
 
             return new HeroEffectDTO(

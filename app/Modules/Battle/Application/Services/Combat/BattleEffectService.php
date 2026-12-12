@@ -54,7 +54,7 @@ class BattleEffectService
             return; // Неизвестный тип эффекта, не дебафф — игнорируем
         }
 
-        $effectiveDuration = $type?->isControl()
+        $effectiveDuration = $type?->isTimedStatus()
             ? max(1, $durationSeconds)
             : max(0, $durationSeconds);
 
@@ -145,7 +145,7 @@ class BattleEffectService
             )
             ->first();
 
-        $effectiveDuration = $type?->isControl()
+        $effectiveDuration = $type?->isTimedStatus()
             ? max(1, $durationSeconds)
             : max(0, $durationSeconds);
 
@@ -214,7 +214,7 @@ class BattleEffectService
         }
 
         $isTimedDoT = $type->isDoT();
-        $isTimedControl = $type->isControl();
+        $isTimedControl = $type->isTimedStatus();
         $isPersistentTimedEffect = $isTimedDoT || $isTimedControl;
         $tickSeconds = max(1, (int) config('game.player_heartbeat_seconds', 10));
 
@@ -292,7 +292,7 @@ class BattleEffectService
 
         $definition ??= $activeEffect->effect;
         $type = $activeEffect->type;
-        $isCurse = $type?->isDoT() || $type?->isControl() || $definition?->type === 'debuff';
+        $isCurse = $type?->isDoT() || $type?->isControl() || $type?->isRestriction() || $definition?->type === 'debuff';
 
         $result->notifyPlayerEffect(new PlayerEffectNotificationDTO(
             id: ($definition?->slug ?? 'effect').'_'.$activeEffect->id,
@@ -399,7 +399,7 @@ class BattleEffectService
             $this->upgradeLegacyControlExpiration($effect, $now);
 
             if ($effect->expires_at !== null && $effect->expires_at->lte($now) && ! $effect->isDoT()) {
-                if ($effect->isControl()) {
+                if ($effect->isControl() || $effect->isRestriction()) {
                     $result->log(BattleLogTranslator::format(
                         '<p class="color-info">%s Эффект <b>%s</b> рассеялся.</p>',
                         $effect->type->emoji(),

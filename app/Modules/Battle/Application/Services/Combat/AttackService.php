@@ -9,6 +9,7 @@ use App\Modules\Battle\Application\DTOs\FightHitDTO;
 use App\Modules\Battle\Application\Services\BattleLogTranslator;
 use App\Modules\Battle\Application\Services\BattlePhraseBook;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossShieldService;
+use App\Modules\Battle\Application\Services\Combat\Boss\BossSummonBarrierService;
 use App\Modules\Battle\Application\Services\DropService;
 use App\Modules\Battle\Application\Services\MonsterLootService;
 use App\Modules\Battle\Application\Services\TrainingDummyService;
@@ -30,6 +31,7 @@ use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterActiveEffect;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Player\Domain\Services\ExperienceService;
 use App\Modules\Player\Domain\Services\PlayerLevelUpService;
+use App\Modules\Player\Domain\Services\PlayerRestrictionService;
 use App\Modules\Player\Domain\Services\PlayerRunePassiveService;
 use App\Modules\Player\Domain\Services\PlayerSkillService;
 use App\Modules\Player\Domain\Services\PlayerStatService;
@@ -81,11 +83,22 @@ readonly class AttackService
         $runePassives = $this->runePassiveService->resolve($player);
         $divineFavors = $this->divineFavorService->resolve($player);
         $effectiveHpMax = $this->statService->resolve($player)->getHpMax();
+        // Ослепление (например, Пепельная буря): удар и заклинание могут уйти в пустоту.
+        $blindMissChance = app(PlayerRestrictionService::class)->blindMissChance($player);
 
         /** @var FightHitDTO $hit */
         foreach ($strategy->getHits() as $hit) {
             if ($hit->isCantCast()) {
                 $result->log(sprintf('<p><b class="color-info">%s</b></p>', $hit->getMessage()));
+
+                continue;
+            }
+
+            if ($blindMissChance > 0 && ! $hit->isDodge() && $hit->getDamage() > 0
+                && $this->random->chance($blindMissChance)) {
+                $this->trackDummyMiss($locMonster, $battle, $player);
+                $result->log($this->hitLog($hit, $locMonster, miss: true));
+                $result->log(BattleLogTranslator::format('<p class="color-debuff">🌫️ Пепел застилает глаза — вы промахнулись!</p>'));
 
                 continue;
             }
@@ -417,6 +430,16 @@ readonly class AttackService
     ): ?int {
         // Телепортація - удар не долетає взагалі, ще до розрахунку імунітету/щита
         if ($this->checkTeleportDodge($battle, $locMonster, $result)) {
+            return 0;
+        }
+
+        // Барьер призванных миньонов (Пепельные урны): пока они живы, босс неуязвим
+        if (app(BossSummonBarrierService::class)->isActive($battle)) {
+            $result->log(BattleLogTranslator::format(
+                '<p><b class="color-immunity">🕯️ %s окутан барьером призванных существ — урон не проходит! Уничтожьте их.</b></p>',
+                BattleLogTranslator::contentName($locMonster->monster),
+            ));
+
             return 0;
         }
 

@@ -8,6 +8,7 @@ use App\Modules\Battle\Application\Services\Combat\HitCalculator;
 use App\Modules\MagicSkill\Application\DTOs\CastAttemptResult;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
 use App\Modules\Player\Application\Services\FatigueService;
+use App\Modules\Player\Domain\Services\PlayerRestrictionService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use Illuminate\Support\Facades\DB;
 
@@ -38,6 +39,11 @@ class MagicCastGuard
                 $remaining = (int) now()->diffInSeconds($pivot->cooldown_end_at, false);
 
                 return CastAttemptResult::failure(sprintf(__('Перезарядка ещё %d сек.'), $remaining));
+            }
+
+            // Безмолвие запрещает любое колдовство — и в бою, и вне его; ни мана, ни перезарядка не тратятся.
+            if ($freshPlayer !== null && ($silenceLeft = app(PlayerRestrictionService::class)->silenceSecondsLeft($freshPlayer)) !== null) {
+                return CastAttemptResult::failure(sprintf(__('Вы под эффектом «Безмолвие» и не можете колдовать (ещё %d сек.)'), $silenceLeft));
             }
 
             if ($freshPlayer !== null && ($sleepMessage = app(FatigueService::class)->sleepMessage($freshPlayer)) !== null) {

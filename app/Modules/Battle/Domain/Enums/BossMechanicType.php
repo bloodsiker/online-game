@@ -8,12 +8,15 @@ use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\BuffSelfMechan
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\DamageToHealMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\DeathExplosionMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\DebuffPlayerMechanic;
+use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\DispelPlayersMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\EnrageMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\ImmunityMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\LifeDrainMechanic;
+use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\MassDebuffMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\MirrorImageMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\ReflectDamageMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\RegenerationMechanic;
+use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\ReviveMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\ShieldMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\SummonMinionsMechanic;
 use App\Modules\Battle\Application\Services\Combat\Boss\Mechanics\TeleportMechanic;
@@ -35,6 +38,9 @@ enum BossMechanicType: string
     case BERSERK = 'berserk';
     case MIRROR_IMAGE = 'mirror_image';
     case DAMAGE_TO_HEAL = 'damage_to_heal';
+    case MASS_DEBUFF = 'mass_debuff';
+    case DISPEL_PLAYERS = 'dispel_players';
+    case REVIVE = 'revive';
 
     /**
      * Отримати клас механіки
@@ -57,6 +63,9 @@ enum BossMechanicType: string
             self::BERSERK => BerserkMechanic::class,
             self::MIRROR_IMAGE => MirrorImageMechanic::class,
             self::DAMAGE_TO_HEAL => DamageToHealMechanic::class,
+            self::MASS_DEBUFF => MassDebuffMechanic::class,
+            self::DISPEL_PLAYERS => DispelPlayersMechanic::class,
+            self::REVIVE => ReviveMechanic::class,
         };
     }
 
@@ -81,6 +90,9 @@ enum BossMechanicType: string
             self::BERSERK => 'Берсерк',
             self::MIRROR_IMAGE => 'Зеркальное отражение',
             self::DAMAGE_TO_HEAL => 'Конвертация урона в лечение',
+            self::MASS_DEBUFF => 'Массовый дебафф',
+            self::DISPEL_PLAYERS => 'Стирание эффектов',
+            self::REVIVE => 'Воскрешение',
         };
     }
 
@@ -105,6 +117,9 @@ enum BossMechanicType: string
             self::BERSERK => '😡',
             self::MIRROR_IMAGE => '👯',
             self::DAMAGE_TO_HEAL => '💉',
+            self::MASS_DEBUFF => '🌪️',
+            self::DISPEL_PLAYERS => '🧹',
+            self::REVIVE => '🔥',
         };
     }
 

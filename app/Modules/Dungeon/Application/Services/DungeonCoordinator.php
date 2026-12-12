@@ -182,6 +182,14 @@ class DungeonCoordinator
         if ($observed === null) {
             return false;
         }
+        // Дешёвая проверка без блокировок: срок не вышел ни у похода, ни у этапа — тяжёлый путь не нужен.
+        // Под блокировкой срок перепроверяется ниже, поэтому гонка двух запросов безопасна.
+        $run = $observed->run;
+        $stageMayExpire = $run?->status === DungeonRunStatus::ACTIVE
+            && $run->stage_expires_at !== null && now()->gt($run->stage_expires_at);
+        if (! $observed->isExpired() && ! $stageMayExpire) {
+            return false;
+        }
         $ids = $this->sessionUserIds($observed);
 
         return $this->transactionManager->run(function () use ($user, $observed, $ids): bool {

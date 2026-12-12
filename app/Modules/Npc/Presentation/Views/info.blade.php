@@ -129,7 +129,9 @@
                                     <tr>
                                         <td class="tbl-usi_left">&nbsp;</td>
                                         <td class="tbl-usi_bg" valign="top" style="padding:6px 4px;text-align:justify;">
-                                            {!! nl2br(e((string) $page->npc->description)) !!}
+                                            @php($npcDescription = (string) $page->npc->description)
+                                            {{-- Описание может быть и простым текстом, и HTML из админки (<p>): теги не экранируем, но оставляем только безопасные --}}
+                                            {!! $npcDescription !== strip_tags($npcDescription) ? strip_tags($npcDescription, '<p><br><b><i><strong><em>') : nl2br(e($npcDescription)) !!}
                                         </td>
                                         <td class="tbl-usi_right">&nbsp;</td>
                                     </tr>

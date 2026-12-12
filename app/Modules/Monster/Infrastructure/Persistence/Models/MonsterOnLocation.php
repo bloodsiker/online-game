@@ -42,7 +42,7 @@ class MonsterOnLocation extends Model
     protected $fillable = [
         'location_id', 'dungeon_session_id', 'world_event_run_id', 'clan_boss_stage_state_id',
         'monster_id', 'hp_max', 'hp_now',
-        'active', 'is_drop_money', 'current_phase', 'aggression', 'power', 'chance_power',
+        'active', 'is_drop_money', 'current_phase', 'revives_used', 'aggression', 'power', 'chance_power',
     ];
 
     protected $casts = [
