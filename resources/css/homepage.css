@@ -8,6 +8,12 @@
 .homepage-boss-battles__active { color: #b5c469; }
 .homepage-boss-battles__empty { padding: 8px 16px; margin: 0; color: #b59b7a; font-size: 11px; }
 #post-list .b-post__header > .b-post__footer { text-align: left; }
+#post-list .b-news-item .b-post__content img:not([class^="library-"]) {
+    box-sizing: border-box;
+    /* The news editor can save dimensions as inline styles. */
+    max-width: 100% !important;
+    height: auto !important;
+}
 #post-list .news-archive__heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; text-align: left; }
 #post-list .news-archive__heading::before, #post-list .news-archive__heading::after { content: none; display: none; }
 .news-archive__meta { flex-shrink: 0; color: #a56262; font: 10px/16px Tahoma, Arial, sans-serif; }
