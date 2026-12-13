@@ -32,7 +32,7 @@ return new class extends Migration
         'mirror_image' => ['mirror_image', 'Зеркальное отражение', 'Дзеркальне відображення', null],
         'damage_to_heal' => ['damage_to_heal', 'Конвертация урона в лечение', 'Перетворення шкоди на лікування', null],
         'mass_debuff' => ['mass_debuff', 'Массовый дебафф', 'Масовий дебаф', null],
-        'dispel_players' => ['dispel_players', 'Стирание эффектов', 'Стирання ефектів', null],
+        'dispel_players' => ['dispel_players', 'Развеивание чар', 'Розвіювання чар', null],
         'revive' => ['revive', 'Воскрешение', 'Воскресіння', null],
         // Пресеты массовых дебаффов: один класс, разные способности.
         'mass_silence' => ['mass_debuff', 'Массовое безмолвие', 'Масова безмовність', ['effect_type' => 'silence']],

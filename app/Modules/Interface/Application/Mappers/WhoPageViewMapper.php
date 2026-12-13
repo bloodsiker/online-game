@@ -55,6 +55,8 @@ class WhoPageViewMapper
             injuryExpiresAt: $includeStatuses ? $user->player?->latestActiveInjury?->expires_at?->toIso8601String() : null,
             locationPresenceExpiresAt: $user->locationPresenceExpiresAt(),
             lastOnlineAt: $user->last_online_at?->toIso8601String(),
+            afkSince: $user->afk_since?->toIso8601String(),
+            afkMessage: $user->afk_message,
         );
     }
 }

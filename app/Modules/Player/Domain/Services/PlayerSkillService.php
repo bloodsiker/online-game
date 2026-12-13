@@ -14,13 +14,16 @@ use Illuminate\Support\Facades\DB;
 
 class PlayerSkillService
 {
-    public function gainExperienceSkill(Player $player, ?Skill $skill = null, ?ShareItem $shareItem = null): void
+    /**
+     * @param  int|null  $exp  опыт за действие; без него — skill_exp предмета (или 1)
+     */
+    public function gainExperienceSkill(Player $player, ?Skill $skill = null, ?ShareItem $shareItem = null, ?int $exp = null): void
     {
         if (! $skill) {
             return;
         }
 
-        DB::transaction(function () use ($player, $skill, $shareItem): void {
+        DB::transaction(function () use ($player, $skill, $shareItem, $exp): void {
             Player::whereKey($player->id)->lockForUpdate()->firstOrFail();
             $req = $this->getRequirement($skill->id, 1);
             $playerSkill = PlayerSkill::query()->lockForUpdate()->firstOrCreate(
@@ -31,7 +34,7 @@ class PlayerSkillService
                 return;
             }
 
-            $expPerHit = ($shareItem && $shareItem->skill_exp) ? $shareItem->skill_exp : 1;
+            $expPerHit = $exp ?? (($shareItem && $shareItem->skill_exp) ? $shareItem->skill_exp : 1);
             $playerSkill->exp += $expPerHit;
 
             if ($playerSkill->exp >= $playerSkill->exp_up) {
@@ -56,6 +59,7 @@ class PlayerSkillService
     /**
      * Заклинание (атака или бафф) качает «Колдовство» и навык каждого магического оружия в руках
      * (посох / фолиант / сфера) — как физический удар качает навык оружия, которым нанесён.
+     * Опыт «Колдовства» за каст = круг заклинания (1–7): старшие круги качают быстрее.
      */
     public function gainSpellExperience(Player $player, MagicSkill $spell): void
     {
@@ -63,7 +67,7 @@ class PlayerSkillService
             return;
         }
 
-        $this->gainExperienceSkill($player, $spell->skill);
+        $this->gainExperienceSkill($player, $spell->skill, exp: self::spellExperience($spell));
 
         $equip = $player->playerEquip;
         foreach ([$equip?->handLeft, $equip?->handRight] as $item) {
@@ -72,6 +76,11 @@ class PlayerSkillService
                 $this->gainExperienceSkill($player, $info->skill, $info);
             }
         }
+    }
+
+    public static function spellExperience(MagicSkill $spell): int
+    {
+        return max(1, (int) $spell->level);
     }
 
     private function getRequirement(int $skillId, int $level): ?object

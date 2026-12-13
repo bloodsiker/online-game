@@ -133,4 +133,8 @@ return [
     'dungeon_weekly_reward' => '🏆 Рейтинг «:dungeon» за прошлую неделю: <b>:place место</b> (этаж :wave). Награда: <b>:diamond</b> бриллиантов и [[share_item_:item_id]] ×:amount.',
     'dungeon_weekly_reward_diamond' => '🏆 Рейтинг «:dungeon» за прошлую неделю: <b>:place место</b> (этаж :wave). Награда: <b>:diamond</b> бриллиантов.',
     'chest_opened' => 'В сундуке: :contents.',
+    'afk_enabled' => 'Режим <b>АФК</b> включён. Автоответ на приватные сообщения: «:message»',
+    'afk_disabled' => 'Режим <b>АФК</b> выключен.',
+    'afk_autoreply' => '💤 <b>:name</b> отошёл (:duration): «:message»',
+    'afk_default_message' => 'Отошёл, скоро вернусь',
 ];

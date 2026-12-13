@@ -15,7 +15,7 @@ use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
 
 /**
- * Стирание эффектов: снимает положительные эффекты (баффы, эликсиры, регенерацию) со всех живых
+ * Развеивание чар: снимает положительные эффекты (баффы, эликсиры, регенерацию) со всех живых
  * игроков боя. Дебаффы, яды и контроль не трогает; прилив опыта не снимается.
  *
  * config:

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Interface\Application\Services\OnlineLocationScope;
 use App\Modules\Party\Infrastructure\Persistence\Models\PartyMember;
 use App\Modules\PlayerTrade\Infrastructure\Persistence\Models\PlayerTradeSession;
@@ -11,7 +12,7 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 });
 
 Broadcast::channel('battle.{battleId}', function ($user, $battleId) {
-    return \App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail::query()
+    return BattleDetail::query()
         ->where('battle_id', (int) $battleId)
         ->where('user_id', $user->id)
         ->exists();
@@ -50,6 +51,8 @@ Broadcast::channel('online', function ($user) {
         'is_detained' => $detention !== null,
         'detention_release_at' => $detention?->release_at?->toIso8601String(),
         'injury_expires_at' => $user->player?->latestActiveInjury?->expires_at?->toIso8601String(),
+        'afk_since' => $user->afk_since?->toIso8601String(),
+        'afk_message' => $user->afk_message,
         'info_url' => url('/info/u/'.$user->id),
     ];
 });

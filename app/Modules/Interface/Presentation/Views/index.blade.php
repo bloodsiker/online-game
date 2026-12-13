@@ -1307,6 +1307,8 @@
 
 @include('interface::partials.map-settings-modal')
 @include('interface::partials.chat-time-settings-modal')
+@include('interface::partials.chat-afk-modal')
+@include('interface::partials.chat-help-modal')
 
 <div id="logout_confirm_overlay" style="display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.45); z-index: 1100;" onclick="hideLogoutConfirm()"></div>
 <div id="logout_confirm" class="popup_global_container" style="display: none; position: fixed; left: 50%; top: 30%; width: 380px; margin-left: -190px; z-index: 1101;">
@@ -1739,6 +1741,8 @@
             is_detained: user.is_detained === true,
             detention_release_at: user.detention_release_at || null,
             injury_expires_at: user.injury_expires_at || null,
+            afk_since: user.afk_since || null,
+            afk_message: user.afk_message || null,
             info_url: user.info_url || ('{{ url('/info/u') }}/' + Number(user.id)),
         };
     }
@@ -1858,6 +1862,19 @@
                 onlineUser.chat_mute_expires_at = event.chat_mute_expires_at || null;
                 onlinePresenceUsers.set(Number(event.user_id), onlineUser);
                 sendOnlinePresenceSnapshot();
+            })
+            .listen('.chat.afk.changed', function (event) {
+                const onlineUser = onlinePresenceUsers.get(Number(event.user_id));
+                if (onlineUser) {
+                    onlineUser.afk_since = event.afk_since || null;
+                    onlineUser.afk_message = event.afk_message || null;
+                    onlinePresenceUsers.set(Number(event.user_id), onlineUser);
+                    sendOnlinePresenceSnapshot();
+                }
+                // Своё АФК (вкл. автоотключение при действии) — синхронизируем кнопку в чате.
+                if (Number(event.user_id) === Number(window.chatAfkViewerId)) {
+                    window.syncChatAfkState?.({ enabled: !!event.afk_since, message: event.afk_message || null });
+                }
             })
             .listen('.online.player.status.changed', function (event) {
                 const onlineUser = onlinePresenceUsers.get(Number(event.user_id));

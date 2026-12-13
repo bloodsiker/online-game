@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Chat\Application\UseCases;
 
+use App\Modules\Chat\Application\Services\ChatAfkService;
 use App\Modules\Chat\Domain\Enums\ChatChannel;
 use App\Modules\Chat\Domain\Enums\ChatMessageType;
 use App\Modules\Chat\Domain\Models\ChatMessage;
@@ -31,7 +32,13 @@ class SendMessage
         private readonly ChatMessageRepositoryInterface $repository,
         private readonly PartyRepositoryInterface $partyRepository,
         private readonly CommunicationMuteService $communicationMuteService,
+        private readonly ?ChatAfkService $afkService = null,
     ) {}
+
+    private function afk(): ChatAfkService
+    {
+        return $this->afkService ?? app(ChatAfkService::class);
+    }
 
     /**
      * Parse and send a player message.
@@ -50,6 +57,11 @@ class SendMessage
 
         $raw = trim($raw);
 
+        // Написал в чат — значит вернулся: режим АФК снимается (в т.ч. при отправке из Telegram).
+        if ($sender->afk_since !== null) {
+            $this->afk()->disable($sender);
+        }
+
         // Команда /rand [N]: вместо текста в канал уходит случайное число от 0 до N (по умолчанию 100), его видят все в канале.
         $isRand = preg_match('/^\/rand(?:\s+(\d{1,9}))?$/i', $raw, $randMatch) === 1
             && (! isset($randMatch[1]) || (int) $randMatch[1] >= 1);
@@ -67,13 +79,16 @@ class SendMessage
             $text = trim($matches[2]);
             $target = User::where('name', $targetName)->first();
 
-            return $this->repository->create([
+            $message = $this->repository->create([
                 'user_id' => $sender->id,
                 'channel' => ChatChannel::Private->value,
                 'target_user_id' => $target?->id,
                 'message' => $text ?: $raw,
                 'type' => ChatMessageType::Private->value,
             ]);
+            $this->afk()->autoReply($sender, $target);
+
+            return $message;
         }
 
         $type = match (true) {

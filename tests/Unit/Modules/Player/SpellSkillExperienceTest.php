@@ -34,6 +34,25 @@ final class SpellSkillExperienceTest extends TestCase
         $this->assertSame([], $this->trainedSkills($player, $this->spell(passive: true)));
     }
 
+    public function test_sorcery_experience_grows_with_spell_circle_while_weapons_keep_item_rate(): void
+    {
+        $player = $this->playerHolding(Skill::SKILL_STAFF_ID, null);
+        $gained = [];
+        $service = Mockery::mock(PlayerSkillService::class)->makePartial();
+        $service->shouldReceive('gainExperienceSkill')->andReturnUsing(
+            function (Player $p, ?Skill $skill, ?ShareItem $item = null, ?int $exp = null) use (&$gained): void {
+                $gained[(int) $skill?->id] = $exp;
+            }
+        );
+
+        $service->gainSpellExperience($player, $this->spell(passive: false, level: 5));
+
+        $this->assertSame([Skill::SKILL_MAGIC_ID => 5, Skill::SKILL_STAFF_ID => null], $gained);
+        $this->assertSame(1, PlayerSkillService::spellExperience($this->spell(passive: false, level: 1)));
+        $this->assertSame(1, PlayerSkillService::spellExperience($this->spell(passive: false, level: 0)));
+        $this->assertSame(7, PlayerSkillService::spellExperience($this->spell(passive: false, level: 7)));
+    }
+
     /** @return list<int> */
     private function trainedSkills(Player $player, MagicSkill $spell): array
     {
@@ -47,9 +66,10 @@ final class SpellSkillExperienceTest extends TestCase
         return $trained;
     }
 
-    private function spell(bool $passive): MagicSkill
+    private function spell(bool $passive, int $level = 1): MagicSkill
     {
         $spell = new MagicSkill(['is_passive' => $passive]);
+        $spell->level = $level;
         $spell->setRelation('skill', $this->skill(Skill::SKILL_MAGIC_ID));
 
         return $spell;

@@ -22,5 +22,7 @@ final readonly class WhoUserDTO
         public ?string $injuryExpiresAt = null,
         public ?int $locationPresenceExpiresAt = null,
         public ?string $lastOnlineAt = null,
+        public ?string $afkSince = null,
+        public ?string $afkMessage = null,
     ) {}
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Chat\Presentation\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Chat\Application\Services\ChatAfkService;
 use App\Modules\Chat\Application\Services\ChatSpamGuard;
 use App\Modules\Chat\Application\UseCases\GetMessages;
 use App\Modules\Chat\Application\UseCases\ManageIgnore;
@@ -12,6 +13,8 @@ use App\Modules\Chat\Application\UseCases\SendMessage;
 use App\Modules\Chat\Domain\Enums\ChatChannel;
 use App\Modules\Event\Application\UseCases\GetActiveWorldEventWidget;
 use App\Modules\Friend\Domain\Contracts\FriendRelationshipRepository;
+use App\Modules\Moderation\Application\Services\CommunicationMuteService;
+use App\Modules\Moderation\Domain\Enums\CommunicationScope;
 use App\Modules\Party\Domain\Contracts\PartyRepositoryInterface;
 use App\Modules\User\Application\Services\GameSettingsService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -89,6 +92,19 @@ class ChatController extends Controller
 
         $channel = ChatChannel::tryFrom((string) $request->input('channel')) ?? ChatChannel::Main;
         $raw = $request->input('message');
+
+        // /afk [текст] — включить АФК (или сменить текст автоответа); «/afk» без текста у АФК-игрока — выключить.
+        $afkCommand = ChatAfkService::parseCommand((string) $raw);
+        if ($afkCommand !== null) {
+            $user = auth()->user();
+            if ($afkCommand === '' && $user->afk_since !== null) {
+                app(ChatAfkService::class)->disable($user);
+            } else {
+                app(ChatAfkService::class)->enable($user, $this->afkMessageFor($user, $afkCommand));
+            }
+
+            return response()->json(['ok' => true, 'afk' => $this->afkState($user)]);
+        }
 
         // Private message validation
         if (preg_match('/^prv\[([^\]]+)\]\s*-?\s*(.*)/is', $raw, $m)) {
@@ -184,6 +200,28 @@ class ChatController extends Controller
         ]);
     }
 
+    public function afk(): JsonResponse
+    {
+        return response()->json(['ok' => true, 'afk' => $this->afkState(auth()->user())]);
+    }
+
+    public function updateAfk(Request $request, ChatAfkService $afk): JsonResponse
+    {
+        $data = $request->validate([
+            'enabled' => 'required|boolean',
+            'message' => 'nullable|string|max:'.ChatAfkService::MESSAGE_MAX_LENGTH,
+        ]);
+        $user = auth()->user();
+
+        if ($data['enabled']) {
+            $afk->enable($user, $this->afkMessageFor($user, $data['message'] ?? null));
+        } else {
+            $afk->disable($user);
+        }
+
+        return response()->json(['ok' => true, 'afk' => $this->afkState($user)]);
+    }
+
     public function addIgnore(Request $request): JsonResponse
     {
         $request->validate(['user_id' => 'required|integer|exists:users,id']);
@@ -204,6 +242,22 @@ class ChatController extends Controller
         $ignores = $this->manageIgnore->list(auth()->user());
 
         return view('chat::ignores', compact('ignores'));
+    }
+
+    /** Под проклятием молчания текст автоответа не сохраняется — иначе это обход мута. */
+    private function afkMessageFor(User $user, ?string $message): ?string
+    {
+        return app(CommunicationMuteService::class)->activeMute($user, CommunicationScope::Chat) === null ? $message : null;
+    }
+
+    /** @return array{enabled: bool, message: ?string, since: ?string} */
+    private function afkState(User $user): array
+    {
+        return [
+            'enabled' => $user->afk_since !== null,
+            'message' => $user->afk_message,
+            'since' => $user->afk_since?->toIso8601String(),
+        ];
     }
 
     private function availableChannel(Request $request, string $input = 'channel'): ChatChannel

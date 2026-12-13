@@ -17,8 +17,8 @@ const localSnapshot = shallowRef({
     locationId: props.page.viewerLocationId,
     users: props.page.locationUsers.map(normalize),
 });
-const initialOnline = props.page.onlineUsers.map(normalize);
-const online = computed(() => snapshot.value?.users ?? initialOnline);
+const serverOnline = shallowRef(props.page.onlineUsers.map(normalize));
+const online = computed(() => snapshot.value?.users ?? serverOnline.value);
 const local = computed(() => {
     const nowSeconds = Math.floor(now.value / 1000);
     const recentLocalUsers = localSnapshot.value.users.filter(user =>
@@ -42,6 +42,7 @@ const local = computed(() => {
 });
 const locationCount = computed(() => local.value.filter(user => user.isOnline).length);
 let timer;
+let refreshRequest = null;
 
 function normalize(user) {
     return {
@@ -62,12 +63,18 @@ function normalize(user) {
         isDetained: user.is_detained ?? user.isDetained,
         detentionReleaseAt: user.detention_release_at ?? user.detentionReleaseAt,
         injuryExpiresAt: user.injury_expires_at ?? user.injuryExpiresAt,
+        afkSince: user.afk_since ?? user.afkSince ?? null,
+        afkMessage: user.afk_message ?? user.afkMessage ?? null,
         infoUrl: urls.infoBase + Number(user.id),
     };
 }
 
 function receive(event) {
     if (event.origin !== window.location.origin) return;
+    if (event.source === window.parent && event.data?.type === 'refreshWhoUsers') {
+        void refreshUsers();
+        return;
+    }
     if (event.source === window.parent && event.data?.type === 'updateWhoTimezone' && typeof event.data.timezone === 'string') {
         timezone.value = event.data.timezone;
         return;
@@ -83,6 +90,36 @@ function receive(event) {
             locationId: Number(event.data.locationId),
             users: event.data.users.map(normalize),
         };
+    }
+}
+
+async function refreshUsers() {
+    if (refreshRequest) return;
+    const request = new AbortController();
+    refreshRequest = request;
+    const previousPresence = snapshot.value;
+    const previousLocation = localSnapshot.value;
+    try {
+        const response = await fetch(urls.refresh, {
+            headers: { Accept: 'application/json' },
+            cache: 'no-store',
+            signal: request.signal,
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (request.signal.aborted || !Array.isArray(data.onlineUsers) || !Array.isArray(data.locationUsers)) return;
+        if (localSnapshot.value === previousLocation) {
+            localSnapshot.value = { locationId: Number(data.viewerLocationId), users: data.locationUsers.map(normalize) };
+        }
+        if (snapshot.value === previousPresence) {
+            serverOnline.value = data.onlineUsers.map(normalize);
+            snapshot.value = null;
+        }
+        now.value = Date.now();
+    } catch {
+        // Keep the current list available if the refresh fails.
+    } finally {
+        refreshRequest = null;
     }
 }
 
@@ -111,6 +148,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+    refreshRequest?.abort();
     window.removeEventListener('message', receive);
     clearInterval(timer);
 });

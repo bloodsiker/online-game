@@ -5,6 +5,7 @@ use App\Http\Middleware\InjectAdminImpersonationBanner;
 use App\Modules\Auth\Presentation\Http\Middleware\EnsureEmailIsVerified;
 use App\Modules\Auth\Presentation\Http\Middleware\EnsureSingleLoginSession;
 use App\Modules\Auth\Presentation\Http\Responses\ExpiredSessionResponse;
+use App\Modules\Chat\Presentation\Http\Middleware\ClearChatAfkOnActivity;
 use App\Modules\Structure\Prison\Presentation\Http\Middleware\EnsurePrisonContext;
 use App\Modules\User\Presentation\Http\Middleware\ApplyGameLocale;
 use Illuminate\Auth\AuthenticationException;
@@ -49,6 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SubstituteBindings::class,
             EnsureEmailIsVerified::class,
             ApplyGameLocale::class,
+            ClearChatAfkOnActivity::class,
             // \Illuminate\Session\Middleware\AuthenticateSession::class,
         ]);
 

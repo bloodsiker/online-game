@@ -48,8 +48,29 @@ function onFrameMessage(event) {
         post(whoFrame.value, { type: 'updateWhoTimezone', timezone: clockMode.value === 'local' ? clockTimezone.value : 'UTC' });
     }
 
+    if (event.source === window.top && event.data?.type === 'chatAfkUpdated') {
+        post(bottomFrame.value, { type: 'chatAfkUpdated', enabled: !!event.data.enabled, message: event.data.message ?? null });
+        return;
+    }
+
+    if (event.source === bottomFrame.value?.contentWindow && event.data?.type === 'openChatHelp') {
+        window.top.openChatHelp?.();
+    }
+
+    if (event.source === bottomFrame.value?.contentWindow && event.data?.type === 'openChatAfkSettings') {
+        window.top.openChatAfkSettings?.();
+    }
+
     if (event.source === bottomFrame.value?.contentWindow && event.data?.type === 'openChatTimeSettings') {
         window.top.openChatTimeSettings?.({ mode: clockMode.value, timezone: clockTimezone.value });
+    }
+
+    if (event.source === bottomFrame.value?.contentWindow && event.data?.type === 'refreshWhoUsers') {
+        selectWho('online');
+    }
+
+    if (event.source === bottomFrame.value?.contentWindow && event.data?.type === 'clearChat') {
+        post(chatFrame.value, { type: 'clearChat' });
     }
 }
 
@@ -64,8 +85,11 @@ function changePreset(code) {
 
 function selectWho(type) {
     if (!urls.who[type]) return;
-    // Повторный клик по активной вкладке перезагружает список, как раньше.
-    if (whoTab.value === type && whoFrame.value) whoFrame.value.src = urls.who[type];
+    if (whoTab.value === type) {
+        if (type === 'online') post(whoFrame.value, { type: 'refreshWhoUsers' });
+        else if (whoFrame.value) whoFrame.value.src = urls.who[type];
+        return;
+    }
     whoTab.value = type;
 }
 

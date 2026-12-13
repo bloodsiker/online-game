@@ -172,12 +172,14 @@ class ForumWriter
 
     public function canCreateTopic(User $user, ForumSection $section): bool
     {
-        return $this->canModerate($user) || $section->allow_topics;
+        return $this->canModerate($user) || $section->allow_topics
+            || in_array((int) $user->id, $section->posting_exceptions['topics'] ?? [], true);
     }
 
     public function canComment(User $user, ForumSection $section): bool
     {
-        return $this->canModerate($user) || $section->allow_comments;
+        return $this->canModerate($user) || $section->allow_comments
+            || in_array((int) $user->id, $section->posting_exceptions['comments'] ?? [], true);
     }
 
     private function requireBody(string $body): string

@@ -13,6 +13,8 @@ const buttons = [
     { id: 'clear_btn', name: 'clear', width: 67, title: labels.clear, action: clearFeed },
     { id: 'smile_btn', name: 'smile', width: 68, title: labels.smiles, action: toggleSmiles, toggle: 'smile-pressed' },
     { id: 'priv_btn', name: 'priv', width: 68, title: labels.privateOnly, action: togglePrivateMode, toggle: 'priv-pressed-on' },
+    { id: 'afk_btn', name: 'afk', width: 68, title: labels.afk, action: openAfkSettings, toggle: 'afk-pressed-on' },
+    { id: 'info_btn', name: 'info', width: 68, title: labels.help, action: openHelp },
     { id: 'refresh_btn', name: 'refresh', width: 74, title: labels.refresh, action: refreshUsers },
 ];
 
@@ -22,6 +24,7 @@ const input = ref(null);
 const error = ref('');
 const sending = ref(false);
 const smilesOpen = ref(false);
+const afkEnabled = ref(props.page.afk?.enabled === true);
 const pointer = reactive({ hover: null, down: null });
 const clock = useChatClock(props.page.clock);
 let previousChannel = 'main';
@@ -30,6 +33,7 @@ let errorTimer = null;
 function isToggled(button) {
     if (button.name === 'smile') return smilesOpen.value;
     if (button.name === 'priv') return channel.value === 'private';
+    if (button.name === 'afk') return afkEnabled.value;
     return false;
 }
 
@@ -73,6 +77,7 @@ async function sendText(text, preserveDraft = false) {
         });
         const data = await response.json();
         if (data.ok) {
+            if (data.afk) syncAfk(data.afk);
             if (!preserveDraft) message.value = keptPrivatePrefix(text);
             error.value = '';
             return true;
@@ -102,15 +107,26 @@ function shareMapUrl(value) {
     return sendText(url.href, true);
 }
 
+function openHelp() {
+    window.parent.postMessage({ type: 'openChatHelp' }, window.location.origin);
+}
+
+function openAfkSettings() {
+    window.parent.postMessage({ type: 'openChatAfkSettings' }, window.location.origin);
+}
+
+// Ответ на /afk: обновляем кнопку и сообщаем главному окну (модалка держит то же состояние).
+function syncAfk(state) {
+    afkEnabled.value = state.enabled === true;
+    try { window.top.syncChatAfkState?.(state); } catch { /* фрейм открыт без главного окна */ }
+}
+
 function clearFeed() {
-    try { window.parent.frames.chat_text?.postMessage({ type: 'clearChat' }, window.location.origin); } catch { /* нет ленты */ }
+    window.parent.postMessage({ type: 'clearChat' }, window.location.origin);
 }
 
 function refreshUsers() {
-    try {
-        const whoFrame = window.parent.document.getElementById('who-frame');
-        if (whoFrame) whoFrame.src = whoFrame.src;
-    } catch { /* нет списка игроков */ }
+    window.parent.postMessage({ type: 'refreshWhoUsers' }, window.location.origin);
 }
 
 function toggleSmiles() {
@@ -162,6 +178,7 @@ function onMessage(event) {
     else if (type === 'insertItem') insertAtCursor(event.data.code);
     else if (type === 'syncChatClock' && event.source === window.parent) clock.sync(event.data.serverTimeMs);
     else if (type === 'updateChatClockTimezone' && event.source === window.parent) clock.setTimezone(event.data.timezone);
+    else if (type === 'chatAfkUpdated' && event.source === window.parent) afkEnabled.value = event.data.enabled === true;
 }
 
 function openClockSettings() {

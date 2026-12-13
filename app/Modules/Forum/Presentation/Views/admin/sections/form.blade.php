@@ -16,6 +16,7 @@
             <form method="post" action="{{ $section ? route('admin.forum.sections.update', $section) : route('admin.forum.sections.store') }}" data-floating-save-form>
                 @csrf
                 @if($section) @method('PUT') @endif
+                <input type="hidden" name="edit_posting_exceptions" value="1">
 
                 <div class="row">
                     <div class="col-md-8">
@@ -64,6 +65,20 @@
                             <label for="forum-section-allow-comments">Разрешить игрокам писать комментарии</label>
                         </div>
                         <small class="form-text text-muted">Администраторы могут публиковать независимо от этих настроек.</small>
+                        <hr>
+                        <p class="mb-2"><b>Индивидуальные права</b></p>
+                        <small class="form-text text-muted mb-2">Снимите общую галочку и выберите игроков, которым нужно разрешить публикацию в этом разделе.</small>
+                        @foreach(['topics' => 'Могут создавать темы', 'comments' => 'Могут писать комментарии'] as $permission => $label)
+                            <div class="form-group">
+                                <label class="col-form-label" for="forum-section-players-{{ $permission }}">{{ $label }}</label>
+                                <select id="forum-section-players-{{ $permission }}" class="form-control forum-posting-players"
+                                        name="posting_exceptions[{{ $permission }}][]" multiple>
+                                    @foreach($postingPlayers[$permission] as $player)
+                                        <option value="{{ $player->id }}" selected>{{ $player->name }} (#{{ $player->id }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
 
@@ -75,3 +90,22 @@
         </div>
     </section>
 @endsection
+
+@push('footer_scripts')
+    <script>
+        $(function () {
+            $('.forum-posting-players').select2({
+                theme: 'bootstrap',
+                width: '100%',
+                placeholder: 'Поиск по началу ника или ID',
+                minimumInputLength: 1,
+                ajax: {
+                    url: @js(route('admin.forum.sections.players')),
+                    dataType: 'json',
+                    delay: 250,
+                    data: params => ({ q: params.term }),
+                },
+            });
+        });
+    </script>
+@endpush

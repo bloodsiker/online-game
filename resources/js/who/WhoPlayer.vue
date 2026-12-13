@@ -30,6 +30,18 @@ const muteTitle = computed(() => {
 
     return t('Проклятие молчания. Осталось:') + ' ' + duration;
 });
+// АФК: «АФК 12 мин.: Ушёл ужинать» — в подсказке значка рядом с инфо.
+const afkTitle = computed(() => {
+    const since = Date.parse(props.user.afkSince);
+    if (!Number.isFinite(since)) return '';
+
+    const minutes = Math.max(1, Math.floor((props.now - since) / 60000));
+    const hours = Math.floor(minutes / 60);
+    const duration = [hours && hours + ' ' + t('ч.'), (minutes % 60 || !hours) && (minutes % 60) + ' ' + t('мин.')]
+        .filter(Boolean).join(' ');
+
+    return t('АФК') + ' ' + duration + ': ' + (props.user.afkMessage || t('Отошёл, скоро вернусь'));
+});
 const detained = computed(() => props.global && props.user.isDetained
     && (!props.user.detentionReleaseAt || Date.parse(props.user.detentionReleaseAt) > props.now));
 const injured = computed(() => props.global && Date.parse(props.user.injuryExpiresAt) > props.now);
@@ -65,5 +77,6 @@ function popup(event, width, height) {
         <a v-if="global" :href="user.infoUrl" class="info-icon-link" :title="t('Информация о персонаже')" @click="popup($event, 930, 800)">
             <img :src="icons.info" width="10" height="10" :alt="t('Информация о персонаже')">
         </a>
+        <img v-if="afkTitle" class="player-status-icon afk-icon" :src="icons.afk" width="20" height="8" :title="afkTitle" :alt="t('АФК')">
     </div>
 </template>

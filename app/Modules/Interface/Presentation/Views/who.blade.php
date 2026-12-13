@@ -140,10 +140,15 @@
         .info-icon-link {
             margin-left: 3px;
         }
+        /* Иконка инфо по центру строки игрока, как значки статусов рядом. */
+        .info-icon-link img {
+            vertical-align: middle;
+        }
         .player-status-icon {
             margin-left: 3px;
             vertical-align: middle;
         }
+        .afk-icon { cursor: help; }
         .who-counter { margin: 0; color: green; font-size: inherit; font-weight: bold; text-align: center; }
         #location-users { margin-top: 12px; }
         .who-footer {
@@ -179,6 +184,7 @@
         'chatTime' => ['mode' => $gameSettings['chat_time_mode'], 'timezone' => $gameSettings['chat_timezone']],
         'ignoredIds' => array_map('intval', $ignoredUserIds),
         'urls' => [
+            'refresh' => route('who'),
             'friendsAdd' => route('friends.add'),
             'ignoreAdd' => route('chat.ignore.add'),
             'ignoreRemoveBase' => url('/chat/ignore').'/',
@@ -191,6 +197,7 @@
             'private' => asset('img/icon/users-arrow.gif'),
             'info' => asset('main/images/player_info.gif'),
             'mute' => asset('img/icon/gag.gif'),
+            'afk' => asset('img/icon/afk.png'),
             'detention' => asset('img/icon/punishment.gif'),
             'injury' => asset('img/icon/injury.gif'),
         ],

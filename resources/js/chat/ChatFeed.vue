@@ -13,6 +13,8 @@ const MAX_MESSAGES = 120;
 const messages = shallowRef(sortById(props.page.messages));
 // Личные уведомления держатся в ленте при смене канала и полной синхронизации до своего срока.
 const notifications = new Map();
+const dismissedNotifications = new Set();
+const clearedThroughByChannel = new Map();
 let channel = props.page.channel;
 let lastMessageId = maxId(messages.value);
 let expirationTimer = null;
@@ -24,6 +26,20 @@ function sortById(list) {
 
 function maxId(list) {
     return list.reduce((max, msg) => Math.max(max, msg.id), 0);
+}
+
+function clearedThrough() {
+    return clearedThroughByChannel.get(channel) ?? 0;
+}
+
+function clearMessages() {
+    const cutoff = Math.max(clearedThrough(), lastMessageId, maxId(messages.value));
+    messages.value.forEach(({ id }) => {
+        if (notifications.has(id)) dismissedNotifications.add(id);
+    });
+    clearedThroughByChannel.set(channel, cutoff);
+    lastMessageId = cutoff;
+    messages.value = [];
 }
 
 const isExpired = (msg, now = Date.now()) => Boolean(msg.expires_at) && Date.parse(msg.expires_at) <= now;
@@ -38,10 +54,11 @@ function setMessages(list, { scroll }) {
 // Полная синхронизация: лента = ответ сервера + ещё живые личные уведомления.
 function syncMessages(serverMessages) {
     const atBottom = isAtBottom();
-    const byId = new Map(serverMessages.map(msg => [msg.id, msg]));
+    const cutoff = clearedThrough();
+    const byId = new Map(serverMessages.filter(msg => msg.id > cutoff && !dismissedNotifications.has(msg.id)).map(msg => [msg.id, msg]));
     notifications.forEach((msg, id) => {
         if (isExpired(msg)) notifications.delete(id);
-        else if (!byId.has(id)) byId.set(id, msg);
+        else if (!dismissedNotifications.has(id) && !byId.has(id)) byId.set(id, msg);
     });
 
     const known = new Set(messages.value.map(msg => msg.id));
@@ -49,14 +66,19 @@ function syncMessages(serverMessages) {
     // Обновляем поля с сервера (например, локальное время), сохраняя клиентскую гидратацию ссылок.
     const current = new Map(messages.value.map(msg => [msg.id, msg]));
     const next = sortById([...byId.values()].map(msg => ({ ...(current.get(msg.id) ?? {}), ...msg })));
-    lastMessageId = maxId(next);
+    lastMessageId = Math.max(cutoff, maxId(next));
     setMessages(next, { scroll: added && atBottom });
 }
 
-function appendMessages(serverMessages) {
+function appendMessages(serverMessages, { personalNotifications = false } = {}) {
     const atBottom = isAtBottom();
     const known = new Set(messages.value.map(msg => msg.id));
-    const fresh = serverMessages.filter(msg => !known.has(msg.id) && known.add(msg.id));
+    const cutoff = clearedThrough();
+    const fresh = serverMessages.filter(msg =>
+        (personalNotifications || msg.id > cutoff)
+        && !dismissedNotifications.has(msg.id)
+        && !known.has(msg.id) && known.add(msg.id),
+    );
 
     serverMessages.forEach((msg) => { lastMessageId = Math.max(lastMessageId, msg.id); });
     fresh.forEach((msg) => {
@@ -90,14 +112,14 @@ async function fetchMessages(incremental) {
 
 function removeMessage(id) {
     messages.value = messages.value.filter(msg => msg.id !== id);
-    lastMessageId = maxId(messages.value);
+    lastMessageId = Math.max(clearedThrough(), maxId(messages.value));
 }
 
 function removeExpired() {
     const now = Date.now();
     if (!messages.value.some(msg => isExpired(msg, now))) return;
     messages.value = messages.value.filter(msg => !isExpired(msg, now));
-    lastMessageId = maxId(messages.value);
+    lastMessageId = Math.max(clearedThrough(), maxId(messages.value));
 }
 
 function handleExpiration(event) {
@@ -148,11 +170,11 @@ const notificationDelivery = window.createPlayerNotificationDelivery({
     show(list) {
         list.forEach((msg) => notifications.set(msg.id, msg));
         const previousLastId = lastMessageId;
-        appendMessages(list);
+        appendMessages(list, { personalNotifications: true });
         // Уведомление может обогнать обычную загрузку — не пропускаем сообщения между ними.
         lastMessageId = previousLastId;
     },
-    isDisplayed: (id) => messages.value.some(msg => msg.id === Number(id)),
+    isDisplayed: (id) => dismissedNotifications.has(Number(id)) || messages.value.some(msg => msg.id === Number(id)),
 });
 
 const chatRealtime = createChatRealtime({
@@ -180,7 +202,7 @@ async function changeChannel(next) {
     if (!next || next === channel) return;
     channel = next;
     messages.value = [];
-    lastMessageId = 0;
+    lastMessageId = clearedThrough();
     chatRealtime.subscribeCurrent();
     if (await fetchMessages(false)) nextTick(scrollToBottom);
 }
@@ -191,7 +213,7 @@ function onFrameMessage(event) {
     if (event.data.type === 'refreshChatMessageTimes') fetchMessages(false);
     else if (event.data.type === 'changeChannel') changeChannel(String(event.data.channel));
     // Кнопка «Очистить»: убираем показанное, новые сообщения продолжают приходить.
-    else if (event.data.type === 'clearChat') messages.value = [];
+    else if (event.data.type === 'clearChat') clearMessages();
 }
 
 function stopAll() {

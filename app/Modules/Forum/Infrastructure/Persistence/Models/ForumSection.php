@@ -23,6 +23,7 @@ class ForumSection extends Model
         'is_active' => 'boolean',
         'allow_topics' => 'boolean',
         'allow_comments' => 'boolean',
+        'posting_exceptions' => 'array',
     ];
 
     public function parent(): BelongsTo

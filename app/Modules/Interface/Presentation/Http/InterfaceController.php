@@ -104,14 +104,24 @@ class InterfaceController extends Controller
         return view('interface::menu');
     }
 
-    public function who(FriendRelationshipRepository $friendRepository)
+    public function who(Request $request, FriendRelationshipRepository $friendRepository): View|JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
+        $page = $this->getWhoPage->execute($user);
+        $viewerLocationId = (int) $user->location_id;
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'locationUsers' => array_values($page->onlineOnLocation),
+                'onlineUsers' => array_values($page->onlineInGame),
+                'viewerLocationId' => $viewerLocationId,
+            ])->header('Cache-Control', 'no-store, private');
+        }
 
         return view('interface::who', [
-            'page' => $this->getWhoPage->execute($user),
-            'viewerLocationId' => (int) $user->location_id,
+            'page' => $page,
+            'viewerLocationId' => $viewerLocationId,
             'gameSettings' => $this->gameSettings->get((int) $user->id),
             'ignoredUserIds' => $friendRepository->getIgnoredUserIdsByPlayerId((int) $user->player_id),
         ]);

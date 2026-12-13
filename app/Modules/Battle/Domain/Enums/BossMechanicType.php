@@ -91,7 +91,7 @@ enum BossMechanicType: string
             self::MIRROR_IMAGE => 'Зеркальное отражение',
             self::DAMAGE_TO_HEAL => 'Конвертация урона в лечение',
             self::MASS_DEBUFF => 'Массовый дебафф',
-            self::DISPEL_PLAYERS => 'Стирание эффектов',
+            self::DISPEL_PLAYERS => 'Развеивание чар',
             self::REVIVE => 'Воскрешение',
         };
     }
