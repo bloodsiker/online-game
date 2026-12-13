@@ -564,6 +564,22 @@
                                     })
                                     .then(r => r.json())
                                     .then(data => {
+                                        if (data.action === 'fill_quiver') {
+                                            if (data.status === 'success' || data.slot_cleared) {
+                                                refreshHotbar();
+                                                gameFrame.contentWindow?.postMessage({
+                                                    backpack_update: {
+                                                        item_id: entityId,
+                                                        count: data.count,
+                                                        removed: !!data.slot_cleared,
+                                                    },
+                                                    equipment_changed: data.status === 'success',
+                                                    quiver_arrow_count: data.quiver_arrow_count,
+                                                }, window.location.origin);
+                                            }
+                                            showHotbarMessage(data.message);
+                                            return;
+                                        }
                                         if (data.action === 'treasure_check') {
                                             showHotbarMessage(data.message);
                                             if (data.status === 'success') {

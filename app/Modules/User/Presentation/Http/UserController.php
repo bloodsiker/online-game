@@ -43,6 +43,7 @@ final class UserController
             'player.race',
             'player.playerEquip',
             'player.artifacts.item.itemInfo',
+            'player.souvenirs.item.itemInfo',
             'player.skills',
             'player.reputations.reputation.tiers',
             'clanMembership.clan',
@@ -52,10 +53,12 @@ final class UserController
         $stats = $this->statService->resolve($user->player);
         $injuriesBySlot = $this->injuryService->activeByEquipmentColumn($user->player);
         $playerArtifacts = $user->player->artifactsByRarity();
+        $playerSouvenirs = $user->player->souvenirs;
         $this->tooltipCollector
             ->collectFrom(new ItemModelTooltipStrategy([
                 ...$this->equippedItems($user),
                 ...$playerArtifacts->pluck('item')->filter()->values()->all(),
+                ...$playerSouvenirs->pluck('item')->filter()->values()->all(),
             ]))
             ->collectFrom(new PlayerInjuryTooltipStrategy($injuriesBySlot));
 
@@ -75,6 +78,7 @@ final class UserController
             'stats' => $stats,
             'injuriesBySlot' => $injuriesBySlot,
             'playerArtifacts' => $playerArtifacts,
+            'playerSouvenirs' => $playerSouvenirs,
             'age' => $this->formatAge($user->created_at),
             'isOnline' => $isOnline,
             'locationPath' => $this->buildLocationPath($user),

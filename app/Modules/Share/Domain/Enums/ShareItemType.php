@@ -38,6 +38,7 @@ enum ShareItemType: string
     case EAT = 'eat';
     case QUEST = 'quest';
     case ARTIFACT = 'artifact';
+    case SOUVENIR = 'souvenir';
     case RECIPE = 'recipe';
     case BOOK = 'book';
     case BOSS_MANUAL = 'boss_manual';
@@ -72,6 +73,7 @@ enum ShareItemType: string
             self::NECKLACE,
             self::QUIVER,
             self::ARTIFACT,
+            self::SOUVENIR,
         ], true);
     }
 
@@ -171,6 +173,7 @@ enum ShareItemType: string
             self::TREASURE_MAP_FRAGMENT => __('treasure.fragment_type'),
             self::QUEST => __('Квест'),
             self::ARTIFACT => __('Артефакт'),
+            self::SOUVENIR => __('Сувенир'),
             self::RECIPE => __('Рецепт'),
             self::BOOK => __('Книга заклинаний'),
             self::BOSS_MANUAL => __('secret_knowledge.boss_manual_type'),
@@ -230,7 +233,7 @@ enum ShareItemType: string
             'quest' => [self::QUEST],
             'artifact' => [self::ARTIFACT],
             'gift' => [self::GIFT],
-            'misc' => [self::MISC],
+            'misc' => [self::MISC, self::SOUVENIR],
             default => self::group('main'),
         };
     }

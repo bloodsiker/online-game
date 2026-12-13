@@ -13,7 +13,7 @@ class LoginController extends Controller
 {
     public function login(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
+        $credentials = $request->validateWithBag('login', [
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
@@ -29,7 +29,7 @@ class LoginController extends Controller
         }
 
         return back()->withErrors([
-            'email' => 'Неправильный логин или пароль.',
-        ])->onlyInput('email');
+            'email' => __('auth.login.invalid_credentials'),
+        ], 'login')->onlyInput('email');
     }
 }

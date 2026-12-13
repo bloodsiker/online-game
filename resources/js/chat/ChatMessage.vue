@@ -62,9 +62,8 @@ watch(() => props.msg.content, () => queueMicrotask(() => root.value && hydrateL
                @click.prevent="pickPlayer(sender)">{{ sender.name }}</a>
             <template v-if="sender.level">{{ ' ' }}<small class="chat-level">[{{ sender.level }}]</small></template>{{ ' ' }}
             <a href="#" :title="t('Информация о персонаже')" @click.prevent="openUser(sender.id)"><img
-                src="/main/images/player_info.gif" width="10" height="10" align="absmiddle" alt=""></a>
-
-            <span v-if="isPrivate" class="chat-private-recipient">»{{ ' ' }}<a v-if="target.clanIcon && target.clanId"
+                src="/main/images/player_info.gif" width="10" height="10" align="absmiddle" alt=""></a>{{ isPrivate ? ' ' : '' }}<span
+                v-if="isPrivate" class="chat-private-recipient">»{{ ' ' }}<a v-if="target.clanIcon && target.clanId"
                     :href="clanUrl(target.clanId)" :title="t('Информация о клане')" @click.prevent="openClan(target.clanId)"><img
                     :src="target.clanIcon" class="chat-clan-icon" width="13" height="13" alt=""></a>{{ target.clanIcon && target.clanId ? ' ' : '' }}<a
                     v-if="target.id && target.name" href="#" class="player-link n prv-name" :data-uid="target.id" :data-name="target.name"

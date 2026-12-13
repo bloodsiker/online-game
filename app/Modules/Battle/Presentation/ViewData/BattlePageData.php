@@ -15,6 +15,8 @@ use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Player\Domain\DTO\StatSheet;
 use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
+use App\Modules\Share\Domain\Enums\ShareItemType;
+use App\Modules\Skill\Infrastructure\Persistence\Models\Skill;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\User\Application\Services\GameSettingsService;
 use App\Modules\User\Domain\Settings\HotkeyActions;
@@ -59,6 +61,9 @@ final class BattlePageData
         if ($result) {
             $playerState['appliedEffects'] = $result->getPlayerEffects();
         }
+        if ($targetMonster) {
+            $playerState['arrowCount'] = $this->arrowCount($player);
+        }
 
         return [
             'id' => $battle->id,
@@ -96,6 +101,21 @@ final class BattlePageData
             'exitLabel' => $dead ? __('Описание местности') : ($lair ? __('Вернуться к походу') : __('Сражение завершено... Далее')),
             'noTargetLabel' => $lair ? __('Босс побеждён. Вернуться к походу.') : __('Бой завершён... Далее'),
         ];
+    }
+
+    private function arrowCount(Player $player): ?int
+    {
+        $equipment = $player->playerEquip;
+        foreach ([$equipment?->handLeft, $equipment?->handRight] as $weapon) {
+            if ($weapon?->itemInfo?->type === ShareItemType::WEAPON
+                && $weapon->itemInfo->skill_id === Skill::SKILL_BOW_ID) {
+                return $equipment->quiver === null
+                    ? 0
+                    : (int) $equipment->quiverSlot()->value('quiver_arrow_count');
+            }
+        }
+
+        return null;
     }
 
     /**

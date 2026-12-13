@@ -12,6 +12,7 @@ return [
     'entries' => [
         [1699, 'north', 'gB2ZCmgTJl', 1761],
         [1630, 'east', 'Gh865Vpo', 395],
+        [1684, 'south', 'TwBog2435X', 2435],
     ],
     'default_area' => 'main',
     'areas' => [
@@ -96,7 +97,7 @@ return [
             23 => [1633, 'br bb'],
         ],
         6 => [
-            3 => [1684, 'bt bb bl'],
+            3 => [1684, 'bt bl'],
             4 => [1683, 'br bb'],
             8 => [1666, 'bt bb bl'],
             9 => [1665, 'br bb'],

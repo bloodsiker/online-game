@@ -10,6 +10,7 @@ use App\Modules\Backpack\Domain\Services\ItemTooltip\BackpackItemTooltipStrategy
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\MagicSkill\Application\UseCases\UpdateEquippedMagicSkills;
 use App\Modules\Player\Application\Services\HotbarService;
+use App\Modules\Share\Domain\Enums\ShareItemType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,7 +40,9 @@ class SlotsController extends Controller
         $hotbarData = $this->hotbarService->getSlotsData($player);
         $usableItems = Backpack::query()
             ->where('user_id', $user->id)
-            ->whereHas('item.itemInfo', fn ($query) => $query->where('is_slot_usable', true))
+            ->whereHas('item.itemInfo', fn ($query) => $query
+                ->where('is_slot_usable', true)
+                ->orWhere('type', ShareItemType::ARROW->value))
             ->with('item.itemInfo.effects')
             ->get();
 

@@ -21,6 +21,7 @@ use App\Modules\Item\Infrastructure\Persistence\Models\ItemOnLocation;
 use App\Modules\Player\Application\Services\HotbarService;
 use App\Modules\Player\Domain\Services\PlayerInjuryService;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerArtifact;
+use App\Modules\Player\Infrastructure\Persistence\Models\PlayerSouvenir;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerInjury;
 use App\Modules\Quest\Domain\Services\QuestProgressService;
 use App\Modules\Share\Domain\Enums\ShareItemSlot;
@@ -514,6 +515,25 @@ class ItemService
         $typeItem = $shareItem->type;
         $itemId = $backpackItem->item->id;
 
+        if ($typeItem === ShareItemType::SOUVENIR) {
+            $alreadyEquipped = PlayerSouvenir::where('player_id', $user->player->id)
+                ->where('share_item_id', $shareItem->id)
+                ->exists();
+            if ($alreadyEquipped) {
+                return __('У вас уже надет этот сувенир.');
+            }
+
+            PlayerSouvenir::create([
+                'player_id' => $user->player->id,
+                'share_item_id' => $shareItem->id,
+                'item_id' => $itemId,
+            ]);
+            $backpackItem->equipped = 1;
+            $backpackItem->save();
+
+            return null;
+        }
+
         if ($typeItem === ShareItemType::ARTIFACT) {
             $alreadyEquipped = PlayerArtifact::where('player_id', $user->player->id)
                 ->where('share_item_id', $shareItem->id)
@@ -736,6 +756,16 @@ class ItemService
 
         $shareItem = $backpackItem->item->itemInfo;
         $itemId = $backpackItem->item->id;
+
+        if ($shareItem->type === ShareItemType::SOUVENIR) {
+            PlayerSouvenir::where('player_id', $user->player->id)
+                ->where('item_id', $itemId)
+                ->delete();
+            $backpackItem->equipped = 0;
+            $backpackItem->save();
+
+            return;
+        }
 
         if ($shareItem->type === ShareItemType::ARTIFACT) {
             PlayerArtifact::where('player_id', $user->player->id)

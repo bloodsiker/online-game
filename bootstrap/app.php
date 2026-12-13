@@ -62,6 +62,22 @@ return Application::configure(basePath: dirname(__DIR__))
             return ExpiredSessionResponse::make($request);
         });
         $exceptions->respond(function (Response $response): Response {
+            $request = request();
+            $status = $response->getStatusCode();
+            if ($request->routeIs('login') && ! $request->expectsJson() && $request->hasSession()) {
+                $loginError = match (true) {
+                    $status === 419 => 'auth.login.expired',
+                    $status === 429 => 'auth.login.rate_limited',
+                    $status >= 500 => 'auth.login.unavailable',
+                    default => null,
+                };
+                if ($loginError !== null) {
+                    return redirect()->route('index')->with('login_error', $loginError)
+                        ->withInput($request->only('email'))
+                        ->header('Cache-Control', 'no-store, private');
+                }
+            }
+
             if ($response->getStatusCode() === 401) {
                 if ($response instanceof JsonResponse) {
                     $data = $response->getData(true);

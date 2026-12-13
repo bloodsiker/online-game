@@ -380,7 +380,8 @@
                                                                                     </div>
                                                                                 </div>
                                                                                 <input class="form-input" type="text"
-                                                                                       @if(!config('game.prelaunch')) name="email" @endif id="userEmail" value=""
+                                                                                       @if(!config('game.prelaunch')) name="email" @endif id="userEmail"
+                                                                                       value="{{ !config('game.prelaunch') && is_string(old('email')) ? old('email') : '' }}"
                                                                                        placeholder="{{ __('homepage.email_hint') }}">
                                                                             </div>
                                                                         </fieldset>
@@ -688,6 +689,8 @@
 @include('news::partials.lightbox')
 @if(config('game.prelaunch'))
     @include('news::partials.prelaunch-modal')
+@elseif($errors->login->any() || session()->has('login_error'))
+    @include('news::partials.login-error-modal')
 @endif
 </body>
 </html>

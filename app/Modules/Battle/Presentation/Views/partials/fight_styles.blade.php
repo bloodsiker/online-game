@@ -37,7 +37,14 @@
     }
     .battle-col-finished { flex: 1 1 auto; padding: 10px; }
 
-    .fight-act { margin-bottom: 2px; text-align: center; white-space: nowrap; }
+    .fight-act {
+        color: #553987;
+        font-weight: bold;
+        font-size: 11px;
+        text-align: center;
+        white-space: nowrap;
+        text-shadow: 0 1px 0 rgba(255, 245, 220, .85);
+    }
     .fight-act button { width: 158px; white-space: nowrap; }
     .fight-act-flee { margin-top: 8px; }
 

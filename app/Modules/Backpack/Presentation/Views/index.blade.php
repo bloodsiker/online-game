@@ -54,6 +54,7 @@
             || (event.source !== window.parent && event.source !== window.top)
             || !event.data?.backpack_update) return;
         document.getElementById('bag-frame').contentWindow.postMessage(event.data, window.location.origin);
+        if (event.data.equipment_changed) void reloadEquip();
     });
 </script>
 

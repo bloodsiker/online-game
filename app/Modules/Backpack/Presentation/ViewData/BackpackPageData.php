@@ -63,7 +63,7 @@ final class BackpackPageData
         $type = $share->type;
         $id = (int) $item->id;
         $has = fn (string $flag) => in_array($id, $view[$flag], true);
-        $wearable = $type === Type::ARTIFACT && (int) $share->count_use === 0;
+        $wearable = in_array($type, [Type::ARTIFACT, Type::SOUVENIR], true) && (int) $share->count_use === 0;
         $usable = $type === Type::KEY
             ? $has('teleportUseKeyItemIds')
             : ! $wearable && ($share->is_use || in_array($type, [Type::POTION, Type::EAT, Type::SCROLL, Type::ARTIFACT, Type::CHEST], true));
@@ -71,7 +71,7 @@ final class BackpackPageData
         $actions = ['info' => route('items.info', $id)];
         if ($entry->isEquipped()) {
             $actions['unequip'] = route('items.put_off', $id);
-        } elseif ($wearable || ($type !== Type::ARTIFACT && $type->isEquipment())) {
+        } elseif ($wearable || (! in_array($type, [Type::ARTIFACT, Type::SOUVENIR], true) && $type->isEquipment())) {
             $actions['equip'] = route('items.put_on', $id);
         }
         if ($usable) {

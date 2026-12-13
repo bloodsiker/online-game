@@ -24,8 +24,9 @@ final class EquipmentPageData
         $equip = $player->playerEquip;
         $injuries = $this->injuries->activeByEquipmentColumn($player);
         $artifacts = $player->artifactsByRarity()->pluck('item')->filter(fn (?Item $item) => $item?->itemInfo !== null);
+        $souvenirs = $player->souvenirs->pluck('item')->filter(fn (?Item $item) => $item?->itemInfo !== null);
         $slots = [];
-        $items = collect($artifacts);
+        $items = collect($artifacts)->merge($souvenirs);
         foreach ($this->slots() as $slot => [$relation, $placeholder]) {
             $item = $equip?->{$relation};
             $mirror = match ($slot) {
@@ -57,6 +58,7 @@ final class EquipmentPageData
         return [
             'slots' => $slots,
             'artifacts' => $artifacts->map(fn (Item $item) => $this->item($item))->filter()->values()->all(),
+            'souvenirs' => $souvenirs->map(fn (Item $item) => $this->item($item))->filter()->values()->all(),
             'avatar' => public_media_url($user->profile?->avatar, fallback: 'img/avatar/dark_elf.jpg'),
             'name' => $user->name,
             'tooltips' => $this->tooltips->all(),

@@ -644,6 +644,52 @@
                                 <div style="height:10px;font-size:1px;">&nbsp;</div>
                                 @endif
 
+                                @php($equippedSouvenirs = $playerSouvenirs->filter(fn ($playerSouvenir) => $playerSouvenir->item !== null))
+                                @if($equippedSouvenirs->isNotEmpty())
+                                <div style="height:10px;font-size:1px;">&nbsp;</div>
+
+                                {{-- Надетые сувениры --}}
+                                <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                                    <tbody>
+                                    <tr height="22">
+                                        <td width="20" align="right" valign="bottom" class="tbl-shp-sml lt"><b></b></td>
+                                        <td class="tbl-shp-sml tt" valign="top" align="center">
+                                            <table border="0" cellspacing="0" cellpadding="0">
+                                                <tbody>
+                                                <tr height="22">
+                                                    <td width="27" class="tbl-usi-hdr lc"><b></b></td>
+                                                    <td align="center" class="tbl-usi-hdr mbg">{{ __('Сувениры') }}</td>
+                                                    <td width="27" class="tbl-usi-hdr rc"><b></b></td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                        <td width="20" align="left" valign="bottom" class="tbl-shp-sml rt"><b></b></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="tbl-shp-sides ls">&nbsp;</td>
+                                        <td class="tbl-usi_bg" valign="top" align="left" style="padding:3px 0 8px 0;">
+                                            @foreach($equippedSouvenirs as $playerSouvenir)
+                                                <a class="profile-artifact" href="{{ route('items.info', ['id' => $playerSouvenir->item->id]) }}"
+                                                   data-id="{{ $playerSouvenir->item->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)"
+                                                   onclick="window.open(this.href, '', 'width=730,height=550,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no'); return false;">
+                                                    <img src="{{ $playerSouvenir->item->itemInfo->image }}" width="60" height="60" alt="{{ $playerSouvenir->item->itemInfo->name }}">
+                                                </a>
+                                            @endforeach
+                                        </td>
+                                        <td class="tbl-shp-sides rs">&nbsp;</td>
+                                    </tr>
+                                    <tr height="18">
+                                        <td width="20" align="right" valign="top" class="tbl-shp-sml lb"><b></b></td>
+                                        <td class="tbl-shp-sml bb" valign="top" align="center">&nbsp;</td>
+                                        <td width="20" align="left" valign="top" class="tbl-shp-sml rb"><b></b></td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+
+                                <div style="height:10px;font-size:1px;">&nbsp;</div>
+                                @endif
+
                                 {{-- Полученные подарки --}}
                                 @include('gift::profile-block', ['giftsBlock' => $giftsBlock ?? null])
                                 @if(($giftsBlock ?? null)?->total)

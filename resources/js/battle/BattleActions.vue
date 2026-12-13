@@ -15,6 +15,9 @@ defineEmits(['attack', 'flee']);
 <template>
     <BattleFrame :title="t('Ваш ход')">
         <div class="fight-body" :aria-busy="pending">
+            <div v-if="player.arrowCount != null" class="fight-act">
+                {{ t('Стрел в колчане:') }} <b>{{ player.arrowCount }}</b>
+            </div>
             <div class="fight-act">
                 <b class="butt1 pointer"><b>
                     <button id="weapon-attack" type="button" class="butt1" data-q-repeat="true"

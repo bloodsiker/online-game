@@ -235,8 +235,12 @@ function unsubscribeBattle() {
 
 function receivePlayerStats(event) {
     if (event.source !== window.parent || event.origin !== window.location.origin || !player.value) return;
-    const { hp, mp } = event.data ?? {};
+    const { hp, mp, quiver_arrow_count: arrowCount } = event.data ?? {};
     if (hp) player.value = { ...player.value, hp, mp: mp ?? player.value.mp };
+    if (player.value.arrowCount != null && Number.isInteger(arrowCount)) {
+        player.value = { ...player.value, arrowCount };
+        battle.value = { ...battle.value, player: player.value };
+    }
 }
 
 onMounted(() => {

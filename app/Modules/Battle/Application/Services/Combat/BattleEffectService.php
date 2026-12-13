@@ -201,6 +201,12 @@ class BattleEffectService
     /**
      * Apply a custom effect (from boss skill JSON config) to the player.
      */
+    /** Максимум HP игрока с учётом всех бонусов — для эффектов «процент от здоровья». */
+    public function playerMaxHp(Player $player): float
+    {
+        return (float) $this->statService->resolve($player)->getHpMax();
+    }
+
     public function applyCustomEffectToPlayer(
         ActiveEffectType $type,
         float $value,

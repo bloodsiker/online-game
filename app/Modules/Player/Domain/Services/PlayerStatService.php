@@ -63,6 +63,7 @@ class PlayerStatService
         $modifiers = [
             ...$this->fromEquipment($player),
             ...$this->fromArtifacts($player),
+            ...$this->fromSouvenirs($player),
             ...$this->fromInfluenceMedals($player),
             ...$this->fromPassiveSkills($player),
             ...$this->fromBuffs($player),
@@ -528,6 +529,35 @@ class PlayerStatService
                         source: $source.':upgrade',
                     );
                 }
+            }
+        }
+
+        return $modifiers;
+    }
+
+    /** @return StatModifier[] */
+    private function fromSouvenirs(Player $player): array
+    {
+        $modifiers = [];
+
+        foreach ($player->souvenirs as $playerSouvenir) {
+            $item = $playerSouvenir->item;
+            if ($item === null) {
+                continue;
+            }
+
+            foreach ($item->itemInfo->stats as $stat) {
+                $mappedStat = $this->mapStatType($stat->stat_type);
+                if ($mappedStat === null) {
+                    continue;
+                }
+
+                $modifiers[] = new StatModifier(
+                    stat: $mappedStat,
+                    value: $stat->value,
+                    isPercent: $stat->value_type === ItemEffectValueType::PERCENT,
+                    source: 'souvenir:'.$item->itemInfo->name,
+                );
             }
         }
 

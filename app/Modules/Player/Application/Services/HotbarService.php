@@ -8,6 +8,7 @@ use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerSlot;
 use App\Modules\Share\Domain\Enums\ShareItemStatType;
+use App\Modules\Share\Domain\Enums\ShareItemType;
 use Carbon\Carbon;
 
 class HotbarService
@@ -96,7 +97,8 @@ class HotbarService
                 return __('Предмет не найден в рюкзаке.');
             }
 
-            if (! $backpack->item->itemInfo->is_slot_usable) {
+            $itemInfo = $backpack->item->itemInfo;
+            if (! $itemInfo->is_slot_usable && $itemInfo->type !== ShareItemType::ARROW) {
                 return __('Этот предмет нельзя добавить на панель.');
             }
         } elseif ($entityType === 'skill') {
@@ -171,9 +173,11 @@ class HotbarService
             if ($item) {
                 $name = $item->itemInfo->name;
                 $image = $item->itemInfo->image;
-                $limit = $item->itemInfo->useLimit;
-                $cooldown = $limit?->max_uses === 1 ? $limit->period_seconds : 0;
-                $cooldownUntil = $this->usagePolicy->cooldownUntil($player, $item->itemInfo)?->getTimestamp();
+                if ($item->itemInfo->type !== ShareItemType::ARROW) {
+                    $limit = $item->itemInfo->useLimit;
+                    $cooldown = $limit?->max_uses === 1 ? $limit->period_seconds : 0;
+                    $cooldownUntil = $this->usagePolicy->cooldownUntil($player, $item->itemInfo)?->getTimestamp();
+                }
 
                 $backpack = Backpack::where('user_id', $player->user_id)
                     ->where('item_id', $slot->entity_id)

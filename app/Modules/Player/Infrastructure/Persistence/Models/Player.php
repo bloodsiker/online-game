@@ -117,6 +117,11 @@ class Player extends Model
         ])->values();
     }
 
+    public function souvenirs(): HasMany
+    {
+        return $this->hasMany(PlayerSouvenir::class, 'player_id')->with('item.itemInfo.stats')->orderBy('id');
+    }
+
     public function skills(): HasMany
     {
         return $this->hasMany(PlayerSkill::class, 'player_id')->with('skill');

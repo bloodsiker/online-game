@@ -105,6 +105,12 @@ function initializePromo(promo) {
 }
 
 export function initializeHomepage(root) {
+    const loginError = root.querySelector('#homepage-login-error');
+    if (loginError) {
+        root.getElementById('userPassword').value = '';
+        loginError.showModal();
+    }
+
     const promo = root.querySelector('[data-homepage-promo]');
     if (promo) initializePromo(promo);
 

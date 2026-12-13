@@ -13,7 +13,7 @@
                         data-name="{{ $item->item->itemInfo->type->value === 'treasure_map' ? $item->item->getName() : $item->item->itemInfo->name }}"
                         data-image="{{ asset($item->item->itemInfo->image) }}"
                         data-is-use="{{ $item->item->itemInfo->is_use ? '1' : '0' }}"
-                        data-wearable="{{ $item->item->itemInfo->type->value === 'artifact' && $item->item->itemInfo->count_use === 0 ? '1' : '0' }}"
+                        data-wearable="{{ in_array($item->item->itemInfo->type->value, ['artifact', 'souvenir'], true) && $item->item->itemInfo->count_use === 0 ? '1' : '0' }}"
                         onclick="showCtxMenu(this, event)"
                         onmouseover="showItemInfo(this,event,2)"
                         onmouseout="showItemInfo(this,event,0)"

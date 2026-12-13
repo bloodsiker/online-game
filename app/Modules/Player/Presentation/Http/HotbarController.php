@@ -9,12 +9,14 @@ use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Item\Application\ItemEffect\ItemEffectStrategyFactory;
 use App\Modules\Item\Domain\Exceptions\ItemUseBlockedException;
 use App\Modules\Item\Domain\Services\ItemUsagePolicyService;
+use App\Modules\Item\Domain\Services\QuiverService;
 use App\Modules\Player\Application\Services\HotbarService;
 use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerSlot;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\TreasureHunt\Application\Services\TreasureHuntService;
+use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +30,7 @@ class HotbarController extends Controller
         private readonly PlayerStatService $statService,
         private readonly TreasureHuntService $treasureHunt,
         private readonly ItemUsagePolicyService $usagePolicy,
+        private readonly QuiverService $quiverService,
     ) {}
 
     public function index(): JsonResponse
@@ -98,12 +101,18 @@ class HotbarController extends Controller
             return response()->json(['status' => 'error', 'message' => __('Слот пуст.')], 422);
         }
 
-        $backpack = Backpack::with('item.itemInfo')
+        $stack = Backpack::with('item.itemInfo')
             ->where('user_id', $user->id)
             ->where('item_id', $playerSlot->entity_id)
-            ->where('equipped', 0)
-            ->lockForUpdate()
-            ->first();
+            ->where('equipped', 0);
+
+        // Let QuiverService acquire its equipment and backpack locks in the same order as a manual refill.
+        if ((clone $stack)->whereHas('item.itemInfo', fn ($query) => $query
+            ->where('type', ShareItemType::ARROW->value))->exists()) {
+            return $this->fillQuiver($user, $player, $playerSlot);
+        }
+
+        $backpack = $stack->lockForUpdate()->first();
 
         if (! $backpack) {
             $this->hotbarService->clearSlot($player, $playerSlot->slot_number);
@@ -173,5 +182,29 @@ class HotbarController extends Controller
             'mp_now' => $player->mp_now,
             'mp_max' => $stats->getMpMax(),
         ]);
+    }
+
+    private function fillQuiver(User $user, Player $player, PlayerSlot $slot): JsonResponse
+    {
+        $result = $this->quiverService->fill($user, (int) $slot->entity_id);
+        $count = (int) Backpack::query()
+            ->where('user_id', $user->id)
+            ->where('item_id', $slot->entity_id)
+            ->where('equipped', 0)
+            ->lockForUpdate()
+            ->value('count');
+
+        if ($count === 0) {
+            $this->hotbarService->clearSlot($player, $slot->slot_number);
+        }
+
+        return response()->json([
+            'status' => $result['ok'] ? 'success' : 'error',
+            'action' => 'fill_quiver',
+            'message' => $result['message'],
+            'quiver_arrow_count' => $result['arrowCount'] ?? null,
+            'slot_cleared' => $count === 0,
+            'count' => $count,
+        ], $result['ok'] ? 200 : 422);
     }
 }

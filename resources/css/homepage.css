@@ -67,6 +67,34 @@
 .homepage-lightbox__counter { position: absolute; right: 36px; bottom: 7px; left: 36px; display: block; text-align: center; font: 12px Tahoma, sans-serif; }
 body.homepage-lightbox-open { overflow: hidden; }
 
+.homepage-login-error {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    box-sizing: border-box;
+    width: min(380px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    margin: 0;
+    padding: 16px;
+    overflow: auto;
+    border: 0;
+    border-radius: 0;
+    background: url('/main/img/fon_reg1.png');
+    color: #3b2818;
+    box-shadow: 0 0 0 1px #ffce6c, -1px 1px 0 1px #f2a858, 1px 1px 0 1px #f2a858, -2px 2px 0 1px #000, 2px 2px 0 1px #000, inset 0 0 35px #926034cc, inset 0 0 5px #926034f2;
+    font: 14px/1.5 Tahoma, sans-serif;
+    text-align: center;
+    transform: translate(-50%, -50%);
+}
+.homepage-login-error:modal { overscroll-behavior: contain; }
+.homepage-login-error::backdrop { background: #0f0a07bf; overflow: hidden; overscroll-behavior: contain; }
+.homepage-login-error h1 { margin: 0 0 10px; color: #51250e; font: bold 21px/1.25 Georgia, serif; }
+.homepage-login-error p { color: #2b1b10; }
+.homepage-login-error p { margin: 0 0 8px; }
+.homepage-login-error form { margin-top: 10px; }
+.homepage-login-error button:focus-visible { outline: 2px solid #ffdf8b; outline-offset: 3px; }
+.homepage-login-error-fallback { position: fixed; inset: auto 16px 16px; z-index: 100; padding: 12px; background: url('/main/img/fon_reg1.png'); box-shadow: 0 0 0 1px #ffce6c, -1px 1px 0 1px #f2a858, 1px 1px 0 1px #f2a858, -2px 2px 0 1px #000, 2px 2px 0 1px #000, inset 0 0 35px #926034cc, inset 0 0 5px #926034f2; color: #edcb86; }
+
 /* Вместо cellspacing="0" cellpadding="0" у таблиц рейтинга (устаревшие атрибуты).
    :where() — нулевая специфичность, как у атрибутов: любые существующие стили отступов сильнее. */
 :where(.b-rate__table) { border-spacing: 0; }

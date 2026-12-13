@@ -13,6 +13,8 @@ return [
     'subcity/deep_halls' => 'deep_halls.php',
     'subcity/ash_foothills' => 'ash_foothills.php',
     'subcity/bottomless_well' => 'bottomless_well.php',
+    'subcity/twilight_bog' => 'twilight_bog.php',
+    'subcity/witch_pool' => 'witch_pool.php',
     'subcity/granite_pass' => 'granite_pass.php',
     'subcity/main' => 'subcity/main.php',
     'subcity/overgrown_road' => 'overgrown_road.php',

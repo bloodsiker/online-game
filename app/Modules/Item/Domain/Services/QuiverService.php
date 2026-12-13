@@ -30,7 +30,7 @@ class QuiverService
      * Перекладывает стрелы из рюкзака в надетый колчан (сколько поместится).
      * Стрелы другого типа, лежавшие в колчане, возвращаются в рюкзак.
      *
-     * @return array{ok: bool, message: string, quiverItemId?: int}
+     * @return array{ok: bool, message: string, quiverItemId?: int, arrowCount?: int}
      */
     public function fill(User $user, int $arrowItemId): array
     {
@@ -62,21 +62,13 @@ class QuiverService
                 return $this->fail($requirementError);
             }
 
-            $returned = 0;
-            if ($quiver->quiver_arrow_share_item_id !== null
+            $replacingArrows = $quiver->quiver_arrow_share_item_id !== null
                 && $quiver->quiver_arrow_share_item_id !== $arrowInfo->id
-                && $quiver->quiver_arrow_count > 0) {
-                $returned = $quiver->quiver_arrow_count;
-                $this->backpackService->addItemByShareItem($user, $quiver->quiverArrow, $returned);
-                $quiver->quiver_arrow_count = 0;
-            }
+                && $quiver->quiver_arrow_count > 0;
 
-            if ($quiver->quiver_arrow_count === 0) {
-                $quiver->quiver_arrow_share_item_id = $arrowInfo->id;
-            }
-
+            $loadedCount = $replacingArrows ? 0 : $quiver->quiver_arrow_count;
             $capacity = (int) ($quiver->itemInfo->quiver_capacity ?? 0);
-            $amount = min($capacity - $quiver->quiver_arrow_count, (int) $arrowStack->count);
+            $amount = min($capacity - $loadedCount, (int) $arrowStack->count);
 
             if ($amount <= 0) {
                 return $this->fail(__('Колчан уже полон.'));
@@ -86,7 +78,14 @@ class QuiverService
                 return $this->fail(__('Не удалось взять стрелы из рюкзака.'));
             }
 
-            $quiver->quiver_arrow_count += $amount;
+            $returned = 0;
+            if ($replacingArrows) {
+                $returned = $quiver->quiver_arrow_count;
+                $this->backpackService->addItemByShareItem($user, $quiver->quiverArrow, $returned);
+            }
+
+            $quiver->quiver_arrow_share_item_id = $arrowInfo->id;
+            $quiver->quiver_arrow_count = $loadedCount + $amount;
             $quiver->save();
 
             $message = sprintf(
@@ -100,7 +99,12 @@ class QuiverService
                 $message .= ' '.sprintf(__('Прежние стрелы (%d шт.) возвращены в рюкзак.'), $returned);
             }
 
-            return ['ok' => true, 'message' => $message, 'quiverItemId' => (int) $quiver->id];
+            return [
+                'ok' => true,
+                'message' => $message,
+                'quiverItemId' => (int) $quiver->id,
+                'arrowCount' => $quiver->quiver_arrow_count,
+            ];
         });
     }
 

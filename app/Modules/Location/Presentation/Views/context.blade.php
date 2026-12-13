@@ -102,8 +102,11 @@
                     </form>
                 @endif
                 @if($ds->canExit)
+                    @php($exitMessage = $ds->waveCleared
+                        ? __('Вы уверены, что хотите выйти из данжа?')
+                        : __('Волна не зачищена — накопление сгорит. Выйти?'))
                     <form method="POST" action="{{ $ds->exitUrl }}"
-                        @if(! $ds->waveCleared) onsubmit="return confirm(@js(__('Волна не зачищена — накопление сгорит. Выйти?')))" @endif>
+                        onsubmit="return typeof window.top.confirmDungeonExit === 'function' ? window.top.confirmDungeonExit(this, @js($exitMessage)) : confirm(@js($exitMessage))">
                         @csrf
                         <b class="butt1 pointer"><b><input type="submit" value="{{ $ds->waveCleared ? __("Уйти с наградой") : __("Выйти из данжа") }}"></b></b>
                     </form>

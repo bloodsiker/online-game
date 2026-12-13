@@ -137,6 +137,40 @@ class UseItemTest extends TestCase
         $this->assertSame(2, DB::table('backpacks')->where('equipped', false)->count());
     }
 
+    public function test_souvenirs_can_be_equipped_in_any_number_but_not_twice(): void
+    {
+        Schema::table('share_items', fn (Blueprint $table) => $table->string('slot')->nullable());
+        Schema::create('share_item_requirements', fn (Blueprint $table) => $table->unsignedBigInteger('share_item_id'));
+        DB::table('share_items')->insert([
+            ['id' => 21, 'name' => 'Серебряная Коза', 'type' => 'souvenir', 'slot' => null],
+            ['id' => 22, 'name' => 'Нефритовая Коза', 'type' => 'souvenir', 'slot' => null],
+        ]);
+        DB::table('items')->insert([
+            ['id' => 21, 'share_item_id' => 21],
+            ['id' => 22, 'share_item_id' => 22],
+            ['id' => 23, 'share_item_id' => 21],
+        ]);
+        DB::table('backpacks')->insert([
+            ['user_id' => 1, 'item_id' => 21],
+            ['user_id' => 1, 'item_id' => 22],
+            ['user_id' => 1, 'item_id' => 23],
+        ]);
+        $this->mock(PlayerStatService::class, function ($mock): void {
+            $mock->shouldReceive('resolve')->andReturn(new StatSheet);
+            $mock->shouldReceive('invalidate', 'scaleHp');
+        });
+
+        $this->postJson(route('items.put_on', 21))->assertOk()->assertJsonPath('ok', true);
+        $this->postJson(route('items.put_on', 22))->assertOk()->assertJsonPath('ok', true);
+        $this->postJson(route('items.put_on', 23))->assertStatus(422);
+        $this->assertSame(2, DB::table('player_souvenirs')->where('player_id', 1)->count());
+        $this->assertDatabaseMissing('player_artifacts', ['player_id' => 1]);
+
+        $this->postJson(route('items.put_off', 21))->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseMissing('player_souvenirs', ['player_id' => 1, 'item_id' => 21]);
+        $this->assertDatabaseHas('player_souvenirs', ['player_id' => 1, 'item_id' => 22]);
+    }
+
     private function assertHotbarPotionLimit(string $effectType, string $stat): void
     {
         Carbon::setTestNow('2026-11-02 12:00:00');
@@ -981,6 +1015,14 @@ class UseItemTest extends TestCase
         });
 
         Schema::create('player_artifacts', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('player_id');
+            $table->unsignedBigInteger('share_item_id');
+            $table->unsignedBigInteger('item_id');
+            $table->timestamps();
+        });
+
+        Schema::create('player_souvenirs', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('player_id');
             $table->unsignedBigInteger('share_item_id');

@@ -126,6 +126,14 @@ onUnmounted(() => {
                     </div>
                 </div>
             </section>
+            <section v-if="page.souvenirs?.length" class="equipment-artifacts">
+                <GameHeading :title="t('Сувениры')" />
+                <div class="artifact-grid">
+                    <div v-for="item in page.souvenirs" :key="item.id" class="item-hero">
+                        <EquippedItem :item="item" :busy="busy" @remove="remove" />
+                    </div>
+                </div>
+            </section>
         </td></tr></tbody>
     </table>
 </template>
