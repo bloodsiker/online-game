@@ -14,6 +14,7 @@ enum PremiumBonus: string
     case ANONYMOUS_AUCTION = 'anonymous_auction';
     case ANONYMOUS_EXCHANGE = 'anonymous_exchange';
     case AUTO_LOOT = 'auto_loot';
+    case AUTO_REFILL_QUIVER = 'auto_refill_quiver';
 
     public function label(): string
     {
@@ -26,18 +27,19 @@ enum PremiumBonus: string
             self::ANONYMOUS_AUCTION => 'Анонимная работа с аукционом',
             self::ANONYMOUS_EXCHANGE => 'Анонимная работа с биржей',
             self::AUTO_LOOT => 'Автосбор добычи с монстров',
+            self::AUTO_REFILL_QUIVER => 'Автопополнение колчана',
         };
     }
 
     public function isBoolean(): bool
     {
-        return in_array($this, [self::ANONYMOUS_AUCTION, self::ANONYMOUS_EXCHANGE, self::AUTO_LOOT], true);
+        return in_array($this, [self::ANONYMOUS_AUCTION, self::ANONYMOUS_EXCHANGE, self::AUTO_LOOT, self::AUTO_REFILL_QUIVER], true);
     }
 
     public function max(): int
     {
         return match ($this) {
-            self::ANONYMOUS_AUCTION, self::ANONYMOUS_EXCHANGE, self::AUTO_LOOT => 1,
+            self::ANONYMOUS_AUCTION, self::ANONYMOUS_EXCHANGE, self::AUTO_LOOT, self::AUTO_REFILL_QUIVER => 1,
             self::BONUS_RESOURCE => 100,
             default => 1000,
         };

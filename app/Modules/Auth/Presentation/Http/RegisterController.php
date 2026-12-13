@@ -23,6 +23,8 @@ use Throwable;
 
 class RegisterController extends Controller
 {
+    private const START_LOCATION_ID = 6;
+
     public function __construct(
         private readonly RegisterPlayerProfile $registerPlayerProfile,
         private readonly ApplyReferralCode $applyReferralCode,
@@ -51,8 +53,8 @@ class RegisterController extends Controller
             'email' => $request->string('email')->toString(),
             'password' => Hash::make($request->string('password')->toString()),
             'sex' => $request->string('sex')->toString(),
-            'location_id' => 1,
-            'prev_location_id' => 1,
+            'location_id' => self::START_LOCATION_ID,
+            'prev_location_id' => self::START_LOCATION_ID,
         ]);
 
         $this->registerPlayerProfile->execute($user, $request->integer('race'));

@@ -76,4 +76,14 @@ final class PremiumBonusService
         return (int) ($this->level($userId)?->level ?? 0) >= 3
             && $this->value($userId, PremiumBonus::AUTO_LOOT) > 0;
     }
+
+    public function canAutoRefillQuiver(int $userId): bool
+    {
+        $level = $this->level($userId);
+        $bonus = PremiumBonus::AUTO_REFILL_QUIVER;
+
+        return $level !== null && (int) $level->level >= 3
+            && $level->bonusEnabled($bonus)
+            && (float) ($level->bonuses[$bonus->value] ?? 0) > 0;
+    }
 }

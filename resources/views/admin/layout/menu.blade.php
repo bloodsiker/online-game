@@ -132,6 +132,12 @@
                             </li>
                         </ul>
                     </li>
+                    <li class="{{ request()->routeIs('admin.boss_abilities', 'admin.boss_ability.*') ? 'nav-active' : '' }}">
+                        <a class="nav-link" href="{{ route('admin.boss_abilities') }}">
+                            <i class="bx bx-meteor" aria-hidden="true"></i>
+                            <span>Способности боссов</span>
+                        </a>
+                    </li>
                     <li class="{{ request()->routeIs('admin.injury_types', 'admin.injury_type.*') ? 'nav-active' : '' }}">
                         <a class="nav-link" href="{{ route('admin.injury_types') }}">
                             <i class="bx bx-band-aid" aria-hidden="true"></i>

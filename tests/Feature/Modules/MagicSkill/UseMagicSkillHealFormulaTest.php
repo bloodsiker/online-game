@@ -198,7 +198,7 @@ class UseMagicSkillHealFormulaTest extends TestCase
 
     private function createTables(): void
     {
-        foreach (['player_artifacts' => 'player_id', 'player_influence_medals' => 'user_id'] as $name => $ownerColumn) {
+        foreach (['player_artifacts' => 'player_id', 'player_souvenirs' => 'player_id', 'player_influence_medals' => 'user_id'] as $name => $ownerColumn) {
             Schema::create($name, function (Blueprint $table) use ($ownerColumn): void {
                 $table->id();
                 $table->unsignedBigInteger($ownerColumn);

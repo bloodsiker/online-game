@@ -10,6 +10,7 @@ use App\Modules\Item\Domain\Enums\ArrowConsumeStatus;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerEquipment;
+use App\Modules\Premium\Application\Services\PremiumBonusService;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -24,6 +25,7 @@ class QuiverService
     public function __construct(
         private readonly BackpackService $backpackService,
         private readonly ItemRequirementService $requirementService,
+        private readonly PremiumBonusService $premiumBonuses,
     ) {}
 
     /**
@@ -115,26 +117,76 @@ class QuiverService
      */
     public function consumeArrow(Player $player): array
     {
-        $quiverId = $player->playerEquip?->quiver;
-        if ($quiverId === null) {
-            return ['status' => ArrowConsumeStatus::NO_QUIVER, 'arrow' => null];
+        return DB::transaction(function () use ($player): array {
+            $equipment = PlayerEquipment::query()->where('player_id', $player->id)->lockForUpdate()->first();
+            $quiver = $equipment?->quiver !== null
+                ? Item::query()->whereKey($equipment->quiver)->lockForUpdate()->first()
+                : null;
+
+            if ($quiver === null || $quiver->itemInfo->type !== ShareItemType::QUIVER) {
+                return ['status' => ArrowConsumeStatus::NO_QUIVER, 'arrow' => null];
+            }
+
+            $autoRefill = $quiver->quiver_arrow_count <= 1
+                && $this->premiumBonuses->canAutoRefillQuiver((int) $player->user_id);
+            if ($quiver->quiver_arrow_count === 0 && $autoRefill) {
+                $this->refillEmptyQuiver($player, $quiver);
+            }
+            if ($quiver->quiver_arrow_count === 0) {
+                return ['status' => ArrowConsumeStatus::EMPTY, 'arrow' => null];
+            }
+
+            $arrow = ShareItem::query()->with('stats')->find($quiver->quiver_arrow_share_item_id);
+            $quiver->quiver_arrow_count--;
+            if ($quiver->quiver_arrow_count === 0 && $autoRefill) {
+                $this->refillEmptyQuiver($player, $quiver);
+            }
+            $quiver->save();
+
+            return ['status' => ArrowConsumeStatus::CONSUMED, 'arrow' => $arrow];
+        });
+    }
+
+    private function refillEmptyQuiver(Player $player, Item $quiver): void
+    {
+        $capacity = (int) $quiver->itemInfo->quiver_capacity;
+        if ($capacity <= 0) {
+            return;
         }
 
-        $decremented = Item::query()
-            ->whereKey($quiverId)
-            ->where('quiver_arrow_count', '>', 0)
-            ->decrement('quiver_arrow_count');
+        $stacks = Backpack::query()
+            ->where('user_id', $player->user_id)
+            ->where('equipped', 0)
+            ->where('count', '>', 0)
+            ->whereHas('item.itemInfo', fn ($query) => $query->where('type', ShareItemType::ARROW->value))
+            ->with('item.itemInfo.requirements.skill')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->sortByDesc(fn (Backpack $stack) => $stack->item->itemInfo->id === $quiver->quiver_arrow_share_item_id);
 
-        if ($decremented !== 1) {
-            return ['status' => ArrowConsumeStatus::EMPTY, 'arrow' => null];
+        $selectedArrowId = null;
+        foreach ($stacks as $stack) {
+            $arrow = $stack->item->itemInfo;
+            if ($selectedArrowId === null && $this->requirementService->check($player, $arrow) !== null) {
+                continue;
+            }
+            if ($selectedArrowId !== null && $selectedArrowId !== $arrow->id) {
+                continue;
+            }
+
+            $amount = min($capacity - $quiver->quiver_arrow_count, (int) $stack->count);
+            if (! $this->backpackService->removeItem($player->user, (int) $stack->item_id, $amount)) {
+                continue;
+            }
+
+            $selectedArrowId = $arrow->id;
+            $quiver->quiver_arrow_share_item_id = $selectedArrowId;
+            $quiver->quiver_arrow_count += $amount;
+            if ($quiver->quiver_arrow_count === $capacity) {
+                break;
+            }
         }
-
-        $arrow = ShareItem::query()
-            ->with('stats')
-            ->whereKey(Item::query()->whereKey($quiverId)->value('quiver_arrow_share_item_id'))
-            ->first();
-
-        return ['status' => ArrowConsumeStatus::CONSUMED, 'arrow' => $arrow];
     }
 
     /** @return array{ok: bool, message: string} */

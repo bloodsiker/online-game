@@ -29,13 +29,13 @@
                         };
                         $image = match (true) {
                             $isPassive => $ability->type->iconUrl(),
-                            $kind === 'skill' => $ability->image ?: $ability->mechanic_type->iconUrl(),
+                            $kind === 'skill' => $ability->iconUrl(),
                             default => $ability->image ?: $fallbackImage,
                         };
                         $description = match (true) {
                             $isEffect => strip_tags((string) $ability->description),
                             $isPassive => $ability->type->monsterDescription($ability->value),
-                            default => strip_tags($ability->getInstance()->getDescription()),
+                            default => strip_tags($ability->abilityDescription() ?? $ability->getInstance()->getDescription()),
                         };
                         $meta = match (true) {
                             $isEffect => array_values(array_filter([
@@ -61,8 +61,8 @@
                                 ],
                                 [
                                     'label' => 'Повтор',
-                                    'value' => isset($ability->config['cooldown_turns'])
-                                        ? 'каждые '.$ability->config['cooldown_turns'].' х.'
+                                    'value' => isset($ability->effectiveConfig()['cooldown_turns'])
+                                        ? 'каждые '.$ability->effectiveConfig()['cooldown_turns'].' х.'
                                         : 'один раз за бой',
                                 ],
                             ])),

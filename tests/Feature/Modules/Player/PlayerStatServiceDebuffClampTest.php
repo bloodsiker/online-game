@@ -57,6 +57,7 @@ class PlayerStatServiceDebuffClampTest extends TestCase
         // tables even with no rows — minimal empty schemas, same pattern as
         // MagicResistanceDerivationTest (Task 2).
         Schema::create('player_artifacts', fn (Blueprint $table) => $table->unsignedBigInteger('player_id'));
+        Schema::create('player_souvenirs', fn (Blueprint $table) => $table->unsignedBigInteger('player_id'));
         Schema::create('player_influence_medals', fn (Blueprint $table) => $table->unsignedBigInteger('user_id'));
 
         Schema::create('player_equipments', function (Blueprint $table): void {

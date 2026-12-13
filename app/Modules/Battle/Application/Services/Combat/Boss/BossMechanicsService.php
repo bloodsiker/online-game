@@ -30,6 +30,7 @@ class BossMechanicsService
         }
 
         $mechanics = $monster->mechanics()
+            ->with('ability')
             ->where('is_active', true)
             ->orderBy('priority', 'desc')
             ->get();
@@ -39,7 +40,7 @@ class BossMechanicsService
                 // Механіки без cooldown_turns — одноразові (як і раніше): спрацювала раз за бій — і все.
                 // Механіки з cooldown_turns у config можуть спрацьовувати повторно — за це відповідає
                 // canTrigger() нижче (перевіряє mechanic_data[last_turn] + cooldown_turns).
-                $isRepeatable = isset($mechanicModel->config['cooldown_turns']);
+                $isRepeatable = isset($mechanicModel->effectiveConfig()['cooldown_turns']);
                 if (! $isRepeatable && $this->wasMechanicTriggered($battle, $mechanicModel->id)) {
                     continue;
                 }
@@ -135,7 +136,7 @@ class BossMechanicsService
         $metadata['mechanics_triggered'][] = $mechanic->id;
 
         // Якщо механіка одноразова - деактивуємо
-        if ($mechanic->config['one_time'] ?? false) {
+        if ($mechanic->effectiveConfig()['one_time'] ?? false) {
             $mechanic->is_active = false;
             $mechanic->save();
         }

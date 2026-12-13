@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DocsController;
 use App\Http\Controllers\Admin\DungeonController;
 use App\Http\Controllers\Admin\GameToolsController;
+use App\Http\Controllers\Admin\BossAbilityController;
 use App\Http\Controllers\Admin\InjuryTypeController;
 use App\Http\Controllers\Admin\ItemActionLogController;
 use App\Http\Controllers\Admin\ItemController;
@@ -124,6 +125,12 @@ Route::get('/item-logs', [ItemActionLogController::class, 'list'])->name('item_l
 Route::get('/purchase-logs', [ShopPurchaseLogController::class, 'index'])->name('purchase_logs.index');
 Route::get('/login-history', [LoginHistoryController::class, 'index'])->name('login_history.index');
 
+Route::get('/boss-abilities', [BossAbilityController::class, 'index'])->name('boss_abilities');
+Route::get('/boss-ability/create', [BossAbilityController::class, 'create'])->name('boss_ability.create');
+Route::post('/boss-ability', [BossAbilityController::class, 'store'])->name('boss_ability.store');
+Route::get('/boss-ability/{bossAbility}', [BossAbilityController::class, 'edit'])->name('boss_ability.edit');
+Route::post('/boss-ability/{bossAbility}', [BossAbilityController::class, 'update'])->name('boss_ability.update');
+Route::delete('/boss-ability/{bossAbility}', [BossAbilityController::class, 'destroy'])->name('boss_ability.destroy');
 Route::get('/injuries', [InjuryTypeController::class, 'index'])->name('injury_types');
 Route::get('/injury/create', [InjuryTypeController::class, 'create'])->name('injury_type.create');
 Route::post('/injury', [InjuryTypeController::class, 'store'])->name('injury_type.store');

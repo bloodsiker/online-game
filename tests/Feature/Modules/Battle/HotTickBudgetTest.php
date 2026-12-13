@@ -28,6 +28,13 @@ class HotTickBudgetTest extends TestCase
             $table->unsignedBigInteger('user_id');
         });
         (require database_path('migrations/2026_09_09_000001_create_player_artifacts_table.php'))->up();
+        Schema::create('player_souvenirs', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('player_id');
+            $table->unsignedBigInteger('item_id');
+            $table->unsignedBigInteger('share_item_id');
+            $table->timestamps();
+        });
 
         Schema::create('magic_skills', fn (Blueprint $table) => $table->id());
         Schema::create('player_magic_skills', function (Blueprint $table): void {

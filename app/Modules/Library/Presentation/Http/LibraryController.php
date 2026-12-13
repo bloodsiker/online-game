@@ -156,7 +156,9 @@ class LibraryController extends Controller
             return redirect()->to($this->urls->article(slug: $article->slug, locale: $locales[0], categorySlug: $article->category->slug));
         }
 
-        LibraryArticle::withoutTimestamps(fn () => $article->increment('views_count'));
+        if ($request->header('X-Chat-Link-Preview') !== '1') {
+            LibraryArticle::withoutTimestamps(fn () => $article->increment('views_count'));
+        }
         $article->rendered_content = $this->urls->localizeContentLinks($renderer->render($article->content));
         $categories = $this->navigationCategories();
         $navigationCategory = $article->category;

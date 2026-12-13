@@ -12,9 +12,10 @@ use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
 use App\Modules\Monster\Application\Services\MonsterMovementService;
 use App\Modules\Monster\Domain\Enums\MonsterAttackStyle;
-use App\Modules\Monster\Domain\Enums\MonsterType;
 use App\Modules\Monster\Domain\Enums\MonsterAttackType;
+use App\Modules\Monster\Domain\Enums\MonsterType;
 use App\Modules\Monster\Domain\Services\MapMonstersCache;
+use App\Modules\Monster\Infrastructure\Persistence\Models\BossAbility;
 use App\Modules\Monster\Infrastructure\Persistence\Models\BossMechanic;
 use App\Modules\Monster\Infrastructure\Persistence\Models\BossPhase;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
@@ -28,6 +29,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class MonsterController extends Controller
@@ -103,10 +105,11 @@ class MonsterController extends Controller
         $movementLocations = Location::query()->whereIn('id', $movementLocationIds)->get();
         $movementMap = Map::query()->find((int) old('map_id', $monster->movement?->map_id));
         if ($monster->is_boss) {
-            $monster->load(['phases', 'mechanics', 'summonPool']);
+            $monster->load(['phases', 'mechanics.ability', 'summonPool']);
         }
 
         $mechanicTypes = BossMechanicType::cases();
+        $bossAbilities = BossAbility::query()->orderBy('mechanic_type')->orderBy('id')->get();
         $allMonsters = Monster::orderBy('name->ru')->get();
         $availableEffects = Effect::query()
             ->where('type', 'debuff')
@@ -117,7 +120,7 @@ class MonsterController extends Controller
             ->orderBy('name->ru')
             ->get();
 
-        return view('admin.monster.info', compact('monster', 'mechanicTypes', 'allMonsters', 'availableEffects', 'movementLocations', 'movementMap'));
+        return view('admin.monster.info', compact('monster', 'mechanicTypes', 'bossAbilities', 'allMonsters', 'availableEffects', 'movementLocations', 'movementMap'));
     }
 
     public function saveMovement(Request $request, Monster $monster, MonsterMovementService $movement): RedirectResponse
@@ -333,13 +336,13 @@ class MonsterController extends Controller
     {
         $mechanic = new BossMechanic([
             'monster_id' => $monster->id,
-            'mechanic_type' => $request->input('mechanic_type'),
             'trigger_hp_percent' => $request->filled('trigger_hp_percent') ? (int) $request->input('trigger_hp_percent') : null,
             'trigger_turn' => $request->filled('trigger_turn') ? (int) $request->input('trigger_turn') : null,
             'priority' => (int) $request->input('priority', 0),
             'is_active' => (bool) $request->input('is_active', true),
             'config' => $request->filled('config') ? json_decode($request->input('config'), true) : null,
         ]);
+        $this->syncMechanicAbility($mechanic, $request);
         $this->syncMechanicImage($mechanic, $request);
         $mechanic->save();
 
@@ -348,7 +351,7 @@ class MonsterController extends Controller
 
     public function updateMechanic(Request $request, Monster $monster, BossMechanic $mechanic): RedirectResponse
     {
-        $mechanic->mechanic_type = $request->input('mechanic_type');
+        $this->syncMechanicAbility($mechanic, $request);
         $mechanic->trigger_hp_percent = $request->filled('trigger_hp_percent') ? (int) $request->input('trigger_hp_percent') : null;
         $mechanic->trigger_turn = $request->filled('trigger_turn') ? (int) $request->input('trigger_turn') : null;
         $mechanic->priority = (int) $request->input('priority', 0);
@@ -458,6 +461,18 @@ class MonsterController extends Controller
     private function storeImage(UploadedFile $file): string
     {
         return $this->imageStorage->storeOnPublicDisk($file, 'monsters');
+    }
+
+    /** Способность из справочника задаёт тип механики; без неё — тип выбран напрямую (старые записи). */
+    private function syncMechanicAbility(BossMechanic $mechanic, Request $request): void
+    {
+        $request->validate([
+            'boss_ability_id' => ['required_without:mechanic_type', 'nullable', 'integer', 'exists:boss_abilities,id'],
+            'mechanic_type' => ['required_without:boss_ability_id', 'nullable', Rule::enum(BossMechanicType::class)],
+        ]);
+        $ability = $request->filled('boss_ability_id') ? BossAbility::query()->findOrFail((int) $request->input('boss_ability_id')) : null;
+        $mechanic->boss_ability_id = $ability?->id;
+        $mechanic->mechanic_type = $ability?->mechanic_type ?? BossMechanicType::from((string) $request->input('mechanic_type'));
     }
 
     private function syncMechanicImage(BossMechanic $mechanic, Request $request): void

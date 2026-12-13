@@ -40,7 +40,7 @@ final class BossRevivalService
             return false;
         }
 
-        $config = $mechanic->config ?? [];
+        $config = $mechanic->effectiveConfig();
         $maxRevives = max(1, (int) ($config['max_revives'] ?? 1));
         if ((int) $locationMonster->revives_used >= $maxRevives) {
             return false;

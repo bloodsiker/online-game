@@ -16,7 +16,7 @@ class EloquentMonsterReadRepository implements MonsterReadRepository
             'monster.items',
             'monster.locations.map',
             'monster.effects',
-            'monster.mechanics',
+            'monster.mechanics.ability',
         ])
             ->find($locationMonsterId)
             ?->monster;
@@ -28,7 +28,7 @@ class EloquentMonsterReadRepository implements MonsterReadRepository
             'items',
             'locations.map',
             'effects',
-            'mechanics',
+            'mechanics.ability',
         ])->find($monsterId);
     }
 }

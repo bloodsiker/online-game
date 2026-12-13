@@ -17,7 +17,7 @@ abstract class BaseBossMechanic implements BossMechanicInterface
     public function __construct(BossMechanic $mechanic)
     {
         $this->mechanic = $mechanic;
-        $this->config = $mechanic->config ?? [];
+        $this->config = $mechanic->effectiveConfig();
     }
 
     /**

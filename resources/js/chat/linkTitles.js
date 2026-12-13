@@ -1,26 +1,31 @@
-// Подставляет заголовок страницы вместо голого URL у ссылок на внутренние страницы (бой, вещь, игрок, клан, NPC).
+// Подставляет заголовок вместо URL у ссылок на поддерживаемые страницы игры.
 const requests = new Map();
 const titlePaths = /^\/(?:fight\/log|item\/info(?:\/s)?|info\/(?:u|m(?:\/catalog)?)|clan-info)\/\d+$/;
 const npcTitlePath = /^\/info\/npc\/[a-f0-9-]{36}$/i;
 const mapTitlePath = /^\/map\/[a-z0-9_-]+$/i;
+const libraryTitlePath = /^\/(?:ru|uk)\/library(?:\/[a-z0-9_-]+\/[a-z0-9_-]+)?$/i;
 let internalLinkHosts = new Set();
 
 export function configureInternalLinks(hosts = []) {
     internalLinkHosts = new Set(hosts.map(host => host.toLowerCase()));
 }
 
-function localMapUrl(url) {
-    if (!mapTitlePath.test(url.pathname) || !['https:', 'http:'].includes(url.protocol)) return null;
+function localTitleUrl(url) {
+    if (!(mapTitlePath.test(url.pathname) || libraryTitlePath.test(url.pathname))
+        || !['https:', 'http:'].includes(url.protocol)) return null;
     if (url.origin !== window.location.origin && !internalLinkHosts.has(url.hostname.toLowerCase())) return null;
     return new URL(url.pathname + url.search + url.hash, window.location.origin);
 }
 
 function fetchTitle(key) {
-    const isMap = mapTitlePath.test(new URL(key).pathname);
+    const { pathname } = new URL(key);
+    const isMap = mapTitlePath.test(pathname);
+    const headers = { Accept: isMap ? 'application/json' : 'text/html' };
+    if (libraryTitlePath.test(pathname)) headers['X-Chat-Link-Preview'] = '1';
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 3000);
 
-    return fetch(key, { credentials: 'omit', redirect: 'error', headers: { Accept: isMap ? 'application/json' : 'text/html' }, signal: controller.signal })
+    return fetch(key, { credentials: 'omit', redirect: 'error', headers, signal: controller.signal })
         .then((response) => {
             if (!response.ok || new URL(response.url).origin !== window.location.origin) return '';
             if (isMap) return response.json().then(data => typeof data.title === 'string' ? data.title.trim() : typeof data.name === 'string' ? data.name.trim() : '');
@@ -42,9 +47,10 @@ export function hydrateLinkTitles(root) {
     root.querySelectorAll('a[data-chat-page-title]').forEach((link) => {
         let url;
         try { url = new URL(link.href, window.location.href); } catch { return; }
-        url = localMapUrl(url) || url;
+        url = localTitleUrl(url) || url;
         if (url.origin !== window.location.origin
-            || !(titlePaths.test(url.pathname) || npcTitlePath.test(url.pathname) || mapTitlePath.test(url.pathname))) return;
+            || !(titlePaths.test(url.pathname) || npcTitlePath.test(url.pathname)
+                || mapTitlePath.test(url.pathname) || libraryTitlePath.test(url.pathname))) return;
 
         const titleUrl = new URL(url.origin + url.pathname);
         if (mapTitlePath.test(url.pathname)) {

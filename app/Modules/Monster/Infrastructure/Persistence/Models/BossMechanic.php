@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class BossMechanic extends Model
 {
     protected $fillable = [
-        'monster_id', 'mechanic_type', 'image', 'mechanic_class',
+        'monster_id', 'boss_ability_id', 'mechanic_type', 'image', 'mechanic_class',
         'trigger_hp_percent', 'trigger_turn', 'config',
         'priority', 'is_active',
     ];
@@ -32,6 +32,35 @@ class BossMechanic extends Model
     public function monster(): BelongsTo
     {
         return $this->belongsTo(Monster::class);
+    }
+
+    public function ability(): BelongsTo
+    {
+        return $this->belongsTo(BossAbility::class, 'boss_ability_id');
+    }
+
+    /**
+     * Итоговый конфиг для боя: пресет способности из справочника, поверх него — ключи босса.
+     *
+     * @return array<string, mixed>
+     */
+    public function effectiveConfig(): array
+    {
+        return array_merge($this->ability?->default_config ?? [], $this->config ?? []);
+    }
+
+    /** Иконка: своя у механики босса → у способности → у типа механики. */
+    public function iconUrl(): string
+    {
+        return $this->image ?: ($this->ability?->iconUrl() ?? $this->mechanic_type->iconUrl());
+    }
+
+    /** Описание из справочника, если оно заполнено. */
+    public function abilityDescription(): ?string
+    {
+        $description = trim((string) $this->ability?->description);
+
+        return $description === '' ? null : $description;
     }
 
     /**
@@ -63,7 +92,9 @@ class BossMechanic extends Model
      */
     public function getLabel(): string
     {
-        return $this->mechanic_type?->getLabel() ?? 'Unknown';
+        $name = trim((string) $this->ability?->name);
+
+        return $name !== '' ? $name : ($this->mechanic_type?->getLabel() ?? 'Unknown');
     }
 
     /**

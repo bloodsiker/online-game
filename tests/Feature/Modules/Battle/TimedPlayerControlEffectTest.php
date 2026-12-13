@@ -37,6 +37,13 @@ class TimedPlayerControlEffectTest extends TestCase
         });
 
         (require database_path('migrations/2026_09_09_000001_create_player_artifacts_table.php'))->up();
+        Schema::create('player_souvenirs', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('player_id');
+            $table->unsignedBigInteger('item_id');
+            $table->unsignedBigInteger('share_item_id');
+            $table->timestamps();
+        });
         Schema::create('player_influence_medals', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('user_id');

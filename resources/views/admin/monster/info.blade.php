@@ -540,19 +540,20 @@
                                                 <tr style="vertical-align: middle"
                                                     data-mechanic-id="{{ $mechanic->id }}"
                                                     data-mechanic-type="{{ $mechanic->mechanic_type?->value }}"
+                                                    data-ability-id="{{ $mechanic->boss_ability_id }}"
                                                     data-trigger-hp="{{ $mechanic->trigger_hp_percent }}"
                                                     data-trigger-turn="{{ $mechanic->trigger_turn }}"
                                                     data-priority="{{ $mechanic->priority }}"
                                                     data-is-active="{{ $mechanic->is_active ? '1' : '0' }}"
                                                     data-config="{{ json_encode($mechanic->config) }}">
                                                     <td>
-                                                        @if($mechanic->image)
-                                                            <img src="{{ $mechanic->image }}" alt="" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;">
+                                                        @if($mechanic->image || $mechanic->ability)
+                                                            <img src="{{ $mechanic->iconUrl() }}" alt="" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;">
                                                         @else
                                                             {{ $mechanic->getIcon() }}
                                                         @endif
                                                         <strong>{{ $mechanic->getLabel() }}</strong>
-                                                        <br><small class="text-muted">{{ $mechanic->mechanic_type?->value }}</small>
+                                                        <br><small class="text-muted">{{ $mechanic->ability?->slug ?? '—' }} · {{ $mechanic->mechanic_type?->value }}</small>
                                                     </td>
                                                     <td>
                                                         @if($mechanic->trigger_hp_percent !== null)
@@ -858,12 +859,18 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label class="col-form-label">Тип механики</label>
-                                <select class="form-control" name="mechanic_type" id="mechanic_type">
-                                    @foreach($mechanicTypes as $type)
-                                        <option value="{{ $type->value }}">{{ $type->getIcon() }} {{ $type->getLabel() }}</option>
+                                <label class="col-form-label">Способность</label>
+                                <small class="text-muted d-block">Из справочника <a href="{{ route('admin.boss_abilities') }}" target="_blank">«Способности боссов»</a></small>
+                                <select class="form-control" name="boss_ability_id" id="mechanic_ability" required>
+                                    @foreach($bossAbilities->groupBy(fn ($ability) => $ability->mechanic_type->getLabel()) as $typeLabel => $group)
+                                        <optgroup label="{{ $typeLabel }}">
+                                            @foreach($group as $ability)
+                                                <option value="{{ $ability->id }}" data-preset="{{ $ability->default_config ? json_encode($ability->default_config, JSON_UNESCAPED_UNICODE) : '' }}">{{ $ability->name }} ({{ $ability->slug }})</option>
+                                            @endforeach
+                                        </optgroup>
                                     @endforeach
                                 </select>
+                                <small class="text-muted d-block" id="mechanic_preset_hint"></small>
                             </div>
                         </div>
                         <div class="col-md-3">
@@ -900,7 +907,7 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="col-form-label">Конфигурация (JSON)</label>
-                                <small class="text-muted d-block">Зависит от типа механики. Напр.: <code>{"multiplier":2}</code></small>
+                                <small class="text-muted d-block">Только отличия от пресета способности — они его перекрывают.</small>
                                 <textarea class="form-control font-monospace" name="config" id="mechanic_config" rows="3" placeholder="{}"></textarea>
                             </div>
                         </div>
@@ -989,6 +996,12 @@
 
     // ── Механики: редактирование ──────────────────────────────────────────────
     const addMechanicUrl    = '{{ route('admin.monster.boss.mechanic.add', $monster->id) }}';
+    function showPresetHint() {
+        const option = document.getElementById('mechanic_ability').selectedOptions[0];
+        const preset = option ? option.dataset.preset : '';
+        document.getElementById('mechanic_preset_hint').textContent = preset ? 'Пресет: ' + preset : 'Пресета нет — все параметры в конфиге ниже.';
+    }
+    document.getElementById('mechanic_ability').addEventListener('change', showPresetHint);
     const updateMechanicBase = '{{ url('admin/monster/' . $monster->id . '/mechanic') }}';
 
     document.querySelectorAll('.btn-edit-mechanic').forEach(function (btn) {
@@ -999,7 +1012,8 @@
             document.getElementById('mechanic-modal-title').textContent = 'Редактировать механику';
             document.getElementById('form-mechanic').action = updateMechanicBase + '/' + mechId;
             document.getElementById('mechanic-submit-btn').textContent = 'Сохранить';
-            document.getElementById('mechanic_type').value = row.dataset.mechanicType || '';
+            document.getElementById('mechanic_ability').value = row.dataset.abilityId || '';
+            showPresetHint();
             document.getElementById('trigger_hp_percent').value = row.dataset.triggerHp || '';
             document.getElementById('trigger_turn').value = row.dataset.triggerTurn || '';
             document.getElementById('mechanic_priority').value = row.dataset.priority || 0;
@@ -1016,7 +1030,8 @@
         document.getElementById('mechanic-modal-title').textContent = 'Добавить механику';
         document.getElementById('form-mechanic').action = addMechanicUrl;
         document.getElementById('mechanic-submit-btn').textContent = 'Добавить';
-        document.getElementById('mechanic_type').value = '';
+        document.getElementById('mechanic_ability').selectedIndex = 0;
+        showPresetHint();
         document.getElementById('trigger_hp_percent').value = '';
         document.getElementById('trigger_turn').value = '';
         document.getElementById('mechanic_priority').value = '0';
