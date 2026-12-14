@@ -74,6 +74,12 @@ class PlayerStatService
         return $this->resolvedSheets[$cacheKey] = $this->buildSheet($player, $modifiers);
     }
 
+    /** Уже посчитанный в этом запросе лист статов — без обращений к БД; null, если ещё не считали. */
+    public function cachedSheet(Player $player): ?StatSheet
+    {
+        return $this->resolvedSheets[$this->cacheKey($player)] ?? null;
+    }
+
     public function invalidate(Player|int|null $player = null): void
     {
         if ($player === null) {

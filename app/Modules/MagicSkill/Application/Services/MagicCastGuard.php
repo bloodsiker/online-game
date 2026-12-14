@@ -59,7 +59,17 @@ class MagicCastGuard
 
             $freshPlayer->mp_now -= $manaCost;
             $freshPlayer->save();
-            $player->mp_now = $freshPlayer->mp_now;
+            // Переносим и HP/MP, и отсчёт регенерации как «уже сохранённые»: иначе при следующем сохранении
+            // $player накопленный реген начислился бы второй раз.
+            $synced = ['mp_now', 'last_regen_at', 'regen_hp_start', 'regen_mp_start'];
+            if ($player->isClean('hp_now')) {
+                $synced[] = 'hp_now';
+            }
+            $synced = array_values(array_filter($synced, static fn (string $attribute): bool => array_key_exists($attribute, $freshPlayer->getAttributes())));
+            foreach ($synced as $attribute) {
+                $player->setAttribute($attribute, $freshPlayer->getAttribute($attribute));
+            }
+            $player->syncOriginalAttributes($synced);
 
             $cooldownEndAt = $skill->cooldown > 0 ? now()->addSeconds($skill->cooldown) : null;
 

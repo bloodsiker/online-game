@@ -6,6 +6,7 @@ namespace App\Modules\Player\Infrastructure\Persistence\Models;
 
 use App\Modules\Battle\Domain\Enums\CombatClass;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
+use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Quest\Domain\Enums\QuestPlayerStatus;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestPlayer;
 use App\Modules\Race\Infrastructure\Persistence\Models\Race;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $hp_now
@@ -55,6 +57,12 @@ class Player extends Model
     /** Секунд на полное восстановление маны (HP — FULL_REGEN_TIME). */
     public const MP_FULL_REGEN_TIME = 420;
 
+    /**
+     * Сколько секунд точка отсчёта регенерации может «тянуться» через изменения HP/MP.
+     * Дольше — отсчёт начинается заново (накопленное при этом всё равно начисляется).
+     */
+    public const REGEN_CARRY_OVER_WINDOW = 600;
+
     private bool $savingRegenerationProgress = false;
 
     protected $casts = [
@@ -82,7 +90,7 @@ class Player extends Model
                 return;
             }
 
-            $player->restartRegenerationBaseline();
+            $player->carryOverRegeneration();
         });
     }
 
@@ -336,13 +344,12 @@ class Player extends Model
         }
 
         $speed = max(0.05, $speed);
+        $this->rememberRegenerationSpeed($speed);
         $hpFullTime = self::FULL_REGEN_TIME / $speed;
         $mpFullTime = self::MP_FULL_REGEN_TIME / $speed;
         $elapsedSeconds = max(0, (int) $this->last_regen_at->diffInSeconds($now, false));
-        $regenerationSeconds = min($hpFullTime, $elapsedSeconds);
-        $mpRegenerationSeconds = min($mpFullTime, $elapsedSeconds);
-        $hpNow = min($hpMax, (int) $this->regen_hp_start + (int) floor($hpMax * $regenerationSeconds / $hpFullTime));
-        $mpNow = min($mpMax, (int) $this->regen_mp_start + (int) floor($mpMax * $mpRegenerationSeconds / $mpFullTime));
+        $hpNow = min($hpMax, (int) $this->regen_hp_start + (int) floor($hpMax * $elapsedSeconds / $hpFullTime));
+        $mpNow = min($mpMax, (int) $this->regen_mp_start + (int) floor($mpMax * $elapsedSeconds / $mpFullTime));
 
         // Скорость сменилась посреди отсчёта (начался зной): пересчёт от старой точки дал бы меньше,
         // чем уже восстановлено. Не отнимаем HP/MP, а начинаем новый отсчёт с текущих значений.
@@ -360,6 +367,90 @@ class Player extends Model
         $this->hp_now = $hpNow;
         $this->mp_now = $mpNow;
         $this->saveRegenerationProgress();
+    }
+
+    /**
+     * HP/MP меняются не регенерацией (удар моба, каст, банка). Раньше это просто начинало отсчёт заново:
+     * накопленное с последнего тика сгорало, а в бою удары идут чаще тика (5 сек) — реген не шёл вовсе.
+     * Теперь накопленное начисляется, а точка отсчёта остаётся: сдвигается только старт, и дробный
+     * прогресс тоже не теряется.
+     */
+    private function carryOverRegeneration(): void
+    {
+        $now = Carbon::now();
+        $sheet = $this->exists ? app(PlayerStatService::class)->cachedSheet($this) : null;
+        if (! $this->exists
+            || $this->getOriginal('last_regen_at') === null
+            || $this->getOriginal('regen_hp_start') === null
+            || $this->getOriginal('regen_mp_start') === null
+            // Значение ниже старта отсчёта регеном не получить — его поменяли мимо модели (админка, SQL):
+            // отсчёт не совпадает с реальностью, начислять по нему нельзя.
+            || (int) $this->getOriginal('hp_now') < (int) $this->getOriginal('regen_hp_start')
+            || (int) $this->getOriginal('mp_now') < (int) $this->getOriginal('regen_mp_start')) {
+            $this->restartRegenerationBaseline($now);
+
+            return;
+        }
+
+        $anchor = Carbon::parse($this->getOriginal('last_regen_at'));
+        $elapsed = max(0, (int) $anchor->diffInSeconds($now, false));
+        $hpMax = $sheet?->getHpMax() ?? (int) $this->getOriginal('hp_max');
+        $mpMax = $sheet?->getMpMax() ?? (int) $this->getOriginal('mp_max');
+        $speed = $this->lastRegenerationSpeed();
+        $hpGained = (int) floor($hpMax * $elapsed * $speed / self::FULL_REGEN_TIME);
+        $mpGained = (int) floor($mpMax * $elapsed * $speed / self::MP_FULL_REGEN_TIME);
+
+        if ((int) $this->getOriginal('hp_now') > 0 && (int) $this->hp_now > 0) {
+            $this->hp_now = $this->withPendingRegeneration('hp_now', (int) $this->getOriginal('regen_hp_start') + $hpGained, $hpMax);
+        }
+        $this->mp_now = $this->withPendingRegeneration('mp_now', (int) $this->getOriginal('regen_mp_start') + $mpGained, $mpMax);
+
+        // Точку отсчёта держим, только если формула дальше считается с тем же максимумом и скоростью,
+        // с какими посчитана сейчас: иначе следующий тик дал бы скачок. В остальных случаях — новый отсчёт.
+        $keepAnchor = $sheet !== null
+            && $elapsed < self::REGEN_CARRY_OVER_WINDOW
+            && ! $this->isDirty(['hp_max', 'mp_max', 'last_regen_at', 'regen_hp_start', 'regen_mp_start']);
+        if (! $keepAnchor) {
+            $this->restartRegenerationBaseline($now);
+
+            return;
+        }
+
+        $this->last_regen_at = $anchor;
+        $this->regen_hp_start = (int) $this->hp_now - $hpGained;
+        $this->regen_mp_start = (int) $this->mp_now - $mpGained;
+    }
+
+    /**
+     * Скорость регенерации (зной — 0.5) знает только тик сервера: запоминаем её ненадолго, чтобы
+     * начисление при ударе/касте шло с той же скоростью. Обычная скорость в кэш не пишется (и стирается, когда зной кончился).
+     */
+    private function rememberRegenerationSpeed(float $speed): void
+    {
+        if ($speed !== 1.0) {
+            Cache::put($this->regenerationSpeedKey(), $speed, now()->addSeconds(self::REGEN_INTERVAL * 6));
+        } elseif (Cache::has($this->regenerationSpeedKey())) {
+            Cache::forget($this->regenerationSpeedKey());
+        }
+    }
+
+    private function lastRegenerationSpeed(): float
+    {
+        return max(0.05, (float) Cache::get($this->regenerationSpeedKey(), 1.0));
+    }
+
+    private function regenerationSpeedKey(): string
+    {
+        return 'player:regen-speed:'.$this->getKey();
+    }
+
+    /** Новое значение + то, что успело восстановиться с последнего тика, но ещё не записано. */
+    private function withPendingRegeneration(string $attribute, int $regenerated, int $max): int
+    {
+        $current = (int) $this->getAttribute($attribute);
+        $pending = min($max, $regenerated) - (int) $this->getOriginal($attribute);
+
+        return $pending > 0 ? min(max($current, $max), $current + $pending) : $current;
     }
 
     public function restartRegenerationBaseline(?Carbon $startedAt = null): void
