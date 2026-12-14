@@ -46,6 +46,7 @@ final class WorldEventEditorTest extends TestCase
             $table->string('influence_name')->nullable();
             $table->timestamp('next_start_at')->nullable();
             $table->unsignedInteger('repeat_interval_minutes')->nullable();
+            $table->unsignedInteger('repeat_interval_max_minutes')->nullable();
             $table->unsignedInteger('duration_minutes');
             $table->unsignedInteger('global_limit');
             $table->unsignedInteger('player_limit');
@@ -117,6 +118,8 @@ final class WorldEventEditorTest extends TestCase
             'map_id' => 1,
             'influence_map_id' => 1,
             'duration_minutes' => 60,
+            'repeat_interval_minutes' => 240,
+            'repeat_interval_max_minutes' => 360,
             'stages' => [
                 [
                     'title' => 'Воры первой волны',
@@ -151,19 +154,21 @@ final class WorldEventEditorTest extends TestCase
 
         $event = DB::table('world_events')->first();
 
-        $this->assertSame('<p><strong>Защитите склад</strong> от налётчиков.</p>', $event->description);
+        $this->assertSame(240, $event->repeat_interval_minutes);
+        $this->assertSame(360, $event->repeat_interval_max_minutes);
+        $this->assertSame('<p><strong>Защитите склад</strong> от налётчиков.</p>', json_decode($event->description, true, flags: JSON_THROW_ON_ERROR)['ru']);
         $this->assertMatchesRegularExpression('#^events/2026/09/.+\.png$#', $event->image);
         $this->assertDatabaseHas('world_event_stages', [
             'world_event_id' => $event->id,
             'position' => 1,
-            'title' => 'Воры первой волны',
+            'title->ru' => 'Воры первой волны',
             'monster_id' => 1,
             'player_limit' => 5,
         ]);
         $this->assertDatabaseHas('world_event_stages', [
             'world_event_id' => $event->id,
             'position' => 2,
-            'title' => 'Главарь налётчиков',
+            'title->ru' => 'Главарь налётчиков',
             'global_limit' => 1,
             'player_limit' => 1,
         ]);

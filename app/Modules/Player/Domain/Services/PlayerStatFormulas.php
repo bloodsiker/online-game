@@ -122,6 +122,21 @@ final class PlayerStatFormulas
      * магического (MagicHitCalculator, «сырое» значение — целиком с
      * экипировки, см. ShareItemStatType::MAGIC_CRIT_DAMAGE) крита.
      */
+    /** Потолок «Стойкости»: сколько % силы входящего крита можно срезать экипировкой. */
+    public const CRIT_RESIST_CAP = 30;
+
+    /**
+     * Множитель крита после «Стойкости» защитника: режется только надбавка сверх обычного удара,
+     * поэтому крит никогда не становится слабее обычного удара. 175% и стойкость 20% → 160%.
+     */
+    public static function resistedCritDamage(float $critDamagePercent, int $critResist): float
+    {
+        $resist = min(self::CRIT_RESIST_CAP, max(0, $critResist)) / 100;
+        $bonus = max(0.0, $critDamagePercent - 100.0);
+
+        return 100.0 + $bonus * (1 - $resist);
+    }
+
     public static function effectiveCritDamage(int $rawCritDamage): float
     {
         $raw = (float) $rawCritDamage;

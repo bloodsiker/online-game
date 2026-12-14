@@ -71,6 +71,8 @@ final class CharacterStatsViewData
                 'block_flat' => self::value($stats->getBlockFlat()),
                 'block_percent' => self::value($stats->getBlockPercent(), suffix: '%'),
                 'mana_barrier' => self::value($stats->getManaBarrier() > 0 ? min(60, $stats->getManaBarrier()).'%' : ''),
+                'accuracy' => self::value($stats instanceof StatSheet && $stats->accuracy > 0 ? (string) $stats->accuracy : ''),
+                'crit_resist' => self::value($stats instanceof StatSheet && $stats->critResist > 0 ? '−'.$stats->critResist.'%' : ''),
                 'magic_attack' => self::withEffects($stats, 'magic_attack', $stats->getMagicAttack()),
                 'magic_resistance' => self::withEffects($stats, 'magic_resistance', $stats->getMagicResistance()),
                 'magic_critical' => self::withEffects($stats, 'magic_critical', $stats->getMagicCriticalChance(), suffix: '%'),

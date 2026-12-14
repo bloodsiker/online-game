@@ -10,7 +10,10 @@ const status = ref('');
 function applySnapshot(snapshot, message) {
     state.value = snapshot;
     hadFreePoints.value ||= snapshot.allocation.free > 0;
-    document.getElementById('character-stat-mana_barrier').parentElement.hidden = snapshot.values.mana_barrier.text === '';
+    for (const key of ['mana_barrier', 'accuracy', 'crit_resist']) {
+        const row = document.getElementById('character-stat-' + key)?.parentElement;
+        if (row) row.hidden = snapshot.values[key]?.text === '';
+    }
     status.value = message;
     return true;
 }

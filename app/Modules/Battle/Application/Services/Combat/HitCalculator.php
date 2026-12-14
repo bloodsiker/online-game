@@ -69,7 +69,12 @@ readonly class HitCalculator
 
         if ($isCrit) {
             $dto->setCritical(true);
-            $damage = (int) round($damage * $this->effectiveCritDamage($attacker) / 100);
+            $critDamage = $this->effectiveCritDamage($attacker);
+            // Стойкость защитника-игрока срезает надбавку крита
+            if ($defender instanceof StatSheet && $defender->critResist > 0) {
+                $critDamage = PlayerStatFormulas::resistedCritDamage($critDamage, $defender->critResist);
+            }
+            $damage = (int) round($damage * $critDamage / 100);
         }
 
         $armorConstant = self::ARMOR_CONSTANT * self::armorLevelScale($attacker->getLevel(), $defender->getLevel());
@@ -190,7 +195,12 @@ readonly class HitCalculator
      */
     private function isDodge(FightHitInterface $attacker, FightHitInterface $defender): bool
     {
-        $chance = $this->statChance($defender->getDodge(), $attacker->getDodge(), $this->levelScale($attacker, $defender));
+        // Меткость атакующего-игрока вычитается из уворота цели
+        $defenderDodge = $defender->getDodge();
+        if ($attacker instanceof StatSheet && $attacker->accuracy > 0) {
+            $defenderDodge = max(0, $defenderDodge - $attacker->accuracy);
+        }
+        $chance = $this->statChance($defenderDodge, $attacker->getDodge(), $this->levelScale($attacker, $defender));
 
         $reduction = self::DODGE_COUNTER * $this->classShareAboveBaseline($attacker, CombatClass::DODGE->beatenBy());
         $chance *= 1 - $reduction;

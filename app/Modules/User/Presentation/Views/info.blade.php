@@ -9,6 +9,8 @@
     ])
     <style>
         @include('user::partials.info-frame-styles')
+        @include('item::partials.upgrade-slot-styles')
+        @include('item::partials.upgrade-frame-styles')
         .hero-itm { display: block; padding: 0; width: 60px; height: 60px; border: 0; }
         .hero-itm.equipped { background: linear-gradient(0deg, rgb(206, 187, 170), rgb(233, 225, 217)); cursor: pointer; }
         td.item-hero { position: relative; line-height: 0; }
@@ -183,9 +185,16 @@
                                             @php
                                                 $equip = $user->player->playerEquip;
                                                 $emptySlotImage = asset('img/bg/empty_slot.gif');
-                                                $slotAttrs = static fn ($item): string => $item === null
-                                                    ? 'class="item-hero"'
-                                                    : 'class="item-hero" data-id="'.(int) $item->id.'" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)" onclick="window.open(\''.route('items.info', ['id' => $item->id]).'\', \'\', \'width=730,height=550,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no\'); return false;"';
+                                                $slotAttrs = static function ($item): string {
+                                                    if ($item === null) {
+                                                        return 'class="item-hero"';
+                                                    }
+
+                                                    $frame = \App\Modules\Item\Presentation\Services\ItemUpgradeFrame::forLevel((int) $item->upgrade_lvl);
+                                                    $frameAttr = $frame === null ? '' : ' data-upgrade-frame="'.$frame.'"';
+
+                                                    return 'class="item-hero item-upgrade-slot"'.$frameAttr.' data-id="'.(int) $item->id.'" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)" onclick="window.open(\''.route('items.info', ['id' => $item->id]).'\', \'\', \'width=730,height=550,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no\'); return false;"';
+                                                };
                                                 // $placeholder — плейсхолдер пустой ячейки (public/img/bg/slots/empty_slot_{name}.webp).
                                                 $slotImage = static fn ($item, ?string $placeholder = null): string => $item === null
                                                     ? ($placeholder !== null ? asset('img/bg/slots/empty_slot_'.$placeholder.'.webp').'?v='.@filemtime(public_path('img/bg/slots/empty_slot_'.$placeholder.'.webp')) : $emptySlotImage)
@@ -598,7 +607,9 @@
                                     </tbody>
                                 </table>
 
-                                @php($equippedArtifacts = $playerArtifacts->filter(fn ($playerArtifact) => $playerArtifact->item !== null))
+                                @php
+                                    $equippedArtifacts = $playerArtifacts->filter(fn ($playerArtifact) => $playerArtifact->item !== null);
+                                @endphp
                                 @if($equippedArtifacts->isNotEmpty())
                                 <div style="height:10px;font-size:1px;">&nbsp;</div>
 
@@ -624,7 +635,9 @@
                                         <td class="tbl-shp-sides ls">&nbsp;</td>
                                         <td class="tbl-usi_bg" valign="top" align="left" style="padding:3px 0 8px 0;">
                                             @foreach($equippedArtifacts as $playerArtifact)
-                                                <a class="profile-artifact" href="{{ route('items.info', ['id' => $playerArtifact->item->id]) }}"
+                                                @php($upgradeFrame = \App\Modules\Item\Presentation\Services\ItemUpgradeFrame::forLevel((int) $playerArtifact->item->upgrade_lvl))
+                                                <a class="profile-artifact item-upgrade-frame" href="{{ route('items.info', ['id' => $playerArtifact->item->id]) }}"
+                                                   @if($upgradeFrame) data-upgrade-frame="{{ $upgradeFrame }}" @endif
                                                    data-id="{{ $playerArtifact->item->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)"
                                                    onclick="window.open(this.href, '', 'width=730,height=550,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no'); return false;">
                                                     <img src="{{ $playerArtifact->item->itemInfo->image }}" width="60" height="60" alt="{{ $playerArtifact->item->itemInfo->name }}">

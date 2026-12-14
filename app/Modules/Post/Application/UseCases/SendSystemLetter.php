@@ -20,6 +20,26 @@ class SendSystemLetter
      * Приходит без налога и без учёта вместимости ящика; можно вложить деньги
      * и один предмет — игрок заберёт их кнопкой «Забрать».
      */
+    /**
+     * Системное уведомление одному игроку из игровой логики (награды, события): без вложений,
+     * без проверок и без налога. Непрочитанное помечается после коммита внешней транзакции.
+     */
+    public function notify(int $recipientUserId, string $subject, string $text): PostLetter
+    {
+        $letter = PostLetter::create([
+            'sender_user_id' => null,
+            'recipient_user_id' => $recipientUserId,
+            'subject' => mb_substr(trim($subject), 0, 64),
+            'text' => trim($text),
+            'money' => 0,
+            'share_item_id' => null,
+            'item_amount' => 1,
+        ]);
+        DB::afterCommit(fn () => $this->unreadState->markUnread($recipientUserId));
+
+        return $letter;
+    }
+
     public function execute(string $nick, string $subject, string $text, int $money, ?int $shareItemId, int $itemAmount, bool $toAll): PostActionResultDTO
     {
         $subject = trim($subject);

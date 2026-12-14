@@ -86,13 +86,14 @@
         @forelse($monsters as $monster)
             @php
                 $mapNames = $monster->locations->pluck('map.name')->filter()->unique()->values();
+                $portrait = $monster->thumbnail ?: $monster->image;
             @endphp
             <a class="library-bestiary-card {{ $monster->is_boss ? 'library-bestiary-card--boss' : '' }}"
                href="{{ route('info.monster.catalog', ['id' => $monster->id]) }}"
                data-library-info-popup>
                 <span class="library-bestiary-card__portrait">
-                    @if($monster->image)
-                        <img src="{{ asset($monster->image) }}" alt="{{ $monster->name }}">
+                    @if($portrait)
+                        <img src="{{ asset($portrait) }}" alt="{{ $monster->name }}">
                     @else
                         <span class="library-bestiary-card__empty">?</span>
                     @endif

@@ -13,6 +13,8 @@ use App\Modules\Dungeon\Infrastructure\Persistence\Models\Dungeon;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
+use App\Modules\Post\Application\UseCases\SendSystemLetter;
+use App\Modules\Post\Infrastructure\Persistence\Models\PostLetter;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Schema\Blueprint;
@@ -221,8 +223,29 @@ class EndlessDungeonTest extends TestCase
         $this->backpack->shouldReceive('addItemByShareItem')->once()
             ->withArgs(fn (User $user, $item, int $amount): bool => $user->id === 2 && $amount === 2);
 
+        // Копия уведомления о награде приходит на почту — по письму на каждого призёра, на его языке.
+        // Язык письма берётся из настроек игрока; без записи — язык по умолчанию (ru).
+        Schema::create('user_game_settings', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id')->unique();
+            $table->json('settings')->nullable();
+            $table->timestamps();
+        });
+        $letters = [];
+        $mail = Mockery::mock(SendSystemLetter::class);
+        $mail->shouldReceive('notify')->andReturnUsing(function (int $userId, string $subject, string $text) use (&$letters) {
+            $letters[] = [$userId, $subject, $text];
+
+            return new PostLetter;
+        });
+        $this->app->instance(SendSystemLetter::class, $mail);
+
         $this->assertSame(2, app(GrantDungeonWeeklyRewards::class)->execute($now));
         $this->assertSame(0, app(GrantDungeonWeeklyRewards::class)->execute($now), 'повторный запуск ничего не выдаёт');
+
+        $this->assertSame([1, 2], array_column($letters, 0));
+        $this->assertStringContainsString('1 место', $letters[0][2]);
+        $this->assertStringContainsString('×3', $letters[0][2]);
 
         $this->assertDatabaseHas('users', ['id' => 1, 'diamond' => 105]);
         $this->assertDatabaseHas('users', ['id' => 2, 'diamond' => 103]);

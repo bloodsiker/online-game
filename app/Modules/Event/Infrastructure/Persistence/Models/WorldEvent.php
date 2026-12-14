@@ -26,13 +26,15 @@ final class WorldEvent extends Model
 
     protected $fillable = [
         'title', 'description', 'objective_type', 'image', 'map_id', 'influence_map_id', 'share_item_id', 'monster_id', 'influence_name', 'next_start_at',
-        'repeat_interval_minutes', 'duration_minutes', 'global_limit', 'player_limit',
+        'repeat_interval_minutes', 'repeat_interval_max_minutes', 'duration_minutes', 'global_limit', 'player_limit',
         'spawn_limit', 'respawn_seconds', 'item_lifetime_minutes', 'influence_per_item',
         'is_active',
     ];
 
     protected $casts = [
         'next_start_at' => 'datetime',
+        'repeat_interval_minutes' => 'integer',
+        'repeat_interval_max_minutes' => 'integer',
         'is_active' => 'boolean',
         'objective_type' => WorldEventObjectiveType::class,
     ];
@@ -59,9 +61,15 @@ final class WorldEvent extends Model
 
     public function scheduleNextStartAfter(Carbon $finishedAt): void
     {
-        $this->next_start_at = $this->repeat_interval_minutes === null
-            ? null
-            : $finishedAt->copy()->addMinutes((int) $this->repeat_interval_minutes);
+        $minimum = $this->repeat_interval_minutes;
+        if ($minimum === null) {
+            $this->next_start_at = null;
+
+            return;
+        }
+
+        $maximum = max($minimum, $this->repeat_interval_max_minutes ?? $minimum);
+        $this->next_start_at = $finishedAt->copy()->addMinutes(random_int($minimum, $maximum));
     }
 
     public function item(): BelongsTo

@@ -125,7 +125,21 @@
 <hr><h4>Расписание</h4>
 <div class="row">
     <div class="col-md-4"><div class="form-group mb-3"><label>Первый / следующий запуск</label><input type="datetime-local" class="form-control" name="next_start_at" value="{{ old('next_start_at', $event?->next_start_at?->format('Y-m-d\TH:i')) }}"><small>Пусто — только ручной запуск</small></div></div>
-    <div class="col-md-4"><div class="form-group mb-3"><label>Повторять каждые, минут</label><input type="number" min="1" class="form-control" name="repeat_interval_minutes" value="{{ old('repeat_interval_minutes', $event?->repeat_interval_minutes) }}"><small>Пусто — одноразовое событие</small></div></div>
+    <div class="col-md-4">
+        <div class="form-group mb-3">
+            <div class="row">
+                <div class="col-6">
+                    <label for="world-event-repeat-min">Повтор через, от (мин.)</label>
+                    <input id="world-event-repeat-min" type="number" min="1" max="525600" class="form-control" name="repeat_interval_minutes" value="{{ old('repeat_interval_minutes', $event?->repeat_interval_minutes) }}">
+                </div>
+                <div class="col-6">
+                    <label for="world-event-repeat-max">До (мин.)</label>
+                    <input id="world-event-repeat-max" type="number" min="1" max="525600" class="form-control" name="repeat_interval_max_minutes" value="{{ old('repeat_interval_max_minutes', $event?->repeat_interval_max_minutes) }}">
+                </div>
+            </div>
+            <small>После завершения задержка выбирается случайно. Только «от» задаёт фиксированный интервал. Оба поля пусты — без повтора.</small>
+        </div>
+    </div>
     <div class="col-md-4"><div class="form-group mb-3"><label>Продолжительность, минут</label><input type="number" min="1" class="form-control" name="duration_minutes" required value="{{ old('duration_minutes', $event?->duration_minutes ?? 60) }}"></div></div>
 </div>
 @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif

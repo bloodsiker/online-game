@@ -75,6 +75,7 @@
 
 .backpack-item .bpdig {
     position: absolute;
+    z-index: 2;
     left: 0;
     bottom: 0;
 }
@@ -181,6 +182,7 @@
 
 .equipped-item .item-put-off {
     display: block;
+    z-index: 2;
     visibility: visible;
     opacity: 0;
     cursor: pointer;

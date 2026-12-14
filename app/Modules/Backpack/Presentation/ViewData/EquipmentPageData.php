@@ -7,6 +7,7 @@ namespace App\Modules\Backpack\Presentation\ViewData;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
+use App\Modules\Item\Presentation\Services\ItemUpgradeFrame;
 use App\Modules\Player\Application\ItemTooltip\PlayerInjuryTooltipStrategy;
 use App\Modules\Player\Domain\Services\PlayerInjuryService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -75,6 +76,7 @@ final class EquipmentPageData
             'id' => $item->id,
             'name' => $item->itemInfo->name,
             'image' => $item->itemInfo->image,
+            'upgradeFrame' => ItemUpgradeFrame::forLevel((int) $item->upgrade_lvl),
             'removeUrl' => $mirror ? null : route('items.put_off', $item->id),
         ];
     }

@@ -64,6 +64,9 @@ class UpgradeItemRarity
                 return new BlacksmithActionResultDTO(false, 'Недостаточно монет для апгрейда.');
             }
 
+            // Улучшается одна штука: из стопки отделяем её в свою ячейку, остальные остаются прежними.
+            $slot = $this->detachOne($slot);
+
             foreach ($source->rarityUpgradeMaterials as $material) {
                 $excludeBackpackId = $material->id === $source->id ? $slot->id : null;
                 if ($this->availableMaterialCount($user, $material->id, $excludeBackpackId) < (int) $material->pivot->count) {
@@ -83,6 +86,7 @@ class UpgradeItemRarity
             $item = Item::query()->whereKey($slot->item_id)->lockForUpdate()->firstOrFail();
             $item->share_item_id = $target->id;
             $item->save();
+            $this->mergeIntoExistingStack($user, $slot, $item, $target);
             $this->transferUseLimit((int) $user->player_id, $source, $target);
 
             return new BlacksmithActionResultDTO(true, sprintf('Апгрейд выполнен: «%s».', $target->name), true);
@@ -113,6 +117,56 @@ class UpgradeItemRarity
             ['player_id' => $playerId, 'share_item_use_limit_id' => $target->useLimit->id],
             ['period_started_at' => $state->period_started_at, 'uses_count' => $state->uses_count],
         );
+    }
+
+    /**
+     * Стопка (count > 1) делит один items.id на все штуки: апгрейд такого предмета
+     * перекрашивал всю стопку. Отделяем одну штуку в новый предмет и ячейку.
+     */
+    private function detachOne(Backpack $slot): Backpack
+    {
+        if ((int) $slot->count <= 1) {
+            return $slot;
+        }
+
+        $slot->decrement('count');
+
+        $item = $slot->item->replicate();
+        $item->save();
+
+        $single = Backpack::create([
+            'user_id' => $slot->user_id,
+            'item_id' => $item->id,
+            'count' => 1,
+        ]);
+        $single->setRelation('item', $item);
+
+        return $single;
+    }
+
+    /** Стопочный результат кладём в уже имеющуюся стопку того же предмета. */
+    private function mergeIntoExistingStack(User $user, Backpack $slot, Item $item, ShareItem $target): void
+    {
+        if (! $target->is_stackable) {
+            return;
+        }
+
+        $stack = Backpack::query()
+            ->where('backpacks.user_id', $user->id)
+            ->where('backpacks.equipped', false)
+            ->whereKeyNot($slot->id)
+            ->whereHas('item', fn ($query) => $query->where('share_item_id', $target->id))
+            ->lockForUpdate()
+            ->first();
+        if ($stack === null) {
+            return;
+        }
+
+        $stack->increment('count', (int) $slot->count);
+        $slot->delete();
+        if (! $this->isItemReferencedElsewhere((int) $item->id)) {
+            $item->delete();
+        }
     }
 
     private function availableMaterialCount(User $user, int $shareItemId, ?int $excludeBackpackId = null): int

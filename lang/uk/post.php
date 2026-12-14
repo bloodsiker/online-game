@@ -15,4 +15,8 @@ return [
     'answered' => 'Відповідь отримано',
     'empty' => 'Ви ще не зверталися до адміністрації.',
     'hint' => 'Лист отримає адміністрація гри. Нік одержувача вказувати не потрібно. Надсилання безкоштовне, без вкладень.',
+    'dungeon_weekly_reward_subject' => '🏆 Нагорода рейтингу «:dungeon»',
+    'dungeon_weekly_reward_text' => "🏆 Рейтинг «:dungeon» за минулий тиждень: :place місце (поверх :wave).\nНагорода: :prize.\n\nНагороду вже зараховано: діаманти — на рахунок, предмети — до рюкзака.",
+    'dungeon_weekly_reward_diamond' => ':diamond діамантів',
+    'dungeon_weekly_reward_item' => 'і :item ×:amount',
 ];

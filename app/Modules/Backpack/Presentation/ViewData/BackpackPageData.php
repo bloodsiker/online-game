@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Backpack\Presentation\ViewData;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
+use App\Modules\Item\Presentation\Services\ItemUpgradeFrame;
 use App\Modules\Share\Domain\Enums\ShareItemType as Type;
 
 final class BackpackPageData
@@ -101,6 +102,7 @@ final class BackpackPageData
             'name' => $type === Type::TREASURE_MAP ? $item->getName() : $share->name,
             'image' => asset($share->image),
             'count' => (int) $entry->count,
+            'upgradeFrame' => ItemUpgradeFrame::forLevel((int) $item->upgrade_lvl),
             'actions' => $actions,
             'useMode' => match (true) {
                 $type === Type::HOLIDAY_GIFT => 'holidayGift',

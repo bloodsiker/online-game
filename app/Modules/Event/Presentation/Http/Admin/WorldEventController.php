@@ -184,7 +184,8 @@ final class WorldEventController extends Controller
                 Rule::exists('locations', 'id')->where('map_id', $mapId),
             ],
             'next_start_at' => ['nullable', 'date'],
-            'repeat_interval_minutes' => ['nullable', 'integer', 'min:1'],
+            'repeat_interval_minutes' => ['required_with:repeat_interval_max_minutes', 'nullable', 'integer', 'min:1', 'max:525600'],
+            'repeat_interval_max_minutes' => ['nullable', 'integer', 'min:1', 'max:525600', 'gte:repeat_interval_minutes'],
             'duration_minutes' => ['required', 'integer', 'min:1'],
             'stages' => ['required', 'array', 'min:1', 'max:20'],
             'stages.*.id' => ['nullable', 'integer'],
@@ -205,7 +206,14 @@ final class WorldEventController extends Controller
             'stages.*.targets.*.monster_id' => ['nullable', 'integer', 'exists:monsters,id'],
             'stages.*.targets.*.spawn_weight' => ['required', 'integer', 'min:1', 'max:10000'],
             'stages.*.targets.*.max_active' => ['nullable', 'integer', 'min:1'],
+        ], [
+            'repeat_interval_minutes.required_with' => 'Укажите минимальный интервал повтора.',
+            'repeat_interval_max_minutes.gte' => 'Максимальный интервал должен быть не меньше минимального.',
         ]);
+
+        if (array_key_exists('repeat_interval_minutes', $data)) {
+            $data['repeat_interval_max_minutes'] ??= null;
+        }
 
         foreach ($data['stages'] as $index => &$stage) {
             $stageTitleRu = $stage['title'];

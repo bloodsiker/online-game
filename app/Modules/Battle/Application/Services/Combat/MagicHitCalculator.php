@@ -6,6 +6,7 @@ namespace App\Modules\Battle\Application\Services\Combat;
 
 use App\Modules\Battle\Application\DTOs\FightHitDTO;
 use App\Modules\Battle\Domain\Contracts\FightHitInterface;
+use App\Modules\Player\Domain\DTO\StatSheet;
 use App\Modules\Player\Domain\Services\PlayerStatFormulas;
 
 /**
@@ -69,7 +70,12 @@ readonly class MagicHitCalculator
             && random_int(1, 10000) <= (int) round($magicCritChance * 100);
         if ($isCrit) {
             $dto->setCritical(true);
-            $rawDamage = (int) round($rawDamage * PlayerStatFormulas::effectiveCritDamage($attacker->getMagicCritDamage()) / 100);
+            $critDamage = PlayerStatFormulas::effectiveCritDamage($attacker->getMagicCritDamage());
+            // Стойкость защитника-игрока срезает надбавку и магического крита
+            if ($defender instanceof StatSheet && $defender->critResist > 0) {
+                $critDamage = PlayerStatFormulas::resistedCritDamage($critDamage, $defender->critResist);
+            }
+            $rawDamage = (int) round($rawDamage * $critDamage / 100);
         }
 
         $final = max(1, (int) round($rawDamage * $damageMultiplier));

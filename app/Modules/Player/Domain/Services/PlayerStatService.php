@@ -157,6 +157,9 @@ class PlayerStatService
             'block_percent' => 0.0,
             // Магический барьер — целиком от предметов (щит мага): % физического урона, уходящий в ману
             'mana_barrier' => 0.0,
+            // Меткость и стойкость к критам — только с экипировки
+            'accuracy' => 0.0,
+            'crit_resist' => 0.0,
         ];
         $derivedBase = $makeDerived($primary);
 
@@ -249,6 +252,8 @@ class PlayerStatService
         $sheet->blockFlat = $computed['block_flat'];
         $sheet->blockPercent = $computed['block_percent'];
         $sheet->manaBarrier = (int) $computed['mana_barrier'];
+        $sheet->accuracy = max(0, (int) $computed['accuracy']);
+        $sheet->critResist = min(PlayerStatFormulas::CRIT_RESIST_CAP, max(0, (int) $computed['crit_resist']));
         $sheet->level = max(1, (int) $player->lvl);
         $sheet->combatClass = $this->determineCombatClass($player);
         $sheet->weatherChanceFactor = $player->user_id !== null
@@ -493,6 +498,8 @@ class PlayerStatService
             ShareItemStatType::BLOCK_FLAT => 'block_flat',
             ShareItemStatType::BLOCK_PERCENT => 'block_percent',
             ShareItemStatType::MANA_BARRIER => 'mana_barrier',
+            ShareItemStatType::ACCURACY => 'accuracy',
+            ShareItemStatType::CRIT_RESIST => 'crit_resist',
             default => null,
         };
     }

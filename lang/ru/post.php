@@ -15,4 +15,8 @@ return [
     'answered' => 'Ответ получен',
     'empty' => 'Вы ещё не обращались к администрации.',
     'hint' => 'Письмо получит администрация игры. Ник получателя указывать не нужно. Отправка бесплатна, без вложений.',
+    'dungeon_weekly_reward_subject' => '🏆 Награда рейтинга «:dungeon»',
+    'dungeon_weekly_reward_text' => "🏆 Рейтинг «:dungeon» за прошлую неделю: :place место (этаж :wave).\nНаграда: :prize.\n\nНаграда уже зачислена: бриллианты — на счёт, предметы — в рюкзак.",
+    'dungeon_weekly_reward_diamond' => ':diamond бриллиантов',
+    'dungeon_weekly_reward_item' => 'и :item ×:amount',
 ];

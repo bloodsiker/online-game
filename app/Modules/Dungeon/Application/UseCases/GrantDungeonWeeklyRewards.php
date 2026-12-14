@@ -12,6 +12,8 @@ use App\Modules\Dungeon\Domain\Contracts\DungeonRecordRepository;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\Dungeon;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonRecord;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonWeeklyReward;
+use App\Modules\Post\Application\UseCases\SendSystemLetter;
+use App\Modules\User\Application\Services\GameSettingsService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +29,8 @@ final readonly class GrantDungeonWeeklyRewards
         private DungeonRewardService $rewardService,
         private BackpackService $backpackService,
         private ChatService $chatService,
+        private SendSystemLetter $systemLetter,
+        private GameSettingsService $gameSettings,
     ) {}
 
     /** Возвращает число выданных призов. */
@@ -71,6 +75,27 @@ final readonly class GrantDungeonWeeklyRewards
         return $granted;
     }
 
+    /** Копия уведомления о награде на почту — на языке игрока, обычным текстом (письма не рендерят разметку). */
+    private function sendLetter(User $user, Dungeon $dungeon, DungeonWeeklyReward $reward, int $place, int $wave, bool $withItem): void
+    {
+        $locale = $this->gameSettings->get((int) $user->id)['language'] ?? 'ru';
+        $locale = in_array($locale, ['ru', 'uk'], true) ? $locale : 'ru';
+        $dungeonName = (string) $dungeon->getTranslation('name', $locale);
+        $prize = __('post.dungeon_weekly_reward_diamond', ['diamond' => (int) $reward->diamond], $locale);
+        if ($withItem) {
+            $prize .= ' '.__('post.dungeon_weekly_reward_item', [
+                'item' => (string) $reward->shareItem->getTranslation('name', $locale),
+                'amount' => (int) $reward->amount,
+            ], $locale);
+        }
+
+        $this->systemLetter->notify(
+            (int) $user->id,
+            __('post.dungeon_weekly_reward_subject', ['dungeon' => $dungeonName], $locale),
+            __('post.dungeon_weekly_reward_text', ['dungeon' => $dungeonName, 'place' => $place, 'wave' => $wave, 'prize' => $prize], $locale),
+        );
+    }
+
     private function grant(Dungeon $dungeon, DungeonRecord $record, DungeonWeeklyReward $reward, int $place): bool
     {
         return DB::transaction(function () use ($dungeon, $record, $reward, $place): bool {
@@ -97,6 +122,7 @@ final readonly class GrantDungeonWeeklyRewards
                 'amount' => (int) $reward->amount,
             ]);
             DB::afterCommit(fn () => $this->chatService->sendSystemToUser($user, $message));
+            $this->sendLetter($user, $dungeon, $reward, $place, (int) $locked->best_wave, $withItem);
 
             return true;
         });

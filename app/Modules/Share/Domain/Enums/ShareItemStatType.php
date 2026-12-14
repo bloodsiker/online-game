@@ -28,6 +28,10 @@ enum ShareItemStatType: string
     case BLOCK_FLAT = 'block_flat';
     case BLOCK_PERCENT = 'block_percent';
     case MANA_BARRIER = 'mana_barrier';
+    /** Меткость: вычитается из уворота цели (в единицах уворота), сама уворот не даёт. */
+    case ACCURACY = 'accuracy';
+    /** Стойкость: −N% к силе входящих критов (физических и магических), потолок — PlayerStatFormulas::CRIT_RESIST_CAP. */
+    case CRIT_RESIST = 'crit_resist';
 
     public function label(): string
     {
@@ -54,6 +58,8 @@ enum ShareItemStatType: string
             self::BLOCK_FLAT => __('Блок щитом (фикс.)'),
             self::BLOCK_PERCENT => __('Блок щитом, %'),
             self::MANA_BARRIER => __('Магический барьер, %'),
+            self::ACCURACY => __('Меткость'),
+            self::CRIT_RESIST => __('Стойкость к критам, %'),
         };
     }
 }

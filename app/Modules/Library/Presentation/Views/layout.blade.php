@@ -343,10 +343,10 @@
                             <a class="b-aside__impo-link library-header-menu-link" href="{{ route('forum.index') }}"><span>{{ __('library.forum') }}</span></a>
                         </li>
                         <li class="b-nav-lvl-1__menu-item" style="list-style-type:none">
-                            <a class="b-aside__impo-link library-header-menu-link" href="#"><span>Телеграм</span></a>
+                            <a class="b-aside__impo-link library-header-menu-link" href="{{ config('game.telegram_channel') }}" target="_blank" rel="noopener noreferrer"><span>{{ __('homepage.telegram') }}</span></a>
                         </li>
                         <li class="b-nav-lvl-1__menu-item" style="list-style-type:none">
-                            <a class="b-aside__impo-link library-header-menu-link" href="#"><span>{{ __('library.contacts') }}</span></a>
+                            <a class="b-aside__impo-link library-header-menu-link" href="{{ route('contacts') }}"><span>{{ __('library.contacts') }}</span></a>
                         </li>
                     </ul>
                 </div>

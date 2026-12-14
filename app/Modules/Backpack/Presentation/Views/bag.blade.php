@@ -8,6 +8,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ __("Игра") }}</title>
     <style>
+        @include('item::partials.upgrade-frame-styles')
         *{
             font-size: 11px;
         }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Referral\Infrastructure\Persistence;
 
+use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Item\Domain\Services\InstantItemRewardService;
-use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Referral\Domain\Contracts\ReferralRewardIssuer;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\User\Domain\Services\WalletBalanceLimits;
@@ -49,13 +49,11 @@ final class EloquentReferralRewardIssuer implements ReferralRewardIssuer
             return;
         }
 
-        $item = new Item;
-        $item->share_item_id = $shareItemId;
-        $item->save();
+        if ($shareItem === null) {
+            throw new \RuntimeException('Предмет реферальной награды не найден.');
+        }
 
-        $user->backpack()->attach($item->id, [
-            'equipped' => false,
-            'count' => $count,
-        ]);
+        // Стакающиеся предметы докладываются в уже имеющуюся стопку, остальные — по одному в ячейку.
+        app(BackpackService::class)->giveItemsByShareItem($user, $shareItem, $count);
     }
 }

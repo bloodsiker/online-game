@@ -87,6 +87,12 @@ class StatSheet implements FightHitInterface
     /** Магический барьер: % входящего физического урона, который поглощает мана (см. MonsterAttackService) */
     public int $manaBarrier = 0;
 
+    /** Меткость: вычитается из уворота цели при расчёте шанса уворота (см. HitCalculator::isDodge) */
+    public int $accuracy = 0;
+
+    /** Стойкость: −% к силе входящих критов, уже с потолком (см. PlayerStatFormulas::resistedCritDamage) */
+    public int $critResist = 0;
+
     public CombatClass $combatClass = CombatClass::TANK;
 
     /** @var StatModifier[] */

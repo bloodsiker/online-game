@@ -365,6 +365,22 @@ final class WorldEventServiceTest extends TestCase
         $this->assertStringNotContainsString('Осталось собрать', $html);
     }
 
+    public function test_next_start_is_within_the_configured_interval_after_finish(): void
+    {
+        Carbon::setTestNow('2026-09-20 12:00:00');
+        $event = WorldEvent::query()->findOrFail(1);
+        $event->update(['repeat_interval_minutes' => 240, 'repeat_interval_max_minutes' => 360]);
+        $lifecycle = app(WorldEventLifecycleService::class);
+        $run = $lifecycle->start($event->id, now());
+
+        $finishedAt = now()->addMinutes(20);
+        $lifecycle->finish($run->id, now: $finishedAt);
+        $nextStart = $event->fresh()->next_start_at;
+
+        $this->assertGreaterThanOrEqual(240, $finishedAt->diffInMinutes($nextStart));
+        $this->assertLessThanOrEqual(360, $finishedAt->diffInMinutes($nextStart));
+    }
+
     public function test_player_can_add_and_remove_event_from_favorites(): void
     {
         $user = (new User)->forceFill(['id' => 1, 'active_login_token' => 'event-favorites-test', 'email_verified_at' => now()]);
@@ -580,6 +596,7 @@ final class WorldEventServiceTest extends TestCase
             $table->unsignedBigInteger('monster_id')->nullable();
             $table->timestamp('next_start_at')->nullable();
             $table->unsignedInteger('repeat_interval_minutes')->nullable();
+            $table->unsignedInteger('repeat_interval_max_minutes')->nullable();
             $table->unsignedInteger('duration_minutes');
             $table->unsignedInteger('global_limit');
             $table->unsignedInteger('player_limit');

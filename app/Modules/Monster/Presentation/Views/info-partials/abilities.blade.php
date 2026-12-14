@@ -16,7 +16,7 @@
     </tr>
     <tr>
         <td class="tbl-usi_left">&nbsp;</td>
-        <td class="tbl-usi_bg" valign="top" style="padding:6px 4px;">
+        <td class="tbl-usi_bg" valign="top" style="padding: 6px {{ $kind === 'skill' ? 1 : 4 }}px;">
             <div class="monster-abilities-grid">
                 @foreach($abilities as $ability)
                     @php

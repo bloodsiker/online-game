@@ -32,7 +32,8 @@ onUnmounted(() => sortable?.destroy());
 
 <template>
     <ul ref="list" class="lscroll backpack_list connected-sortable">
-        <li v-for="item in items" :key="item.backpackId" class="item" :data-backpack-id="item.backpackId">
+        <li v-for="item in items" :key="item.backpackId" class="item item-upgrade-frame" :data-backpack-id="item.backpackId"
+            :data-upgrade-frame="item.upgradeFrame">
             <button type="button" class="backpack-item" :data-id="item.id" :aria-label="item.name" :disabled="busy"
                     @click.stop="$emit('select', item, $event)" @contextmenu.prevent.stop="$emit('select', item, $event)"
                     @mouseenter="showTooltip" @mouseleave="hideTooltip">

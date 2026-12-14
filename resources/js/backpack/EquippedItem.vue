@@ -26,7 +26,7 @@ const timer = computed(() => {
         <img v-if="injury.image" :src="injury.image" class="injury-bandage__image" :alt="injury.name">
         <span class="injury-bandage__timer">{{ timer }}</span>
     </span>
-    <div v-else-if="item" class="equipped-item" :data-id="item.id"
+    <div v-else-if="item" class="equipped-item item-upgrade-slot" :data-id="item.id" :data-upgrade-frame="item.upgradeFrame"
          @mouseenter="showTooltip" @mouseleave="hideTooltip">
         <img :src="item.image" :alt="item.name" class="hero-itm equipped-item__image"
              :class="{ 'equipped-item__image--mirror': !item.removeUrl }">
