@@ -88,9 +88,9 @@
                     @foreach([
                         'global_limit' => ['Общая цель', 100], 'player_limit' => ['Лимит игрока', 5],
                         'spawn_limit' => ['Одновременно на карте', 10], 'respawn_seconds' => ['Респавн, секунд', 60],
-                        'item_lifetime_minutes' => ['Срок жизни предмета, минут', 1440], 'influence_per_item' => ['Влияние за цель', 1],
+                        'item_lifetime_minutes' => ['Срок жизни предмета после события, мин (0 — удалить сразу)', 1440], 'influence_per_item' => ['Влияние за цель', 1],
                     ] as $field => [$label, $default])
-                        <div class="col-md-2"><div class="form-group"><label>{{ $label }}</label><input type="number" min="{{ $field === 'influence_per_item' ? 0 : 1 }}" class="form-control" name="stages[{{ $index }}][{{ $field }}]" required value="{{ $stage[$field] ?? $default }}"></div></div>
+                        <div class="col-md-2"><div class="form-group"><label>{{ $label }}</label><input type="number" min="{{ in_array($field, ['influence_per_item', 'item_lifetime_minutes'], true) ? 0 : 1 }}" class="form-control" name="stages[{{ $index }}][{{ $field }}]" required value="{{ $stage[$field] ?? $default }}"></div></div>
                     @endforeach
                 </div>
             </div>
@@ -112,8 +112,8 @@
                 @include('event::admin.world-events._target-row', ['stageIndex' => '__INDEX__', 'targetIndex' => 0, 'target' => []])
             </div>
             <div class="row">
-                @foreach(['global_limit' => ['Общая цель', 100], 'player_limit' => ['Лимит игрока', 5], 'spawn_limit' => ['Одновременно на карте', 10], 'respawn_seconds' => ['Респавн, секунд', 60], 'item_lifetime_minutes' => ['Срок жизни предмета, минут', 1440], 'influence_per_item' => ['Влияние за цель', 1]] as $field => [$label, $default])
-                    <div class="col-md-2"><div class="form-group"><label>{{ $label }}</label><input type="number" min="{{ $field === 'influence_per_item' ? 0 : 1 }}" class="form-control" name="stages[__INDEX__][{{ $field }}]" required value="{{ $default }}"></div></div>
+                @foreach(['global_limit' => ['Общая цель', 100], 'player_limit' => ['Лимит игрока', 5], 'spawn_limit' => ['Одновременно на карте', 10], 'respawn_seconds' => ['Респавн, секунд', 60], 'item_lifetime_minutes' => ['Срок жизни предмета после события, мин (0 — удалить сразу)', 1440], 'influence_per_item' => ['Влияние за цель', 1]] as $field => [$label, $default])
+                    <div class="col-md-2"><div class="form-group"><label>{{ $label }}</label><input type="number" min="{{ in_array($field, ['influence_per_item', 'item_lifetime_minutes'], true) ? 0 : 1 }}" class="form-control" name="stages[__INDEX__][{{ $field }}]" required value="{{ $default }}"></div></div>
                 @endforeach
             </div>
         </div>

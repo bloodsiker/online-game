@@ -110,6 +110,7 @@ final class WorldEventProgressService
                 $run->next_spawn_at = null;
                 $event->scheduleNextStartAfter($finishedAt);
                 $event->save();
+                $this->lifecycleService->shortenCollectedItemLifetime($run, $finishedAt);
             } else {
                 $run->current_stage_id = $nextStage->id;
                 $run->collected_count = 0;
@@ -141,7 +142,7 @@ final class WorldEventProgressService
             influenceAwarded: $influence,
             mapInfluence: $influenceResult->total,
             targetExpiresAt: $objectiveType === WorldEventObjectiveType::COLLECT
-                ? $run->ends_at->copy()->addMinutes((int) $stage->item_lifetime_minutes)
+                ? ($run->finished_at ?? $run->ends_at)->copy()->addMinutes((int) $stage->item_lifetime_minutes)
                 : null,
             stageAdvanced: $stageAdvanced,
             nextStageTitle: $nextStage?->title,

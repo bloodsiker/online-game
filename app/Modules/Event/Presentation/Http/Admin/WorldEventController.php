@@ -198,7 +198,7 @@ final class WorldEventController extends Controller
             'stages.*.player_limit' => ['required', 'integer', 'min:1'],
             'stages.*.spawn_limit' => ['required', 'integer', 'min:1'],
             'stages.*.respawn_seconds' => ['required', 'integer', 'min:60'],
-            'stages.*.item_lifetime_minutes' => ['required', 'integer', 'min:1'],
+            'stages.*.item_lifetime_minutes' => ['required', 'integer', 'min:0'],
             'stages.*.influence_per_item' => ['required', 'integer', 'min:0'],
             'stages.*.targets' => ['required', 'array', 'min:1', 'max:20'],
             'stages.*.targets.*.id' => ['nullable', 'integer'],

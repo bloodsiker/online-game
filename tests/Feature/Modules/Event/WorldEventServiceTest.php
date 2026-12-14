@@ -20,6 +20,7 @@ use App\Modules\Event\Domain\Services\WorldEventProgressService;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEvent;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEventRun;
 use App\Modules\Influence\Domain\Events\MapInfluenceAwarded;
+use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemOnLocation;
 use App\Modules\Location\Application\DTOs\TakeLocationItemDTO;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
@@ -200,6 +201,66 @@ final class WorldEventServiceTest extends TestCase
         );
         Event::assertDispatchedTimes(MapInfluenceAwarded::class, 1);
         Event::assertDispatched(MapInfluenceAwarded::class, fn ($event): bool => $event->playerProgress === 1 && $event->playerLimit === 1 && $event->total === 4);
+    }
+
+    public function test_zero_item_lifetime_makes_collected_item_expire_when_event_ends(): void
+    {
+        Carbon::setTestNow('2026-09-20 12:00:00');
+        DB::table('world_event_stages')->where('id', 1)->update(['item_lifetime_minutes' => 0]);
+        $run = app(WorldEventLifecycleService::class)->start(1, now());
+        $slot = ItemOnLocation::query()->where('world_event_run_id', $run->id)->firstOrFail();
+        $item = $slot->item;
+
+        DB::transaction(fn () => app(WorldEventCollectionService::class)->collect($this->collector(), $slot));
+
+        $this->assertSame('2026-09-20 13:00:00', $item->fresh()->expires_at->format('Y-m-d H:i:s'));
+    }
+
+    public function test_cancelling_event_early_moves_collected_item_expiry_to_actual_end(): void
+    {
+        Carbon::setTestNow('2026-09-20 12:00:00');
+        $service = app(WorldEventLifecycleService::class);
+        $run = $service->start(1, now());
+        $slot = ItemOnLocation::query()->where('world_event_run_id', $run->id)->firstOrFail();
+        $item = $slot->item;
+        DB::transaction(fn () => app(WorldEventCollectionService::class)->collect($this->collector(), $slot));
+        $slot->delete(); // подобран в рюкзак — с земли ушёл
+        $foreign = Item::query()->create(['share_item_id' => 20]);
+        $foreign->forceFill(['expires_at' => '2026-09-20 18:00:00'])->save();
+
+        Carbon::setTestNow('2026-09-20 12:20:00');
+        $service->finish($run->id, WorldEventRun::STATUS_CANCELLED, now());
+
+        // 12:20 + 120 мин срока этапа вместо 13:00 + 120. Чужой предмет с другим сроком не трогаем.
+        $this->assertSame('2026-09-20 14:20:00', $item->fresh()->expires_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-09-20 18:00:00', $foreign->fresh()->expires_at->format('Y-m-d H:i:s'));
+    }
+
+    public function test_reaching_global_goal_with_zero_lifetime_expires_items_at_completion(): void
+    {
+        Carbon::setTestNow('2026-09-20 12:00:00');
+        DB::table('world_event_stages')->where('id', 1)->update(['item_lifetime_minutes' => 0, 'global_limit' => 2, 'player_limit' => 5, 'spawn_limit' => 2]);
+        $run = app(WorldEventLifecycleService::class)->start(1, now());
+        $slots = ItemOnLocation::query()->where('world_event_run_id', $run->id)->get();
+        $first = $slots[0]->item;
+        $second = $slots[1]->item;
+
+        DB::transaction(fn () => app(WorldEventCollectionService::class)->collect($this->collector(), $slots[0]));
+        Carbon::setTestNow('2026-09-20 12:10:00');
+        DB::transaction(fn () => app(WorldEventCollectionService::class)->collect($this->collector(), $slots[1]));
+
+        $this->assertSame(WorldEventRun::STATUS_COMPLETED, $run->fresh()->status);
+        $this->assertSame('2026-09-20 12:10:00', $first->fresh()->expires_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-09-20 12:10:00', $second->fresh()->expires_at->format('Y-m-d H:i:s'));
+    }
+
+    private function collector(): User
+    {
+        $user = new User;
+        $user->id = 1;
+        $user->exists = true;
+
+        return $user;
     }
 
     public function test_kill_event_spawns_monsters_and_credits_only_supplied_killer(): void

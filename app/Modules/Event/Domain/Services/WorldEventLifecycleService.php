@@ -8,6 +8,7 @@ use App\Modules\Event\Domain\Enums\WorldEventObjectiveType;
 use App\Modules\Event\Domain\Events\WorldEventStarted;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEvent;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEventRun;
+use App\Modules\Event\Infrastructure\Persistence\Models\WorldEventStage;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEventStageTarget;
 use App\Modules\Item\Domain\Enums\LocationItemInteractionType;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
@@ -130,8 +131,49 @@ final class WorldEventLifecycleService
             $event->save();
 
             $run->update(['status' => $status, 'finished_at' => $finishedAt, 'next_spawn_at' => null]);
+            $this->shortenCollectedItemLifetime($run, $finishedAt);
             $this->cleanupTargets($run->id);
         });
+    }
+
+    /**
+     * Событие закончилось раньше плана (общая цель собрана, остановлено из админки) — собранные предметы
+     * живут «срок жизни этапа» от фактического конца, а не от планового. При сроке 0 они исчезают
+     * со следующей очисткой. Предметы забега узнаём по сроку, выставленному при сборе: плановый конец + срок этапа.
+     */
+    public function shortenCollectedItemLifetime(WorldEventRun $run, Carbon $finishedAt): int
+    {
+        if ($run->ends_at === null || $finishedAt->gte($run->ends_at)) {
+            return 0;
+        }
+
+        $updated = 0;
+        $stages = WorldEventStage::query()
+            ->where('world_event_id', $run->world_event_id)
+            ->where('objective_type', WorldEventObjectiveType::COLLECT)
+            ->with('allTargets')
+            ->get();
+
+        foreach ($stages as $stage) {
+            $shareItemIds = $stage->allTargets->pluck('share_item_id')
+                ->push($stage->share_item_id)
+                ->filter()
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+            if ($shareItemIds === []) {
+                continue;
+            }
+
+            $lifetime = max(0, (int) $stage->item_lifetime_minutes);
+            $updated += Item::query()
+                ->whereIn('share_item_id', $shareItemIds)
+                ->where('expires_at', $run->ends_at->copy()->addMinutes($lifetime))
+                ->update(['expires_at' => $finishedAt->copy()->addMinutes($lifetime)]);
+        }
+
+        return $updated;
     }
 
     public function deleteExpiredInventoryItems(Carbon $now): int
