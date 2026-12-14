@@ -111,6 +111,15 @@ final readonly class PlayerMovementService
             return MoveResultDTO::blocked((string) $trap->message());
         }
 
+        // Ловушка не пустила (пелена): героя выбрасывает в другую локацию или он остаётся на месте.
+        if ($trap->stopped) {
+            if ($trap->redirectLocationId === null || ! $this->applyMove($user, $trap->redirectLocationId)) {
+                return MoveResultDTO::blocked((string) $trap->message());
+            }
+
+            return MoveResultDTO::success(speedModifier: $speedModifier, notice: $trap->message());
+        }
+
         if (! $this->applyMove($user, $location->$direction)) {
             return MoveResultDTO::blocked(__('Нельзя покинуть локацию во время боя.'));
         }

@@ -7,6 +7,7 @@ namespace App\Modules\Location\Application\Services;
 use App\Modules\Location\Domain\Traps\CrossingTrap;
 use App\Modules\Location\Domain\Traps\TrapOutcome;
 use App\Modules\Location\Domain\Traps\TrapType;
+use App\Modules\Location\Domain\Traps\VeilTrap;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationTrap;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
@@ -15,6 +16,7 @@ final class TrapService
     /** Ключ `location_traps.type` => класс обработчика. Новый тип ловушки регистрируется здесь. */
     private const TYPES = [
         'crossing' => CrossingTrap::class,
+        'veil' => VeilTrap::class,
     ];
 
     /** @return array<string, TrapType> ключ типа => обработчик (для админки) */
@@ -54,6 +56,9 @@ final class TrapService
 
             if ($outcome->died) {
                 return new TrapOutcome($messages, died: true);
+            }
+            if ($outcome->stopped) {
+                return new TrapOutcome($messages, stopped: true, redirectLocationId: $outcome->redirectLocationId);
             }
         }
 
