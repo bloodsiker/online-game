@@ -120,6 +120,7 @@ final class TreasureHunterNpcTest extends TestCase
         $service->shouldReceive('getAvailableFeatQuest')->andReturnNull();
         $progress = \Mockery::mock(QuestProgressService::class);
         $progress->shouldReceive('progressTalk')->twice()->with($player, 5);
+        $progress->shouldReceive('syncBackpackItemObjectives')->twice()->with($player);
         $influence = new MapInfluenceRequirementService;
         $page = (new GetNpcPage($repository, $service, $progress, $influence))->execute($user, 5);
         $this->assertSame([1, 3], $page->reputationShops->pluck('id')->all());

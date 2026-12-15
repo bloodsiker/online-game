@@ -187,6 +187,7 @@ class QuestController extends Controller
         }
 
         // --- PERSONAL QUEST ---
+        $this->questProgressService->syncBackpackItemObjectives($player);
         $questPlayer = QuestPlayer::where('player_id', $player->id)
             ->where('quest_id', $quest->id)
             ->where('status', QuestPlayerStatus::IN_PROGRESS)
@@ -637,17 +638,8 @@ class QuestController extends Controller
             }
         }
 
-        // Item-gate objectives (type=collect, target_type=item)
-        // не имеют живого триггера прогресса после взятия квеста: их amount замораживается
-        // в момент take() и никогда не пересчитывается заново. Если пустить игрока без всех
-        // предметов на руках, квест станет НАВСЕГДА невыполнимым, даже когда предметы появятся
-        // позже — поэтому просто не даём взять квест, пока не собрано всё нужное.
+        // Цели «принести предмет» засчитываются по рюкзаку (syncBackpackItemObjectives) — брать квест можно с пустыми руками.
         $itemGate = $this->questProgressService->resolveItemGate($user, $quest);
-        $missingItemGate = $itemGate->missingDescription();
-        if ($missingItemGate !== null) {
-            return redirect()->route('npc', ['id' => $npcId])
-                ->with('quest_error', "Для взятия этого квеста нужно уже иметь при себе: {$missingItemGate}.");
-        }
 
         DB::transaction(function () use ($player, $user, $quest, $itemGate, &$existingQuestPlayer) {
             $firstStage = $quest->firstStage();

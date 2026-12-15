@@ -32,6 +32,7 @@ class GetNpcPage
         // Визит на страницу НПС — единственный доступный триггер для целей type=talk
         // (в отличие от kill/collect, у которых триггер — бой). См. QuestProgressService::progressTalk.
         $this->questProgressService->progressTalk($player, $npc->id);
+        $this->questProgressService->syncBackpackItemObjectives($player);
 
         $questStates = $this->readRepository->getPlayerQuestStateGroups($player->id);
         $completedQuestIds = $questStates['completed'];

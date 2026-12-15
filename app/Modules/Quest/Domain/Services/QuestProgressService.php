@@ -61,6 +61,39 @@ class QuestProgressService
     }
 
     /**
+     * Цели «принести предмет» (collect + target_type=item) засчитываются по тому, что сейчас лежит
+     * в рюкзаке: квест можно взять с пустыми руками, а прогресс подтягивается при каждом визите
+     * к НПС / в журнал и перед сдачей. Сами предметы забираются при сдаче (QuestInventoryService).
+     */
+    public function syncBackpackItemObjectives(Player $player): void
+    {
+        [$questPlayers, $progressByQuestPlayer, $objectivesMap] = $this->loadPersonalProgress($player);
+        $tracked = [];
+        foreach ($questPlayers as $questPlayer) {
+            foreach ($progressByQuestPlayer[$questPlayer->id] ?? [] as $playerObj) {
+                $qo = $objectivesMap[$questPlayer->quest_id][$playerObj->quest_objective_id] ?? null;
+                if ($qo?->type === 'collect' && $qo->target_type === 'item' && $qo->share_item_id) {
+                    $tracked[] = [$playerObj, $qo];
+                }
+            }
+        }
+        if ($tracked === []) {
+            return;
+        }
+
+        $counts = $this->backpackService->countByShareItemIds(
+            $player->user,
+            array_values(array_unique(array_map(static fn (array $pair): int => (int) $pair[1]->share_item_id, $tracked))),
+        );
+        foreach ($tracked as [$playerObj, $qo]) {
+            $amount = min((int) $qo->required_amount, $counts[(int) $qo->share_item_id] ?? 0);
+            if ((int) $playerObj->amount !== $amount) {
+                $playerObj->newQuery()->whereKey($playerObj->getKey())->update(['amount' => $amount]);
+            }
+        }
+    }
+
+    /**
      * @return list<string> One-time messages for the caller to display.
      */
     public function progressKillAndCollect(Player $player, MonsterOnLocation $locationMonster): array

@@ -9,6 +9,7 @@ use App\Modules\Quest\Application\Services\QuestActionTransaction;
 use App\Modules\Quest\Application\Services\QuestInventoryService;
 use App\Modules\Quest\Application\Services\QuestRewardService;
 use App\Modules\Quest\Domain\Enums\QuestPlayerStatus;
+use App\Modules\Quest\Domain\Services\QuestProgressService;
 use App\Modules\Quest\Domain\Services\QuestStageRuntimeService;
 use App\Modules\Quest\Infrastructure\Persistence\Models\Quest;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestClanProgress;
@@ -25,6 +26,7 @@ class CompleteQuest
         private readonly QuestRewardService $rewards,
         private readonly BackpackService $backpack,
         private readonly QuestStageRuntimeService $stages,
+        private readonly QuestProgressService $progress,
     ) {}
 
     /** True: advanced a stage. False: completed the quest. All effects share one transaction. */
@@ -32,6 +34,9 @@ class CompleteQuest
     {
         return $this->transaction->run($user, $quest, function (User $user) use ($quest, $progressId, $revision): bool {
             $quest = Quest::findOrFail($quest->id);
+            if (! $quest->isClan() && $user->player !== null) {
+                $this->progress->syncBackpackItemObjectives($user->player);
+            }
             $query = $quest->isClan()
                 ? QuestClanProgress::where('clan_id', $user->clanMembership->clan_id)
                 : QuestPlayer::where('player_id', $user->player_id);

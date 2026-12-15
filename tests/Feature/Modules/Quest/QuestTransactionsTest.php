@@ -7,6 +7,7 @@ namespace Tests\Feature\Modules\Quest;
 use App\Modules\Npc\Infrastructure\Persistence\Models\Npc;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Quest\Application\UseCases\CompleteQuest;
+use App\Modules\Quest\Domain\Services\QuestDefinitionsCache;
 use App\Modules\Quest\Infrastructure\Persistence\Models\Quest;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestPlayer;
 use App\Modules\Quest\Presentation\Http\QuestController;
@@ -195,6 +196,24 @@ class QuestTransactionsTest extends TestCase
         DB::table('backpacks')->insert(['user_id' => 1, 'item_id' => 2, 'count' => 2]);
         $this->complete(Quest::findOrFail(1));
         $this->assertSame(3, (int) DB::table('backpacks')->sum('count'));
+    }
+
+    public function test_backpack_item_objective_counts_items_picked_up_before_or_after_taking(): void
+    {
+        $quest = $this->seedQuestFixture();
+        DB::table('quest_objectives')->where('id', 1)->update(['type' => 'collect', 'target_type' => 'item', 'target_id' => 0, 'share_item_id' => 1, 'required_amount' => 12]);
+        QuestDefinitionsCache::flush();
+        try {
+            $this->complete($quest);
+            $this->fail('Quest completed without enough items.');
+        } catch (ValidationException) {
+        }
+
+        DB::table('items')->insert(['id' => 2, 'share_item_id' => 1]);
+        DB::table('backpacks')->insert(['user_id' => 1, 'item_id' => 2, 'count' => 2]);
+        $this->assertFalse($this->complete(Quest::findOrFail(1)));
+        $this->assertDatabaseHas('quest_players', ['id' => 1, 'status' => 'completed']);
+        $this->assertSame(2, (int) DB::table('backpacks')->sum('count'));
     }
 
     public function test_waiting_stage_rejects_early_request_without_resetting_timer(): void
