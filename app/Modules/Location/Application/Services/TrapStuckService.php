@@ -35,6 +35,17 @@ final class TrapStuckService
         return str_replace(':seconds', (string) $left, (string) $state['message']);
     }
 
+    /** Момент (unix ms), до которого герой увяз, или null — для полосы задержки в hero-фрейме. */
+    public function stuckUntilMs(User $user): ?int
+    {
+        $state = Cache::get($this->key($user));
+        if (! is_array($state) || (int) $state['until'] <= now()->getTimestamp()) {
+            return null;
+        }
+
+        return (int) $state['until'] * 1000;
+    }
+
     public function release(User $user): void
     {
         Cache::forget($this->key($user));

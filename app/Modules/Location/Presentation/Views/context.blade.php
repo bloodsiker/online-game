@@ -1,6 +1,10 @@
 <div class="center">
     <b><a href="" class="location-name">{{ $page->name }}</a></b> @include('weather::label', ['locationId' => $page->locationId]) <span>({{ $page->locationId }})</span>
 </div>
+@php($trapStuckUntil = auth()->check() ? app(\App\Modules\Location\Application\Services\TrapStuckService::class)->stuckUntilMs(auth()->user()) : null)
+@if($trapStuckUntil !== null)
+    <span hidden data-trap-stuck-until="{{ $trapStuckUntil }}"></span>
+@endif
 
 @if($resumableTrade !== null)
     <div id="location-trade-return" class="center" style="margin:8px 0;" data-expires-at="{{ $resumableTrade->expires_at->toIso8601String() }}">

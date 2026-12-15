@@ -12,6 +12,13 @@ export function updateContext(html, arrivalUrl) {
     parent.moveCooldownDuration = Number(weather?.dataset.locationCooldown) || null;
     window.WeatherFx?.start(weather?.dataset.weatherEffect || null);
 
+    // Увязание в трясине: герой не может уйти, пока не истечёт — полоса задержки показывает оставшееся время.
+    const stuckUntil = Number(context.querySelector('[data-trap-stuck-until]')?.dataset.trapStuckUntil) || 0;
+    const stuckLeft = stuckUntil - Date.now();
+    if (stuckLeft > 0) {
+        parent.startCooldown?.(stuckLeft);
+    }
+
     const trade = context.querySelector('#location-trade-return');
     const tradeTimer = trade
         ? setTimeout(() => trade.remove(), Math.max(0, Date.parse(trade.dataset.expiresAt) - Date.now()))

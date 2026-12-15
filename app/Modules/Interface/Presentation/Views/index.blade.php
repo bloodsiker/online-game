@@ -2085,6 +2085,10 @@
 
         if (!cooldownBar) return console.error('Не знайдено елемент cooldownBar');
 
+        // Новая задержка заменяет текущую: таймеры прежней (например, короткой от клика по переходу,
+        // который закончился увязанием в трясине) уже не снимают блокировку.
+        const generation = parent.cooldownGeneration = (parent.cooldownGeneration || 0) + 1;
+
         parent.isCooldown = true;
         parent.window.dispatchEvent(new CustomEvent('cooldown:start'));
 
@@ -2093,11 +2097,13 @@
         cooldownBar.style.width = '0%';
 
         setTimeout(() => {
+            if (generation !== parent.cooldownGeneration) return;
             cooldownBar.style.transition = `width ${duration}ms linear`;
             cooldownBar.classList.add('filling');
             cooldownBar.style.width = '100%';
 
             setTimeout(() => {
+                if (generation !== parent.cooldownGeneration) return;
                 parent.isCooldown = false;
                 parent.window.dispatchEvent(new CustomEvent('cooldown:end'));
 

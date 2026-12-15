@@ -246,10 +246,12 @@ final class LocationTrapZonesTest extends TestCase
         $this->assertSame(850, $this->hp());
         $this->assertStringContainsString('20', (string) $outcome->message());
         $this->assertSame('Увязли ещё на 20 сек.', $stuck->blockMessage($user));
+        $this->assertSame(Carbon::parse('2026-12-15 12:00:20')->getTimestamp() * 1000, $stuck->stuckUntilMs($user));
         Carbon::setTestNow('2026-12-15 12:00:15');
         $this->assertSame('Увязли ещё на 5 сек.', $stuck->blockMessage($user));
         Carbon::setTestNow('2026-12-15 12:00:21');
         $this->assertNull($stuck->blockMessage($user));
+        $this->assertNull($stuck->stuckUntilMs($user));
     }
 
     public function test_veil_is_ignored_as_a_zone_trap(): void
