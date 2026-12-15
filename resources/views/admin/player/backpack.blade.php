@@ -34,20 +34,22 @@
                                             @forelse($backpack as $slot)
                                                 @php
                                                     $shareItem = $slot->item?->itemInfo;
+                                                    $upgradeLevel = (int) ($slot->item?->upgrade_lvl ?? 0);
+                                                    $itemName = $shareItem?->name.($upgradeLevel > 0 ? ' +'.$upgradeLevel : '');
                                                     $itemUrl = $shareItem ? route('admin.item.info', ['item' => $shareItem->id]) : null;
                                                 @endphp
                                                 <tr style="vertical-align: middle" @if($slot->equipped) class="table-success" @endif>
                                                     <td>{{ $slot->id }}</td>
                                                     <td>
                                                         @if($shareItem?->image)
-                                                            <a href="{{ $itemUrl }}" target="_blank" rel="noopener" aria-label="Открыть «{{ $shareItem->name }}» в новой вкладке">
+                                                            <a href="{{ $itemUrl }}" target="_blank" rel="noopener" aria-label="Открыть «{{ $itemName }}» в новой вкладке">
                                                                 <img src="{{ $shareItem->image }}" style="width:36px" alt="">
                                                             </a>
                                                         @endif
                                                     </td>
                                                     <td>
                                                         @if($shareItem)
-                                                            <a href="{{ $itemUrl }}" target="_blank" rel="noopener">{{ $shareItem->name }}</a>
+                                                            <a href="{{ $itemUrl }}" target="_blank" rel="noopener">{{ $itemName }}</a>
                                                         @else
                                                             —
                                                         @endif
