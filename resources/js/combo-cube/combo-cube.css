@@ -43,12 +43,16 @@
 .combo-cube__dialog::backdrop { background: transparent; }
 .combo-cube__dialog .popup_global_title { box-sizing: content-box; margin: 0; overflow: hidden; font-size: 13px; line-height: 14px; white-space: nowrap; text-overflow: ellipsis; }
 .combo-cube__dialog .popup_global_content { padding: 10px 6px 4px; }
-.combo-cube__dialog-item { display: flex; align-items: center; gap: 10px; }
+.combo-cube__dialog-item { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .combo-cube__dialog-item img { flex-shrink: 0; width: 60px; height: 60px; object-fit: contain; }
 .combo-cube__dialog-item b { color: #762911; font-size: 12px; }
+.combo-cube__dialog .popup_global_close_btn { z-index: 1; padding: 0; border: 0; background-color: transparent; }
 .combo-cube__dialog-label { display: block; margin: 12px 0 6px; font-weight: bold; text-align: center; }
 .combo-cube__dialog-quantity { display: flex; align-items: center; justify-content: center; gap: 4px; }
-.combo-cube__dialog-quantity input { box-sizing: border-box; width: 64px; height: 22px; border: 1px solid #a8693f; border-radius: 2px; background: #fffbe8; color: #461c0b; font: bold 12px Tahoma, sans-serif; text-align: center; }
+.combo-cube .combo-cube__dialog-input { width: 72px; }
+.combo-cube .combo-cube__dialog-input .ff__input-wrap-input { margin: 0 4px; }
+.combo-cube .combo-cube__dialog-input input { top: 4px; font-weight: bold; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.combo-cube .combo-cube__dialog-input input::-webkit-outer-spin-button, .combo-cube .combo-cube__dialog-input input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
 .combo-cube__dialog-total { margin: 0 4px 0 2px; white-space: nowrap; color: #765236; font-weight: bold; }
 /* Маленькие кнопки окна количества — как вкладки рюкзака (btn-*.gif). */
 .combo-cube__step { display: inline-grid; grid-template-columns: 19px auto 19px; height: 21px; padding: 0; border: 0; background: none; color: #f5f4bf; font: bold 11px/17px Tahoma, sans-serif; cursor: pointer; }

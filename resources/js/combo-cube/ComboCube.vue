@@ -263,13 +263,17 @@ onBeforeUnmount(() => observer?.disconnect());
             <form v-if="picking" class="popup_global_container" @submit.prevent="confirmPick">
                 <div class="popup-top-left"><div class="popup-top-right"><div class="popup-top-center">
                     <h1 id="combo-cube-dialog-title" class="popup_global_title">{{ labels.add_title }}</h1>
-                </div></div></div>
+                </div></div>
+                    <button type="button" class="popup_global_close_btn" :aria-label="labels.close" :title="labels.close" @click="quantityDialog.close()"></button>
+                </div>
                 <div class="popup-left-center"><div class="popup-right-center"><div class="popup_global_content">
                     <div class="combo-cube__dialog-item"><img :src="picking.image" alt=""><b>{{ picking.name }}</b></div>
                     <label class="combo-cube__dialog-label" for="combo-cube-quantity">{{ labels.how_many }}</label>
                     <div class="combo-cube__dialog-quantity">
                         <button type="button" class="combo-cube__step" :disabled="pickCount <= 1" :aria-label="'−1'" @click="pickCount--"><span>−</span></button>
-                        <input id="combo-cube-quantity" v-model.number="pickCount" type="number" min="1" :max="picking.count" required autofocus>
+                        <div class="ff__input-wrap combo-cube__dialog-input"><div class="ff__input-wrap-inner"><div class="ff__input-wrap-input">
+                            <input id="combo-cube-quantity" v-model.number="pickCount" type="number" min="1" :max="picking.count" required autofocus>
+                        </div></div></div>
                         <button type="button" class="combo-cube__step" :disabled="pickCount >= picking.count" :aria-label="'+1'" @click="pickCount++"><span>+</span></button>
                         <span class="combo-cube__dialog-total">/ {{ picking.count }}</span>
                         <button type="button" class="combo-cube__step" @click="pickCount = picking.count"><span>{{ labels.all }}</span></button>
