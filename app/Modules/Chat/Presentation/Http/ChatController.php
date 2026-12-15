@@ -25,6 +25,8 @@ use Illuminate\View\View;
 
 class ChatController extends Controller
 {
+    private const INITIAL_HISTORY_LIMIT = 50;
+
     public function __construct(
         private readonly SendMessage $sendMessage,
         private readonly GetMessages $getMessages,
@@ -47,7 +49,7 @@ class ChatController extends Controller
     {
         $channel = $this->availableChannel($request);
         $user = auth()->user();
-        $messages = $this->getMessages->execute($user, $channel);
+        $messages = $this->getMessages->execute($user, $channel, limit: self::INITIAL_HISTORY_LIMIT);
         $party = $this->partyRepository->findActiveByUser((int) $user->id);
 
         return view('chat::chat', [
@@ -186,7 +188,7 @@ class ChatController extends Controller
         $user = auth()->user();
         $afterId = $request->query('after_id');
         $afterId = is_numeric($afterId) ? max(0, (int) $afterId) : null;
-        $messages = $this->getMessages->execute($user, $channel, $afterId, $afterId === null ? 30 : 100);
+        $messages = $this->getMessages->execute($user, $channel, $afterId, $afterId > 0 ? 100 : self::INITIAL_HISTORY_LIMIT);
 
         return response()->json($messages);
     }

@@ -56,40 +56,58 @@ final readonly class ComboCube
             }
             ksort($ingredients);
 
-            $recipe = ItemAssembly::query()
+            $matches = ItemAssembly::query()
                 ->where('type', AssemblyType::COMBO_CUBE->value)
                 ->where('is_active', true)
                 ->whereHas('components', fn (Builder $query) => $query->whereKey(array_key_first($ingredients)))
                 ->with('components')
                 ->get()
-                ->filter(fn (ItemAssembly $candidate): bool => $this->matches($candidate->components, $ingredients));
-            if ($recipe->count() !== 1) {
-                $this->reject($recipe->isEmpty() ? 'combo-cube.no_match' : 'combo-cube.ambiguous');
+                ->mapWithKeys(fn (ItemAssembly $candidate): array => [
+                    $candidate->id => $this->setCount($candidate->components, $ingredients),
+                ])->filter();
+            $exact = $matches->filter(fn (int $sets): bool => $sets === 1);
+            if ($exact->isNotEmpty()) {
+                $matches = $exact;
+            }
+            if ($matches->count() !== 1) {
+                $this->reject($matches->isEmpty() ? 'combo-cube.no_match' : 'combo-cube.ambiguous');
             }
 
-            $assembly = ItemAssembly::query()->whereKey($recipe->first()->id)
+            $assembly = ItemAssembly::query()->whereKey($matches->keys()->first())
                 ->where('type', AssemblyType::COMBO_CUBE->value)->where('is_active', true)->sharedLock()->first();
-            if ($assembly === null || ! $this->matches($assembly->components()->sharedLock()->get(), $ingredients)) {
+            $sets = $matches->first();
+            if ($assembly === null || $this->setCount($assembly->components()->sharedLock()->get(), $ingredients) !== $sets) {
                 $this->reject('combo-cube.no_match');
             }
             $rewards = $assembly->rewards()->sharedLock()->get();
             if (! $this->rewardsValid($assembly->result_mode, $rewards)) {
                 $this->reject('combo-cube.no_match');
             }
-            $reward = $assembly->result_mode === AssemblyResultMode::RANDOM
-                ? WeightedRewardPicker::pick($rewards)
-                : $rewards->first();
-
             foreach ($slots as $slot) {
                 if (! $this->backpack->removeItem($owner, (int) $slot->item_id, (int) $quantities[$slot->id])) {
                     $this->reject('combo-cube.unavailable');
                 }
             }
-            $count = (int) $reward->pivot->count;
-            $created = $this->backpack->giveItemsByShareItem($owner, $reward, $count);
+            $amounts = [];
+            if ($rewards->count() === 1) {
+                $reward = $rewards->first();
+                $amounts[$reward->id] = $sets * (int) $reward->pivot->count;
+            } else {
+                for ($set = 0; $set < $sets; $set++) {
+                    $reward = WeightedRewardPicker::pick($rewards);
+                    $amounts[$reward->id] = ($amounts[$reward->id] ?? 0) + (int) $reward->pivot->count;
+                }
+            }
 
-            return ['name' => $reward->name, 'image' => $reward->image, 'count' => $count,
-                'url' => route('items.info', $created[0]->item_id)];
+            $received = [];
+            foreach ($amounts as $id => $count) {
+                $reward = $rewards->find($id);
+                $created = $this->backpack->giveItemsByShareItem($owner, $reward, $count);
+                $received[] = ['name' => $reward->name, 'image' => $reward->image, 'count' => $count,
+                    'url' => route('items.info', $created[0]->item_id)];
+            }
+
+            return $received[0] + ['rewards' => $received];
         }, attempts: 3);
     }
 
@@ -156,10 +174,26 @@ final readonly class ComboCube
             || ($mode === AssemblyResultMode::RANDOM && $item->pivot->weight < 1));
     }
 
-    private function matches(Collection $components, array $ingredients): bool
+    private function setCount(Collection $components, array $ingredients): int
     {
-        return $components->mapWithKeys(fn ($item) => [$item->id => (int) $item->pivot->count])
-            ->sortKeys()->all() === $ingredients;
+        if ($components->count() !== count($ingredients)) {
+            return 0;
+        }
+        $sets = null;
+        foreach ($components as $component) {
+            $required = (int) $component->pivot->count;
+            $provided = $ingredients[$component->id] ?? 0;
+            if ($required < 1 || $provided < $required || $provided % $required !== 0) {
+                return 0;
+            }
+            $multiple = intdiv($provided, $required);
+            if ($sets !== null && $multiple !== $sets) {
+                return 0;
+            }
+            $sets = $multiple;
+        }
+
+        return $sets ?? 0;
     }
 
     private function ingredients(User $user): Builder

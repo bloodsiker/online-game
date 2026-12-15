@@ -42,6 +42,11 @@ function put(item, count) {
 // Стопку из нескольких штук добавляем через маленькое окно «сколько положить», одиночный предмет — сразу.
 async function add(item) {
     if (!canAdd(item)) return;
+    if (!recipes.value.some(recipe => recipe.components.some(component => component.shareItemId === item.shareItemId))) {
+        window.hideItemTooltip?.();
+        error.value = labels.not_in_recipe;
+        return;
+    }
     if (item.count <= 1) return put(item, 1);
     window.hideItemTooltip?.();
     picking.value = item;
@@ -288,7 +293,7 @@ onBeforeUnmount(() => observer?.disconnect());
         </dialog>
         <p v-if="error" class="combo-cube__error" role="alert">{{ error }}</p>
         <div v-if="result" class="combo-cube__result" role="status">
-            <b>{{ labels.received }} {{ result.name }} ×{{ result.count }}</b>
+            <b>{{ labels.received }} {{ (result.rewards ?? [result]).map(item => item.name + ' ×' + item.count).join(', ') }}</b>
         </div>
     </div>
 </template>

@@ -184,6 +184,25 @@ final class ItemAssemblyTest extends TestCase
         $this->assertSame(2, Item::query()->where('share_item_id', 201)->count());
     }
 
+    public function test_cube_exchanges_ten_ingredients_for_two_sets_of_five(): void
+    {
+        DB::table('share_items')->insert(['id' => 300, 'type' => 'combo_cube', 'name' => json_encode(['ru' => 'Куб'])]);
+        DB::table('items')->insert(['id' => 300, 'share_item_id' => 300]);
+        DB::table('backpacks')->insert(['user_id' => 1, 'item_id' => 300, 'count' => 1]);
+        $this->createAssembly([
+            'type' => 'combo_cube', 'result_mode' => 'fixed',
+            'components' => [['share_item_id' => 101, 'count' => 5]],
+            'rewards' => [['share_item_id' => 201, 'count' => 2]],
+        ]);
+        $stack = DB::table('backpacks')->where('item_id', 101);
+        $stack->update(['count' => 12]);
+        $reward = app(ComboCube::class)->transform(auth()->user(), 300, [['id' => $stack->value('id'), 'count' => 10]]);
+
+        $this->assertEquals(2, $stack->value('count'));
+        $this->assertSame(4, $reward['count']);
+        $this->assertSame(4, Item::query()->where('share_item_id', 201)->count());
+    }
+
     public function test_cube_lists_recipes_with_owned_ingredient_counts(): void
     {
         DB::table('share_items')->insert(['id' => 300, 'type' => 'combo_cube', 'name' => json_encode(['ru' => 'Куб'])]);
