@@ -246,6 +246,7 @@ Route::get('/location-traps', [LocationTrapController::class, 'list'])->name('lo
 Route::match(['GET', 'POST'], '/location-trap/create', [LocationTrapController::class, 'create'])->name('location-trap.create');
 Route::match(['GET', 'POST'], '/location-trap/{locationTrap}', [LocationTrapController::class, 'info'])->name('location-trap.info');
 Route::get('/location-trap/{locationTrap}/delete', [LocationTrapController::class, 'delete'])->name('location-trap.delete');
+Route::post('/location-trap/{locationTrap}/rotate', [LocationTrapController::class, 'rotate'])->name('location-trap.rotate');
 
 Route::match(['GET', 'POST'], '/action/create', [ActionController::class, 'create'])->name('action.create');
 Route::match(['GET', 'POST'], '/action/{action}', [ActionController::class, 'info'])->name('action.info');

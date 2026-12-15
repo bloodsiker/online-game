@@ -16,6 +16,7 @@ use App\Modules\Event\Domain\Services\WorldEventLifecycleService;
 use App\Modules\Festival\Application\Services\FestivalLifecycleService;
 use App\Modules\Interface\Application\UseCases\ProcessDuePlayerStates;
 use App\Modules\ItemSpawn\Application\Services\MapItemSpawner;
+use App\Modules\Location\Application\Services\TrapHotspotRotator;
 use App\Modules\Monster\Application\Services\MonsterMovementService;
 use App\Modules\Monster\Application\UseCases\PruneDeadMonsterSpawns;
 use App\Modules\Npc\Application\Services\NpcMovementService;
@@ -67,6 +68,8 @@ class ScheduledTaskRegistry
 
     public const SPAWN_MAP_ITEMS = 'locations.spawn_items';
 
+    public const ROTATE_TRAP_HOTSPOTS = 'locations.rotate_trap_hotspots';
+
     public const PROCESS_FESTIVAL = 'festival.process';
 
     public const WAREHOUSE_DELIVERIES = 'warehouses.deliveries';
@@ -113,6 +116,13 @@ class ScheduledTaskRegistry
                 key: self::MOVE_NPCS,
                 name: 'Автоматическое перемещение NPC',
                 description: 'Перемещает активных NPC по выбранной карте или списку локаций с индивидуальным интервалом.',
+                defaultFrequency: ScheduledTaskFrequency::EVERY_MINUTE,
+                allowedFrequencies: [ScheduledTaskFrequency::EVERY_MINUTE],
+            ),
+            self::ROTATE_TRAP_HOTSPOTS => new ScheduledTaskDefinition(
+                key: self::ROTATE_TRAP_HOTSPOTS,
+                name: 'Блуждающие ловушки: смена очагов',
+                description: 'Ловушки в режиме «блуждающие очаги» (трясина и т.п.) по своему таймеру переносятся на новые случайные локации зоны.',
                 defaultFrequency: ScheduledTaskFrequency::EVERY_MINUTE,
                 allowedFrequencies: [ScheduledTaskFrequency::EVERY_MINUTE],
             ),
@@ -289,6 +299,7 @@ class ScheduledTaskRegistry
             self::MOVE_NPCS => sprintf('Перемещено NPC: %d.', $this->npcMovementService->moveDue(now())),
             self::MOVE_MONSTERS => sprintf('Перемещено боссов: %d.', $this->monsterMovementService->moveDue(now())),
             self::RESPAWN_BOSSES => sprintf('Возрождено боссов: %d.', $this->bossRespawnService->respawnDueWorldBosses()),
+            self::ROTATE_TRAP_HOTSPOTS => sprintf('Сменили очаги ловушек: %d.', app(TrapHotspotRotator::class)->tick(now())),
             self::SPAWN_MAP_ITEMS => sprintf('Появилось предметов на картах: %d.', $this->mapItemSpawner->tick()),
             self::PROCESS_FESTIVAL => $this->processFestival(),
             self::WEATHER_TICK => sprintf('Погода сменилась на картах: %d.', $this->weatherService->tick()),

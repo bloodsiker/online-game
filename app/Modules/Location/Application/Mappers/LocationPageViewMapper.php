@@ -14,9 +14,9 @@ use App\Modules\Location\Application\DTOs\LocationPageDTO;
 use App\Modules\Location\Application\DTOs\LocationPlayerFrameDTO;
 use App\Modules\Location\Application\DTOs\LocationStructureActionDTO;
 use App\Modules\Location\Application\DTOs\LocationStructureDTO;
+use App\Modules\Location\Application\Services\TrapService;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationGate;
-use App\Modules\Location\Infrastructure\Persistence\Models\LocationTrap;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Player\Domain\DTO\StatSheet;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -27,30 +27,6 @@ use Illuminate\Support\Facades\Storage;
 class LocationPageViewMapper
 {
     public function __construct(private readonly MapInfluenceRequirementService $influenceRequirements) {}
-
-    /**
-     * Предупреждения ловушек этой локации (config.warning / warning_uk) — выводятся красным под описанием.
-     *
-     * @return list<string>
-     */
-    private function trapWarnings(int $locationId): array
-    {
-        $suffix = app()->getLocale() === 'uk' ? '_uk' : '';
-
-        return LocationTrap::query()
-            ->where('location_id', $locationId)
-            ->where('is_active', true)
-            ->get()
-            ->map(static function (LocationTrap $trap) use ($suffix): string {
-                $text = trim((string) $trap->setting('warning'.$suffix, ''));
-
-                return $text !== '' ? $text : trim((string) $trap->setting('warning', ''));
-            })
-            ->filter(static fn (string $text): bool => $text !== '')
-            ->unique()
-            ->values()
-            ->all();
-    }
 
     public function map(
         User $user,
@@ -109,7 +85,7 @@ class LocationPageViewMapper
                 level: (int) $user->player->lvl,
             ),
             hasClanMembership: $user->clanMembership !== null,
-            warnings: $this->trapWarnings((int) $location->id),
+            warnings: app(TrapService::class)->warnings($location),
             visualEffect: $location->visual_effect,
         );
     }

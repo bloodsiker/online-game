@@ -7,7 +7,7 @@
 @section('body')
 
     <div class="row">
-        <div class="col-md-6">
+        <div class="col-md-8">
             <section class="card">
                 <div class="card-body">
                     <form action="{{ route('admin.location-trap.create') }}" method="post">

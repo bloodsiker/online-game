@@ -9,6 +9,7 @@ use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
 use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
 use App\Modules\Location\Application\DTOs\MoveResultDTO;
 use App\Modules\Location\Application\Services\TrapService;
+use App\Modules\Location\Application\Services\TrapStuckService;
 use App\Modules\Location\Infrastructure\Persistence\Models\GatheringAttempt;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationGate;
@@ -40,6 +41,11 @@ final readonly class PlayerMovementService
 
         if ($sleepMessage = app(FatigueService::class)->sleepMessage($user->player)) {
             return MoveResultDTO::blocked($sleepMessage);
+        }
+
+        // Трясина: пока герой увяз, уйти с локации нельзя.
+        if ($stuckMessage = app(TrapStuckService::class)->blockMessage($user)) {
+            return MoveResultDTO::blocked($stuckMessage);
         }
 
         $location = $user->currentLocation;
@@ -102,13 +108,7 @@ final readonly class PlayerMovementService
 
         $trap = app(TrapService::class)->onLeave($user, (int) $location->id, $direction, $location->$direction !== null ? (int) $location->$direction : null);
         if ($trap->died) {
-            // Финализатор смерти уже перенёс игрока на точку возрождения карты — подтягиваем свежую локацию.
-            $oldLocationId = (int) $user->location_id;
-            $user->refresh();
-            Cache::forget('who:users_on_location:'.$oldLocationId);
-            Cache::forget('who:users_on_location:'.$user->location_id);
-
-            return MoveResultDTO::blocked((string) $trap->message());
+            return $this->diedOnTrap($user, (string) $trap->message());
         }
 
         // Ловушка не пустила (пелена): героя выбрасывает в другую локацию или он остаётся на месте.
@@ -124,7 +124,25 @@ final readonly class PlayerMovementService
             return MoveResultDTO::blocked(__('Нельзя покинуть локацию во время боя.'));
         }
 
-        return MoveResultDTO::success(speedModifier: $speedModifier, notice: $trap->message());
+        // Зональные ловушки (ядовитая вода, трясина…) срабатывают уже на новой локации.
+        $entered = $destLocation !== null ? app(TrapService::class)->onEnter($user, $destLocation) : null;
+        $notice = implode(' ', array_filter([$trap->message(), $entered?->message()]));
+        if ($entered?->died) {
+            return $this->diedOnTrap($user, $notice);
+        }
+
+        return MoveResultDTO::success(speedModifier: $speedModifier, notice: $notice !== '' ? $notice : null);
+    }
+
+    /** Финализатор смерти уже перенёс игрока на точку возрождения карты — подтягиваем свежую локацию. */
+    private function diedOnTrap(User $user, string $message): MoveResultDTO
+    {
+        $oldLocationId = (int) $user->location_id;
+        $user->refresh();
+        Cache::forget('who:users_on_location:'.$oldLocationId);
+        Cache::forget('who:users_on_location:'.$user->location_id);
+
+        return MoveResultDTO::blocked($message);
     }
 
     private function checkGate(DungeonGate $gate, User $user): ?string

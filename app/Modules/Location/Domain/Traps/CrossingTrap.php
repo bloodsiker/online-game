@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * После каждого провала (если игрок жив) может накладываться яд-эффект: `effect_slug`
  * на `effect_seconds` секунд, каждый тик отнимает `effect_percent` % от максимального HP.
  *
- * config: steps (3), chance (30), damage_percent (50), effect_slug, effect_seconds (60), effect_percent (1),
+ * config: steps (3), chance (30), damage_percent (50) и damage_percent_max (диапазон), effect_slug, effect_seconds (60), effect_percent (1),
  * fall_message / death_message (+ суффикс _uk) — собственные тексты провала и гибели, плейсхолдер :damage.
  */
 final readonly class CrossingTrap implements TrapType
@@ -40,10 +40,9 @@ final readonly class CrossingTrap implements TrapType
     public function configFields(): array
     {
         return [
-            ['key' => 'to_location_id', 'label' => 'Только при переходе в локацию (ID, необязательно)', 'kind' => 'number', 'default' => 0, 'hint' => 'Вектор «эта локация → указанная»: ловушка срабатывает только на этом переходе. 0 — не ограничивать.'],
             ['key' => 'steps', 'label' => 'Шагов (бросков на провал)', 'kind' => 'number', 'default' => 3, 'hint' => 'Каждый шаг — отдельный бросок шанса, провалов может быть до этого числа.'],
             ['key' => 'chance', 'label' => 'Шанс провала на шаге, %', 'kind' => 'number', 'default' => 30],
-            ['key' => 'damage_percent', 'label' => 'Урон за провал, % от макс. HP', 'kind' => 'number', 'default' => 50],
+            ...TrapDamage::fields(50),
             ['key' => 'effect_slug', 'label' => 'Эффект при провале (необязательно)', 'kind' => 'effect', 'default' => '', 'hint' => 'Накладывается после урона, если игрок жив.'],
             ['key' => 'effect_seconds', 'label' => 'Длительность эффекта, сек', 'kind' => 'number', 'default' => 60],
             ['key' => 'effect_percent', 'label' => 'Урон эффекта за тик, % от макс. HP', 'kind' => 'number', 'default' => 1, 'step' => '0.1', 'hint' => 'Только для периодических эффектов (яд, ожог, кровотечение).'],
@@ -56,15 +55,19 @@ final readonly class CrossingTrap implements TrapType
         ];
     }
 
+    public function supportsZones(): bool
+    {
+        return true;
+    }
+
     public function resolve(User $user, LocationTrap $trap): TrapOutcome
     {
         $steps = max(1, (int) $trap->setting('steps', 3));
         $chance = max(0, min(100, (int) $trap->setting('chance', 30)));
-        $percent = max(0, min(100, (int) $trap->setting('damage_percent', 50)));
 
         $player = null;
 
-        $outcome = DB::transaction(function () use ($user, $trap, $steps, $chance, $percent, &$player): TrapOutcome {
+        $outcome = DB::transaction(function () use ($user, $trap, $steps, $chance, &$player): TrapOutcome {
             $player = Player::query()->whereKey($user->player_id)->lockForUpdate()->firstOrFail();
             $player->setRelation('user', $user);
 
@@ -73,7 +76,6 @@ final readonly class CrossingTrap implements TrapType
             }
 
             $hpMax = $this->statService->resolve($player)->getHpMax();
-            $damage = max(1, (int) round($hpMax * $percent / 100));
             $messages = [];
             $died = false;
 
@@ -82,6 +84,7 @@ final readonly class CrossingTrap implements TrapType
                     continue;
                 }
 
+                $damage = TrapDamage::amount($hpMax, TrapDamage::rollPercent($trap, 50));
                 $player->hp_now = max(0, (int) $player->hp_now - $damage);
                 $messages[] = $this->message($trap, 'fall_message', 'Доски с хрустом проламываются под ногами, и вы падаете вниз, ударившись о камни. Получено урона: :damage.', ['damage' => $damage]);
 

@@ -88,6 +88,7 @@ trait CreatesBattleFixture
             $table->timestamp('expires_at');
         });
         (require database_path('migrations/2026_11_27_100000_create_location_traps_table.php'))->up();
+        (require database_path('migrations/2026_12_15_120000_add_zones_to_location_traps.php'))->up();
         Schema::create('monster_active_effects', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('location_monster_id');

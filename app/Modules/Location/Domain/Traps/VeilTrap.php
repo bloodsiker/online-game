@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * пелена отнимает `damage_percent` % максимального HP (может убить) и выбрасывает героя в случайную локацию
  * карты `map_id` (0 — карта, на которой стоит ловушка). С оберегом — проход как обычно.
  *
- * config: to_location_id, key_share_item_id, damage_percent (25), map_id (0),
+ * config: to_location_id (подставляет TrapService из точки), key_share_item_id, damage_percent (25) и damage_percent_max, map_id (0),
  * veil_message / death_message (+ суффикс _uk) — тексты, плейсхолдер :damage.
  */
 final readonly class VeilTrap implements TrapType
@@ -39,9 +39,8 @@ final readonly class VeilTrap implements TrapType
     public function configFields(): array
     {
         return [
-            ['key' => 'to_location_id', 'label' => 'Только при переходе в локацию (ID, необязательно)', 'kind' => 'number', 'default' => 0, 'hint' => 'Вектор «эта локация → указанная». 0 — любой выход в выбранном направлении.'],
             ['key' => 'key_share_item_id', 'label' => 'Оберег — ID предмета в рюкзаке', 'kind' => 'number', 'default' => 0, 'hint' => 'С этим предметом в рюкзаке пелена пропускает. 0 — не пропускает никого.'],
-            ['key' => 'damage_percent', 'label' => 'Урон, % от макс. HP', 'kind' => 'number', 'default' => 25, 'hint' => 'Может убить, если HP меньше урона.'],
+            ...TrapDamage::fields(25),
             ['key' => 'map_id', 'label' => 'Карта для выброса (ID)', 'kind' => 'number', 'default' => 0, 'hint' => '0 — карта локации с ловушкой.'],
             ['key' => 'warning', 'label' => 'Предупреждение на странице локации (RU)', 'kind' => 'text', 'default' => ''],
             ['key' => 'warning_uk', 'label' => 'Предупреждение на странице локации (UK)', 'kind' => 'text', 'default' => ''],
@@ -52,13 +51,19 @@ final readonly class VeilTrap implements TrapType
         ];
     }
 
+    /** Пелена стоит на конкретном переходе и выбрасывает с него — зоной её не поставить. */
+    public function supportsZones(): bool
+    {
+        return false;
+    }
+
     public function resolve(User $user, LocationTrap $trap): TrapOutcome
     {
         if ($this->hasCharm($user, $trap)) {
             return TrapOutcome::nothing();
         }
 
-        $percent = max(0, min(100, (int) $trap->setting('damage_percent', 25)));
+        $percent = TrapDamage::rollPercent($trap, 25);
         $player = null;
 
         $outcome = DB::transaction(function () use ($user, $trap, $percent, &$player): TrapOutcome {
@@ -69,7 +74,7 @@ final readonly class VeilTrap implements TrapType
                 return TrapOutcome::nothing();
             }
 
-            $damage = $percent > 0 ? max(1, (int) round($this->statService->resolve($player)->getHpMax() * $percent / 100)) : 0;
+            $damage = TrapDamage::amount($this->statService->resolve($player)->getHpMax(), $percent);
             $player->hp_now = max(0, (int) $player->hp_now - $damage);
 
             if ((int) $player->hp_now <= 0) {
