@@ -45,6 +45,7 @@ enum ShareItemType: string
     case CHEST = 'chest';
     case HOLIDAY_GIFT = 'holiday_gift';
     case CONTAINER = 'container';
+    case COMBO_CUBE = 'combo_cube';
     case SCROLL = 'scroll';
     case TREASURE_MAP = 'treasure_map';
     case TREASURE_MAP_FRAGMENT = 'treasure_map_fragment';
@@ -133,7 +134,12 @@ enum ShareItemType: string
 
     public function canBePacked(): bool
     {
-        return ! in_array($this, [self::CONTAINER, self::QUEST, self::TRADE_GOODS, self::HOLIDAY_GIFT], true);
+        return ! in_array($this, [self::CONTAINER, self::COMBO_CUBE, self::QUEST, self::TRADE_GOODS, self::HOLIDAY_GIFT], true);
+    }
+
+    public function canBeCubeIngredient(): bool
+    {
+        return ! in_array($this, [self::RECIPE, self::CONTAINER, self::COMBO_CUBE], true);
     }
 
     public function label(): string
@@ -180,6 +186,7 @@ enum ShareItemType: string
             self::CHEST => __('Сундук'),
             self::HOLIDAY_GIFT => __('holiday_gifts.item_type'),
             self::CONTAINER => __('item-container.type'),
+            self::COMBO_CUBE => __('combo-cube.name'),
             self::EAT => __('Еда'),
             self::GIFT => __('Подарок'),
             self::GEM => __('Камень'),
@@ -218,6 +225,7 @@ enum ShareItemType: string
                 self::CHEST,
                 self::HOLIDAY_GIFT,
                 self::CONTAINER,
+                self::COMBO_CUBE,
                 self::LOCKPICK,
                 self::TRADE_GOODS,
                 self::SCROLL,

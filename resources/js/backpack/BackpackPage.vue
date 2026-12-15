@@ -209,6 +209,8 @@ function choose(action) {
         }, window.location.origin);
     } else if (action === 'container') {
         openExistingModal(item.actions.container, 'openItemContainerModal');
+    } else if (action === 'cube') {
+        openExistingModal(item.actions.cube, 'openComboCubeModal');
     } else if (action === 'drop' || action === 'gift') {
         dialog.value.open(action, item);
     } else if (action === 'use') {

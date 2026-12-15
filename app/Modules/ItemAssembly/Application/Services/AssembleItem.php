@@ -9,6 +9,7 @@ use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\ItemAssembly\Application\DTOs\AssemblyResult;
 use App\Modules\ItemAssembly\Domain\Enums\AssemblyResultMode;
 use App\Modules\ItemAssembly\Domain\Enums\AssemblyType;
+use App\Modules\ItemAssembly\Domain\Services\WeightedRewardPicker;
 use App\Modules\ItemAssembly\Infrastructure\Persistence\Models\ItemAssembly;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -23,6 +24,7 @@ final class AssembleItem
         return DB::transaction(function () use ($user, $assemblyId, $blacksmithId): AssemblyResult {
             $owner = User::query()->setEagerLoads([])->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $assembly = ItemAssembly::query()->whereKey($assemblyId)->lockForUpdate()->firstOrFail();
+            abort_if($assembly->type === AssemblyType::COMBO_CUBE, 404);
             if ($blacksmithId !== null) {
                 $structure = Structure::query()->setEagerLoads([])->findOrFail($blacksmithId);
                 abort_unless($structure->type === Structure::TYPE_BLACKSMITH && $assembly->type === AssemblyType::ARTIFACT, 404);
@@ -46,17 +48,9 @@ final class AssembleItem
                     return new AssemblyResult(false, __('Не хватает компонентов для сборки.'));
                 }
             }
-            $reward = $assembly->rewards->first();
-            if ($assembly->result_mode === AssemblyResultMode::RANDOM) {
-                $roll = random_int(1, (int) $assembly->rewards->sum('pivot.weight'));
-                foreach ($assembly->rewards as $candidate) {
-                    $roll -= (int) $candidate->pivot->weight;
-                    if ($roll <= 0) {
-                        $reward = $candidate;
-                        break;
-                    }
-                }
-            }
+            $reward = $assembly->result_mode === AssemblyResultMode::RANDOM
+                ? WeightedRewardPicker::pick($assembly->rewards)
+                : $assembly->rewards->first();
             foreach ($assembly->components as $component) {
                 $remaining = (int) $component->pivot->count;
                 foreach ($slots->where('share_item_id', $component->id) as $slot) {

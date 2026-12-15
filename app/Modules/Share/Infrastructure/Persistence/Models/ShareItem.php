@@ -121,6 +121,13 @@ class ShareItem extends Model
     protected static function booted(): void
     {
         static::saving(function (self $item): void {
+            if ($item->type === ShareItemType::COMBO_CUBE) {
+                $item->is_use = false;
+                $item->is_slot_usable = false;
+                $item->is_stackable = false;
+                $item->slot = null;
+                $item->count_use = 0;
+            }
             if ($item->type === ShareItemType::TRADE_GOODS) {
                 foreach (['is_sell', 'is_give', 'is_droppable', 'is_auction_sellable', 'is_clan_warehouse_allowed', 'is_warehouse_allowed', 'is_use', 'is_slot_usable', 'is_weight'] as $flag) {
                     $item->$flag = false;

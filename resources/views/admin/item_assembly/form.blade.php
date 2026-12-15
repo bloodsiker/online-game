@@ -14,12 +14,13 @@
         <div class="row">
             <div class="col-md-6 mb-3"><label>Название (русский)</label><input class="form-control" name="name" maxlength="255" required value="{{ old('name', $assembly->getTranslation('name', 'ru')) }}"></div>
             <div class="col-md-6 mb-3"><label>Название (украинский)</label><input class="form-control" name="name_uk" maxlength="255" value="{{ old('name_uk', $assembly->getTranslation('name', 'uk', false)) }}"></div>
-            <div class="col-md-4 mb-3"><label>Тип сборки</label><select class="form-control" name="type">@foreach($types as $type)<option value="{{ $type->value }}" @selected(old('type', $assembly->type?->value ?? 'misc') === $type->value)>{{ $type->label() }}</option>@endforeach</select></div>
+            <div class="col-md-4 mb-3"><label>Тип сборки</label><select class="form-control" id="assembly-type" name="type">@foreach($types as $type)<option value="{{ $type->value }}" @selected(old('type', $assembly->type?->value ?? 'misc') === $type->value)>{{ $type->label() }}</option>@endforeach</select></div>
             <div class="col-md-5 mb-3"><label>Режим результата</label><select class="form-control" name="result_mode" id="assembly-result-mode">@foreach($modes as $mode)<option value="{{ $mode->value }}" @selected(old('result_mode', $assembly->result_mode?->value ?? 'random') === $mode->value)>{{ $mode->label() }}</option>@endforeach</select></div>
             <div class="col-md-3 mb-3"><label>Порядок</label><input class="form-control" type="number" name="sort_order" min="0" max="1000000" value="{{ old('sort_order', $assembly->sort_order ?? 0) }}"></div>
         </div>
         <label class="mb-3"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $assembly->is_active))> Активна</label>
         <div class="alert alert-info">Сборка не требует рецепта или изучения. Компоненты расходуются только при успешной выдаче награды. Для фиксированного результата оставьте одну награду; для случайного задайте веса.</div>
+        <p id="assembly-cube-help" hidden>Куб проверяет точный состав и количество компонентов. Фиксированный режим — один результат; случайный — несколько результатов, выпадает один по весу (например, 5 одинаковых обычных осколков → случайный необычный).</p>
         @foreach(['components' => ['Компоненты', $componentRows], 'rewards' => ['Возможные награды', $rewardRows]] as $group => [$title, $rows])
             <h4>{{ $title }}</h4>
             <div class="table-responsive"><table class="table table-bordered">
@@ -48,10 +49,15 @@ $(function () {
             });
         });
     }
-    function updateMode() {$('.assembly-weight').toggle($('#assembly-result-mode').val() === 'random');}
+    function updateMode() {
+        const cube = $('#assembly-type').val() === 'combo_cube';
+        const mode = $('#assembly-result-mode');
+        $('#assembly-cube-help').prop('hidden', !cube);
+        $('.assembly-weight').toggle(mode.val() === 'random');
+    }
     initSelects(document);
     updateMode();
-    $('#assembly-result-mode').on('change', updateMode);
+    $('#assembly-result-mode, #assembly-type').on('change', updateMode);
     $('.assembly-add-row').on('click', function () {
         const group = this.dataset.group;
         const template = document.getElementById('assembly-template-' + group);

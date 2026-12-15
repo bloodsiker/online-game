@@ -1,0 +1,130 @@
+.combo-cube { max-width: 1070px; margin: 0 auto; padding: 6px; color: #482314; font: 12px Tahoma, sans-serif; }
+.combo-cube__hint { margin: 4px 0 10px; text-align: center; }
+.combo-cube__panels { display: grid; grid-template-columns: minmax(230px, 2fr) minmax(0, 3fr); gap: 12px; }
+.combo-cube__panel { min-width: 0; align-self: start; table-layout: fixed; border-spacing: 0; }
+.combo-cube__panel-content { margin: 0; padding: 4px; }
+.combo-cube__panel .common-inset-tl { background: url('/main/images/common-inset-tl.png') no-repeat; }
+.combo-cube__panel .common-inset-tr { background: url('/main/images/common-inset-tr.png') no-repeat; }
+.combo-cube__panel .common-inset-bl { background: url('/main/images/common-inset-bl.png') no-repeat; }
+.combo-cube__panel .common-inset-br { background: url('/main/images/common-inset-br.png') no-repeat; }
+.combo-cube__panel .common-inset-t { background: url('/main/images/common-inset-t.png') repeat-x; }
+.combo-cube__panel .common-inset-b { background: url('/main/images/common-inset-b.png') repeat-x; }
+.combo-cube__panel .common-inset-l { background: url('/main/images/common-inset-l.png') repeat-y; }
+.combo-cube__panel .common-inset-r { background: url('/main/images/common-inset-r.png') repeat-y; }
+.combo-cube__panel .common-inset-bg { padding: 0; background: #ffffd6; }
+.combo-cube__panel h2 { margin: 0 0 8px; color: #762911; font-size: 14px; text-align: center; }
+.combo-cube__grid { display: grid; grid-template-columns: repeat(3, 72px); gap: 2px 4px; justify-content: center; }
+.combo-cube__slot { display: grid; justify-items: center; align-content: start; min-height: 71px; }
+.combo-cube__action { margin-top: 8px; text-align: center; }
+.combo-cube .hotbar-picker-search { padding: 0 0 10px; text-align: center; }
+.combo-cube .b-filter { position: relative; display: inline-block; max-width: calc(100% - 5px); margin-left: 5px; }
+.combo-cube .b-filter__icon { position: absolute; z-index: 1; top: -1px; left: -5px; width: 23px; height: 23px; pointer-events: none; background: url('/img/icon/btn-search.png') no-repeat; }
+.combo-cube .ff__input-wrap { display: inline-block; width: 210px; max-width: 100%; height: 23px; vertical-align: middle; background: url('/img/bg/input/input.png') 0 0 no-repeat; }
+.combo-cube .ff__input-wrap-inner { position: relative; height: 100%; margin-left: 6px; padding-right: 6px; background: url('/img/bg/input/input.png') 100% -23px no-repeat; }
+.combo-cube .ff__input-wrap-input { position: relative; height: 100%; margin: 0 15px 0 21px; }
+.combo-cube .ff__input-wrap input { position: absolute; top: 4px; left: 0; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; outline: none; background: none; color: #6c382c; font: 11px Tahoma, Arial, sans-serif; }
+.combo-cube .ff__input-wrap input::placeholder { color: #947453; }
+.combo-cube .ff__input-wrap:focus-within { background-position: 0 -92px; }
+.combo-cube .ff__input-wrap:focus-within .ff__input-wrap-inner { background-position: 100% -115px; }
+/* Инвентарь — плитки как в рюкзаке: рамка 72×71 поверх иконки, количество в левом нижнем углу. */
+.combo-cube__items { display: grid; grid-template-columns: repeat(auto-fill, 72px); grid-auto-rows: 71px; justify-content: center; max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.combo-cube__tile { position: relative; width: 72px; height: 71px; }
+.combo-cube__tile::after { content: ''; position: absolute; inset: 0; z-index: 2; background: url('/main/images/user-reward-frame.png') 0 0 no-repeat; pointer-events: none; }
+.combo-cube__tile button, .combo-cube__tile a { position: absolute; top: 5px; left: 6px; z-index: 1; width: 60px; height: 60px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.combo-cube__tile button img, .combo-cube__tile a img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.combo-cube__tile button:disabled { cursor: default; }
+.combo-cube__tile button:disabled img { opacity: .4; filter: grayscale(.6); }
+.combo-cube__tile button:not(:disabled):hover img { filter: brightness(1.12); }
+.combo-cube__tile button:focus-visible, .combo-cube__tile a:focus-visible { outline: 2px solid #762911; outline-offset: 1px; }
+.combo-cube__tile--empty::after { opacity: .6; }
+.combo-cube__count { position: absolute; z-index: 3; left: 0; bottom: 0; box-sizing: border-box; width: 34px; height: 12px; margin: 2px; border: 1px solid #6f4a24; background: #6e534c; color: #f6d9a6; font: bold 10px/10px Tahoma, sans-serif; text-align: center; }
+/* Окно «сколько положить»: игровая рамка popup_global_*, без затемнения фона. */
+.combo-cube__dialog { width: 380px; max-width: calc(100% - 16px); padding: 0; border: 0; overflow: visible; color: #461c0b; background: transparent; }
+.combo-cube__dialog::backdrop { background: transparent; }
+.combo-cube__dialog .popup_global_title { box-sizing: content-box; margin: 0; overflow: hidden; font-size: 13px; line-height: 14px; white-space: nowrap; text-overflow: ellipsis; }
+.combo-cube__dialog .popup_global_content { padding: 10px 6px 4px; }
+.combo-cube__dialog-item { display: flex; align-items: center; gap: 10px; }
+.combo-cube__dialog-item img { flex-shrink: 0; width: 60px; height: 60px; object-fit: contain; }
+.combo-cube__dialog-item b { color: #762911; font-size: 12px; }
+.combo-cube__dialog-label { display: block; margin: 12px 0 6px; font-weight: bold; text-align: center; }
+.combo-cube__dialog-quantity { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.combo-cube__dialog-quantity input { box-sizing: border-box; width: 64px; height: 22px; border: 1px solid #a8693f; border-radius: 2px; background: #fffbe8; color: #461c0b; font: bold 12px Tahoma, sans-serif; text-align: center; }
+.combo-cube__dialog-total { margin: 0 4px 0 2px; white-space: nowrap; color: #765236; font-weight: bold; }
+/* Маленькие кнопки окна количества — как вкладки рюкзака (btn-*.gif). */
+.combo-cube__step { display: inline-grid; grid-template-columns: 19px auto 19px; height: 21px; padding: 0; border: 0; background: none; color: #f5f4bf; font: bold 11px/17px Tahoma, sans-serif; cursor: pointer; }
+.combo-cube__step::before { content: ''; background: url('/img/bg/btn/btn-left2.gif') left top no-repeat; }
+.combo-cube__step::after { content: ''; background: url('/img/bg/btn/btn-right2.gif') right top no-repeat; }
+.combo-cube__step > span { min-width: 8px; padding: 0 2px; background: url('/img/bg/btn/btn-cent2.gif') center top repeat-x; }
+.combo-cube__step:not(:disabled):hover { filter: brightness(1.12); }
+.combo-cube__step:disabled { opacity: .45; cursor: default; }
+.combo-cube__dialog-buttons { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
+.combo-cube__action--top { margin: 0 0 8px; }
+/* Список рецептов: строка «результат — название и ингредиенты — кнопка». */
+.combo-cube__recipes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.combo-cube__recipe { display: flex; min-width: 0; align-items: center; gap: 6px; padding: 3px 4px; border: 1px solid rgba(168, 105, 63, .4); border-radius: 3px; background: rgba(255, 248, 216, .6); }
+.combo-cube__recipe-body { flex: 1; min-width: 0; }
+.combo-cube__recipe-name { display: block; color: #762911; font-size: 11px; line-height: 13px; overflow-wrap: anywhere; }
+.combo-cube__recipe-parts { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+.combo-cube__recipe-parts li { display: flex; align-items: center; gap: 3px; }
+.combo-cube__recipe-need { color: #305e1e; font-weight: bold; font-size: 10px; white-space: nowrap; }
+.combo-cube__recipe-part--missing .combo-cube__recipe-need { color: #9a1913; }
+.combo-cube__recipe-part--missing img { opacity: .55; }
+.combo-cube__mini { position: relative; display: block; flex-shrink: 0; width: 24px; height: 24px; border: 1px solid #a8693f; border-radius: 2px; background: #fffbe8; }
+.combo-cube__mini--reward { width: 36px; height: 36px; }
+.combo-cube__mini img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.combo-cube__mini .combo-cube__count { width: auto; min-width: 14px; margin: 1px; padding: 0 2px; }
+.combo-cube__mini--random { display: flex; align-items: center; justify-content: center; font: bold 20px/1 Tahoma, sans-serif; color: #8b4513; cursor: help; }
+.combo-cube__recipe-pool { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin: 2px 0; font-size: 11px; color: #5a3a1a; }
+.combo-cube__recipe-pool .combo-cube__mini { width: 20px; height: 20px; }
+.combo-cube__recipe .butt2 { flex-shrink: 0; white-space: nowrap; }
+.combo-cube__recipe .butt2 button { cursor: pointer; }
+.combo-cube__recipe .butt2.disabled button { cursor: default; }
+.combo-cube__error { color: #9a1913; font-weight: bold; }
+.combo-cube__result { display: flex; align-items: center; gap: 8px; color: #305e1e; }
+@media (max-width: 510px) { .combo-cube__panels { grid-template-columns: 1fr; } }
+.combo-cube__grid button:disabled { z-index: 3; }
+.combo-cube__grid button:disabled img { opacity: 1; filter: none; }
+.combo-cube__burst { position: absolute; inset: 50% auto auto 50%; z-index: 4; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+    .combo-cube__burst::before {
+        content: '';
+        position: absolute;
+        inset: -140px;
+        background:
+            radial-gradient(ellipse 50% 7%, white 12%, transparent),
+            radial-gradient(ellipse 7% 50%, white 12%, transparent),
+            radial-gradient(circle, white 8%, #eaf5fff0 24%, #c5dcff75 46%, transparent 70%);
+        animation: cube-flash 850ms ease-out both;
+    }
+    .combo-cube__burst i {
+        position: absolute;
+        left: -1px;
+        bottom: 0;
+        width: 2px;
+        height: 22px;
+        border-radius: 50%;
+        transform-origin: center bottom;
+        background: linear-gradient(white 10%, #e3f2ff 32%, transparent);
+        filter: drop-shadow(0 0 2px #91add8);
+        animation: cube-spark 980ms ease-out both;
+        --travel: -86px;
+    }
+    .combo-cube__burst i:nth-child(even) { height: 12px; --travel: -65px; animation-delay: 35ms; }
+    .combo-cube__burst i:nth-child(3n) { height: 5px; width: 3px; --travel: -102px; animation-duration: 1150ms; }
+    .combo-cube__reward { animation: cube-reveal 380ms 80ms ease-out both; }
+}
+@keyframes cube-flash {
+    0% { opacity: 0; transform: rotate(-14deg) scale(.2); }
+    22% { opacity: 1; transform: rotate(-14deg) scale(1); }
+    100% { opacity: 0; transform: rotate(-10deg) scale(1.15); }
+}
+@keyframes cube-spark {
+    0% { opacity: 0; transform: rotate(var(--angle)) translateY(-3px) scaleY(.25); }
+    18% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(var(--angle)) translateY(var(--travel)) scaleY(.35); }
+}
+@keyframes cube-reveal {
+    from { opacity: 0; transform: scale(.35); }
+    75% { transform: scale(1.1); }
+    to { opacity: 1; transform: scale(1); }
+}

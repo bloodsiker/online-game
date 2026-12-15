@@ -3003,11 +3003,11 @@
 {{-- Модальное окно контейнера (футляр, лукошко): страница /items/container/{id}?modal=1 внутри iframe --}}
 <div id="item-container-overlay" class="error_div" style="display:none;z-index:1014;" onclick="closeItemContainerModal()"></div>
 <div id="item-container-modal" style="display:none;position:fixed;z-index:1015;left:50%;top:50%;transform:translate(-50%,-50%);">
-    <div class="popup_global_container" style="width:880px;max-width:calc(100vw - 24px);">
+    <div class="popup_global_container" id="item-container-modal-box" style="width:880px;max-width:calc(100vw - 24px);">
         <div class="popup-top-left">
             <div class="popup-top-right">
                 <div class="popup-top-center">
-                    <div class="popup_global_title">{{ __('item-container.modal_title') }}</div>
+                    <div class="popup_global_title" id="item-container-modal-title">{{ __('item-container.modal_title') }}</div>
                 </div>
             </div>
             <div class="popup_global_close_btn" onclick="closeItemContainerModal()"></div>
@@ -3153,13 +3153,20 @@
         return Math.max(Math.min(240, availableHeight), Math.min(Math.ceil(Number(contentHeight) || 360) + 2, availableHeight));
     }
 
-    function openItemContainerModal(url) {
+    function openItemContainerModal(url, title = @js(__('item-container.modal_title')), width = 880) {
         const frame = document.getElementById('item-container-modal-frame');
+        document.getElementById('item-container-modal-box').style.width = width + 'px';
+        document.getElementById('item-container-modal-title').textContent = title;
+        frame.title = title;
         _itemContainerContentHeight = 360;
         frame.style.height = itemContainerModalHeight(_itemContainerContentHeight) + 'px';
         frame.src = url;
         document.getElementById('item-container-overlay').style.display = 'block';
         document.getElementById('item-container-modal').style.display = 'block';
+    }
+
+    function openComboCubeModal(url) {
+        openItemContainerModal(url, @js(__('combo-cube.name')), 1100);
     }
 
     function closeItemContainerModal() {

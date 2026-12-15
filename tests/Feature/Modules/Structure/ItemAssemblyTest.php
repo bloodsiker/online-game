@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Structure;
 
+use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Domain\Services\ItemRequirementService;
@@ -11,6 +12,7 @@ use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\ItemAssembly\Application\Requests\SaveItemAssemblyRequest;
 use App\Modules\ItemAssembly\Application\Services\AssembleItem;
 use App\Modules\ItemAssembly\Application\Services\AssemblyCatalog;
+use App\Modules\ItemAssembly\Application\Services\ComboCube;
 use App\Modules\ItemAssembly\Application\Services\ManageItemAssembly;
 use App\Modules\ItemAssembly\Domain\Enums\AssemblyType;
 use App\Modules\ItemAssembly\Infrastructure\Persistence\Models\ItemAssembly;
@@ -136,6 +138,100 @@ final class ItemAssemblyTest extends TestCase
         $this->assertTrue($result->ok);
         $this->assertDatabaseMissing('backpacks', ['item_id' => 101]);
         $this->assertDatabaseHas('backpacks', ['item_id' => 301, 'count' => 1]);
+    }
+
+    public function test_cube_matches_the_exact_selection_and_does_not_spend_unmatched_ingredients(): void
+    {
+        DB::table('share_items')->insert([
+            ['id' => 300, 'type' => 'combo_cube', 'name' => json_encode(['ru' => 'Куб'])],
+            ['id' => 301, 'type' => 'recipe', 'name' => json_encode(['ru' => 'Рецепт'])],
+        ]);
+        DB::table('items')->insert([
+            ['id' => 300, 'share_item_id' => 300],
+            ['id' => 301, 'share_item_id' => 301],
+        ]);
+        DB::table('backpacks')->insert([
+            ['id' => 300, 'user_id' => 1, 'item_id' => 300, 'count' => 1],
+            ['id' => 301, 'user_id' => 1, 'item_id' => 301, 'count' => 1],
+        ]);
+        $recipe = $this->createAssembly([
+            'type' => 'combo_cube',
+            'result_mode' => 'fixed',
+            'components' => [['share_item_id' => 101, 'count' => 2], ['share_item_id' => 102, 'count' => 1]],
+            'rewards' => [['share_item_id' => 201, 'count' => 2]],
+        ]);
+        $cube = app(ComboCube::class);
+        $user = auth()->user();
+        $first = (int) DB::table('backpacks')->where('item_id', 101)->value('id');
+        $second = (int) DB::table('backpacks')->where('item_id', 102)->value('id');
+
+        foreach ([[['id' => $first, 'count' => 1]], [['id' => 301, 'count' => 1]]] as $wrongSelection) {
+            try {
+                $cube->transform($user, 300, $wrongSelection);
+                $this->fail('The cube accepted invalid ingredients.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('ingredients', $exception->errors());
+            }
+            $this->assertDatabaseHas('backpacks', ['id' => $first, 'count' => 2]);
+        }
+
+        $this->postJson(route('blacksmith.assemble', ['id' => 8, 'assembly' => $recipe->id]))->assertNotFound();
+        $reward = $cube->transform($user, 300, [['id' => $second, 'count' => 1], ['id' => $first, 'count' => 2]]);
+        $this->assertSame(2, $reward['count']);
+        $this->assertDatabaseMissing('backpacks', ['id' => $first]);
+        $this->assertDatabaseHas('backpacks', ['id' => $second, 'count' => 1]);
+        $this->assertDatabaseHas('backpacks', ['id' => 300, 'count' => 1]);
+        $this->assertSame(2, Item::query()->where('share_item_id', 201)->count());
+    }
+
+    public function test_cube_lists_recipes_with_owned_ingredient_counts(): void
+    {
+        DB::table('share_items')->insert(['id' => 300, 'type' => 'combo_cube', 'name' => json_encode(['ru' => 'Куб'])]);
+        DB::table('items')->insert(['id' => 300, 'share_item_id' => 300]);
+        DB::table('backpacks')->insert(['id' => 300, 'user_id' => 1, 'item_id' => 300, 'count' => 1]);
+        $recipe = $this->createAssembly([
+            'type' => 'combo_cube',
+            'result_mode' => 'fixed',
+            'components' => [['share_item_id' => 101, 'count' => 3], ['share_item_id' => 102, 'count' => 1]],
+            'rewards' => [['share_item_id' => 201, 'count' => 2]],
+        ]);
+        $this->createAssembly(['type' => 'combo_cube', 'result_mode' => 'fixed', 'is_active' => false]);
+
+        $inventory = Backpack::query()->with('item.itemInfo')->where('user_id', 1)->get();
+        $recipes = app(ComboCube::class)->recipes($inventory);
+
+        $this->assertCount(1, $recipes);
+        $this->assertSame($recipe->id, $recipes[0]['id']);
+        $this->assertFalse($recipes[0]['random']);
+        $this->assertSame(2, $recipes[0]['rewards'][0]['count']);
+        $this->assertSame([[101, 3, 2], [102, 1, 2]], array_map(
+            static fn (array $part): array => [$part['shareItemId'], $part['count'], $part['owned']],
+            $recipes[0]['components'],
+        ));
+    }
+
+    public function test_cube_random_recipe_gives_one_reward_from_the_pool(): void
+    {
+        DB::table('share_items')->insert(['id' => 300, 'type' => 'combo_cube', 'name' => json_encode(['ru' => 'Куб'])]);
+        DB::table('items')->insert(['id' => 300, 'share_item_id' => 300]);
+        DB::table('backpacks')->insert(['id' => 300, 'user_id' => 1, 'item_id' => 300, 'count' => 1]);
+        $this->createAssembly([
+            'type' => 'combo_cube',
+            'result_mode' => 'random',
+            'components' => [['share_item_id' => 101, 'count' => 2]],
+            'rewards' => [['share_item_id' => 201, 'count' => 1, 'weight' => 1], ['share_item_id' => 202, 'count' => 1, 'weight' => 1]],
+        ]);
+
+        $inventory = Backpack::query()->with('item.itemInfo')->where('user_id', 1)->get();
+        $recipes = app(ComboCube::class)->recipes($inventory);
+        $this->assertTrue($recipes[0]['random']);
+        $this->assertSame([201, 202], array_column($recipes[0]['rewards'], 'shareItemId'));
+
+        $slot = (int) DB::table('backpacks')->where('item_id', 101)->value('id');
+        $reward = app(ComboCube::class)->transform(auth()->user(), 300, [['id' => $slot, 'count' => 2]]);
+        $this->assertSame(1, $reward['count']);
+        $this->assertDatabaseMissing('backpacks', ['id' => $slot]);
+        $this->assertSame(1, Item::query()->whereIn('share_item_id', [201, 202])->count());
     }
 
     public function test_missing_or_equipped_components_do_not_consume_other_parts(): void

@@ -11,6 +11,7 @@ enum AssemblyType: string
     case EQUIPMENT = 'equipment';
     case CONSUMABLE = 'consumable';
     case MISC = 'misc';
+    case COMBO_CUBE = 'combo_cube';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum AssemblyType: string
             self::EQUIPMENT => __('Снаряжение'),
             self::CONSUMABLE => __('Расходные предметы'),
             self::MISC => __('Прочее'),
+            self::COMBO_CUBE => __('combo-cube.name'),
         };
     }
 }

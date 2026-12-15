@@ -6,6 +6,7 @@ namespace App\Modules\ItemAssembly\Application\Requests;
 
 use App\Modules\ItemAssembly\Domain\Enums\AssemblyResultMode;
 use App\Modules\ItemAssembly\Domain\Enums\AssemblyType;
+use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -42,7 +43,34 @@ class SaveItemAssemblyRequest extends FormRequest
     public function after(): array
     {
         return [function ($validator): void {
-            if ($validator->errors()->isNotEmpty() || $this->input('type') !== AssemblyType::TREASURE_MAP->value) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+            if ($this->input('type') === AssemblyType::COMBO_CUBE->value) {
+                $components = collect($this->input('components', []));
+                $rewards = collect($this->input('rewards', []));
+                if ($components->isEmpty() || $components->count() > 9) {
+                    $validator->errors()->add('components', 'Для куба укажите от 1 до 9 компонентов.');
+
+                    return;
+                }
+                if ($rewards->isEmpty()) {
+                    $validator->errors()->add('rewards', 'Для куба укажите хотя бы один результат.');
+
+                    return;
+                }
+                $items = ShareItem::query()->whereIn('id', $components->pluck('share_item_id'))->get();
+                if ($items->contains(fn (ShareItem $item) => ! $item->type->canBeCubeIngredient())) {
+                    $validator->errors()->add('components', 'Предметы-рецепты, контейнеры и кубы нельзя использовать как компоненты куба.');
+                }
+
+                if (ShareItem::query()->whereKey($rewards->pluck('share_item_id'))->where('type', ShareItemType::RECIPE->value)->exists()) {
+                    $validator->errors()->add('rewards', 'Предмет-рецепт нельзя назначить результатом куба.');
+                }
+
+                return;
+            }
+            if ($this->input('type') !== AssemblyType::TREASURE_MAP->value) {
                 return;
             }
             $components = collect($this->input('components', []));
