@@ -68,6 +68,7 @@ class BattleTransactionsTest extends TestCase
         $this->assertSame(1, DB::table('battle_details')->where('user_id', 1)->count());
         $this->assertSame(1, DB::table('battle_details')->whereNotNull('location_monster_id')->count());
         $this->assertSame(3, DB::table('battle_rounds')->distinct()->count('round_number'));
+        $this->assertDatabaseHas('battles', ['id' => $id, 'rounds' => 0]);
     }
 
     public function test_training_dummy_battle_is_personal_for_each_player(): void
@@ -113,6 +114,11 @@ class BattleTransactionsTest extends TestCase
         $this->withoutMiddleware()->withoutExceptionHandling();
         $battleId = $this->enter();
         $this->mock(PlayerStatService::class)->shouldReceive('resolve')->andReturn(new StatSheet);
+        Schema::create('player_equipments', fn (Blueprint $table) => $table->unsignedBigInteger('player_id'));
+        Schema::create('user_game_settings', function (Blueprint $table): void {
+            $table->unsignedBigInteger('user_id');
+            $table->json('settings');
+        });
         Schema::create('magic_skills', function (Blueprint $table): void {
             $table->id();
             $table->boolean('is_passive')->default(false);
@@ -127,14 +133,15 @@ class BattleTransactionsTest extends TestCase
 
         Auth::user()->player->setRelation('skills', collect());
         $this->get(route('fight', $battleId))->assertOk()->assertViewIs('battle::index')
-            ->assertSee('id="battle-data"', false);
+            ->assertSee('id="battle-data"', false)
+            ->assertSee('"nextRound":1', false);
 
         $url = route('fight.attack', ['id' => $battleId, 'monsterId' => 1, 'action' => 0]);
         $this->postJson($url)->assertOk()
             ->assertJsonPath('battle.active', true)
             ->assertJsonPath('battle.target.hp.current', 10)
             ->assertJsonPath('battle.enemies.0.hp.current', 10)
-            ->assertJsonPath('battle.round.number', 2);
+            ->assertJsonPath('battle.round.number', 1);
 
         $this->postJson($url)->assertOk()->assertJsonPath('redirect', route('fight', $battleId));
         $this->assertDatabaseCount('battle_rounds', 2);
@@ -144,8 +151,9 @@ class BattleTransactionsTest extends TestCase
             ->assertJsonPath('battle.active', false)
             ->assertJsonPath('battle.target', null)
             ->assertJsonPath('battle.enemies', [])
-            ->assertJsonPath('battle.round.number', 3)
+            ->assertJsonPath('battle.round.number', 2)
             ->assertJsonPath('battle.urls.exit', route('location'));
+        $this->assertDatabaseHas('battles', ['id' => $battleId, 'rounds' => 2]);
     }
 
     public function test_movement_and_gate_show_attack_notice_before_opening_battle(): void
@@ -197,6 +205,7 @@ class BattleTransactionsTest extends TestCase
         $this->assertDatabaseHas('battle_details', ['battle_id' => $battleId, 'user_id' => $user->id, 'status' => 1]);
         $this->assertDatabaseCount('battles', 1);
         $this->assertDatabaseCount('battle_rounds', 2);
+        $this->assertDatabaseHas('battles', ['id' => $battleId, 'rounds' => 0]);
     }
 
     public function test_fountain_requires_current_location_and_refuses_healing_during_battle(): void
@@ -221,7 +230,7 @@ class BattleTransactionsTest extends TestCase
         $result = app(RunAway::class)->execute($this->economyUser(), $id);
         $this->assertNotNull($result);
         $round = $result->getBattleRound();
-        $this->assertSame(2, (int) $round->round_number);
+        $this->assertSame(1, (int) $round->round_number);
         $this->assertStringContainsString('Вы попытались бежать', $round->action);
         $this->assertStringContainsString('Ответный удар монстра.', $round->action);
         $this->assertDatabaseHas('players', ['id' => 1, 'hp_now' => 93]);
@@ -309,7 +318,7 @@ class BattleTransactionsTest extends TestCase
         $result = app(FightOrchestrator::class)->attack($id, 1, 0);
 
         $this->assertSame(2, $attempts);
-        $this->assertSame(2, (int) $result->getBattleRound()->round_number);
+        $this->assertSame(1, (int) $result->getBattleRound()->round_number);
         $this->assertDatabaseHas('monster_on_locations', ['id' => 1, 'hp_now' => 10]);
         $this->assertSame(10, (int) DB::table('battle_monster_damage')->sum('damage'));
         $this->assertDatabaseCount('battle_round_hits', 1);

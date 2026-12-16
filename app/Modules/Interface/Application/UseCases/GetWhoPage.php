@@ -21,7 +21,7 @@ class GetWhoPage
 
     public function execute(User $user): WhoPageDTO
     {
-        $threshold = Carbon::now()->subMinutes((int) config('game.online_timeout_minutes', 30));
+        $threshold = Carbon::now()->subMinutes((int) config('game.who_online_timeout_minutes', 5));
 
         return $this->mapper->map(
             $this->locations->getLocationUsers(locationId: $user->location_id, user: $user),

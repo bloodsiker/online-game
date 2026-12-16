@@ -25,7 +25,7 @@ class BattleCreator
         }
 
         $action = "<p><span class='text-red'><b>ВНИМАНИЕ!</b></span> <b>Вы атакованы!</b></p>";
-        $this->battleRepository->createBattleRound($battle, $action, $user);
+        $this->battleRepository->recordNotice($battle, $action, $user);
 
         return $battle;
     }

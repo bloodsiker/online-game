@@ -93,6 +93,31 @@ class ItemGroupCooldownTest extends TestCase
         $this->assertEqualsWithDelta(120, now()->diffInSeconds($until), 2);
     }
 
+    public function test_group_cooldown_reports_one_second_during_the_final_fraction(): void
+    {
+        app()->setLocale('ru');
+        $this->travelTo(now()->startOfSecond());
+        $policy = $this->policy(inBattle: true);
+        $player = $this->player();
+        $weak = $this->item(1, ItemEffectGroup::RECOVERY_POTION, 25);
+        $strong = $this->item(2, ItemEffectGroup::RECOVERY_POTION, 120);
+        $policy->reserveUse($player, $weak);
+        $availableAt = now()->addSeconds(25);
+
+        $this->travelTo($availableAt->copy()->subMilliseconds(250));
+        try {
+            $policy->reserveUse($player, $strong);
+            $this->fail('Expected a group cooldown before the deadline.');
+        } catch (ItemUseBlockedException $exception) {
+            $this->assertSame('ITEM_GROUP_COOLDOWN', $exception->errorCode);
+            $this->assertStringContainsString('через 1 секунду', $exception->getMessage());
+        }
+
+        $this->travelTo($availableAt);
+        $policy->reserveUse($player, $strong);
+        $this->assertSame(1, DB::table('player_item_use_limit_states')->where('share_item_use_limit_id', 2)->value('uses_count'));
+    }
+
     public function test_food_is_not_blocked_by_potion_group(): void
     {
         $policy = $this->policy(inBattle: true);

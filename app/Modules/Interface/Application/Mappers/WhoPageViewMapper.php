@@ -44,7 +44,7 @@ class WhoPageViewMapper
             name: $user->name,
             lvl: (int) ($user->player?->lvl ?? 0),
             time: $user->last_online_at?->format('H:i') ?? '--:--',
-            isOnline: $user->last_online_at?->gt($threshold) ?? false,
+            isOnline: $user->last_online_at?->gte($threshold) ?? false,
             clanName: $clan?->name,
             clanIcon: $clan?->icon ? Storage::disk('public')->url($clan->icon) : null,
             clanId: $clan?->id,

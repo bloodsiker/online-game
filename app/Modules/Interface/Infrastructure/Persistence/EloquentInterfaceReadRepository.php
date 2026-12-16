@@ -41,12 +41,13 @@ class EloquentInterfaceReadRepository implements InterfaceReadRepository
 
         return Cache::remember(
             'who:online_users:'.$bucket,
-            now()->addSeconds(75),
+            now()->addSeconds(10),
             fn (): Collection => User::with(['player', 'clanMembership.clan', 'activeChatMute'])
                 ->where('last_online_at', '>=', $threshold)
                 ->orderByDesc('last_online_at')
                 ->get(),
-        )->load(['activeDetention', 'player.latestActiveInjury']);
+        )->filter(static fn (User $user): bool => $user->last_online_at?->gte($threshold) ?? false)
+            ->values()->load(['activeDetention', 'player.latestActiveInjury']);
     }
 
     public function getPlayerActiveEffects(int $playerId): Collection

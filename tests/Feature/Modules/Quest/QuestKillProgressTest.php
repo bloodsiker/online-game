@@ -6,6 +6,7 @@ namespace Tests\Feature\Modules\Quest;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\BackpackService;
+use App\Modules\Battle\Application\Services\PartyBossQuestCredit;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Quest\Application\UseCases\AutoCompleteClanQuest;
@@ -71,6 +72,63 @@ class QuestKillProgressTest extends TestCase
         $complete->shouldReceive('execute')->once()->andThrow(new \RuntimeException('boom'));
 
         $this->assertNull((new AutoCompleteClanQuest($complete))->execute($user));
+    }
+
+    public function test_party_boss_kill_credits_only_contributing_quest_holders_once_per_clan(): void
+    {
+        [$first, $firstQuest] = $this->clanQuestAt(required: 2, amount: 0);
+        $killer = User::query()->create(['name' => 'Killer']);
+        $holders = ['Same clan' => 1, 'Other clan' => 2, 'No damage' => 3];
+        $progressByClan = [];
+        foreach ($holders as $name => $clanId) {
+            $user = User::query()->create(['name' => $name]);
+            DB::table('clan_members')->insert(['user_id' => $user->id, 'clan_id' => $clanId]);
+            $quest = Quest::query()->create(['title' => $name, 'type' => 'clan']);
+            $objective = QuestObjective::query()->create(['quest_id' => $quest->id, 'type' => 'kill', 'target_id' => 7, 'required_amount' => 2]);
+            $progress = QuestClanProgress::query()->create([
+                'quest_id' => $quest->id, 'clan_id' => $clanId, 'user_id' => $user->id, 'status' => 'in_progress',
+            ]);
+            QuestClanObjective::query()->create(['quest_clan_progress_id' => $progress->id, 'quest_objective_id' => $objective->id]);
+            $progressByClan[$clanId] = $progress;
+        }
+
+        Schema::create('parties', function (Blueprint $table): void {
+            $table->id();
+            $table->string('status');
+        });
+        Schema::create('party_members', function (Blueprint $table): void {
+            $table->unsignedBigInteger('party_id');
+            $table->unsignedBigInteger('user_id');
+        });
+        Schema::create('battle_monster_damage', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('battle_id');
+            $table->unsignedBigInteger('location_monster_id');
+            $table->unsignedBigInteger('user_id');
+            $table->integer('damage');
+        });
+        DB::table('parties')->insert(['id' => 1, 'status' => 'open']);
+        foreach (DB::table('users')->get() as $user) {
+            DB::table('party_members')->insert(['party_id' => 1, 'user_id' => $user->id]);
+            DB::table('battle_monster_damage')->insert([
+                'battle_id' => 20,
+                'location_monster_id' => $user->name === 'No damage' ? 12 : 11,
+                'user_id' => $user->id,
+                'damage' => 10,
+            ]);
+        }
+
+        $boss = $this->monsterSpawn(7);
+        $boss->id = 11;
+        $autoComplete = $this->mock(AutoCompleteClanQuest::class);
+        $autoComplete->shouldReceive('execute')->once()->withArgs(fn (User $user): bool => $user->id === $first->id);
+        $autoComplete->shouldReceive('execute')->once()->withArgs(fn (User $user): bool => $user->id === $progressByClan[2]->user_id);
+        DB::transaction(fn () => app(PartyBossQuestCredit::class)->award($killer, $boss, 20));
+
+        $this->assertEquals(1, $firstQuest->objectives()->value('amount'));
+        $this->assertEquals(0, $progressByClan[1]->objectives()->value('amount'));
+        $this->assertEquals(1, $progressByClan[2]->objectives()->value('amount'));
+        $this->assertEquals(0, $progressByClan[3]->objectives()->value('amount'));
     }
 
     /** @return array{0: User, 1: QuestClanProgress} */

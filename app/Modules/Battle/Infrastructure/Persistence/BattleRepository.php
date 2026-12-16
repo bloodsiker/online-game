@@ -124,25 +124,22 @@ class BattleRepository
         return BattleDetail::query()->lockForUpdate()->firstOrCreate(attributes: $identity);
     }
 
-    public function createBattleRound(Battle $battle, string $action, User $user): BattleRound
+    public function recordNotice(Battle $battle, string $action, User $user): BattleRound
     {
-        return DB::transaction(function () use ($battle, $user, $action) {
-            $lockedBattle = Battle::whereKey($battle->id)->lockForUpdate()->firstOrFail();
-            $lockedBattle->increment('rounds');
-            $battle->rounds = $lockedBattle->rounds;
+        return DB::transaction(function () use ($battle, $user, $action): BattleRound {
+            Battle::whereKey($battle->id)->lockForUpdate()->firstOrFail();
 
-            $round = BattleRound::create([
+            // Отрицательные номера сохраняют уникальность записей журнала и не расходуют боевые раунды.
+            $lastNoticeNumber = BattleRound::query()->where('battle_id', $battle->id)
+                ->where('round_number', '<', 0)
+                ->orderBy('round_number')->lockForUpdate()->value('round_number');
+
+            return BattleRound::create([
                 'battle_id' => $battle->id,
-                'round_number' => $battle->rounds,
+                'round_number' => ($lastNoticeNumber ?? 0) - 1,
                 'user_id' => $user->id,
                 'action' => $action,
             ]);
-
-            if (! $round) {
-                throw new \RuntimeException('Failed to create battle round');
-            }
-
-            return $round;
         });
     }
 }

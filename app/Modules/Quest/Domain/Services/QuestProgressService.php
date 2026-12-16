@@ -96,7 +96,7 @@ class QuestProgressService
     /**
      * @return list<string> One-time messages for the caller to display.
      */
-    public function progressKillAndCollect(Player $player, MonsterOnLocation $locationMonster): array
+    public function progressKillAndCollect(Player $player, MonsterOnLocation $locationMonster, bool $includeClanKills = true): array
     {
         $messages = [];
         $activeEffectCache = [];
@@ -189,7 +189,17 @@ class QuestProgressService
             }
         }
 
-        return $this->progressClanKillAndCollect($player, $locationMonster, $locationMapId, $messages);
+        $clanObjectiveTypes = $includeClanKills ? ['kill', 'collect'] : ['collect'];
+
+        return [...$messages, ...$this->progressClanObjectives($player->user, $locationMonster, $locationMapId, $clanObjectiveTypes)];
+    }
+
+    /** @return list<string> */
+    public function progressClanBossKill(User $user, MonsterOnLocation $locationMonster): array
+    {
+        $locationMonster->loadMissing('location');
+
+        return $this->progressClanObjectives($user, $locationMonster, $locationMonster->location?->map_id, ['kill']);
     }
 
     /**
@@ -438,28 +448,29 @@ class QuestProgressService
         $result['messages'][] = $objective->description ?: 'Квестовый предмет использован.';
     }
 
-    private function progressClanKillAndCollect(
-        Player $player,
+    private function progressClanObjectives(
+        User $user,
         MonsterOnLocation $locationMonster,
         ?int $locationMapId,
-        array $messages,
+        array $objectiveTypes,
     ): array {
-        $clanMembership = $player->user->clanMembership;
+        $clanMembership = $user->clanMembership;
         if (! $clanMembership) {
-            return $messages;
+            return [];
         }
 
         $clanProgress = QuestClanProgress::query()
             ->setEagerLoads([])
             ->where('clan_id', $clanMembership->clan_id)
-            ->where('user_id', $player->user_id)
+            ->where('user_id', $user->id)
             ->where('status', QuestPlayerStatus::IN_PROGRESS)
             ->first();
 
         if (! $clanProgress) {
-            return $messages;
+            return [];
         }
 
+        $messages = [];
         $objectivesMap = QuestDefinitionsCache::objectivesByQuest();
         $clanObjectives = QuestClanObjective::query()
             ->where('quest_clan_progress_id', $clanProgress->id)
@@ -469,7 +480,7 @@ class QuestProgressService
             /** @var QuestObjective|null $qo */
             $qo = $objectivesMap[$clanProgress->quest_id][$clanObj->quest_objective_id] ?? null;
 
-            if (! in_array($qo?->type, ['kill', 'collect'], true)) {
+            if (! in_array($qo?->type, $objectiveTypes, true)) {
                 continue;
             }
 
@@ -511,8 +522,8 @@ class QuestProgressService
             if ($qo->type === 'collect' && $qo->share_item_id) {
                 $shareItem = $qo->collectItem;
                 if ($shareItem) {
-                    $this->backpackService->addItemByShareItem($player->user, $shareItem, 1);
-                    QuestItemDropped::dispatch($player->user, (int) $shareItem->id);
+                    $this->backpackService->addItemByShareItem($user, $shareItem, 1);
+                    QuestItemDropped::dispatch($user, (int) $shareItem->id);
                 }
             }
 

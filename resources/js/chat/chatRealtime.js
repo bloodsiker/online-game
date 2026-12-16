@@ -14,6 +14,7 @@ export function createChatRealtime({ realtime, ignoredUserIds, getChannel, handl
     let system = null;
     let syncTimer = null;
     let fullSyncPending = false;
+    let reconnectSyncPending = false;
     let fallbackTimer = null;
     let initTimer = null;
     let reconnectRequired = false;
@@ -34,14 +35,17 @@ export function createChatRealtime({ realtime, ignoredUserIds, getChannel, handl
     // В основном чате показываются и сообщения клана — слушаем клановый канал рядом с основным.
     const extraChannelName = (slug) => (slug === 'main' && realtime.clanId ? `chat.clan.${realtime.clanId}` : null);
 
-    function scheduleSync(full) {
+    function scheduleSync(full, reconnect = false) {
         fullSyncPending = fullSyncPending || full;
+        reconnectSyncPending = reconnectSyncPending || reconnect;
         window.clearTimeout(syncTimer);
         syncTimer = window.setTimeout(() => {
             syncTimer = null;
             const runFull = fullSyncPending;
+            const notifyNew = reconnectSyncPending;
             fullSyncPending = false;
-            handlers.fetch(!runFull);
+            reconnectSyncPending = false;
+            handlers.fetch(!runFull, notifyNew);
         }, 50);
     }
 
@@ -87,6 +91,7 @@ export function createChatRealtime({ realtime, ignoredUserIds, getChannel, handl
         if (initialized || stopped) return;
 
         const client = echo();
+        try { window.top.GameAudio?.watchChat(client, realtime, ignoredUserIds); } catch { /* звуки необязательны */ }
         if (!client || !realtime.userId) {
             startFallback();
             initTimer = window.setTimeout(start, 1000);
@@ -94,7 +99,6 @@ export function createChatRealtime({ realtime, ignoredUserIds, getChannel, handl
         }
 
         initialized = true;
-        try { window.top.GameAudio?.watchChat(client, realtime, ignoredUserIds); } catch { /* звуки необязательны */ }
         personal = client.private(`App.Models.User.${realtime.userId}`)
             .listen(NOTIFICATION, onNotification)
             .listen(CREATED, onMessage)
@@ -115,7 +119,7 @@ export function createChatRealtime({ realtime, ignoredUserIds, getChannel, handl
         connection.bind('connected', () => {
             handlers.notification();
             stopFallback();
-            scheduleSync(reconnectRequired);
+            scheduleSync(reconnectRequired, reconnectRequired);
             handlers.worldEvent();
             reconnectRequired = false;
         });

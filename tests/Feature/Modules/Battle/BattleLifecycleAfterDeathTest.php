@@ -55,7 +55,7 @@ class BattleLifecycleAfterDeathTest extends TestCase
         Schema::create('battle_rounds', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('battle_id');
-            $table->unsignedInteger('round_number');
+            $table->integer('round_number');
             $table->unsignedBigInteger('user_id')->nullable();
             $table->unsignedBigInteger('location_monster_id')->nullable();
             $table->text('action')->nullable();
@@ -136,7 +136,7 @@ class BattleLifecycleAfterDeathTest extends TestCase
         ]);
         $this->assertDatabaseHas('battle_rounds', [
             'battle_id' => $battle->id,
-            'round_number' => 4,
+            'round_number' => -1,
             'user_id' => 7,
         ]);
     }

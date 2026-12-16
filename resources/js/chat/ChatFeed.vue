@@ -52,7 +52,7 @@ function setMessages(list, { scroll }) {
 }
 
 // Полная синхронизация: лента = ответ сервера + ещё живые личные уведомления.
-function syncMessages(serverMessages) {
+function syncMessages(serverMessages, notifyNew) {
     const atBottom = isAtBottom();
     const cutoff = clearedThrough();
     const byId = new Map(serverMessages.filter(msg => msg.id > cutoff && !dismissedNotifications.has(msg.id)).map(msg => [msg.id, msg]));
@@ -66,6 +66,9 @@ function syncMessages(serverMessages) {
     // Обновляем поля с сервера (например, локальное время), сохраняя клиентскую гидратацию ссылок.
     const current = new Map(messages.value.map(msg => [msg.id, msg]));
     const next = sortById([...byId.values()].map(msg => ({ ...(current.get(msg.id) ?? {}), ...msg })));
+    if (notifyNew) {
+        next.filter(msg => msg.id > lastMessageId && !known.has(msg.id) && !isExpired(msg)).forEach(notifySound);
+    }
     lastMessageId = Math.max(cutoff, maxId(next));
     setMessages(next, { scroll: added && atBottom });
 }
@@ -81,18 +84,20 @@ function appendMessages(serverMessages, { personalNotifications = false } = {}) 
     );
 
     serverMessages.forEach((msg) => { lastMessageId = Math.max(lastMessageId, msg.id); });
-    fresh.forEach((msg) => {
-        try {
-            window.top.GameAudio?.message({
-                message_id: msg.id, type: msg.type, channel: msg.channel, sender_user_id: msg.sender_id,
-                target_user_id: msg.target_user_id, target_name: msg.target_name,
-            });
-        } catch { /* звуки необязательны */ }
-    });
+    fresh.forEach(notifySound);
     if (fresh.length) setMessages(sortById([...messages.value, ...fresh]), { scroll: atBottom });
 }
 
-async function fetchMessages(incremental) {
+function notifySound(msg) {
+    try {
+        window.top.GameAudio?.message({
+            message_id: msg.id, type: msg.type, channel: msg.channel, sender_user_id: msg.sender_id,
+            target_user_id: msg.target_user_id, target_name: msg.target_name,
+        });
+    } catch { /* звуки необязательны */ }
+}
+
+async function fetchMessages(incremental, notifyNew = false) {
     const requestedChannel = channel;
     const params = new URLSearchParams({ channel: requestedChannel });
     if (incremental && lastMessageId > 0) params.set('after_id', String(lastMessageId));
@@ -103,7 +108,7 @@ async function fetchMessages(incremental) {
         // Ответ для уже закрытой вкладки не смешиваем с новой.
         if (requestedChannel !== channel || !Array.isArray(data)) return false;
         if (incremental) appendMessages(data);
-        else syncMessages(data);
+        else syncMessages(data, notifyNew);
         return true;
     } catch {
         return false;
@@ -182,7 +187,7 @@ const chatRealtime = createChatRealtime({
     ignoredUserIds,
     getChannel: () => channel,
     handlers: {
-        fetch: (incremental) => fetchMessages(incremental),
+        fetch: fetchMessages,
         poll: () => {
             fetchMessages(true);
             syncWorldEvents();

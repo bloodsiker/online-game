@@ -12,6 +12,7 @@ use App\Modules\Battle\Application\Services\Combat\Boss\BossShieldService;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossSummonBarrierService;
 use App\Modules\Battle\Application\Services\DropService;
 use App\Modules\Battle\Application\Services\MonsterLootService;
+use App\Modules\Battle\Application\Services\PartyBossQuestCredit;
 use App\Modules\Battle\Application\Services\TrainingDummyService;
 use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
@@ -1002,7 +1003,16 @@ readonly class AttackService
         MonsterActiveEffect::where('location_monster_id', $locationMonster->id)->delete();
 
         $this->dropService->dropMoney($player->user, $locationMonster, $result, (int) $attackedMonster->battle_id);
-        foreach ($this->questService->progressKillAndCollect($player, $locationMonster) as $message) {
+        $isBoss = $locationMonster->monster->isBoss();
+        $questMessages = $this->questService->progressKillAndCollect($player, $locationMonster, includeClanKills: ! $isBoss);
+        if ($isBoss) {
+            array_push($questMessages, ...app(PartyBossQuestCredit::class)->award(
+                $player->user,
+                $locationMonster,
+                (int) $attackedMonster->battle_id,
+            ));
+        }
+        foreach ($questMessages as $message) {
             $result->logSide($message);
         }
         $this->eventActivityProgressService->progressKill($player, $locationMonster);

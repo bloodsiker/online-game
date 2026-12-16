@@ -67,7 +67,7 @@ class FightController extends Controller
         $lastRound = $battle->status->isFinish()
             ? BattleRound::with(['locationMonster.monster'])
                 ->where('battle_id', $battle->id)
-                ->orderByDesc('round_number')
+                ->orderByDesc('id')
                 ->first()
             : null;
 
@@ -305,7 +305,7 @@ class FightController extends Controller
         $battle = Battle::with(['location'])->findOrFail($id);
         $rounds = BattleRound::with(['user.player', 'locationMonster.monster', 'hits'])
             ->where('battle_id', $id)
-            ->orderBy('round_number')
+            ->orderBy('id')
             ->get();
 
         $damageByUser = DB::table('battle_monster_damage')
@@ -439,7 +439,7 @@ class FightController extends Controller
             ? BattleRound::query()
                 ->with(['locationMonster.monster'])
                 ->where('battle_id', $battle->id)
-                ->orderByDesc('round_number')
+                ->orderByDesc('id')
                 ->first()
             : null);
         $lastRound?->loadMissing('locationMonster.monster');

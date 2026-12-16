@@ -22,10 +22,10 @@
     }
 
     function play(id, volume) {
-        stop();
         const sound = Number(id);
         const loudness = Number(volume);
         if (!Number.isInteger(sound) || sound < 1 || sound > 6 || !Number.isFinite(loudness) || loudness <= 0) return;
+        stop();
         audio.src = base + 'notification-' + sound + '.mp3';
         audio.muted = false;
         audio.volume = Math.min(100, loudness) / 100;
@@ -48,9 +48,7 @@
 
     function message(data) {
         const id = Number(data?.message_id);
-        if (!id || !data.type || heardMessages.has(id)) return;
-        heardMessages.add(id);
-        if (heardMessages.size > 500) heardMessages.delete(heardMessages.values().next().value);
+        if (!chatViewer.userId || !id || !data.type || heardMessages.has(id)) return;
         if (!data.sender_user_id || Number(data.sender_user_id) === chatViewer.userId || chatViewer.ignored.includes(Number(data.sender_user_id))) return;
         const addressed = Number(data.target_user_id) === chatViewer.userId
             || (data.type === 'mention' && !data.target_user_id && chatViewer.userName
@@ -58,11 +56,17 @@
         const kind = data.type === 'private' && addressed ? 'private'
             : data.type === 'mention' && addressed ? 'mention'
             : data.type === 'message' && ['clan', 'trade'].includes(data.channel) ? data.channel : null;
-        if (kind) chat(kind);
+        if (!kind) return;
+
+        heardMessages.add(id);
+        if (heardMessages.size > 500) heardMessages.delete(heardMessages.values().next().value);
+        chat(kind);
     }
 
     function watchChat(echo, viewer, ignored) {
         chatViewer = { userId: Number(viewer.userId), userName: String(viewer.userName || ''), ignored: ignored || [] };
+        if (!echo) return;
+
         const settings = window.gameSettings || {};
         const channels = [];
         if (settings.chat_sound_enabled) {

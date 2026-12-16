@@ -290,7 +290,7 @@ onUnmounted(() => {
         <div :class="battle.active ? 'battle-col-log' : 'battle-col-finished'">
             <div class="battle-message color-debuff" aria-live="polite">{{ message }}</div>
             <template v-if="battle.round">
-                <p>
+                <p v-if="battle.round.number > 0">
                     <u><b>{{ t('Раунд N') }} {{ battle.round.number }}</b></u>
                     <template v-if="battle.round.monster">
                         — <a :href="battle.round.monster.url" @click="openFightInfo">{{ battle.round.monster.name }}</a>

@@ -437,7 +437,8 @@
                             }
 
                             function renderHotbar(data) {
-                                Object.values(hotbarCooldownTimers).forEach(clearInterval);
+                                syncHotbarClock(data.server_time_ms);
+                                Object.values(hotbarCooldownTimers).forEach(clearTimeout);
                                 hotbarCooldownTimers = {};
                                 hotbarData = {};
                                 hotbarSlots.innerHTML = data.slots.map(buildSlotHtml).join('');
@@ -448,7 +449,7 @@
 
                                 hotbarSlots.querySelectorAll('.slot[data-cooldown-until]').forEach(slot => {
                                     const until = Number(slot.dataset.cooldownUntil || 0);
-                                    if (until > Date.now() / 1000) {
+                                    if (until * 1000 > hotbarServerNow()) {
                                         startHotbarCooldown(slot, until);
                                     }
                                 });
@@ -513,28 +514,38 @@
 
                             const hotbarCsrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
                             let hotbarCooldownTimers = {};
+                            let hotbarClockOffset = Date.now() - performance.now();
+
+                            function syncHotbarClock(serverTimeMs) {
+                                if (Number.isFinite(serverTimeMs)) {
+                                    hotbarClockOffset = serverTimeMs - performance.now();
+                                }
+                            }
+
+                            function hotbarServerNow() {
+                                return performance.now() + hotbarClockOffset;
+                            }
 
                             function startHotbarCooldown(slot, untilTimestamp) {
                                 const slotNumber = slot.dataset.slot;
                                 const cooldownEl = slot.querySelector('.cooldown');
-                                clearInterval(hotbarCooldownTimers[slotNumber]);
+                                clearTimeout(hotbarCooldownTimers[slotNumber]);
                                 slot.classList.add('on-cooldown');
 
                                 const tick = () => {
-                                    const timeLeft = Math.ceil(untilTimestamp - Date.now() / 1000);
-                                    if (timeLeft > 0) {
-                                        cooldownEl.textContent = timeLeft;
+                                    const remainingMs = untilTimestamp * 1000 - hotbarServerNow();
+                                    if (remainingMs > 0) {
+                                        cooldownEl.textContent = Math.ceil(remainingMs / 1000);
+                                        hotbarCooldownTimers[slotNumber] = setTimeout(tick, remainingMs % 1000 || 1000);
                                         return;
                                     }
 
-                                    clearInterval(hotbarCooldownTimers[slotNumber]);
                                     delete hotbarCooldownTimers[slotNumber];
                                     slot.classList.remove('on-cooldown');
                                     cooldownEl.textContent = '';
                                 };
 
                                 tick();
-                                hotbarCooldownTimers[slotNumber] = setInterval(tick, 1000);
                             }
 
                             function showHotbarMessage(message) {
@@ -564,6 +575,7 @@
                                     })
                                     .then(r => r.json())
                                     .then(data => {
+                                        syncHotbarClock(data.server_time_ms);
                                         if (data.action === 'fill_quiver') {
                                             if (data.status === 'success' || data.slot_cleared) {
                                                 refreshHotbar();
@@ -589,7 +601,7 @@
                                             return;
                                         }
                                         const itemCooldownUntil = Number(data.cooldown_until || 0);
-                                        if (itemCooldownUntil > Date.now() / 1000 && !data.slot_cleared) {
+                                        if (itemCooldownUntil * 1000 > hotbarServerNow() && !data.slot_cleared) {
                                             startHotbarCooldown(slot, itemCooldownUntil);
                                             refreshHotbar();
                                         }
@@ -665,7 +677,7 @@
 
                             // Загрузка хотбара с сервера (также доступна дочерним фреймам)
                             function refreshHotbar() {
-                                fetch('{{ route('hotbar.index') }}')
+                                fetch('{{ route('hotbar.index') }}', { cache: 'no-store' })
                                     .then(r => r.json())
                                     .then(renderHotbar);
                             }
@@ -1813,6 +1825,15 @@
 
     function subscribeToOnlinePresence() {
         if (!window.Echo || userId <= 0 || onlinePresenceChannel) return;
+
+        const connection = window.Echo.connector?.pusher?.connection;
+        connection?.bind('state_change', function ({ current }) {
+            if (current !== 'connected' && onlinePresenceReady) {
+                onlinePresenceUsers.clear();
+                sendOnlinePresenceSnapshot();
+                onlinePresenceReady = false;
+            }
+        });
 
         onlinePresenceChannel = window.Echo.join('online')
             .here(function (users) {

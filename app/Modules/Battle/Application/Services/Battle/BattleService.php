@@ -77,11 +77,11 @@ class BattleService
                 $this->battleRepository->createBattleDetails($battle, $user);
 
                 $action = "<p><span class='text-red'><b>ВНИМАНИЕ!</b></span> <b>Вы атакованы!</b></p>";
-                $this->battleRepository->createBattleRound($battle, $action, $user);
+                $this->battleRepository->recordNotice($battle, $action, $user);
             } elseif ($battleDetails->status->isDeath()) {
                 $battleDetails->status = BattleDetailStatus::LIFE;
                 $battleDetails->save();
-                $this->battleRepository->createBattleRound(
+                $this->battleRepository->recordNotice(
                     $battle,
                     '<p><b>Игрок вернулся в бой после возрождения.</b></p>',
                     $user,
@@ -125,7 +125,7 @@ class BattleService
                 }
 
                 $action = "<p><span class='text-red'><b>ВНИМАНИЕ!</b></span> <b>Вы атакованы!</b></p>";
-                $this->battleRepository->createBattleRound($battle, $action, $user);
+                $this->battleRepository->recordNotice($battle, $action, $user);
             } else {
                 // Респавн: для данжа проверяем настройку monster_respawn
                 $canRespawn = $dungeonSessionId === null
@@ -173,7 +173,7 @@ class BattleService
                             }
 
                             $action = "<p><span class='text-red'><b>ВНИМАНИЕ!</b></span> <b>Вы атакованы!</b></p>";
-                            $this->battleRepository->createBattleRound($battle, $action, $user);
+                            $this->battleRepository->recordNotice($battle, $action, $user);
                         }
                     }
                 }
@@ -313,7 +313,7 @@ class BattleService
         }
 
         $action = sprintf('<p>Вы напали на врага - <b>%s...</b></p>', e($monsterAttacked->monster->name));
-        $this->battleRepository->createBattleRound($battle, $action, $user);
+        $this->battleRepository->recordNotice($battle, $action, $user);
 
         return $battle;
     }

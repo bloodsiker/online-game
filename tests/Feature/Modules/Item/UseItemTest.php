@@ -201,14 +201,18 @@ class UseItemTest extends TestCase
         DB::table('player_slots')->insert(['player_id' => 1, 'slot_number' => 2, 'entity_type' => 'item', 'entity_id' => 501]);
 
         $this->postJson(route('hotbar.use'), ['slot' => 1])->assertOk()->assertJson(['status' => 'success', 'count' => 2, 'cooldown_until' => now()->addMinute()->timestamp]);
-        $this->postJson(route('hotbar.use'), ['slot' => 1])->assertUnprocessable()->assertJson(['code' => 'ITEM_USE_LIMIT_REACHED']);
+        $this->postJson(route('hotbar.use'), ['slot' => 1])->assertUnprocessable()
+            ->assertJson(['code' => 'ITEM_USE_LIMIT_REACHED', 'server_time_ms' => now()->getTimestampMs()]);
         $this->postJson(route('hotbar.use'), ['slot' => 2])->assertUnprocessable()->assertJson(['code' => 'ITEM_USE_LIMIT_REACHED']);
         $this->assertDatabaseHas('players', ['id' => 1, $stat => 7]);
         $this->assertDatabaseHas('backpacks', ['item_id' => 500, 'count' => 2]);
         $this->assertDatabaseHas('backpacks', ['item_id' => 501, 'count' => 3]);
         $this->assertDatabaseHas('player_item_use_limit_states', ['player_id' => 1, 'uses_count' => 1]);
         // Один лимит сохраняется после обновления панели и для использования из рюкзака.
-        $this->getJson(route('hotbar.index'))->assertOk()->assertJsonPath('slots.0.cooldown', 60)->assertJsonPath('slots.0.cooldown_until', now()->addMinute()->timestamp);
+        $this->getJson(route('hotbar.index'))->assertOk()
+            ->assertJsonPath('server_time_ms', now()->getTimestampMs())
+            ->assertJsonPath('slots.0.cooldown', 60)
+            ->assertJsonPath('slots.0.cooldown_until', now()->addMinute()->timestamp);
         $this->postJson(route('items.use', 500))->assertUnprocessable()->assertJson(['code' => 'ITEM_USE_LIMIT_REACHED']);
 
         Carbon::setTestNow(now()->addMinute());

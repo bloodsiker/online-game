@@ -22,6 +22,7 @@ return [
     'warehouse_max_capacity' => (int) env('WAREHOUSE_MAX_CAPACITY', 200),
 
     'online_timeout_minutes' => (int) env('PLAYER_ONLINE_TIMEOUT_MINUTES', 30),
+    'who_online_timeout_minutes' => 5,
     /*
     |--------------------------------------------------------------------------
     | Синхронизация состояния игрока

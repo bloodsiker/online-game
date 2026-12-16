@@ -37,7 +37,9 @@ class HotbarController extends Controller
     {
         $player = Auth::user()->player;
 
-        return response()->json($this->hotbarService->getSlotsData($player));
+        return response()->json($this->hotbarService->getSlotsData($player) + [
+            'server_time_ms' => now()->getTimestampMs(),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function set(Request $request): JsonResponse
@@ -83,6 +85,7 @@ class HotbarController extends Controller
                 'code' => $exception->errorCode,
                 'message' => $exception->getMessage(),
                 'cooldown_until' => $exception->availableAt?->getTimestamp(),
+                'server_time_ms' => now()->getTimestampMs(),
             ], 422);
         }
     }
@@ -175,6 +178,7 @@ class HotbarController extends Controller
         return response()->json([
             'status' => 'success',
             'cooldown_until' => $this->usagePolicy->cooldownUntil($player, $backpack->item->itemInfo)?->getTimestamp(),
+            'server_time_ms' => now()->getTimestampMs(),
             'slot_cleared' => $slotCleared,
             'count' => $newCount,
             'hp_now' => $player->hp_now,

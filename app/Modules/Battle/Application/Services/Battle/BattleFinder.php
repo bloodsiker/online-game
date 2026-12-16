@@ -42,6 +42,6 @@ readonly class BattleFinder
         $action = $returned
             ? '<p><b>Игрок вернулся в бой после возрождения.</b></p>'
             : "<p><span class='text-red'><b>ВНИМАНИЕ!</b></span> <b>Вы атакованы!</b></p>";
-        $this->battleRepository->createBattleRound($battle, $action, $user);
+        $this->battleRepository->recordNotice($battle, $action, $user);
     }
 }

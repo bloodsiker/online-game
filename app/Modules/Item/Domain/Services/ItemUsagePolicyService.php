@@ -105,7 +105,8 @@ class ItemUsagePolicyService
             ->lockForUpdate()
             ->first();
 
-        if ($row === null || ! $row->available_at->isFuture()) {
+        $now = now();
+        if ($row === null || $row->available_at->lte($now)) {
             return;
         }
 
@@ -113,7 +114,7 @@ class ItemUsagePolicyService
             sprintf(
                 __('Группа эффектов «%s» на откате. Следующее использование будет доступно через %s.'),
                 $item->effect_group->label(),
-                $this->remainingTime($row->available_at),
+                $this->remainingTime($row->available_at, $now),
             ),
             'ITEM_GROUP_COOLDOWN',
             $row->available_at,
@@ -127,12 +128,12 @@ class ItemUsagePolicyService
             return;
         }
 
-        $now = now();
         $state = PlayerItemUseLimitState::query()
             ->where('player_id', $player->id)
             ->where('share_item_use_limit_id', $limit->id)
             ->lockForUpdate()
             ->first();
+        $now = now();
 
         if ($state === null) {
             PlayerItemUseLimitState::query()->create([
@@ -162,7 +163,7 @@ class ItemUsagePolicyService
                     $limit->max_uses,
                     $this->usesWord($limit->max_uses),
                     $this->formatPeriod($limit->period_seconds),
-                    $this->remainingTime($availableAt),
+                    $this->remainingTime($availableAt, $now),
                 ),
                 'ITEM_USE_LIMIT_REACHED',
                 $availableAt,
@@ -205,9 +206,15 @@ class ItemUsagePolicyService
         );
     }
 
-    private function remainingTime(CarbonInterface $availableAt): string
+    private function remainingTime(CarbonInterface $availableAt, ?CarbonInterface $now = null): string
     {
-        return $availableAt->locale(app()->getLocale())->diffForHumans(now(), true, false, 2);
+        $now ??= now();
+        $seconds = max(1, (int) ceil($now->diffInSeconds($availableAt)));
+        if ($seconds < 60) {
+            return $this->formatPeriod($seconds);
+        }
+
+        return $now->copy()->addSeconds($seconds)->locale(app()->getLocale())->diffForHumans($now, true, false, 2);
     }
 
     private function formatPeriod(int $seconds): string

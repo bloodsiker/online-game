@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { createChatRealtime } from '../../resources/js/chat/chatRealtime.js';
 
 const script = fs.readFileSync(new URL('../../public/js/notification-sounds.js', import.meta.url), 'utf8');
 function setup(settings = {}, frames = []) {
@@ -114,6 +115,34 @@ test('chat websocket and polling delivery are deduplicated and ignore own/ignore
     document.activeElement = { id: 'game-frame' };
     window.GameAudio.message({ ...msg, message_id: 6, type: 'message', channel: 'clan', target_user_id: null });
     assert.equal(audio.plays, 2);
+});
+
+test('incoming private messages play during HTTP fallback before Echo initializes', () => {
+    const { window, audio } = setup({ volume: 60, chat_sound_enabled: true, sound_private: 6 });
+    const message = { message_id: 1, sender_user_id: 2, target_user_id: 1, type: 'private', channel: 'private' };
+    let poll;
+    window.top = window;
+    window.setInterval = callback => { poll = callback; return 1; };
+    window.setTimeout = () => 2;
+    window.clearInterval = () => {};
+    window.clearTimeout = () => {};
+    globalThis.window = window;
+    const chat = createChatRealtime({
+        realtime: { userId: 1 },
+        ignoredUserIds: [],
+        getChannel: () => 'main',
+        handlers: { poll: () => window.GameAudio.message(message) },
+    });
+    try {
+        chat.start();
+        poll();
+        window.GameAudio.message(message);
+        assert.equal(audio.plays, 1);
+        assert.equal(audio.src, '/audio/notifications/notification-6.mp3');
+    } finally {
+        chat.stop();
+        delete globalThis.window;
+    }
 });
 
 test('to[Admin] sounds for its recipient over websocket and polling, once per message', () => {

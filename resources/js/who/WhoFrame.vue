@@ -18,27 +18,41 @@ const localSnapshot = shallowRef({
     users: props.page.locationUsers.map(normalize),
 });
 const serverOnline = shallowRef(props.page.onlineUsers.map(normalize));
-const online = computed(() => snapshot.value?.users ?? serverOnline.value);
+const liveUsers = computed(() => new Map(snapshot.value?.users.map(user => [user.id, user])));
+const online = computed(() => serverOnline.value.map(user => {
+    const live = liveUsers.value.get(user.id);
+    if (!live) return user;
+
+    const useLiveTime = live.lastOnlineAt && (!user.lastOnlineAt || Date.parse(live.lastOnlineAt) > Date.parse(user.lastOnlineAt));
+    return {
+        ...live,
+        isOnline: true,
+        time: useLiveTime ? live.time : user.time,
+        lastOnlineAt: useLiveTime ? live.lastOnlineAt : user.lastOnlineAt,
+    };
+}));
 const local = computed(() => {
     const nowSeconds = Math.floor(now.value / 1000);
-    const recentLocalUsers = localSnapshot.value.users.filter(user =>
-        user.locationPresenceExpiresAt === null || user.locationPresenceExpiresAt >= nowSeconds,
-    );
+    const onlineById = new Map(online.value.map(user => [user.id, user]));
+    if (onlineById.get(viewerId)?.isDetained) return [];
+
+    const recentLocalUsers = localSnapshot.value.users
+        .filter(user => user.locationPresenceExpiresAt === null || user.locationPresenceExpiresAt >= nowSeconds)
+        .map(user => onlineById.get(user.id) ?? { ...user, isOnline: false })
+        .filter(user => !user.isDetained);
     if (!snapshot.value) return recentLocalUsers;
 
-    const viewer = online.value.find(user => user.id === viewerId);
-    if (viewer?.isDetained) return [];
+    const viewer = liveUsers.value.get(viewerId);
     const { viewerLocationId } = snapshot.value;
     const lastLocal = localSnapshot.value.locationId === viewerLocationId ? recentLocalUsers : [];
     if (viewer?.locationId !== viewerLocationId) return lastLocal;
     if (!viewer.locationScope) return [];
 
     const present = online.value.filter(user =>
-        !user.isDetained && user.locationId === viewerLocationId && user.locationScope === viewer.locationScope,
+        liveUsers.value.has(user.id) && !user.isDetained
+        && user.locationId === viewerLocationId && user.locationScope === viewer.locationScope,
     );
-    const connectedIds = new Set(online.value.map(user => user.id));
-    const offline = lastLocal.filter(user => !user.isOnline && !connectedIds.has(user.id));
-    return [...present, ...offline];
+    return [...present, ...lastLocal.filter(user => !liveUsers.value.has(user.id))];
 });
 const locationCount = computed(() => local.value.filter(user => user.isOnline).length);
 let timer;
@@ -81,10 +95,14 @@ function receive(event) {
     }
     if (!Array.isArray(event.data?.users)) return;
     if (event.data.type === 'onlinePresenceSnapshot' && event.source === window.top) {
-        snapshot.value = {
-            viewerLocationId: Number(event.data.viewerLocationId),
-            users: event.data.users.map(normalize),
-        };
+        const viewerLocationId = Number(event.data.viewerLocationId);
+        const users = event.data.users.map(normalize);
+        const previous = liveUsers.value;
+        const refresh = viewerLocationId !== snapshot.value?.viewerLocationId
+            || users.length !== previous.size
+            || users.some(user => !previous.has(user.id));
+        snapshot.value = users.length ? { viewerLocationId, users } : null;
+        if (refresh) void refreshUsers();
     } else if (event.data.type === 'locationUsers' && event.source?.frameElement?.id === 'game-frame') {
         localSnapshot.value = {
             locationId: Number(event.data.locationId),
@@ -94,10 +112,9 @@ function receive(event) {
 }
 
 async function refreshUsers() {
-    if (refreshRequest) return;
+    if (!urls.refresh || refreshRequest) return;
     const request = new AbortController();
     refreshRequest = request;
-    const previousPresence = snapshot.value;
     const previousLocation = localSnapshot.value;
     try {
         const response = await fetch(urls.refresh, {
@@ -111,10 +128,7 @@ async function refreshUsers() {
         if (localSnapshot.value === previousLocation) {
             localSnapshot.value = { locationId: Number(data.viewerLocationId), users: data.locationUsers.map(normalize) };
         }
-        if (snapshot.value === previousPresence) {
-            serverOnline.value = data.onlineUsers.map(normalize);
-            snapshot.value = null;
-        }
+        serverOnline.value = data.onlineUsers.map(normalize);
         now.value = Date.now();
     } catch {
         // Keep the current list available if the refresh fails.
@@ -132,7 +146,10 @@ onMounted(() => {
     window.addEventListener('message', receive);
     window.parent.postMessage({ type: 'requestWhoTimezone' }, window.location.origin);
     window.top.postMessage({ type: 'requestOnlinePresence' }, window.location.origin);
-    timer = setInterval(() => { now.value = Date.now(); }, 30000);
+    timer = setInterval(() => {
+        now.value = Date.now();
+        void refreshUsers();
+    }, 15000);
     window.initPlayerMenu({
         myUserId: viewerId,
         csrfToken: document.querySelector('meta[name="csrf-token"]').content,

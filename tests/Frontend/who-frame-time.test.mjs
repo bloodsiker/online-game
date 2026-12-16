@@ -95,6 +95,14 @@ test('saving timezone updates both lists immediately and survives presence updat
         assert.deepEqual(times(), ['09:00', '09:00']);
         await receive({}, { type: 'updateWhoTimezone', timezone: 'Europe/Kyiv' });
         assert.deepEqual(times(), ['09:00', '09:00']);
+
+        await receive(top, { type: 'onlinePresenceSnapshot', viewerLocationId: 10, users: [
+            { ...user, id: 2, name: 'Socket only' },
+        ] });
+        assert.deepEqual(times(), ['08:28', '08:28']);
+
+        await receive(top, { type: 'onlinePresenceSnapshot', viewerLocationId: 10, users: [] });
+        assert.deepEqual(times(), ['08:28', '08:28']);
     } finally {
         app?.unmount();
         fs.rmSync(directory, { recursive: true, force: true });

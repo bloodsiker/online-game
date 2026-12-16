@@ -33,9 +33,6 @@ readonly class BattleFinishService
             return (object) ['battle' => $battle];
         }
 
-        $battle->rounds++;
-        $battle->save();
-
         $battle = $this->battleRepository->finishBattle($battle->id);
 
         $dungeonSessionId = $battle->detailsWithMonsters->first()?->locationMonster?->dungeon_session_id;

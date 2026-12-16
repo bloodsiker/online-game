@@ -173,8 +173,10 @@
                         {{-- Заголовок раунда --}}
                         <tr class="round-hdr">
                             <td colspan="2">
-                                {{ __("Раунд") }} {{ $round->round_number }}
-                                <span class="round-ts">&mdash; {{ $round->created_at->format('d.m.Y H:i:s') }}</span>
+                                @if($round->round_number > 0)
+                                    {{ __("Раунд") }} {{ $round->round_number }} &mdash;
+                                @endif
+                                <span class="round-ts">{{ $round->created_at->format('d.m.Y H:i:s') }}</span>
                             </td>
                         </tr>
 
