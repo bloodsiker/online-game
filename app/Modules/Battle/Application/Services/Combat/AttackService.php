@@ -985,12 +985,16 @@ readonly class AttackService
                 $variant = $this->random->between(1, 10);
                 // Для героини — женские формы (chat.world_boss_defeated_f, _f_2 … _f_10).
                 $prefix = $player->user->profile?->sex === 'female' ? 'chat.world_boss_defeated_f' : 'chat.world_boss_defeated';
-                $this->chatService->sendWorldBossDefeated(new LocalizedChatMessage($variant === 1 ? $prefix : $prefix.'_'.$variant, [
+                $announcement = new LocalizedChatMessage($variant === 1 ? $prefix : $prefix.'_'.$variant, [
                     'member' => $this->bossDefeatMemberLabel($player),
                     'boss' => new LocalizedChatMessage('chat.boss_link', [
                         'url' => route('info.monster.catalog', ['id' => (int) $locationMonster->monster_id]),
                         'name' => LocalizedChatMessage::contentName($locationMonster->monster),
                     ]),
+                ]);
+                $this->chatService->sendWorldBossDefeated(new LocalizedChatMessage('chat.world_boss_defeated_with_log', [
+                    'announcement' => $announcement,
+                    'url' => route('fight.log', ['id' => (int) $attackedMonster->battle_id], absolute: false),
                 ]));
             }
         }
