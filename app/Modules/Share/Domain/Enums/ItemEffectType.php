@@ -33,6 +33,8 @@ enum ItemEffectType: string
     case TELEPORT_LOCATION = 'teleport_location';
     // GRANT_PREMIUM — «Сфера премиума»: value — уровень премиума (1–5), duration_seconds — на какое время.
     case GRANT_PREMIUM = 'grant_premium';
+    // EXPAND_WAREHOUSE — «Свиток расширения хранилища»: value — на сколько ячеек растёт личное хранилище героя.
+    case EXPAND_WAREHOUSE = 'expand_warehouse';
 
     public function label(): string
     {
@@ -56,6 +58,7 @@ enum ItemEffectType: string
             self::GRANT_REPUTATION => __('Репутация'),
             self::TELEPORT_LOCATION => __('Телепорт'),
             self::GRANT_PREMIUM => __('Выдача премиума'),
+            self::EXPAND_WAREHOUSE => __('Расширение личного хранилища'),
         };
     }
 
@@ -64,7 +67,7 @@ enum ItemEffectType: string
         return match ($this) {
             self::HEAL_HP, self::HEAL_MP, self::DAMAGE_HP, self::RESTORE_LOST_EXP, self::RESPEC_STATS, self::GRANT_DIAMONDS,
             self::CURE_POISON, self::CURE_BLEED, self::CURE_BURN, self::CURE_PARALYSIS,
-            self::PRODUCE_ITEM, self::GRANT_REPUTATION, self::GRANT_PREMIUM => true,
+            self::PRODUCE_ITEM, self::GRANT_REPUTATION, self::GRANT_PREMIUM, self::EXPAND_WAREHOUSE => true,
             default => false,
         };
     }
@@ -91,7 +94,7 @@ enum ItemEffectType: string
     public function requiresInventoryUse(): bool
     {
         return match ($this) {
-            self::GRANT_DIAMONDS, self::PRODUCE_ITEM, self::GRANT_REPUTATION, self::TELEPORT_LOCATION, self::GRANT_PREMIUM => true,
+            self::GRANT_DIAMONDS, self::PRODUCE_ITEM, self::GRANT_REPUTATION, self::TELEPORT_LOCATION, self::GRANT_PREMIUM, self::EXPAND_WAREHOUSE => true,
             default => false,
         };
     }

@@ -284,6 +284,54 @@ class UseItemTest extends TestCase
         }
     }
 
+    public function test_warehouse_scroll_adds_slots_and_is_consumed(): void
+    {
+        $this->withoutMiddleware();
+        $this->giveKey(600, 160);
+        DB::table('share_item_effects')->insert(['share_item_id' => 600, 'effect_type' => 'expand_warehouse', 'value_type' => 'flat', 'value' => 10]);
+
+        $this->postJson(route('items.use', 160))->assertOk()
+            ->assertJsonPath('warehouse_added', 10)
+            ->assertJsonPath('warehouse_capacity', 60)
+            ->assertJsonPath('removed', true);
+        $this->assertSame(60, (int) DB::table('users')->where('id', 1)->value('warehouse_count'));
+        $this->assertDatabaseMissing('backpacks', ['item_id' => 160]);
+        $this->postJson(route('items.use', 160))->assertUnprocessable();
+        $this->assertSame(60, (int) DB::table('users')->where('id', 1)->value('warehouse_count'));
+    }
+
+    public function test_warehouse_scroll_is_clamped_to_the_maximum_and_kept_when_already_at_it(): void
+    {
+        $this->withoutMiddleware();
+        config(['game.warehouse_max_capacity' => 55]);
+        $this->giveKey(600, 160);
+        DB::table('share_item_effects')->insert(['share_item_id' => 600, 'effect_type' => 'expand_warehouse', 'value_type' => 'flat', 'value' => 10]);
+
+        // До потолка остаётся 5 ячеек — добавляется только остаток.
+        $this->postJson(route('items.use', 160))->assertOk()->assertJsonPath('warehouse_added', 5)->assertJsonPath('warehouse_capacity', 55);
+        $this->assertSame(55, (int) DB::table('users')->where('id', 1)->value('warehouse_count'));
+
+        // Потолок достигнут: свиток не тратится.
+        DB::table('items')->insert(['id' => 161, 'share_item_id' => 600]);
+        DB::table('backpacks')->insert(['user_id' => 1, 'item_id' => 161, 'equipped' => false, 'count' => 1]);
+        $this->postJson(route('items.use', 161))->assertUnprocessable()->assertJsonPath('code', 'warehouse_max_capacity');
+        $this->assertDatabaseHas('backpacks', ['item_id' => 161, 'count' => 1]);
+        $this->assertSame(55, (int) DB::table('users')->where('id', 1)->value('warehouse_count'));
+    }
+
+    public function test_invalid_warehouse_scroll_configuration_keeps_the_item(): void
+    {
+        $this->withoutMiddleware();
+        $this->giveKey(600, 160);
+        foreach ([['flat', 0], ['flat', -5], ['percent', 10]] as [$valueType, $amount]) {
+            DB::table('share_item_effects')->delete();
+            DB::table('share_item_effects')->insert(['share_item_id' => 600, 'effect_type' => 'expand_warehouse', 'value_type' => $valueType, 'value' => $amount]);
+            $this->postJson(route('items.use', 160))->assertUnprocessable()->assertJsonPath('code', 'invalid_warehouse_expansion');
+            $this->assertDatabaseHas('backpacks', ['item_id' => 160, 'count' => 1]);
+            $this->assertSame(50, (int) DB::table('users')->where('id', 1)->value('warehouse_count'));
+        }
+    }
+
     public function test_certificate_migration_configures_only_known_items_and_is_idempotent(): void
     {
         foreach ([287 => 10, 288 => 50, 289 => 100, 290 => 250, 291 => 500] as $id => $amount) {
@@ -777,6 +825,7 @@ class UseItemTest extends TestCase
         Schema::create('users', function (Blueprint $table): void {
             $table->id();
             $table->decimal('diamond', 12, 2)->default(0);
+            $table->unsignedInteger('warehouse_count')->default(50);
             $table->unsignedBigInteger('player_id')->nullable();
             $table->string('name');
             $table->string('email');

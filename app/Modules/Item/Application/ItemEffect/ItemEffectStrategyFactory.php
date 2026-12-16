@@ -5,6 +5,7 @@ namespace App\Modules\Item\Application\ItemEffect;
 use App\Modules\Item\Application\ItemEffect\Strategies\BuffAttackStrategy;
 use App\Modules\Item\Application\ItemEffect\Strategies\BuffDefenseStrategy;
 use App\Modules\Item\Application\ItemEffect\Strategies\CureDebuffStrategy;
+use App\Modules\Item\Application\ItemEffect\Strategies\ExpandWarehouseStrategy;
 use App\Modules\Item\Application\ItemEffect\Strategies\GrantDiamondsStrategy;
 use App\Modules\Item\Application\ItemEffect\Strategies\GrantPremiumStrategy;
 use App\Modules\Item\Application\ItemEffect\Strategies\GrantReputationStrategy;
@@ -34,6 +35,7 @@ class ItemEffectStrategyFactory
         ItemEffectType::PRODUCE_ITEM->value => ProduceItemStrategy::class,
         ItemEffectType::GRANT_REPUTATION->value => GrantReputationStrategy::class,
         ItemEffectType::GRANT_PREMIUM->value => GrantPremiumStrategy::class,
+        ItemEffectType::EXPAND_WAREHOUSE->value => ExpandWarehouseStrategy::class,
     ];
 
     public static function make(ItemEffectType $type): ItemEffectStrategyInterface

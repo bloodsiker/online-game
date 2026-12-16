@@ -18,6 +18,9 @@ return [
     'battle_log_retention_days' => (int) env('BATTLE_LOG_RETENTION_DAYS', 14),
     'scheduler_history_retention_days' => (int) env('SCHEDULER_HISTORY_RETENTION_DAYS', 7),
 
+    // Потолок личного хранилища героя: «Свиток расширения хранилища» не поднимает вместимость выше этого числа ячеек.
+    'warehouse_max_capacity' => (int) env('WAREHOUSE_MAX_CAPACITY', 200),
+
     'online_timeout_minutes' => (int) env('PLAYER_ONLINE_TIMEOUT_MINUTES', 30),
     /*
     |--------------------------------------------------------------------------

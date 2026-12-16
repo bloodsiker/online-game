@@ -292,6 +292,13 @@ final class ItemTooltipStatsBuilder
                 continue;
             }
 
+            // «Свиток расширения хранилища»: сколько ячеек добавляет.
+            if ($effect->effect_type === ItemEffectType::EXPAND_WAREHOUSE) {
+                $stats[] = ['title' => __('Личное хранилище'), 'value' => '+'.(int) $effect->value.' '.__('ячеек')];
+
+                continue;
+            }
+
             // Нулевое значение эффекта — либо ничего не даёт, либо техническая
             // заглушка (сумма считается динамически в самой стратегии эффекта,
             // см. RestoreLostExpStrategy/RespecStatsStrategy) — строку не показываем.

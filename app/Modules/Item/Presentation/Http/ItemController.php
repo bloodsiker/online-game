@@ -10,6 +10,7 @@ use App\Modules\Battle\Application\DTOs\AttackResultDTO;
 use App\Modules\Battle\Application\Services\Combat\BattleEffectService;
 use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
 use App\Modules\Item\Application\ItemEffect\ItemEffectStrategyFactory;
+use App\Modules\Item\Application\ItemEffect\Strategies\ExpandWarehouseStrategy;
 use App\Modules\Item\Application\ItemEffect\Strategies\GrantPremiumStrategy;
 use App\Modules\Item\Application\ItemEffect\Strategies\GrantReputationStrategy;
 use App\Modules\Item\Application\ItemEffect\Strategies\RespecStatsStrategy;
@@ -566,6 +567,7 @@ class ItemController extends Controller
             : 1;
         $reputationGranted = 0;
         $premiumGrant = null;
+        $warehouseExpansion = null;
 
         foreach ($instantEffects as $effectModel) {
             $effect = $effectModel->toValueObject();
@@ -577,6 +579,16 @@ class ItemController extends Controller
             }
             if ($strategy instanceof GrantPremiumStrategy) {
                 $premiumGrant = $strategy->grant($player, $effect);
+
+                continue;
+            }
+            if ($strategy instanceof ExpandWarehouseStrategy) {
+                $expansion = $strategy->expand($player, $effect);
+                $warehouseExpansion = [
+                    'added' => ($warehouseExpansion['added'] ?? 0) + $expansion['added'],
+                    'capacity' => $expansion['capacity'],
+                    'max' => $expansion['max'],
+                ];
 
                 continue;
             }
@@ -696,6 +708,7 @@ class ItemController extends Controller
             ...($changesInventory || $unequippedAll ? ['reload_backpack' => true] : []),
             // «Сфера премиума»: после применения открываем страницу статуса премиума.
             ...($premiumGrant !== null ? ['open_url' => route('premium.status', absolute: false)] : []),
+            ...($warehouseExpansion !== null ? ['warehouse_capacity' => $warehouseExpansion['capacity'], 'warehouse_added' => $warehouseExpansion['added']] : []),
             'message' => match (true) {
                 $diamondsCredited > 0 => __('На ваш счёт начислено :amount бриллиантов.', ['amount' => $diamondsCredited]),
                 $changesInventory => $this->inventoryChangeMessage($instantEffects),
@@ -703,6 +716,10 @@ class ItemController extends Controller
                 $premiumGrant !== null => __('Премиум :level уровня активен до :date.', [
                     'level' => $premiumGrant['level'],
                     'date' => $premiumGrant['expires_at']->format('d.m.Y H:i'),
+                ]),
+                $warehouseExpansion !== null => __('Личное хранилище расширено на :added ячеек. Теперь доступно: :capacity.', [
+                    'added' => $warehouseExpansion['added'],
+                    'capacity' => $warehouseExpansion['capacity'],
                 ]),
                 $newName !== null => sprintf(__('Имя изменено на «%s».'), $newName),
                 $newRace !== null => sprintf(
