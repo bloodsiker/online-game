@@ -3,6 +3,7 @@
 namespace App\Modules\Battle\Application\Services\Battle;
 
 use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
+use App\Modules\Battle\Domain\Services\LevelAggressionScaler;
 use App\Modules\Battle\Infrastructure\Persistence\BattleRepository;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
@@ -105,10 +106,17 @@ class BattleService
             $playerId = $user->player?->id;
             $aggressionFactor = $playerId !== null ? app(EffectBonusService::class)->aggressionFactor((int) $playerId) : 1.0;
 
-            $monsterOnLocation = $monsterQuery->orderBy('id')->lockForUpdate()->get()->filter(function ($monster) use ($aggressionFactor) {
-                $factor = $monster->monster?->isBoss() ? 1.0 : $aggressionFactor;
+            $playerLevel = (int) ($user->player?->lvl ?? 1);
+            $scaler = app(LevelAggressionScaler::class);
 
-                return mt_rand(0, 100) < $monster->getAggression() * $factor;
+            $monsterOnLocation = $monsterQuery->orderBy('id')->lockForUpdate()->get()->filter(function ($monster) use ($aggressionFactor, $playerLevel, $scaler) {
+                if ($monster->monster?->isBoss()) {
+                    return mt_rand(0, 100) < $monster->getAggression();
+                }
+
+                $aggression = $scaler->scale($monster->getAggression(), (int) $monster->monster?->getLevel(), $playerLevel);
+
+                return mt_rand(0, 100) < $aggression * $aggressionFactor;
             });
 
             $checkTimeRespawnMonster = $location->time_not_attack > 0
@@ -157,7 +165,8 @@ class BattleService
                                     $dungeonSessionId,
                                     $pivotAggression !== null ? (int) $pivotAggression : null,
                                 );
-                                if (mt_rand(0, 100) < $monsterOnLocation->getAggression() * $aggressionFactor) {
+                                $aggression = $scaler->scale($monsterOnLocation->getAggression(), $agrMonster->getLevel(), $playerLevel);
+                                if (mt_rand(0, 100) < $aggression * $aggressionFactor) {
                                     $aggressionToUser->add($monsterOnLocation);
                                 }
                             }

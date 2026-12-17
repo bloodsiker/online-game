@@ -21,6 +21,17 @@ return [
     // Потолок личного хранилища героя: «Свиток расширения хранилища» не поднимает вместимость выше этого числа ячеек.
     'warehouse_max_capacity' => (int) env('WAREHOUSE_MAX_CAPACITY', 200),
 
+    // Снижение агрессии мелких монстров с ростом игрока: при разнице уровней больше grace_levels шанс нападения
+    // умножается на 0,5^((разница − grace_levels) / half_life_levels), но не ниже floor и не ниже min_chance (%).
+    // Боссов не касается. AGGRESSION_LEVEL_SCALING=false — выключить.
+    'aggression_level_scaling' => [
+        'enabled' => (bool) env('AGGRESSION_LEVEL_SCALING', true),
+        'grace_levels' => (int) env('AGGRESSION_GRACE_LEVELS', 8),
+        'half_life_levels' => (int) env('AGGRESSION_HALF_LIFE_LEVELS', 20),
+        'floor' => (float) env('AGGRESSION_FLOOR', 0.35),
+        'min_chance' => (float) env('AGGRESSION_MIN_CHANCE', 10),
+    ],
+
     'online_timeout_minutes' => (int) env('PLAYER_ONLINE_TIMEOUT_MINUTES', 30),
     'who_online_timeout_minutes' => 5,
     /*
