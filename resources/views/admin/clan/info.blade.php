@@ -36,6 +36,11 @@
                                 </a>
                             </li>
                             <li class="nav-item">
+                                <a class="nav-link" data-bs-target="#tab-build" href="#tab-build" data-bs-toggle="tab">
+                                    Постройка хранилища <span class="badge badge-primary">{{ $clan->warehouse_level }}</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link" data-bs-target="#tab-tax" href="#tab-tax" data-bs-toggle="tab">
                                     Налоги <span class="badge badge-primary">{{ $taxPayments->count() }}</span>
                                 </a>
@@ -70,6 +75,7 @@
                                                 </td>
                                             </tr>
                                             <tr><th>Вместимость хранилища</th><td>{{ $clan->warehouse_capacity }}</td></tr>
+                                            <tr><th>Уровень хранилища</th><td>{{ $clan->warehouse_level }}</td></tr>
                                         </table>
                                     </div>
                                     <div class="col-md-5">
@@ -298,6 +304,76 @@
                                             </tbody>
                                         </table>
                                     </div>
+                                </div>
+                            </div>
+
+                            {{-- ПОСТРОЙКА ХРАНИЛИЩА --}}
+                            <div id="tab-build" class="tab-pane">
+                                <div class="pt-3">
+                                    @forelse($buildLevels as $build)
+                                        <h6 class="mb-2">
+                                            Уровень {{ $build['level'] }} — вместимость {{ $build['capacity'] }}
+                                            @if($build['built'])
+                                                <span class="badge badge-success">Построен</span>
+                                            @else
+                                                <span class="badge badge-warning">Строится: {{ number_format($build['percent'], 2, ',', ' ') }}%</span>
+                                            @endif
+                                        </h6>
+                                        <div class="table-responsive mb-3">
+                                            <table class="table table-sm table-bordered mb-none">
+                                                <thead>
+                                                <tr>
+                                                    <th width="45"></th>
+                                                    <th>Ресурс</th>
+                                                    <th width="140">Сдано</th>
+                                                    <th width="140">Нужно</th>
+                                                    <th width="140">Осталось</th>
+                                                    <th width="90">%</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                @foreach($build['resources'] as $resource)
+                                                    <tr style="vertical-align: middle">
+                                                        <td>@if($resource['image'])<img src="{{ $resource['image'] }}" style="width:28px;" alt="">@endif</td>
+                                                        <td>{{ $resource['name'] }}</td>
+                                                        <td>{{ number_format($resource['contributed'], 0, '', ' ') }}</td>
+                                                        <td>{{ number_format($resource['required'], 0, '', ' ') }}</td>
+                                                        <td>{{ number_format($resource['required'] - $resource['contributed'], 0, '', ' ') }}</td>
+                                                        <td>{{ number_format($resource['contributed'] * 100 / max(1, $resource['required']), 1, ',', ' ') }}%</td>
+                                                    </tr>
+                                                @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="table-responsive mb-4">
+                                            <table class="table table-sm table-hover table-bordered mb-none">
+                                                <thead>
+                                                <tr>
+                                                    <th>Игрок</th>
+                                                    @foreach($build['resources'] as $resource)
+                                                        <th class="small">{{ $resource['name'] }}</th>
+                                                    @endforeach
+                                                    <th width="90">Вклад</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                @forelse($build['players'] as $player)
+                                                    <tr>
+                                                        <td>{{ $player['name'] }}</td>
+                                                        @foreach($build['resources'] as $resource)
+                                                            <td>{{ number_format($player['amounts'][$resource['key']] ?? 0, 0, '', ' ') }}</td>
+                                                        @endforeach
+                                                        <td><b>{{ number_format($player['percent'], 2, ',', ' ') }}%</b></td>
+                                                    </tr>
+                                                @empty
+                                                    <tr><td colspan="{{ count($build['resources']) + 2 }}" class="text-center text-muted">Пока никто ничего не сдал</td></tr>
+                                                @endforelse
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    @empty
+                                        <p class="text-muted">Уровни постройки не настроены.</p>
+                                    @endforelse
                                 </div>
                             </div>
 
