@@ -8,14 +8,32 @@ use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemRune;
 use App\Modules\Share\Domain\Enums\CombatPassiveType;
+use App\Modules\Share\Domain\Enums\ShareItemStatType;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Structure\Blacksmith\Domain\Enums\RuneRarity;
+use App\Modules\Structure\Blacksmith\Domain\Enums\RuneTarget;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class RuneService
 {
-    public const MAX_RUNE_SLOTS = 3;
+    /** Сколько рунных слотов можно открыть в предмете этого типа (0 — руны в него не вставляются). */
+    public static function maxSlotsFor(?ShareItemType $type): int
+    {
+        return $type === null ? 0 : max(0, (int) (config('game.runes.slots')[$type->value] ?? 0));
+    }
+
+    /** @return list<string> типы предметов, в которые вообще можно вставлять руны */
+    public static function imbueableTypes(): array
+    {
+        return array_keys(array_filter(config('game.runes.slots', []), fn (mixed $slots): bool => (int) $slots > 0));
+    }
+
+    /** Мест рюкзака от «Руны вместимости» этой редкости. */
+    public static function bagSlotBonus(?RuneRarity $rarity): int
+    {
+        return (int) (config('game.runes.bag_slot_bonus')[$rarity?->value ?? 'common'] ?? 0);
+    }
 
     /**
      * Stat pool with base value ranges.
@@ -46,6 +64,11 @@ class RuneService
             return ['success' => false, 'message' => 'Выбранный предмет не является руной.'];
         }
 
+        $target = $runeInfo->rune_target ?? RuneTarget::EQUIPMENT;
+        if (! $target->accepts($item->itemInfo->type)) {
+            return ['success' => false, 'message' => 'Эта руна не подходит для этого предмета.'];
+        }
+
         if ($slotIndex < 0 || $slotIndex >= $item->rune_slot_count) {
             return ['success' => false, 'message' => 'Неверный номер рунного слота.'];
         }
@@ -61,6 +84,10 @@ class RuneService
         /** @var RuneRarity $rarity */
         $rarity = $runeInfo->rune_rarity;
 
+        if ($target->isFixed()) {
+            $riskMode = false;
+        }
+
         if ($riskMode && $rarity->riskFailChance() > 0) {
             $roll = random_int(1, 100);
             if ($roll <= $rarity->riskFailChance()) {
@@ -74,8 +101,8 @@ class RuneService
             }
         }
 
-        $stats = $this->rollStats($runeInfo, $riskMode);
-        $passive = $this->rollPassive($rarity);
+        $stats = $target->isFixed() ? $this->fixedStats($runeInfo) : $this->rollStats($runeInfo, $riskMode);
+        $passive = $target->isFixed() ? null : $this->rollPassive($rarity);
 
         $this->consumeFromBackpack($runeSlot);
 
@@ -122,6 +149,10 @@ class RuneService
 
         if (! $itemRune instanceof ItemRune) {
             return ['success' => false, 'message' => 'Рунный слот пуст.'];
+        }
+
+        if (($itemRune->runeInfo->rune_target ?? RuneTarget::EQUIPMENT)->isFixed()) {
+            return ['success' => false, 'message' => 'У этой руны фиксированный бонус — перебрасывать нечего.'];
         }
 
         /** @var RuneRarity $rarity */
@@ -177,7 +208,7 @@ class RuneService
 
     public function openSlot(Item $item, Backpack $keySlot): array
     {
-        if ($item->rune_slot_count >= self::MAX_RUNE_SLOTS) {
+        if ($item->rune_slot_count >= self::maxSlotsFor($item->itemInfo->type)) {
             return ['success' => false, 'message' => 'Достигнуто максимальное количество рунных слотов.'];
         }
 
@@ -246,6 +277,17 @@ class RuneService
         }
 
         return $stats;
+    }
+
+    /** @return list<array{type: string, value: int, is_percent: bool, locked: bool}> */
+    private function fixedStats(ShareItem $runeInfo): array
+    {
+        return [[
+            'type' => ShareItemStatType::BAG_SLOT->value,
+            'value' => self::bagSlotBonus($runeInfo->rune_rarity),
+            'is_percent' => false,
+            'locked' => false,
+        ]];
     }
 
     private function rollPassive(RuneRarity $rarity): ?array

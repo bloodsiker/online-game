@@ -412,6 +412,15 @@
                                                     @endforeach
                                                 </select>
                                             </div>
+                                            <div class="form-group">
+                                                <label class="col-form-label">Куда вставляется</label>
+                                                <select class="form-control" name="rune_target">
+                                                    @foreach(\App\Modules\Structure\Blacksmith\Domain\Enums\RuneTarget::cases() as $target)
+                                                        <option value="{{ $target->value }}" @selected(old('rune_target', 'equipment') === $target->value)>{{ $target->label() }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <small class="text-muted">«Сумки» — руна вместимости: фиксированно даёт места в рюкзаке по редкости (config game.runes.bag_slot_bonus), пул статов не используется.</small>
+                                            </div>
                                         </div>
                                         <div class="col-lg-8">
                                             <label class="col-form-label">Пул статов руны</label>

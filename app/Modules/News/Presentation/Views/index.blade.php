@@ -362,7 +362,7 @@
                                                                  style="display: none;"></div>
                                                             <div id="viewContent">
 
-                                                                <form style="opacity: 1;" action="{{ config('game.prelaunch') ? route('index', ['launch' => 1]) : route('login') }}" method="{{ config('game.prelaunch') ? 'get' : 'post' }}" @if(config('game.prelaunch')) data-prelaunch-login @endif>
+                                                                <form style="opacity: 1;" action="{{ config('game.prelaunch') ? route('index', ['launch' => 1]) : route('login') }}" method="{{ config('game.prelaunch') ? 'get' : 'post' }}" @if(config('game.prelaunch')) data-prelaunch-login @else data-login-token-url="{{ route('auth.login.csrf-token', absolute: false) }}" @endif>
                                                                     @if(config('game.prelaunch'))
                                                                         <input type="hidden" name="launch" value="1">
                                                                     @else

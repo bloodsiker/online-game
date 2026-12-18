@@ -1,6 +1,35 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { initializeGallery, elapsedTime } from '../../resources/js/homepage-ui.js';
+import { initializeGallery, initializeLoginForm, elapsedTime } from '../../resources/js/homepage-ui.js';
+
+test('login refreshes the expired form token before the browser sends credentials', async (t) => {
+    const field = { value: 'expired-token' };
+    const submitter = {};
+    let submit;
+    let postedToken;
+    const form = {
+        elements: { namedItem: () => field },
+        dataset: { loginTokenUrl: '/login/csrf-token' },
+        addEventListener: (type, callback) => { submit = callback; },
+        requestSubmit(button) {
+            assert.equal(button, submitter);
+            submit({ preventDefault: () => assert.fail('The refreshed form must submit') });
+            postedToken = field.value;
+        },
+    };
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        assert.equal(url, '/login/csrf-token');
+        assert.equal(options.mode, 'same-origin');
+        assert.equal(options.cache, 'no-store');
+        assert.equal(options.body, undefined);
+        return { ok: true, json: async () => ({ token: 'fresh-token' }) };
+    });
+    initializeLoginForm(form);
+    let prevented = false;
+    await submit({ submitter, preventDefault: () => { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(postedToken, 'fresh-token');
+});
 
 function setup() {
     function element() {

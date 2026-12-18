@@ -19,6 +19,7 @@ use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Localization\HasLegacyTranslations;
 use App\Modules\Skill\Infrastructure\Persistence\Models\Skill;
 use App\Modules\Structure\Blacksmith\Domain\Enums\RuneRarity;
+use App\Modules\Structure\Blacksmith\Domain\Enums\RuneTarget;
 use App\Modules\Structure\Blacksmith\Domain\Enums\UpgradeScrollType;
 use App\Modules\Structure\Blacksmith\Infrastructure\Persistence\ArtifactUpgradeConfig;
 use App\Modules\TreasureHunt\Infrastructure\Persistence\Models\TreasureMapConfig;
@@ -57,6 +58,7 @@ use Illuminate\Support\Carbon;
  * @property array|null $gem_stats
  * @property RuneRarity|null $rune_rarity
  * @property array|null $rune_stat_pool
+ * @property RuneTarget $rune_target
  * @property CombatPassiveType|null $innate_passive_type Встроенная пассивка (для оружия/брони без руны), см. PlayerRunePassiveService
  * @property int|null $innate_passive_value
  * @property int|null $required_active_effect_id Предмет выпадает с монстра только если у игрока активен этот эффект, см. DropService
@@ -149,6 +151,7 @@ class ShareItem extends Model
 
     protected $attributes = [
         'count_use' => 0,
+        'rune_target' => 'equipment',
         'is_active' => true,
         'is_sell' => true,
         'is_auction_sellable' => false,
@@ -185,6 +188,7 @@ class ShareItem extends Model
         'gem_stats' => 'array',
         'rune_rarity' => RuneRarity::class,
         'rune_stat_pool' => 'array',
+        'rune_target' => RuneTarget::class,
         'innate_passive_type' => CombatPassiveType::class,
         'rarity' => ItemRarity::class,
         'effect_group' => ItemEffectGroup::class,

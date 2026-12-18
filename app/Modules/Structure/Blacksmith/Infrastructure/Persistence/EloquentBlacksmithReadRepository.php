@@ -10,6 +10,7 @@ use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Structure\Blacksmith\Domain\Contracts\BlacksmithReadRepository;
 use App\Modules\Structure\Blacksmith\Domain\Enums\UpgradeScrollType;
+use App\Modules\Structure\Blacksmith\Domain\Services\RuneService;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Collection;
@@ -181,7 +182,7 @@ class EloquentBlacksmithReadRepository implements BlacksmithReadRepository
             ->join('share_items', 'items.share_item_id', '=', 'share_items.id')
             ->where('backpacks.user_id', $user->id)
             ->where('backpacks.equipped', 0)
-            ->whereIn('share_items.type', [ShareItemType::WEAPON->value, ShareItemType::SHIELD->value])
+            ->whereIn('share_items.type', RuneService::imbueableTypes())
             ->get();
     }
 

@@ -11,6 +11,7 @@ use App\Modules\Clan\Domain\Enums\ClanLogAction;
 use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Services\ClanLogService;
 use App\Modules\Player\Domain\Services\ExperienceService;
+use App\Modules\Player\Domain\Services\PlayerLevelUpService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerLocationAccess;
 use App\Modules\Quest\Domain\Enums\QuestRewardType;
@@ -31,6 +32,7 @@ class QuestRewardService
         private readonly BackpackService $backpackService,
         private readonly ChatService $chatService,
         private readonly ExperienceService $experienceService,
+        private readonly PlayerLevelUpService $levelUpService,
         private readonly ReputationService $reputationService,
         private readonly ClanLogService $clanLogService,
     ) {}
@@ -107,6 +109,7 @@ class QuestRewardService
 
         if ($experience > 0) {
             $player->increment('exp', $experience);
+            $this->levelUpService->raiseFromExperience($player);
         }
     }
 

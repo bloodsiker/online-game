@@ -32,6 +32,24 @@ return [
         'min_chance' => (float) env('AGGRESSION_MIN_CHANCE', 10),
     ],
 
+    // Руны: сколько рунных слотов можно открыть в предмете по его типу (нет в списке — руны не вставляются)
+    // и сколько мест рюкзака даёт «Руна вместимости» (руна с целью bag) по редкости — фиксированно, без броска.
+    'runes' => [
+        'slots' => [
+            'weapon' => 3,
+            'shield' => 3,
+            'bag' => 1,
+        ],
+        'bag_slot_bonus' => [
+            'common' => 1,
+            'uncommon' => 2,
+            'rare' => 3,
+            'epic' => 4,
+            'legendary' => 5,
+            'heroic' => 6,
+        ],
+    ],
+
     'online_timeout_minutes' => (int) env('PLAYER_ONLINE_TIMEOUT_MINUTES', 30),
     'who_online_timeout_minutes' => 5,
     /*

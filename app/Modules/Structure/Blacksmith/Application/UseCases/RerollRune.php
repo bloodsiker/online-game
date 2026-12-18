@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Structure\Blacksmith\Application\UseCases;
 
-use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Structure\Blacksmith\Application\DTOs\BlacksmithActionResultDTO;
 use App\Modules\Structure\Blacksmith\Application\DTOs\RuneActionDTO;
 use App\Modules\Structure\Blacksmith\Domain\Contracts\BlacksmithInventoryRepository;
@@ -21,10 +20,7 @@ class RerollRune
 
     public function execute(RuneActionDTO $data): BlacksmithActionResultDTO
     {
-        $itemSlot = $this->inventoryRepository->findOwnedSlotByTypes($data->user, $data->itemId, [
-            ShareItemType::WEAPON->value,
-            ShareItemType::SHIELD->value,
-        ], ['item']);
+        $itemSlot = $this->inventoryRepository->findOwnedSlotByTypes($data->user, $data->itemId, RuneService::imbueableTypes(), ['item']);
 
         if ($itemSlot === null) {
             return new BlacksmithActionResultDTO(false, 'Предмет не найден.');

@@ -67,8 +67,12 @@ return Application::configure(basePath: dirname(__DIR__))
             $request = request();
             $status = $response->getStatusCode();
             if ($request->routeIs('login') && ! $request->expectsJson() && $request->hasSession()) {
+                if ($status === 419) {
+                    return redirect()->route('index')->withInput($request->only('email'))
+                        ->header('Cache-Control', 'no-store, private');
+                }
+
                 $loginError = match (true) {
-                    $status === 419 => 'auth.login.expired',
                     $status === 429 => 'auth.login.rate_limited',
                     $status >= 500 => 'auth.login.unavailable',
                     default => null,

@@ -21,10 +21,7 @@ class ImbueRune
 
     public function execute(RuneActionDTO $data): BlacksmithActionResultDTO
     {
-        $itemSlot = $this->inventoryRepository->findOwnedSlotByTypes($data->user, $data->itemId, [
-            ShareItemType::WEAPON->value,
-            ShareItemType::SHIELD->value,
-        ]);
+        $itemSlot = $this->inventoryRepository->findOwnedSlotByTypes($data->user, $data->itemId, RuneService::imbueableTypes());
 
         if ($itemSlot === null) {
             return new BlacksmithActionResultDTO(false, 'Предмет не найден.');

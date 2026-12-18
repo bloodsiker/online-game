@@ -13,7 +13,7 @@ function professionProgress(profession) {
             <div class="gathering-field-wrap">
                 <div class="gathering-help">{{ t('Тяните карту или используйте прокрутку · двойной клик — начать добычу') }}</div>
                 <div class="gathering-notice" id="gathering-notice" role="status" aria-live="polite" :class="notice.type" :style="{ display: notice.text ? 'block' : 'none' }">{{ notice.text }}</div>
-                <div class="gathering-empty" id="gathering-empty" :hidden="enabled && nodes.length > 0">{{ emptyMessage || t('На карте нет доступных ресурсов.') }}</div>
+                <div v-if="!enabled && emptyMessage" class="gathering-empty" id="gathering-empty">{{ emptyMessage }}</div>
                 <div class="gathering-field" id="gathering-field" ref="field" :class="{ 'is-dragging': pan }" @pointerdown="startPan" @pointermove="movePan" @pointerup="stopPan" @pointercancel="stopPan" tabindex="0" :aria-label="t('Карта сбора ресурсов. Перемещайте её полосами прокрутки или перетаскиванием мышью.')">
                     <div class="gathering-canvas" id="gathering-canvas" :style="{ backgroundImage: `linear-gradient(to bottom,rgba(25,31,20,.08),rgba(25,31,20,.45)),url('${page.fieldImage || '/prototypes/map.png'}')` }">
                         <div id="gathering-nodes">

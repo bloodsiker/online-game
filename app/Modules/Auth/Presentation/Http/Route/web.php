@@ -23,6 +23,9 @@ Route::post('/session/client-info', LoginClientInfoController::class)
 Route::post('/login', [LoginController::class, 'login'])
     ->middleware('throttle:game-login')
     ->name('login');
+Route::get('/login/csrf-token', [LoginController::class, 'csrfToken'])
+    ->withoutMiddleware(ApplyGameLocale::class)
+    ->name('auth.login.csrf-token');
 Route::get('/register', [RegisterController::class, 'index'])->name('register');
 Route::post('/register', [RegisterController::class, 'register'])
     ->middleware('throttle:5,1')

@@ -172,10 +172,17 @@ class User extends Authenticatable implements MustVerifyEmail
         ])->filter();
 
         $extraSlots = $bags->sum(function ($bag) {
-            return $bag->itemInfo
+            $own = $bag->itemInfo
                 ->stats
                 ->where('stat_type', ShareItemStatType::BAG_SLOT)
                 ->sum('value');
+
+            // «Руна вместимости», вплавленная в сумку
+            $fromRunes = $bag->runes->sum(fn ($rune): int => (int) collect($rune->stats ?? [])
+                ->where('type', ShareItemStatType::BAG_SLOT->value)
+                ->sum('value'));
+
+            return $own + $fromRunes;
         });
 
         $premiumSlots = app(PremiumBonusService::class)

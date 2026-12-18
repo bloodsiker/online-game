@@ -86,7 +86,7 @@ class GatheringService
 
         return [
             'enabled' => true,
-            'message' => $nodes === [] ? __('На этой карте пока не настроены ресурсы.') : null,
+            'message' => null,
             'serverTime' => now()->toIso8601String(),
             'nodes' => $nodes,
             'professions' => $this->professionStates($user->player),

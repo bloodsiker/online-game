@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Quest;
 
 use App\Modules\Npc\Infrastructure\Persistence\Models\Npc;
+use App\Modules\Player\Domain\Events\PlayerLevelChanged;
+use App\Modules\Player\Domain\Events\PlayerLeveledUp;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Quest\Application\UseCases\CompleteQuest;
 use App\Modules\Quest\Domain\Services\QuestDefinitionsCache;
@@ -20,6 +22,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -120,6 +123,47 @@ class QuestTransactionsTest extends TestCase
         $this->assertDatabaseHas('backpacks', ['user_id' => 1, 'count' => 8]);
         $this->assertDatabaseHas('quest_players', ['id' => 1, 'status' => 'completed', 'revision' => 1]);
         $this->assertDatabaseCount('quest_test_notifications', 1);
+    }
+
+    public function test_quest_experience_immediately_grants_all_earned_levels(): void
+    {
+        $quest = $this->seedQuestFixture();
+        Event::fakeExcept([PlayerLevelChanged::class]);
+
+        Schema::create('experiences', function (Blueprint $table): void {
+            $table->id();
+            $table->integer('lvl');
+            $table->integer('exp');
+            $table->integer('exp_diff');
+        });
+        Schema::create('races', function (Blueprint $table): void {
+            $table->id();
+            $table->integer('free_stats')->default(3);
+            foreach (['strength', 'agility', 'intuition', 'wisdom', 'intelligence', 'endurance'] as $stat) {
+                $table->float($stat)->default(1);
+            }
+        });
+        Schema::table('players', function (Blueprint $table): void {
+            $table->integer('race_id')->default(1);
+            $table->integer('lvl')->default(1);
+            $table->integer('exp_diff')->default(100);
+            $table->integer('free_stats')->default(0);
+            foreach (['strength', 'agility', 'intuition', 'wisdom', 'intelligence', 'endurance'] as $stat) {
+                $table->float($stat)->default(10);
+            }
+        });
+
+        DB::table('races')->insert(['id' => 1]);
+        DB::table('experiences')->insert([
+            ['lvl' => 2, 'exp' => 100, 'exp_diff' => 200],
+            ['lvl' => 3, 'exp' => 300, 'exp_diff' => 300],
+        ]);
+        DB::table('players')->where('id', 1)->update(['exp' => 90]);
+        DB::table('quest_rewards')->where('type', 'exp')->update(['amount' => 230]);
+
+        $this->assertFalse($this->complete($quest));
+        $this->assertDatabaseHas('players', ['id' => 1, 'lvl' => 3, 'exp' => 320, 'exp_up' => 600, 'free_stats' => 6]);
+        Event::assertDispatchedTimes(PlayerLeveledUp::class, 2);
     }
 
     public function test_clan_rewards_only_go_to_acceptor_once(): void

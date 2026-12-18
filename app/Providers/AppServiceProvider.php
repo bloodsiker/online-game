@@ -59,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
                     'intuition' => (int) floor($player->intuition),
                     'wisdom' => (int) floor($player->wisdom),
                     'intelligence' => (int) floor($player->intelligence),
+                    'endurance' => (int) floor($player->endurance),
                     'skills' => $player->skills->pluck('lvl', 'skill_id'),
                 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG)
             ));

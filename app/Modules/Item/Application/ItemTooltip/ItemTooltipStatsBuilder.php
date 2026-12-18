@@ -355,7 +355,7 @@ final class ItemTooltipStatsBuilder
     }
 
     /**
-     * Установленные в сокеты камни (item_gems). Каждый камень — заголовочная
+     * Пустые сокеты и установленные камни (item_gems). Каждый камень — заголовочная
      * строка (header) с его именем (ссылка на карточку камня в справочнике),
      * дальше каждая характеристика отдельной строкой (не одной строкой через запятую).
      * Цвет строк — цвет редкости самого камня (ItemRarity::color()), а не
@@ -366,6 +366,11 @@ final class ItemTooltipStatsBuilder
     public static function buildGems(Item $item): array
     {
         $rows = [];
+        $emptySockets = (int) $item->socket_count - $item->gems->count();
+
+        if ($emptySockets > 0) {
+            $rows[] = ['title' => __('Пустые сокеты'), 'value' => (string) $emptySockets, 'color' => '#3300ff'];
+        }
 
         foreach ($item->gems as $gem) {
             $color = $gem->gemInfo->rarity->color();

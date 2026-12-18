@@ -6,7 +6,6 @@ namespace App\Modules\Structure\Blacksmith\Presentation\Services;
 
 use App\Modules\Structure\Blacksmith\Domain\Services\ArtifactUpgradeRules;
 use App\Modules\Structure\Blacksmith\Domain\Services\GemService;
-use App\Modules\Structure\Blacksmith\Domain\Services\RuneService;
 
 final class BlacksmithPagePresenter
 {
@@ -31,7 +30,7 @@ final class BlacksmithPagePresenter
             'sidebar' => array_map(fn ($key, $label) => ['key' => $key, 'label' => __($label), 'url' => route('blacksmith', ['id' => $structure->id, 'section' => $key])], ['craft', 'artifacts', 'artifact-upgrade'], ['Крафт', 'Артефакты', 'Заточка артефактов']),
             'actions' => [],
             'maxSockets' => GemService::MAX_SOCKETS,
-            'maxRuneSlots' => RuneService::MAX_RUNE_SLOTS,
+            'maxRuneSlots' => max(config('game.runes.slots', [0])),
         ];
         foreach (['break.perform', 'upgrade.process', 'upgrade_transfer.process', 'rarity_upgrade.process', 'artifact_upgrade', 'gems.insert', 'gems.remove', 'gems.open_socket', 'runes.imbue', 'runes.remove', 'runes.reroll', 'runes.open_slot'] as $action) {
             $page['actions'][$action] = route('blacksmith.'.$action, ['id' => $structure->id]);

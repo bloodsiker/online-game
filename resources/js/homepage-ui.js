@@ -104,7 +104,47 @@ function initializePromo(promo) {
     syncMotionPreference();
 }
 
+export function initializeLoginForm(form) {
+    const tokenField = form.elements.namedItem('_token');
+    let refreshing = false;
+    let resuming = false;
+
+    form.addEventListener('submit', async event => {
+        if (resuming) return;
+        event.preventDefault();
+        if (refreshing) return;
+
+        refreshing = true;
+        try {
+            const response = await fetch(form.dataset.loginTokenUrl, {
+                mode: 'same-origin',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { Accept: 'application/json' },
+            });
+            if (response.ok) {
+                const { token } = await response.json();
+                if (typeof token === 'string' && token) tokenField.value = token;
+            }
+        } catch {
+            // The native form can still be submitted with its existing token.
+        } finally {
+            refreshing = false;
+        }
+
+        resuming = true;
+        try {
+            form.requestSubmit(event.submitter ?? undefined);
+        } finally {
+            resuming = false;
+        }
+    });
+}
+
 export function initializeHomepage(root) {
+    const loginForm = root.querySelector('form[data-login-token-url]');
+    if (loginForm) initializeLoginForm(loginForm);
+
     const loginError = root.querySelector('#homepage-login-error');
     if (loginError) {
         root.getElementById('userPassword').value = '';

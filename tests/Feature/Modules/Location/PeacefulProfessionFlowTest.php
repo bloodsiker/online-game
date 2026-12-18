@@ -91,6 +91,10 @@ class PeacefulProfessionFlowTest extends TestCase
         $this->assertDatabaseMissing('gathering_attempts', ['player_id' => 1]);
         $this->assertDatabaseHas('player_skills', ['player_id' => 1, 'skill_id' => 10, 'exp' => 7]);
         $this->assertNotNull(DB::table('gathering_nodes')->where('id', $nodeId)->value('respawn_at'));
+        $depleted = $service->state($user);
+        $this->assertTrue($depleted['enabled']);
+        $this->assertSame([], $depleted['nodes']);
+        $this->assertNull($depleted['message']);
         $newPosition = DB::table('gathering_nodes')->where('id', $nodeId)->first(['x_percent', 'y_percent']);
         $this->assertGreaterThanOrEqual(18, hypot((float) $newPosition->x_percent - (float) $previousPosition->x_percent, (float) $newPosition->y_percent - (float) $previousPosition->y_percent));
     }

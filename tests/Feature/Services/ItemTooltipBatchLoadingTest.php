@@ -79,6 +79,28 @@ class ItemTooltipBatchLoadingTest extends TestCase
         $this->assertGreaterThan(strpos($tooltipScript, 'a.nosell'), strpos($tooltipScript, 'a.remainingUses'));
     }
 
+    public function test_tooltip_shows_only_open_unoccupied_sockets_alongside_installed_gems(): void
+    {
+        DB::table('share_items')->whereIn('id', [1, 2, 3, 4])->update(['type' => 'armor']);
+        DB::table('share_items')->where('id', 5)->update(['type' => 'gem', 'name' => 'Рубин']);
+        DB::table('items')->whereIn('id', [1, 2])->update(['socket_count' => 2]);
+        DB::table('items')->where('id', 3)->update(['socket_count' => 1]);
+        DB::table('item_gems')->insert([
+            ['item_id' => 2, 'socket_index' => 1, 'share_item_id' => 5],
+            ['item_id' => 3, 'socket_index' => 0, 'share_item_id' => 5],
+        ]);
+
+        $backpacks = Backpack::query()->whereIn('id', [1, 2, 3, 4])->get();
+        $tooltips = app(ItemTooltipCollector::class)->collectFrom(new BackpackItemTooltipStrategy($backpacks))->all();
+        $emptySockets = static fn (int $id) => collect($tooltips[$id]['gems'])->firstWhere('title', 'Пустые сокеты');
+
+        $this->assertSame('2', $emptySockets(1)['value']);
+        $this->assertSame('1', $emptySockets(2)['value']);
+        $this->assertContains('Рубин', array_column($tooltips[2]['gems'], 'title'));
+        $this->assertSame(['Рубин'], array_column($tooltips[3]['gems'], 'title'));
+        $this->assertSame([], $tooltips[4]['gems']);
+    }
+
     /**
      * @param  list<int>  $ids
      */
@@ -152,6 +174,7 @@ class ItemTooltipBatchLoadingTest extends TestCase
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->unsignedInteger('upgrade_lvl')->default(0);
+            $table->unsignedInteger('socket_count')->default(0);
             $table->integer('count_use')->default(0);
             $table->timestamps();
         });

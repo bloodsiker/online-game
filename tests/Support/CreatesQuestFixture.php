@@ -19,6 +19,7 @@ trait CreatesQuestFixture
         Schema::table('players', function (Blueprint $table): void {
             $table->unsignedBigInteger('user_id')->nullable();
             $table->integer('exp')->default(0);
+            $table->integer('exp_up')->default(100);
             $table->timestamps();
         });
         Schema::create('quests', function (Blueprint $table): void {

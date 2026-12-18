@@ -40,6 +40,7 @@ use App\Modules\Share\Infrastructure\Persistence\Models\ShareItemUseLimit;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareRecipe;
 use App\Modules\Skill\Infrastructure\Persistence\Models\Skill;
 use App\Modules\Structure\Blacksmith\Domain\Enums\RuneRarity;
+use App\Modules\Structure\Blacksmith\Domain\Enums\RuneTarget;
 use App\Modules\Structure\Blacksmith\Domain\Enums\UpgradeScrollType;
 use App\Modules\TreasureHunt\Application\Services\TreasureMapPublicationGuard;
 use App\Services\Media\AdminImageStorage;
@@ -902,6 +903,7 @@ class ItemController extends Controller
             $item->rune_rarity = $raw ? RuneRarity::from($raw) : null;
             $pool = $request->input('rune_stat_pool', []);
             $item->rune_stat_pool = count($pool) > 0 ? $pool : null;
+            $item->rune_target = RuneTarget::tryFrom((string) $request->input('rune_target')) ?? RuneTarget::EQUIPMENT;
         }
 
         // Встроенная пассивка (оружие/щит)

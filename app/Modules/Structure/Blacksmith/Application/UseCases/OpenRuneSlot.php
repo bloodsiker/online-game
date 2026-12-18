@@ -21,10 +21,7 @@ class OpenRuneSlot
 
     public function execute(RuneActionDTO $data): BlacksmithActionResultDTO
     {
-        $itemSlot = $this->inventoryRepository->findOwnedSlotByTypes($data->user, $data->itemId, [
-            ShareItemType::WEAPON->value,
-            ShareItemType::SHIELD->value,
-        ], ['item']);
+        $itemSlot = $this->inventoryRepository->findOwnedSlotByTypes($data->user, $data->itemId, RuneService::imbueableTypes(), ['item']);
 
         if ($itemSlot === null) {
             return new BlacksmithActionResultDTO(false, 'Предмет не найден.');

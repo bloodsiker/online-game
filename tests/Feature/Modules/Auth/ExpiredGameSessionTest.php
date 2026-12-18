@@ -70,6 +70,25 @@ final class ExpiredGameSessionTest extends TestCase
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
 
+    public function test_expired_login_form_can_refresh_its_token_and_falls_back_without_a_modal(): void
+    {
+        $this->app['env'] = 'local';
+        $this->withSession(['_token' => 'current-session-token']);
+        $response = $this->getJson(route('auth.login.csrf-token'))->assertOk()
+            ->assertJsonPath('token', 'current-session-token');
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+
+        $this->post(route('login'), [
+            '_token' => 'expired-token', 'email' => 'player@example.test', 'password' => 'entered-password',
+        ])->assertRedirect(route('index'))
+            ->assertSessionMissing('login_error')
+            ->assertSessionHas('_old_input', ['email' => 'player@example.test']);
+        $this->assertGuest();
+
+        $this->postJson(route('login'), ['_token' => $response->json('token')])
+            ->assertUnprocessable()->assertJsonValidationErrors(['email', 'password']);
+    }
+
     public function test_session_status_recognizes_authenticated_player(): void
     {
         $user = (new User)->forceFill(['id' => 1])->setRelation('player', null);

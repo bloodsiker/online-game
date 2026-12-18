@@ -414,7 +414,7 @@
 const ITEMS_DATA = @json($items);
 const RUNES_DATA = @json($runes);
 const KEYS_DATA  = @json($runeKeys);
-const MAX_SLOTS  = {{ \App\Modules\Structure\Blacksmith\Domain\Services\RuneService::MAX_RUNE_SLOTS }};
+const MAX_SLOTS  = {{ max(config('game.runes.slots', [0])) }};
 
 const STAT_LABELS = {
     attack: 'Атака', armor: 'Защита', hp_max: 'Макс. HP', mp_max: 'Макс. MP',
