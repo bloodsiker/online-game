@@ -25,6 +25,8 @@ final class ItemTooltipDto
         public array $runes = [],        // установленные руны: [{title, value}]
         public ?int $remainingUses = null,
         public array $specialInfo = [],
+        public array $socketIndicators = [],
+        public array $runeIndicators = [],
     ) {}
 
     public function toArray(): array
@@ -50,6 +52,8 @@ final class ItemTooltipDto
             'runes' => $this->runes,
             'remainingUses' => $this->remainingUses,
             'specialInfo' => $this->specialInfo,
+            'socketIndicators' => $this->socketIndicators,
+            'runeIndicators' => $this->runeIndicators,
         ];
     }
 }

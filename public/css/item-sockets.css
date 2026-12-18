@@ -1,0 +1,81 @@
+.item-sockets {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.backpack-item .item-sockets,
+.equipped-item .item-sockets,
+.warehouse-icon .item-sockets,
+.loot-icon .item-sockets,
+.auction-row-icon .item-sockets,
+td.item-hero > .item-sockets {
+    top: 2px;
+    right: 2px;
+}
+
+.item-sockets__slot {
+    width: 9px;
+    height: 9px;
+    box-sizing: border-box;
+    border: 1px solid #c1cad2;
+    border-top-color: #f5f8fb;
+    border-bottom-color: #78838e;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, #fff 0%, var(--gem-color) 48%, #171c25 100%);
+    box-shadow: 0 0 0 1px #242a30, 0 0 4px 1px var(--gem-color);
+}
+
+.item-sockets.item-sockets--runes {
+    left: 9px;
+    right: auto;
+    top: auto;
+    bottom: 9px;
+    flex-direction: column-reverse;
+    gap: 5px;
+}
+
+.backpack-item .item-sockets--runes,
+.equipped-item .item-sockets--runes,
+.warehouse-icon .item-sockets--runes,
+.loot-icon .item-sockets--runes,
+.auction-row-icon .item-sockets--runes,
+td.item-hero > .item-sockets--runes {
+    top: auto;
+    bottom: 3px;
+    left: 3px;
+}
+
+:is(.backpack-item, .auction-row-icon, .auction-select-icon, .shop-item-frame):has(> .bpdig) .item-sockets--runes {
+    bottom: 19px;
+}
+
+:is(.auction-select-icon, .shop-item-frame):has(> .bpdig) .item-sockets--runes {
+    bottom: 24px;
+}
+
+.item-sockets__rune {
+    display: grid;
+    place-items: center;
+    width: 8px;
+    height: 8px;
+    box-sizing: border-box;
+    border: 1px solid #c1cad2;
+    border-radius: 1px;
+    background-color: var(--rune-color);
+    background-color: color-mix(in srgb, var(--rune-color) 76%, white);
+    box-shadow: 0 0 0 1px #242a30, 0 0 5px 1px var(--rune-color);
+    transform: rotate(45deg);
+}
+
+.item-sockets__rune > span {
+    color: #fff;
+    font: bold 6px/1 sans-serif;
+    text-shadow: 0 0 1px #242a30;
+    transform: rotate(-45deg);
+}

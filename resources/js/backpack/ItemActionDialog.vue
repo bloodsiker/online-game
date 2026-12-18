@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, ref } from 'vue';
+import ItemIcon from '../shared/ItemIcon.vue';
 import { itemQuantityPayload } from './item-quantity';
 import { translate as t } from './request';
 
@@ -68,7 +69,8 @@ defineExpose({ open });
             <div class="popup-left-center"><div class="popup-right-center"><div class="popup_global_content">
                 <p v-if="active.mode === 'drop'" class="inventory-dialog__question redd">{{ t('Вы уверены, что хотите выбросить предмет?') }}</p>
                 <div class="inventory-dialog__item">
-                    <span class="inventory-dialog__item-frame"><img :src="active.item.image" alt=""></span>
+                    <ItemIcon class="inventory-dialog__item-frame" :image="active.item.image"
+                              :framed="false" :tooltip="false" :enhancements="active.item" />
                     <b>{{ active.item.name }}</b>
                 </div>
                 <div v-if="active.mode === 'gift'" class="inventory-gift">

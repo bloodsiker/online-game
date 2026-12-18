@@ -64,6 +64,8 @@ final class ItemModelTooltipStrategy implements ItemTooltipStrategyInterface
                 stats: ItemTooltipStatsBuilder::buildForTooltip($itemInfo, $upgradeLvl),
                 requirements: ItemTooltipStatsBuilder::buildRequirements($itemInfo),
                 gems: ItemTooltipStatsBuilder::buildGems($item),
+                socketIndicators: ItemTooltipStatsBuilder::buildSocketIndicators($item),
+                runeIndicators: ItemTooltipStatsBuilder::buildRuneIndicators($item),
                 runes: ItemTooltipStatsBuilder::buildRunes($item),
                 remainingUses: $item->remainingUses(),
                 specialInfo: array_merge(ItemTooltipStatsBuilder::buildSpecialInfo($itemInfo), ItemTooltipStatsBuilder::buildQuiverContents($item), $item->expiryTooltipInfo()),

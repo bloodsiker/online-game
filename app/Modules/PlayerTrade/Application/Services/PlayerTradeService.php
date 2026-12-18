@@ -7,6 +7,7 @@ namespace App\Modules\PlayerTrade\Application\Services;
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatService;
+use App\Modules\Item\Application\ItemTooltip\ItemTooltipStatsBuilder;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\PlayerTrade\Domain\Events\PlayerTradeChanged;
 use App\Modules\PlayerTrade\Domain\Services\TradeOfferToken;
@@ -176,7 +177,7 @@ class PlayerTradeService
                 $this->clearReadiness($trade);
             }
             $inventory = Backpack::query()
-                ->with(['item.itemInfo'])
+                ->with(['item.itemInfo', 'item.gems.gemInfo', 'item.runes.runeInfo'])
                 ->where('user_id', $user->id)
                 ->where('equipped', false)
                 ->whereHas('item.itemInfo', fn ($query) => $query->where('is_give', 1))
@@ -494,7 +495,7 @@ class PlayerTradeService
         $offer = $trade->{$side.'_offer'} ?? ['items' => [], 'money' => 0];
         $items = [];
         if (! empty($offer['items'])) {
-            $rows = Backpack::query()->with('item.itemInfo')
+            $rows = Backpack::query()->with(['item.itemInfo', 'item.gems.gemInfo', 'item.runes.runeInfo'])
                 ->where('user_id', $trade->{$side.'_user_id'})
                 ->where('equipped', false)
                 ->whereHas('item.itemInfo', fn ($query) => $query->where('is_give', 1))
@@ -502,7 +503,15 @@ class PlayerTradeService
             foreach ($offer['items'] as $id => $count) {
                 $row = $rows->get((int) $id);
                 if ($row) {
-                    $items[] = ['backpack_id' => (int) $row->id, 'item_id' => (int) $row->item_id, 'name' => $row->item->itemInfo->name, 'image' => asset($row->item->itemInfo->image), 'count' => (int) $count];
+                    $items[] = [
+                        'backpack_id' => (int) $row->id,
+                        'item_id' => (int) $row->item_id,
+                        'name' => $row->item->itemInfo->name,
+                        'image' => asset($row->item->itemInfo->image),
+                        'count' => (int) $count,
+                        'socketIndicators' => ItemTooltipStatsBuilder::buildSocketIndicators($row->item),
+                        'runeIndicators' => ItemTooltipStatsBuilder::buildRuneIndicators($row->item),
+                    ];
                 }
             }
         }

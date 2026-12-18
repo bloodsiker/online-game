@@ -5,6 +5,7 @@ import { tradeRequest } from './request.js';
 import TradePanel from './TradePanel.vue';
 import GameButton from '../shared/GameButton.vue';
 import GameModal from '../shared/GameModal.vue';
+import ItemIcon from '../shared/ItemIcon.vue';
 import { itemTooltip, money, t } from '../shop/display.js';
 
 const props = defineProps({ uuid: String, initialState: Object, urls: Object });
@@ -101,11 +102,22 @@ onBeforeUnmount(() => {
     <div v-else-if="active" class="player-trade__layout">
         <section class="player-trade__inventory" :aria-label="t('Рюкзак')"><TradePanel :title="t('Рюкзак')">
             <div class="player-trade__inventory-head">{{ t('Предметов:') }} {{ available.length }}</div>
-            <div class="player-trade__inventory-list"><button v-for="row in available" :key="row.backpack_id" class="player-trade__inventory-item" type="button" :data-id="row.item_id" :aria-label="`${t('Добавить в предложение')}: ${row.name}`" :disabled="blocked" @mouseenter="showTooltip" @mouseleave="hideTooltip" @click="choose(row)"><img :src="row.image" :alt="row.name"><span v-if="trade.remaining(row) > 1" class="player-trade__item-count">{{ trade.remaining(row) }}</span></button><div v-if="!available.length" class="player-trade__empty">{{ t('В рюкзаке нет предметов, которые можно передать.') }}</div></div>
+            <div class="player-trade__inventory-list"><ItemIcon v-for="row in available" :key="row.backpack_id" as="button" type="button" class="player-trade__inventory-item"
+                      :id="row.item_id" :image="row.image" :name="row.name" :framed="false" :tooltip="false" :enhancements="row"
+                      :aria-label="`${t('Добавить в предложение')}: ${row.name}`" :disabled="blocked"
+                      @mouseenter="showTooltip" @mouseleave="hideTooltip" @click="choose(row)">
+                <span v-if="trade.remaining(row) > 1" class="player-trade__item-count">{{ trade.remaining(row) }}</span>
+            </ItemIcon><div v-if="!available.length" class="player-trade__empty">{{ t('В рюкзаке нет предметов, которые можно передать.') }}</div></div>
         </TradePanel></section>
         <section v-for="participant in participants" :key="participant.own ? 'own' : 'partner'" class="player-trade__participant" :aria-label="participant.name"><TradePanel :title="participant.name">
             <div class="player-trade__offer">
-                <component :is="participant.own ? 'button' : 'div'" v-for="item in participant.items" :key="item.backpack_id" :type="participant.own ? 'button' : undefined" class="player-trade__offer-slot" :data-id="item.item_id" :aria-label="`${item.name} ×${item.count}`" :disabled="participant.own ? blocked : undefined" @mouseenter="showTooltip" @mouseleave="hideTooltip" @click="participant.own && trade.remove(item.backpack_id)"><img :src="item.image" :alt="item.name"><span class="player-trade__offer-count">{{ item.count }}</span></component>
+                <ItemIcon v-for="item in participant.items" :key="item.backpack_id" :as="participant.own ? 'button' : 'div'"
+                          :type="participant.own ? 'button' : undefined" class="player-trade__offer-slot"
+                          :id="item.item_id" :image="item.image" :name="item.name" :framed="false" :tooltip="false" :enhancements="item"
+                          :aria-label="`${item.name} ×${item.count}`" :disabled="participant.own ? blocked : undefined"
+                          @mouseenter="showTooltip" @mouseleave="hideTooltip" @click="participant.own && trade.remove(item.backpack_id)">
+                    <span class="player-trade__offer-count">{{ item.count }}</span>
+                </ItemIcon>
                 <div v-for="slot in Math.max(0, 9 - participant.items.length)" :key="`empty-${slot}`" class="player-trade__offer-slot"></div>
             </div>
             <form v-if="participant.own" method="post" :action="urls.confirm" :aria-label="t('Торговля')" @submit.prevent="trade.ready">
@@ -118,7 +130,11 @@ onBeforeUnmount(() => {
     </div>
     <section v-else class="player-trade__finished"><TradePanel :title="t(state.status === 'completed' ? 'Сделка завершена' : 'Сделка отменена')"><p>{{ t(state.status === 'completed' ? 'Предметы и монеты переданы участникам.' : 'Передачи предметов и монет не произошло.') }}</p><a :href="urls.exit">{{ t('Вернуться в локацию') }}</a></TradePanel></section>
     <GameModal v-if="quantityItem && !blocked" class="player-trade__quantity-modal" :title="t('Передать предмет')" @close="quantityItem = null">
-        <form class="player-trade__quantity-content" method="post" :action="urls.offer" @submit.prevent="addQuantity"><div class="player-trade__quantity-item" :data-id="quantityItem.item_id" @mouseenter="showTooltip" @mouseleave="hideTooltip"><img :src="quantityItem.image" :alt="quantityItem.name"><b>{{ quantityItem.name }}</b></div><label for="trade-quantity-input">{{ t('Количество для передачи') }}</label>
+        <form class="player-trade__quantity-content" method="post" :action="urls.offer" @submit.prevent="addQuantity"><div class="player-trade__quantity-item" :data-id="quantityItem.item_id" @mouseenter="showTooltip" @mouseleave="hideTooltip">
+            <ItemIcon class="player-trade__quantity-icon" :image="quantityItem.image" :name="quantityItem.name"
+                      :framed="false" :tooltip="false" :enhancements="quantityItem" />
+            <b>{{ quantityItem.name }}</b>
+        </div><label for="trade-quantity-input">{{ t('Количество для передачи') }}</label>
             <div class="player-trade__quantity-controls"><GameButton small label="−" :disabled="quantity <= 1" @press="clampQuantity(Number(quantity) - 1)" /><input id="trade-quantity-input" ref="quantityInput" v-model="quantity" name="count" type="number" min="1" :max="quantityMax" step="1" required autocomplete="off" @change="clampQuantity(quantity)"><GameButton small label="+" :disabled="quantity >= quantityMax" @press="clampQuantity(Number(quantity) + 1)" /><GameButton small label="Все" @press="clampQuantity(quantityMax)" /></div>
             <div>{{ t('Доступно:') }} <b>{{ quantityMax }}</b></div><div class="player-trade__actions"><GameButton type="submit" label="Добавить" /><GameButton label="Отмена" @press="quantityItem = null" /></div>
         </form>

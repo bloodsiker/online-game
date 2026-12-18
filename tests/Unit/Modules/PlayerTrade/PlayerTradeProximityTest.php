@@ -234,11 +234,18 @@ final class PlayerTradeProximityTest extends TestCase
     public function test_full_page_payload_exposes_only_the_viewers_transferable_inventory(): void
     {
         $this->seedInventory();
+        DB::table('items')->where('id', 101)->update(['socket_count' => 2]);
+        DB::table('item_gems')->insert(['item_id' => 101, 'share_item_id' => 1, 'socket_index' => 1]);
+        DB::table('item_runes')->insert(['item_id' => 103, 'share_item_id' => 2, 'slot_index' => 0]);
         $trade = $this->trade(['target_offer' => ['items' => [3 => 1], 'money' => 5]]);
         $page = (new PlayerTradePagePayload)->page($this->service->page($this->initiator, $trade->uuid));
 
         self::assertSame([101], array_column($page['initialState']['inventory'], 'item_id'));
         self::assertSame([103], array_column($page['initialState']['target']['items'], 'item_id'));
+        self::assertSame([['color' => '#3300ff']], $page['initialState']['inventory'][0]['socketIndicators']);
+        self::assertSame([], $page['initialState']['target']['items'][0]['socketIndicators']);
+        self::assertSame([['color' => '#990099']], $page['initialState']['target']['items'][0]['runeIndicators']);
+        self::assertSame($page['initialState']['target']['items'], $this->service->state($this->initiator, $trade->uuid)['target']['items']);
         self::assertSame(100, $page['initialState']['wallet']);
         self::assertSame('initiator', $page['initialState']['my_side']);
         self::assertStringContainsString('full=1', $page['urls']['state']);
@@ -323,6 +330,7 @@ final class PlayerTradeProximityTest extends TestCase
         Schema::create('share_items', function (Blueprint $table): void {
             $table->id();
             $table->text('name');
+            $table->string('rarity')->default('common');
             $table->string('image')->nullable();
             $table->boolean('is_give');
             $table->boolean('is_stackable')->default(true);
@@ -330,8 +338,17 @@ final class PlayerTradeProximityTest extends TestCase
         Schema::create('items', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('share_item_id');
+            $table->unsignedInteger('socket_count')->default(0);
             $table->timestamp('expires_at')->nullable();
         });
+        foreach (['item_gems' => 'socket_index', 'item_runes' => 'slot_index'] as $table => $index) {
+            Schema::create($table, function (Blueprint $table) use ($index): void {
+                $table->id();
+                $table->unsignedBigInteger('item_id');
+                $table->unsignedBigInteger('share_item_id');
+                $table->unsignedInteger($index);
+            });
+        }
         Schema::create('share_recipes', function (Blueprint $table): void {
             $table->id();
             $table->unsignedInteger('sort_order')->default(0);
@@ -345,8 +362,8 @@ final class PlayerTradeProximityTest extends TestCase
             $table->integer('count')->default(1);
         });
         DB::table('share_items')->insert([
-            ['id' => 1, 'name' => '{"ru":"Allowed","uk":"Allowed"}', 'is_give' => true],
-            ['id' => 2, 'name' => '{"ru":"Forbidden","uk":"Forbidden"}', 'is_give' => false],
+            ['id' => 1, 'name' => '{"ru":"Allowed","uk":"Allowed"}', 'is_give' => true, 'rarity' => 'rare'],
+            ['id' => 2, 'name' => '{"ru":"Forbidden","uk":"Forbidden"}', 'is_give' => false, 'rarity' => 'epic'],
         ]);
         DB::table('items')->insert([
             ['id' => 101, 'share_item_id' => 1], ['id' => 102, 'share_item_id' => 2],

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useGamePage } from '../shared/useGamePage.js';
 import GameTabs from '../shared/GameTabs.vue';
 import GameFrame from '../shared/GameFrame.vue';
+import ItemIcon from '../shared/ItemIcon.vue';
 import ShopAmount from '../shop/ShopAmount.vue';
 import { money, itemTooltip } from '../shop/display.js';
 import WarehouseDeliveryModal from './WarehouseDeliveryModal.vue';
@@ -139,7 +140,8 @@ function transfer() {
                                         <input :id="`warehouse-${page.mode}-${item.id}`" v-model="selected[item.key]" type="checkbox" class="input-custom" :name="`item[${item.key}][selected]`" :aria-label="item.name" :disabled="blocked"><span class="custom-checkbox"></span>
                                     </label></td>
                                     <td nowrap><div class="cart-amount-sell-price"><ShopAmount v-model="counts[item.key]" :max="item.count" :disabled="blocked" /></div></td>
-                                    <td class="warehouse-icon-cell"><div class="warehouse-icon" :data-id="item.itemId" @mouseenter="itemTooltip($event, true)" @mouseleave="itemTooltip($event, false)"><img :src="item.image" :alt="item.name" width="60" height="60"></div></td>
+                                    <td class="warehouse-icon-cell"><ItemIcon as="div" class="warehouse-icon" :id="item.itemId" :image="item.image" :name="item.name"
+                                                  :framed="false" :enhancements="page.tooltips?.[item.itemId]" /></td>
                                     <td align="left"><a :href="item.infoUrl" class="b warehouse-item-name">{{ item.name }}</a><br>
                                         <span :title="t('Тип предмета')"><img src="/img/icon/tbl-shp_item-icon.gif" width="11" height="10" align="absmiddle" alt=""> {{ item.typeName }}</span>
                                     </td>
@@ -155,7 +157,8 @@ function transfer() {
                 <tbody>
                     <tr class="bg_l"><th>{{ t('Предмет') }}</th><th>{{ t('К-во (шт)') }}</th><th v-if="page.clan">{{ t('Положил:') }}</th></tr>
                     <tr v-for="item in page.items" :key="item.id" class="brd2-top">
-                        <td><div class="warehouse-remote-item"><div class="warehouse-icon" :data-id="item.itemId" @mouseenter="itemTooltip($event, true)" @mouseleave="itemTooltip($event, false)"><img :src="item.image" :alt="item.name" width="60" height="60"></div>
+                        <td><div class="warehouse-remote-item"><ItemIcon as="div" class="warehouse-icon" :id="item.itemId" :image="item.image" :name="item.name"
+                                                  :framed="false" :enhancements="page.tooltips?.[item.itemId]" />
                             <div><a :href="item.infoUrl" class="b warehouse-item-name">{{ item.name }}</a><br><span><img src="/img/icon/tbl-shp_item-icon.gif" width="11" height="10" alt=""> {{ item.typeName }}</span></div></div></td>
                         <td align="center">{{ item.count }}</td><td v-if="page.clan" align="center">{{ item.depositor }}<br>{{ item.date }}</td>
                     </tr>
@@ -185,6 +188,6 @@ function transfer() {
                 </tr></tbody></table>
             </template>
         </GameFrame>
-        <WarehouseDeliveryModal ref="deliveryDialog" :items="page.mode === 'remote' ? page.items : []" :labels="page.labels" :speed-options="page.speedOptions || []" :busy="blocked" :error="failed ? message : ''" @send="sendDelivery" />
+        <WarehouseDeliveryModal ref="deliveryDialog" :items="page.mode === 'remote' ? page.items : []" :tooltips="page.tooltips" :labels="page.labels" :speed-options="page.speedOptions || []" :busy="blocked" :error="failed ? message : ''" @send="sendDelivery" />
     </div>
 </template>

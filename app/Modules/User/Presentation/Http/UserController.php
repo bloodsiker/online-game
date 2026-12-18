@@ -83,6 +83,7 @@ final class UserController
             'isOnline' => $isOnline,
             'locationPath' => $this->buildLocationPath($user),
             'itemTooltipScript' => $this->tooltipCollector->renderScript(),
+            'itemTooltips' => $this->tooltipCollector->all(),
             'giftsBlock' => $giftsBlock,
             'activeEffects' => $activeEffects,
             'reputationMedals' => collect([
@@ -236,6 +237,7 @@ final class UserController
             $equip->beltSecondSlot,
             $equip->bagFirstSlot,
             $equip->bagSecondSlot,
+            $equip->quiverSlot,
         ]));
     }
 

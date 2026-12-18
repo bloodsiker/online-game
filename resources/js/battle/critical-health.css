@@ -1,5 +1,6 @@
 .game-layout::after,
-.battle-layout::after {
+.battle-layout::after,
+#lockpicking-overlay::after {
     content: '';
     position: fixed;
     inset: 0;
@@ -16,18 +17,21 @@
 }
 
 .game-layout:has(#game-frame[data-health-warning="low"])::after,
-.battle-layout[data-health-warning="low"]::after {
+.battle-layout[data-health-warning="low"]::after,
+#lockpicking-overlay[data-health-warning="low"]::after {
     opacity: .5;
 }
 
 .game-layout:has(#game-frame[data-health-warning="critical"])::after,
-.battle-layout[data-health-warning="critical"]::after {
+.battle-layout[data-health-warning="critical"]::after,
+#lockpicking-overlay[data-health-warning="critical"]::after {
     opacity: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
     .game-layout::after,
-    .battle-layout::after {
+    .battle-layout::after,
+    #lockpicking-overlay::after {
         transition: opacity 260ms ease-out;
     }
 }

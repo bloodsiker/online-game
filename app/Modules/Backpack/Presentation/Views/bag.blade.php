@@ -259,6 +259,7 @@
     <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
     <script src="{{ asset('js/lib/Sortable.min.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/main.css') }}">
+    @include('item::partials.socket-styles')
     <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
     @vite('resources/js/backpack/bag.js')
 </head>

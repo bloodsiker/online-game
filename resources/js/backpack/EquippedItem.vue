@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import ItemIcon from '../shared/ItemIcon.vue';
 import { hideTooltip, showTooltip, translate as t } from './request';
 
 const props = defineProps({
@@ -8,6 +9,7 @@ const props = defineProps({
     placeholder: String,
     now: Number,
     busy: Boolean,
+    enhancements: Object,
 });
 defineEmits(['remove']);
 
@@ -26,12 +28,14 @@ const timer = computed(() => {
         <img v-if="injury.image" :src="injury.image" class="injury-bandage__image" :alt="injury.name">
         <span class="injury-bandage__timer">{{ timer }}</span>
     </span>
-    <div v-else-if="item" class="equipped-item item-upgrade-slot" :data-id="item.id" :data-upgrade-frame="item.upgradeFrame"
-         @mouseenter="showTooltip" @mouseleave="hideTooltip">
-        <img :src="item.image" :alt="item.name" class="hero-itm equipped-item__image"
-             :class="{ 'equipped-item__image--mirror': !item.removeUrl }">
+    <ItemIcon v-else-if="item" as="div" class="equipped-item item-upgrade-slot" :id="item.id"
+              :framed="false" :enhancements="enhancements" :data-upgrade-frame="item.upgradeFrame">
+        <template #image>
+            <img :src="item.image" :alt="item.name" class="hero-itm equipped-item__image"
+                 :class="{ 'equipped-item__image--mirror': !item.removeUrl }">
+        </template>
         <button v-if="item.removeUrl" type="button" class="item-put-off" :aria-label="t('снять') + ' ' + item.name"
                 :disabled="busy" @click="$emit('remove', item.removeUrl)">{{ t('снять') }}</button>
-    </div>
+    </ItemIcon>
     <img v-else :src="placeholder" class="hero-itm" alt="">
 </template>

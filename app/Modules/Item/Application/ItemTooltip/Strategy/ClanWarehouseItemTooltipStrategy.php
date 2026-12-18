@@ -56,6 +56,8 @@ class ClanWarehouseItemTooltipStrategy implements ItemTooltipStrategyInterface
                 requirements: ItemTooltipStatsBuilder::buildRequirements($itemInfo),
                 gems: ItemTooltipStatsBuilder::buildGems($item),
                 runes: ItemTooltipStatsBuilder::buildRunes($item),
+                socketIndicators: ItemTooltipStatsBuilder::buildSocketIndicators($item),
+                runeIndicators: ItemTooltipStatsBuilder::buildRuneIndicators($item),
                 remainingUses: $item->remainingUses(),
                 specialInfo: array_merge(ItemTooltipStatsBuilder::buildSpecialInfo($itemInfo), $item->expiryTooltipInfo()),
             ));

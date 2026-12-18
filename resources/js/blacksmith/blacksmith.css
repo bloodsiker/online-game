@@ -10,6 +10,11 @@ html,body { margin:0; min-height:100%; font:11px Tahoma,Arial,sans-serif; }
 .blacksmith-page .game-page-frame-content { padding:8px 10px; text-align:center; }
 .blacksmith-page .smith-center { text-align:center; }
 .blacksmith-page .smith-list-icon img { width:40px; height:40px; object-fit:contain; }
+.blacksmith-page :is(.smith-list-icon, .upgrade-icon) { position: relative; }
+.blacksmith-page .smith-list-icon { display: inline-block; }
+.blacksmith-page .smith-list-icon > .item-sockets { top: 2px; right: 2px; gap: 2px; }
+.blacksmith-page .smith-list-icon > .item-sockets--runes { top: auto; right: auto; bottom: 3px; left: 3px; gap: 2px; }
+.blacksmith-page .smith-list-icon .item-sockets__slot { width: 7px; height: 7px; }
 .blacksmith-page .item-row td { padding:3px 4px; }
 .blacksmith-page .smith-list > tbody > .item-row > td { text-align:left; vertical-align:middle; }
 .blacksmith-page .game-panel-title { margin-top:4px; }

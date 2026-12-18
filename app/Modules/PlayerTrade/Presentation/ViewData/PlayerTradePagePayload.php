@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\PlayerTrade\Presentation\ViewData;
 
+use App\Modules\Item\Application\ItemTooltip\ItemTooltipStatsBuilder;
+
 final class PlayerTradePagePayload
 {
     public function state(array $data): array
@@ -15,6 +17,8 @@ final class PlayerTradePagePayload
             'image' => asset($row->item->itemInfo->image),
             'count' => (int) $row->count,
             'stackable' => (bool) $row->item->itemInfo->is_stackable,
+            'socketIndicators' => ItemTooltipStatsBuilder::buildSocketIndicators($row->item),
+            'runeIndicators' => ItemTooltipStatsBuilder::buildRuneIndicators($row->item),
         ])->values()->all()];
     }
 

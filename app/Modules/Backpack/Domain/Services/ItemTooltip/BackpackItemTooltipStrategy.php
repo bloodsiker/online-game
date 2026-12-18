@@ -62,6 +62,8 @@ class BackpackItemTooltipStrategy implements ItemTooltipStrategyInterface
                 runes: ItemTooltipStatsBuilder::buildRunes($item),
                 remainingUses: $item->remainingUses(),
                 specialInfo: array_merge(ItemTooltipStatsBuilder::buildSpecialInfo($itemInfo), $item->expiryTooltipInfo()),
+                socketIndicators: ItemTooltipStatsBuilder::buildSocketIndicators($item),
+                runeIndicators: ItemTooltipStatsBuilder::buildRuneIndicators($item),
             ));
         }
     }

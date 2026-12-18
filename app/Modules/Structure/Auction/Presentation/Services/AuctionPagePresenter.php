@@ -56,11 +56,12 @@ final readonly class AuctionPagePresenter
                 'cancelUrl' => route('auction.order.cancel', ['id' => $auction->id, 'orderId' => $order->id]),
                 'fulfillUrl' => route('auction.order.fulfill', ['id' => $auction->id, 'orderId' => $order->id])]);
         }
-        foreach ($data['claims'] ?? [] as $claim) {
+        $claims = collect($data['claims'] ?? []);
+        if ($claims->isNotEmpty()) {
+            $tooltips->collectFrom(new ItemModelTooltipStrategy($claims->pluck('item')->filter()));
+        }
+        foreach ($claims as $claim) {
             $rows[] = $owned($claim) + ['date' => $claim->created_at->format('d.m.Y H:i'), 'takeUrl' => route('auction.claim.take', ['id' => $auction->id, 'claimId' => $claim->id])];
-            if ($claim->item) {
-                $tooltips->collectFrom(new ItemModelTooltipStrategy(collect([$claim->item])));
-            }
         }
         foreach ($data['saleProceeds'] ?? [] as $proceeds) {
             $rows[] = ['id' => $proceeds->id, 'name' => $proceeds->history?->item?->itemInfo?->name ?? __('Предмет удалён'), 'count' => (int) $proceeds->history?->count, 'amount' => (int) $proceeds->amount, 'date' => $proceeds->created_at->format('d.m.Y H:i'), 'takeUrl' => route('auction.sale_proceeds.take', ['id' => $auction->id, 'proceedsId' => $proceeds->id])];

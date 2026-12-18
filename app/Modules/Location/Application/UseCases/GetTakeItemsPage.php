@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Location\Application\UseCases;
 
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
-use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
+use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
 use App\Modules\Location\Application\DTOs\TakeItemsPageDTO;
 use App\Modules\Location\Application\Mappers\TakeItemsPageViewMapper;
 use App\Modules\Location\Domain\Contracts\LocationReadRepository;
@@ -24,9 +24,7 @@ class GetTakeItemsPage
         $items = $this->readRepository->getItemsOnLocation($user, $user->location_id);
         $page = $this->mapper->map($items);
 
-        $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy(
-            $items->map(static fn ($item) => $item->item->itemInfo),
-        ));
+        $this->tooltipCollector->collectFrom(new ItemModelTooltipStrategy($items->pluck('item')));
 
         return new TakeItemsPageDTO(
             count: $page->count,

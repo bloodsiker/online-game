@@ -11,6 +11,7 @@
     <script defer src="{{ asset('js/monster_ability_tooltip.js') }}?v={{ filemtime(public_path('js/monster_ability_tooltip.js')) }}"></script>
     <script defer src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
     @vite('resources/js/clan/app.js')
+    @include('item::partials.socket-styles')
 </head>
 <body>
     <main id="clan-app">

@@ -40,6 +40,7 @@ final class LocationLoot
             'quantity' => $item->count,
             'color' => $item->rarityColor,
             'shareItemId' => $item->shareItemId,
+            'itemId' => $item->itemId,
             'infoUrl' => $item->infoUrl ?? ($item->shareItemId !== null
                 ? route('items.info.share', ['id' => $item->shareItemId])
                 : null),

@@ -1616,6 +1616,7 @@
         };
 
         sendToFrame('character-frame', message, window.location.origin);
+        updateLockpickingHealthWarning(state.hp);
         const gameFrame = document.getElementById('game-frame');
         gameFrame?.contentWindow?.postMessage(message, window.location.origin);
 
@@ -3131,9 +3132,32 @@
         frame.src = url;
         document.getElementById('lockpicking-overlay').style.display = 'block';
         document.getElementById('lockpicking-modal').style.display = 'block';
+        syncPlayerState();
+    }
+
+    /**
+     * Красная пелена при низком HP поверх затемнения окна взлома: ловушки бьют по HP,
+     * а пелена боя (на .game-layout) лежит под этим затемнением. Пороги — как в бою (25% / 15%).
+     */
+    function updateLockpickingHealthWarning(hp) {
+        const overlay = document.getElementById('lockpicking-overlay');
+        if (!overlay) return;
+        const enabled = (window.gameSettings || {}).low_health_warning !== false;
+        const isOpen = overlay.style.display === 'block';
+        let level = null;
+        if (enabled && isOpen && hp && hp.current > 0 && hp.max > 0) {
+            const percent = hp.current * 100;
+            level = percent <= hp.max * 15 ? 'critical' : (percent <= hp.max * 25 ? 'low' : null);
+        }
+        if (level) {
+            overlay.setAttribute('data-health-warning', level);
+        } else {
+            overlay.removeAttribute('data-health-warning');
+        }
     }
 
     function closeLockpickingModal() {
+        document.getElementById('lockpicking-overlay').removeAttribute('data-health-warning');
         document.getElementById('lockpicking-overlay').style.display = 'none';
         document.getElementById('lockpicking-modal').style.display = 'none';
         document.getElementById('lockpicking-modal-frame').src = 'about:blank';

@@ -58,7 +58,7 @@ use Illuminate\Support\Carbon;
  * @property array|null $gem_stats
  * @property RuneRarity|null $rune_rarity
  * @property array|null $rune_stat_pool
- * @property RuneTarget $rune_target
+ * @property RuneTarget|null $rune_target null/default в БД — 'equipment'
  * @property CombatPassiveType|null $innate_passive_type Встроенная пассивка (для оружия/брони без руны), см. PlayerRunePassiveService
  * @property int|null $innate_passive_value
  * @property int|null $required_active_effect_id Предмет выпадает с монстра только если у игрока активен этот эффект, см. DropService
@@ -151,7 +151,6 @@ class ShareItem extends Model
 
     protected $attributes = [
         'count_use' => 0,
-        'rune_target' => 'equipment',
         'is_active' => true,
         'is_sell' => true,
         'is_auction_sellable' => false,

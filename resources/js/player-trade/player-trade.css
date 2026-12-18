@@ -62,6 +62,14 @@
         .player-trade__quantity-content { padding:14px 12px 10px; text-align:center; }
         .player-trade__quantity-item { display:flex; gap:12px; align-items:center; margin-bottom:14px; text-align:left; }
         .player-trade__quantity-item img { width:60px; height:60px; object-fit:contain; }
+        .player-trade__quantity-icon { position:relative; display:block; flex:0 0 60px; height:60px; }
+        .player-trade__inventory-item .item-sockets { z-index:3; }
+        .player-trade__offer-slot .item-sockets,
+        .player-trade__quantity-icon .item-sockets { top:2px; right:2px; }
+        .player-trade__offer-slot .item-sockets--runes,
+        .player-trade__quantity-icon .item-sockets--runes { top:auto; right:auto; left:3px; bottom:3px; }
+        .player-trade__inventory-item:has(> .player-trade__item-count) .item-sockets--runes { bottom:24px; }
+        .player-trade__offer-slot:has(> .player-trade__offer-count) .item-sockets--runes { bottom:19px; }
         .player-trade__quantity-controls { display:flex; align-items:center; justify-content:center; gap:7px; margin:9px 0; }
         .player-trade__quantity-controls input { width:65px; padding:4px; border:1px solid #ae8a61; background:#fff9e8; color:#461c0b; text-align:center; font-size:12px; }
     

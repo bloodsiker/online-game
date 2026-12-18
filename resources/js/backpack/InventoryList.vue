@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue';
-import { hideTooltip, showTooltip } from './request';
+import ItemIcon from '../shared/ItemIcon.vue';
+import { hideTooltip } from './request';
 
 const props = defineProps({
     items: { type: Array, required: true },
@@ -34,12 +35,11 @@ onUnmounted(() => sortable?.destroy());
     <ul ref="list" class="lscroll backpack_list connected-sortable">
         <li v-for="item in items" :key="item.backpackId" class="item item-upgrade-frame" :data-backpack-id="item.backpackId"
             :data-upgrade-frame="item.upgradeFrame">
-            <button type="button" class="backpack-item" :data-id="item.id" :aria-label="item.name" :disabled="busy"
-                    @click.stop="$emit('select', item, $event)" @contextmenu.prevent.stop="$emit('select', item, $event)"
-                    @mouseenter="showTooltip" @mouseleave="hideTooltip">
-                <img :src="item.image" alt="" draggable="false">
+            <ItemIcon as="button" type="button" class="backpack-item" :id="item.id" :framed="false" :enhancements="item" :aria-label="item.name" :disabled="busy"
+                    @click.stop="$emit('select', item, $event)" @contextmenu.prevent.stop="$emit('select', item, $event)">
+                <template #image><img :src="item.image" alt="" draggable="false"></template>
                 <span v-if="item.count > 1" class="bpdig">{{ item.count }}</span>
-            </button>
+            </ItemIcon>
         </li>
     </ul>
 </template>

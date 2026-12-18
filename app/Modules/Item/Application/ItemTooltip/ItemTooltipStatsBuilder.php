@@ -387,6 +387,32 @@ final class ItemTooltipStatsBuilder
         return $rows;
     }
 
+    /** @return list<array{color: string}> */
+    public static function buildSocketIndicators(Item $item): array
+    {
+        $indicators = [];
+        foreach ($item->gems as $gem) {
+            if ($gem->gemInfo !== null && $gem->socket_index < $item->socket_count) {
+                $indicators[] = ['color' => $gem->gemInfo->rarity?->color() ?? '#666666'];
+            }
+        }
+
+        return $indicators;
+    }
+
+    /** @return list<array{color: string}> */
+    public static function buildRuneIndicators(Item $item): array
+    {
+        $indicators = [];
+        foreach ($item->runes as $rune) {
+            if ($rune->runeInfo !== null) {
+                $indicators[] = ['color' => $rune->runeInfo->rarity?->color() ?? '#666666'];
+            }
+        }
+
+        return $indicators;
+    }
+
     /**
      * Вплавленные в слоты руны (item_runes) — прокрученные статы и пассивка,
      * тем же построчным форматом и цветом редкости, что и камни.

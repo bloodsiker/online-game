@@ -21,7 +21,7 @@ use App\Modules\Share\Infrastructure\Persistence\Models\ShareRecipe;
 
 class ItemInfoPageViewMapper
 {
-    public function map(Item $item, ?Player $viewer = null): ItemInfoPageDTO
+    public function map(Item $item, ?Player $viewer = null, int $count = 1): ItemInfoPageDTO
     {
         $name = (string) $item->getName();
         if ($item->upgrade_lvl > 0) {
@@ -38,9 +38,12 @@ class ItemInfoPageViewMapper
             handOverUrl: route('items.hand_over', ['id' => $item->id]),
             dropUrl: route('items.drop', ['id' => $item->id]),
             gems: ItemTooltipStatsBuilder::buildGems($item),
+            socketIndicators: ItemTooltipStatsBuilder::buildSocketIndicators($item),
+            runeIndicators: ItemTooltipStatsBuilder::buildRuneIndicators($item),
             runes: ItemTooltipStatsBuilder::buildRunes($item),
             upgradeLvl: $item->upgrade_lvl,
             description: $item->getDescription(),
+            count: $count,
         );
     }
 
@@ -73,6 +76,9 @@ class ItemInfoPageViewMapper
         array $runes = [],
         int $upgradeLvl = 0,
         ?string $description = null,
+        array $socketIndicators = [],
+        array $runeIndicators = [],
+        int $count = 1,
     ): ItemInfoPageDTO {
         $shareItem->loadMissing('stats', 'effects', 'requirements.skill', 'skill');
 
@@ -132,10 +138,13 @@ class ItemInfoPageViewMapper
             sameItemsUrl: route('backpack', ['sid' => $shareItem->id]),
             backpackUrl: route('backpack'),
             gems: $gems,
+            socketIndicators: $socketIndicators,
+            runeIndicators: $runeIndicators,
             runes: $runes,
             craftUsages: $this->buildCraftUsages($shareItem),
             recipeCraft: $this->buildRecipeCraft($shareItem),
             bookSpell: $bookSpell,
+            count: $count,
         );
     }
 

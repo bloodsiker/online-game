@@ -1,6 +1,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
+    @include('item::partials.socket-styles')
     @include('partials.google-tag')
     @include('partials.seo', [
         'title' => __(':name [:lvl] — персонаж игры :game', ['name' => $user->name, 'lvl' => $user->player->lvl, 'game' => __('homepage.game_name')]),
@@ -184,6 +185,10 @@
 
                                             @php
                                                 $equip = $user->player->playerEquip;
+                                                $enhancementsFor = static fn ($item) => [
+                                                    'sockets' => $itemTooltips[$item?->id]['socketIndicators'] ?? [],
+                                                    'runes' => $itemTooltips[$item?->id]['runeIndicators'] ?? [],
+                                                ];
                                                 $emptySlotImage = asset('img/bg/empty_slot.gif');
                                                 $slotAttrs = static function ($item): string {
                                                     if ($item === null) {
@@ -203,24 +208,24 @@
                                             <table class="equip-grid" cellspacing="0" cellpadding="0" border="0" align="center">
                                                 <tbody>
                                                 <tr>
-                                                    <td {!! $slotAttrs($equip?->earring1Slot) !!} align="center"><img src="{{ $slotImage($equip?->earring1Slot, 'earring') }}" class="hero-itm @if($equip?->earring1Slot) equipped @endif"></td>
-                                                    <td {!! $slotAttrs($equip?->necklace1Slot) !!} align="center"><img src="{{ $slotImage($equip?->necklace1Slot, 'necklace') }}" class="hero-itm @if($equip?->necklace1Slot) equipped @endif"></td>
+                                                    <td {!! $slotAttrs($equip?->earring1Slot) !!} align="center"><img src="{{ $slotImage($equip?->earring1Slot, 'earring') }}" class="hero-itm @if($equip?->earring1Slot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->earring1Slot))</td>
+                                                    <td {!! $slotAttrs($equip?->necklace1Slot) !!} align="center"><img src="{{ $slotImage($equip?->necklace1Slot, 'necklace') }}" class="hero-itm @if($equip?->necklace1Slot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->necklace1Slot))</td>
                                                     <td {!! $slotAttrs($injuriesBySlot->has('helmet') ? null : $equip?->helmetSlot) !!} align="center">
                                                         @if($injury = $injuriesBySlot->get('helmet'))
                                                             @include('backpack::partials.injury_slot', compact('injury'))
                                                         @else
-                                                            <img src="{{ $slotImage($equip?->helmetSlot, 'helm') }}" class="hero-itm @if($equip?->helmetSlot) equipped @endif" id="i2n1">
+                                                            <img src="{{ $slotImage($equip?->helmetSlot, 'helm') }}" class="hero-itm @if($equip?->helmetSlot) equipped @endif" id="i2n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->helmetSlot))
                                                         @endif
                                                     </td>
-                                                    <td {!! $slotAttrs($equip?->necklace2Slot) !!} align="center"><img src="{{ $slotImage($equip?->necklace2Slot, 'necklace') }}" class="hero-itm @if($equip?->necklace2Slot) equipped @endif"></td>
-                                                    <td {!! $slotAttrs($equip?->earring2Slot) !!} align="center"><img src="{{ $slotImage($equip?->earring2Slot, 'earring') }}" class="hero-itm @if($equip?->earring2Slot) equipped @endif"></td>
+                                                    <td {!! $slotAttrs($equip?->necklace2Slot) !!} align="center"><img src="{{ $slotImage($equip?->necklace2Slot, 'necklace') }}" class="hero-itm @if($equip?->necklace2Slot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->necklace2Slot))</td>
+                                                    <td {!! $slotAttrs($equip?->earring2Slot) !!} align="center"><img src="{{ $slotImage($equip?->earring2Slot, 'earring') }}" class="hero-itm @if($equip?->earring2Slot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->earring2Slot))</td>
                                                 </tr>
                                                 <tr>
                                                     <td {!! $slotAttrs($injuriesBySlot->has('shoulder') ? null : $equip?->shoulderSlot) !!}>
                                                         @if($injury = $injuriesBySlot->get('shoulder'))
                                                             @include('backpack::partials.injury_slot', compact('injury'))
                                                         @else
-                                                            <img src="{{ $slotImage($equip?->shoulderSlot, 'shoulder') }}" class="hero-itm @if($equip?->shoulderSlot) equipped @endif" id="i4n1">
+                                                            <img src="{{ $slotImage($equip?->shoulderSlot, 'shoulder') }}" class="hero-itm @if($equip?->shoulderSlot) equipped @endif" id="i4n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->shoulderSlot))
                                                         @endif
                                                     </td>
                                                     <td class="profile-avatar-cell" align="center" rowspan="4" colspan="3">
@@ -245,7 +250,7 @@
                                                         @if($injury = $injuriesBySlot->get('forearm'))
                                                             @include('backpack::partials.injury_slot', compact('injury'))
                                                         @else
-                                                            <img src="{{ $slotImage($equip?->forearmSlot, 'forearm') }}" class="hero-itm @if($equip?->forearmSlot) equipped @endif" id="i4n1">
+                                                            <img src="{{ $slotImage($equip?->forearmSlot, 'forearm') }}" class="hero-itm @if($equip?->forearmSlot) equipped @endif" id="i4n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->forearmSlot))
                                                         @endif
                                                     </td>
                                                 </tr>
@@ -256,9 +261,9 @@
                                                         @else
                                                             @if(! $equip?->handLeft && $equip?->hand_left_mirror)
                                                                 {{-- Дворучное оружие из другой руки — полупрозрачно, как на манекене в рюкзаке --}}
-                                                                <img src="{{ $equip->hand_left_mirror->itemInfo->image }}" class="hero-itm equipped" style="opacity: .6;" id="i4n1">
+                                                                <img src="{{ $equip->hand_left_mirror->itemInfo->image }}" class="hero-itm equipped" style="opacity: .6;" id="i4n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip->hand_left_mirror))
                                                             @else
-                                                                <img src="{{ $slotImage($equip?->handLeft, 'hand_left') }}" class="hero-itm @if($equip?->handLeft) equipped @endif" id="i4n1">
+                                                                <img src="{{ $slotImage($equip?->handLeft, 'hand_left') }}" class="hero-itm @if($equip?->handLeft) equipped @endif" id="i4n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->handLeft))
                                                             @endif
                                                         @endif
                                                     </td>
@@ -268,9 +273,9 @@
                                                         @else
                                                             @if(! $equip?->handRight && $equip?->hand_right_mirror)
                                                                 {{-- Дворучное оружие из другой руки — полупрозрачно, как на манекене в рюкзаке --}}
-                                                                <img src="{{ $equip->hand_right_mirror->itemInfo->image }}" class="hero-itm equipped" style="opacity: .6;" id="i4n1">
+                                                                <img src="{{ $equip->hand_right_mirror->itemInfo->image }}" class="hero-itm equipped" style="opacity: .6;" id="i4n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip->hand_right_mirror))
                                                             @else
-                                                                <img src="{{ $slotImage($equip?->handRight, 'hand_right') }}" class="hero-itm @if($equip?->handRight) equipped @endif" id="i4n1">
+                                                                <img src="{{ $slotImage($equip?->handRight, 'hand_right') }}" class="hero-itm @if($equip?->handRight) equipped @endif" id="i4n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->handRight))
                                                             @endif
                                                         @endif
                                                     </td>
@@ -280,14 +285,14 @@
                                                         @if($injury = $injuriesBySlot->get('armor'))
                                                             @include('backpack::partials.injury_slot', compact('injury'))
                                                         @else
-                                                            <img src="{{ $slotImage($equip?->armorSlot, 'armor') }}" class="hero-itm @if($equip?->armorSlot) equipped @endif" id="i4n1">
+                                                            <img src="{{ $slotImage($equip?->armorSlot, 'armor') }}" class="hero-itm @if($equip?->armorSlot) equipped @endif" id="i4n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->armorSlot))
                                                         @endif
                                                     </td>
                                                     <td {!! $slotAttrs($injuriesBySlot->has('legging') ? null : $equip?->leggingSlot) !!}>
                                                         @if($injury = $injuriesBySlot->get('legging'))
                                                             @include('backpack::partials.injury_slot', compact('injury'))
                                                         @else
-                                                            <img src="{{ $slotImage($equip?->leggingSlot, 'legging') }}" class="hero-itm @if($equip?->leggingSlot) equipped @endif" id="i4n1">
+                                                            <img src="{{ $slotImage($equip?->leggingSlot, 'legging') }}" class="hero-itm @if($equip?->leggingSlot) equipped @endif" id="i4n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->leggingSlot))
                                                         @endif
                                                     </td>
                                                 </tr>
@@ -296,14 +301,14 @@
                                                         @if($injury = $injuriesBySlot->get('chain_armor'))
                                                             @include('backpack::partials.injury_slot', compact('injury'))
                                                         @else
-                                                            <img src="{{ $slotImage($equip?->chainArmorSlot, 'chain_armor') }}" class="hero-itm @if($equip?->chainArmorSlot) equipped @endif" id="i4n1">
+                                                            <img src="{{ $slotImage($equip?->chainArmorSlot, 'chain_armor') }}" class="hero-itm @if($equip?->chainArmorSlot) equipped @endif" id="i4n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->chainArmorSlot))
                                                         @endif
                                                     </td>
                                                     <td {!! $slotAttrs($injuriesBySlot->has('shoes') ? null : $equip?->shoesSlot) !!}>
                                                         @if($injury = $injuriesBySlot->get('shoes'))
                                                             @include('backpack::partials.injury_slot', compact('injury'))
                                                         @else
-                                                            <img src="{{ $slotImage($equip?->shoesSlot, 'shoes') }}" class="hero-itm @if($equip?->shoesSlot) equipped @endif" id="i4n1">
+                                                            <img src="{{ $slotImage($equip?->shoesSlot, 'shoes') }}" class="hero-itm @if($equip?->shoesSlot) equipped @endif" id="i4n1"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->shoesSlot))
                                                         @endif
                                                     </td>
                                                 </tr>
@@ -313,11 +318,11 @@
                                                 <tbody>
                                                 <tr>
                                                     {{-- Кольца --}}
-                                                    <td {!! $slotAttrs($equip?->ring1Slot) !!} align="center"><img src="{{ $slotImage($equip?->ring1Slot, 'ring') }}" class="hero-itm @if($equip?->ring1Slot) equipped @endif"></td>
-                                                    <td {!! $slotAttrs($equip?->ring2Slot) !!} align="center"><img src="{{ $slotImage($equip?->ring2Slot, 'ring') }}" class="hero-itm @if($equip?->ring2Slot) equipped @endif"></td>
-                                                    <td {!! $slotAttrs($equip?->ring3Slot) !!} align="center"><img src="{{ $slotImage($equip?->ring3Slot, 'ring') }}" class="hero-itm @if($equip?->ring3Slot) equipped @endif"></td>
-                                                    <td {!! $slotAttrs($equip?->ring4Slot) !!} align="center"><img src="{{ $slotImage($equip?->ring4Slot, 'ring') }}" class="hero-itm @if($equip?->ring4Slot) equipped @endif"></td>
-                                                    <td {!! $slotAttrs($equip?->ring5Slot) !!} align="center"><img src="{{ $slotImage($equip?->ring5Slot, 'ring') }}" class="hero-itm @if($equip?->ring5Slot) equipped @endif"></td>
+                                                    <td {!! $slotAttrs($equip?->ring1Slot) !!} align="center"><img src="{{ $slotImage($equip?->ring1Slot, 'ring') }}" class="hero-itm @if($equip?->ring1Slot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->ring1Slot))</td>
+                                                    <td {!! $slotAttrs($equip?->ring2Slot) !!} align="center"><img src="{{ $slotImage($equip?->ring2Slot, 'ring') }}" class="hero-itm @if($equip?->ring2Slot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->ring2Slot))</td>
+                                                    <td {!! $slotAttrs($equip?->ring3Slot) !!} align="center"><img src="{{ $slotImage($equip?->ring3Slot, 'ring') }}" class="hero-itm @if($equip?->ring3Slot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->ring3Slot))</td>
+                                                    <td {!! $slotAttrs($equip?->ring4Slot) !!} align="center"><img src="{{ $slotImage($equip?->ring4Slot, 'ring') }}" class="hero-itm @if($equip?->ring4Slot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->ring4Slot))</td>
+                                                    <td {!! $slotAttrs($equip?->ring5Slot) !!} align="center"><img src="{{ $slotImage($equip?->ring5Slot, 'ring') }}" class="hero-itm @if($equip?->ring5Slot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->ring5Slot))</td>
                                                 </tr>
                                                 </tbody>
                                             </table>
@@ -325,16 +330,16 @@
                                                 <tbody>
                                                 <tr>
                                                     <td {!! $slotAttrs($equip?->beltFirstSlot) !!} align="center">
-                                                        <img src="{{ $slotImage($equip?->beltFirstSlot, 'belt') }}" class="hero-itm @if($equip?->beltFirstSlot) equipped @endif">
+                                                        <img src="{{ $slotImage($equip?->beltFirstSlot, 'belt') }}" class="hero-itm @if($equip?->beltFirstSlot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->beltFirstSlot))
                                                     </td>
                                                     <td {!! $slotAttrs($equip?->beltSecondSlot) !!} align="center">
-                                                        <img src="{{ $slotImage($equip?->beltSecondSlot, 'belt') }}" class="hero-itm @if($equip?->beltSecondSlot) equipped @endif">
+                                                        <img src="{{ $slotImage($equip?->beltSecondSlot, 'belt') }}" class="hero-itm @if($equip?->beltSecondSlot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->beltSecondSlot))
                                                     </td>
                                                     <td {!! $slotAttrs($equip?->bagFirstSlot) !!} align="center">
-                                                        <img src="{{ $slotImage($equip?->bagFirstSlot, 'bag') }}" class="hero-itm @if($equip?->bagFirstSlot) equipped @endif">
+                                                        <img src="{{ $slotImage($equip?->bagFirstSlot, 'bag') }}" class="hero-itm @if($equip?->bagFirstSlot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->bagFirstSlot))
                                                     </td>
                                                     <td {!! $slotAttrs($equip?->bagSecondSlot) !!} align="center">
-                                                        <img src="{{ $slotImage($equip?->bagSecondSlot, 'bag') }}" class="hero-itm @if($equip?->bagSecondSlot) equipped @endif">
+                                                        <img src="{{ $slotImage($equip?->bagSecondSlot, 'bag') }}" class="hero-itm @if($equip?->bagSecondSlot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->bagSecondSlot))
                                                     </td>
                                                 </tr>
                                                 </tbody>
@@ -342,8 +347,8 @@
                                             <table class="equip-grid" cellspacing="0" cellpadding="0" border="0" align="center">
                                                 <tbody>
                                                 <tr>
-                                                    <td {!! $slotAttrs($equip?->cloakSlot) !!} align="center"><img src="{{ $slotImage($equip?->cloakSlot, 'cloak') }}" class="hero-itm @if($equip?->cloakSlot) equipped @endif"></td>
-                                                    <td {!! $slotAttrs($equip?->quiverSlot) !!} align="center"><img src="{{ $slotImage($equip?->quiverSlot, 'quiver') }}" class="hero-itm @if($equip?->quiverSlot) equipped @endif"></td>
+                                                    <td {!! $slotAttrs($equip?->cloakSlot) !!} align="center"><img src="{{ $slotImage($equip?->cloakSlot, 'cloak') }}" class="hero-itm @if($equip?->cloakSlot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->cloakSlot))</td>
+                                                    <td {!! $slotAttrs($equip?->quiverSlot) !!} align="center"><img src="{{ $slotImage($equip?->quiverSlot, 'quiver') }}" class="hero-itm @if($equip?->quiverSlot) equipped @endif"> @include('item::partials.socket-indicators', $enhancementsFor($equip?->quiverSlot))</td>
                                                 </tr>
                                                 </tbody>
                                             </table>
@@ -640,7 +645,7 @@
                                                    @if($upgradeFrame) data-upgrade-frame="{{ $upgradeFrame }}" @endif
                                                    data-id="{{ $playerArtifact->item->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)"
                                                    onclick="window.open(this.href, '', 'width=730,height=550,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no'); return false;">
-                                                    <img src="{{ $playerArtifact->item->itemInfo->image }}" width="60" height="60" alt="{{ $playerArtifact->item->itemInfo->name }}">
+                                                    <img src="{{ $playerArtifact->item->itemInfo->image }}" width="60" height="60" alt="{{ $playerArtifact->item->itemInfo->name }}"> @include('item::partials.socket-indicators', $enhancementsFor($playerArtifact->item))
                                                 </a>
                                             @endforeach
                                         </td>
@@ -686,7 +691,7 @@
                                                 <a class="profile-artifact" href="{{ route('items.info', ['id' => $playerSouvenir->item->id]) }}"
                                                    data-id="{{ $playerSouvenir->item->id }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)"
                                                    onclick="window.open(this.href, '', 'width=730,height=550,location=yes,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no'); return false;">
-                                                    <img src="{{ $playerSouvenir->item->itemInfo->image }}" width="60" height="60" alt="{{ $playerSouvenir->item->itemInfo->name }}">
+                                                    <img src="{{ $playerSouvenir->item->itemInfo->image }}" width="60" height="60" alt="{{ $playerSouvenir->item->itemInfo->name }}"> @include('item::partials.socket-indicators', $enhancementsFor($playerSouvenir->item))
                                                 </a>
                                             @endforeach
                                         </td>

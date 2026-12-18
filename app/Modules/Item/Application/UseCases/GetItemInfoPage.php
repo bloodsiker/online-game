@@ -22,7 +22,7 @@ class GetItemInfoPage
         $item = $this->readRepository->findItem($itemId);
         abort_if($item === null, 404);
 
-        return $this->mapper->map($item, $viewer);
+        return $this->mapper->map($item, $viewer, $this->readRepository->stackCount($itemId));
     }
 
     /**

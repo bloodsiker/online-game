@@ -3,6 +3,7 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ __('Торговля между игроками') }}</title>
     <link rel="stylesheet" href="{{ asset('css/main.css') }}">
+    @include('item::partials.socket-styles')
     @include('partials.image-tabs-fix')
     @include('interface::partials.game-translations')
     {!! $playerStatsScript !!}

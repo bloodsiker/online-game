@@ -105,6 +105,8 @@ final class BackpackPageData
             'image' => asset($share->image),
             'count' => (int) $entry->count,
             'upgradeFrame' => ItemUpgradeFrame::forLevel((int) $item->upgrade_lvl),
+            'socketIndicators' => $view['tooltips'][$id]['socketIndicators'] ?? [],
+            'runeIndicators' => $view['tooltips'][$id]['runeIndicators'] ?? [],
             'actions' => $actions,
             'useMode' => match (true) {
                 $type === Type::HOLIDAY_GIFT => 'holidayGift',

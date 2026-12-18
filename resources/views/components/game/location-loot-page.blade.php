@@ -7,6 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ __('Предметы на локации') }}</title>
     <link rel="stylesheet" href="{{ asset('css/main.css') }}">
+    @include('item::partials.socket-styles')
     <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
     <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
     @vite('resources/js/location-loot/app.js')

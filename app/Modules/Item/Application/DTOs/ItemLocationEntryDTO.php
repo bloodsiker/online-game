@@ -16,5 +16,6 @@ final readonly class ItemLocationEntryDTO
         public ?string $rarityColor = null,
         public ?int $worldEventRunId = null,
         public ?int $shareItemId = null,
+        public ?int $itemId = null,
     ) {}
 }

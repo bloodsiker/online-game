@@ -41,5 +41,8 @@ final readonly class ItemInfoPageDTO
         public array $craftUsages = [],
         public ?array $recipeCraft = null,
         public ?array $bookSpell = null,
+        public array $socketIndicators = [],
+        public array $runeIndicators = [],
+        public int $count = 1,
     ) {}
 }

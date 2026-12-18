@@ -2,6 +2,7 @@
 import { onBeforeUnmount, watch } from 'vue';
 import { money, t } from '../shop/display.js';
 import ClanPanel from './ClanPanel.vue';
+import ItemIcon from '../shared/ItemIcon.vue';
 
 const props = defineProps({ page: { type: Object, required: true } });
 
@@ -30,9 +31,10 @@ function tooltip(event, show) {
                     <td>
                         <a class="warehouse-entry" :href="item.url" :data-id="item.itemId" target="_blank" rel="noopener"
                            @mouseenter="tooltip($event, true)" @mouseleave="tooltip($event, false)">
-                            <span class="warehouse-entry-frame">
-                                <img v-if="item.image" :src="item.image" width="48" height="48" alt="">
-                            </span>
+                            <ItemIcon class="warehouse-entry-frame" :framed="false" :tooltip="false"
+                                      :enhancements="page.tooltips?.[item.itemId]">
+                                <template #image><img v-if="item.image" :src="item.image" width="48" height="48" alt=""></template>
+                            </ItemIcon>
                             <b>{{ item.name }}</b>
                         </a>
                     </td>

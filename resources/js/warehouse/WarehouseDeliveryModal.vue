@@ -1,11 +1,12 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId } from 'vue';
 import ShopAmount from '../shop/ShopAmount.vue';
+import ItemIcon from '../shared/ItemIcon.vue';
 import { itemTooltip, money } from '../shop/display.js';
 import { createDeliveryModalHost } from './modalHost.js';
 import modalStyles from './delivery-modal.css?inline';
 
-const props = defineProps({ items: Array, labels: Object, speedOptions: Array, busy: Boolean, error: String });
+const props = defineProps({ items: Array, tooltips: Object, labels: Object, speedOptions: Array, busy: Boolean, error: String });
 const emit = defineEmits(['send']);
 const dialog = ref(null);
 const speedInput = ref(null);
@@ -137,7 +138,9 @@ onBeforeUnmount(() => {
                                         <input :id="`${titleId}-item-${item.id}`" v-model="selected[item.id]" type="checkbox" class="input-custom" :name="`items[${item.id}][selected]`" :aria-label="item.name" :disabled="busy" :autofocus="index === 0">
                                         <span class="custom-checkbox"></span>
                                     </label>
-                                    <a class="item-container__picture" :href="item.infoUrl" target="_blank" rel="noopener" :data-id="item.itemId" @mouseenter="itemTooltip($event, true)" @mousemove="itemTooltip($event, true)" @mouseleave="itemTooltip($event, false)"><img :src="item.image" :alt="item.name"></a>
+                                    <ItemIcon as="a" class="item-container__picture" :href="item.infoUrl" target="_blank" rel="noopener"
+                                              :id="item.itemId" :image="item.image" :name="item.name" :framed="false"
+                                              :enhancements="tooltips?.[item.itemId]" @mousemove="itemTooltip($event, true)" />
                                     <span class="item-container__name">{{ item.name }}<template v-if="item.count > 1"> ×{{ item.count }}</template></span>
                                     <div class="item-container__actions"><ShopAmount :model-value="counts[item.id] ?? item.count" :max="item.count" :disabled="busy" @update:model-value="counts[item.id] = $event" /></div>
                                 </li>

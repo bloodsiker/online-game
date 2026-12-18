@@ -6,7 +6,7 @@ namespace App\Modules\Item\Application\UseCases;
 
 use App\Modules\Item\Application\DTOs\PickupItemsPageDTO;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
-use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
+use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
 use App\Modules\Item\Application\Mappers\PickupItemsPageViewMapper;
 use App\Modules\Item\Domain\Contracts\ItemReadRepository;
 use App\Modules\Item\Domain\Services\ItemService;
@@ -25,9 +25,7 @@ class GetPickupItemsPage
     {
         $message = $this->itemService->pickUpFromLocation($user, $itemId);
         $items = $this->readRepository->getLocationItems($user);
-        $this->tooltipCollector->collectFrom(new ShareItemTooltipStrategy(
-            $items->map(static fn ($entry) => $entry->item->itemInfo),
-        ));
+        $this->tooltipCollector->collectFrom(new ItemModelTooltipStrategy($items->pluck('item')));
 
         return $this->mapper->map(
             items: $items,

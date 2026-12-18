@@ -38,7 +38,7 @@ onBeforeUnmount(cancel);
 <template><table width="100%" border="0" cellspacing="0" cellpadding="0"><tbody><tr valign="top">
     <td width="31%"><SmithList title="Ваши предметы" :items="page.items" :selected="itemId" :blocked="blocked" empty="Нет предметов для заточки" @select="select('item', $event)" /></td><td width="3%"></td>
     <td width="31%"><GoldFrame title="Заточка"><div class="smith-center">
-        <template v-if="item"><ItemIcon :id="item.id" :image="item.image" :name="item.name" /><br><b>{{ item.name }}</b><br>
+        <template v-if="item"><ItemIcon :id="item.id" :enhancements="page.tooltips?.[item.id]" :image="item.image" :name="item.name" /><br><b>{{ item.name }}</b><br>
             <div v-if="item.isMax" class="lvl-max">{{ t('Максимальный уровень') }} +{{ page.maxUpgradeLevel }}<br>{{ t('Заточка невозможна.') }}</div>
             <template v-else><span>{{ t('Уровень:') }} <b class="lvl-badge">+{{ item.level }}</b> → <b class="lvl-badge">+{{ item.level + 1 }}</b></span><br><br>
                 <span>{{ t('Шанс успеха:') }} <b>{{ Number(chance).toFixed(0) }}%</b></span>
@@ -66,5 +66,5 @@ onBeforeUnmount(cancel);
             </template>
         </template><span v-else style="color:#888">{{ t('Выберите предмет') }}</span>
     </div></GoldFrame></td><td width="3%"></td>
-    <td width="31%"><SmithList title="Свитки заточки" :items="page.baseScrolls" :selected="baseId" :blocked="blocked" @select="select('base', $event)" /><SmithList title="Дополнительные свитки" :items="page.bonusScrolls" :selected="bonusId" :blocked="blocked" none="Без доп. свитка" @select="select('bonus', $event)" /></td>
+    <td width="31%"><SmithList :tooltips="page.tooltips" title="Свитки заточки" :items="page.baseScrolls" :selected="baseId" :blocked="blocked" @select="select('base', $event)" /><SmithList :tooltips="page.tooltips" title="Дополнительные свитки" :items="page.bonusScrolls" :selected="bonusId" :blocked="blocked" none="Без доп. свитка" @select="select('bonus', $event)" /></td>
 </tr></tbody></table></template>

@@ -32,7 +32,13 @@ function submit() { if (!props.page.selected || props.blocked) return; emit('act
 <template><table width="100%" border="0" cellspacing="0" cellpadding="0"><tbody><tr valign="top">
     <td width="50%"><AuctionFormFrame><br>
         <form method="post" :action="page.saveUrl" @submit.prevent="submit">
-            <table width="100%" border="0" cellspacing="0" cellpadding="0"><tbody><tr><td class="p6h" width="72" valign="top"><div class="auction-selected-item" :data-id="page.selected?.itemId" @mouseenter="page.selected && itemTooltip($event, true)" @mouseleave="page.selected && itemTooltip($event, false)"><img :src="page.selected?.image || '/img/bg/empty_slot.gif'" width="60" height="60" :alt="page.selected?.name || ''" class="auction-selected-item__image"><img src="/main/images/user-reward-frame.png" width="72" height="71" alt="" aria-hidden="true" class="auction-selected-item__frame"></div></td><td valign="top">
+            <table width="100%" border="0" cellspacing="0" cellpadding="0"><tbody><tr><td class="p6h" width="72" valign="top"><ItemIcon as="div" class="auction-selected-item" :id="page.selected?.itemId"
+                              :framed="false" :tooltip="Boolean(page.selected)" :enhancements="page.tooltips?.[page.selected?.itemId]">
+                        <template #image>
+                            <img :src="page.selected?.image || '/img/bg/empty_slot.gif'" width="60" height="60" :alt="page.selected?.name || ''" class="auction-selected-item__image">
+                            <img src="/main/images/user-reward-frame.png" width="72" height="71" alt="" aria-hidden="true" class="auction-selected-item__frame">
+                        </template>
+                    </ItemIcon></td><td valign="top">
                 <table class="coll w100 p6h brd2-all auction-form-table" border="0" cellspacing="0" cellpadding="0"><colgroup><col width="100%"></colgroup><tbody>
                     <tr v-if="ordering"><td height="20" class="brd2-top brd2 b" colspan="2"><span v-if="page.selected" :data-id="page.selected.itemId" @mouseenter="itemTooltip($event, true)" @mouseleave="itemTooltip($event, false)">{{ page.selected.name }}</span><template v-else>{{ t('Выберите предмет из списка справа') }}</template></td></tr>
                     <tr><td height="28" class="brd2-top brd2 b"><label for="auction-price">{{ t(ordering ? 'Цена за шт:' : 'Цена:') }}</label></td><td align="right"><input id="auction-price" v-model="form.price" name="form[price]" type="text" inputmode="numeric" required pattern="[0-9]+" maxlength="9" class="dbgl2 brd b small auction-form-input" :disabled="blocked"> <img src="/img/icon/m_game.gif" width="11" height="11" alt=""></td></tr>
@@ -55,7 +61,11 @@ function submit() { if (!props.page.selected || props.blocked) return; emit('act
         </tr></tbody></table>
         <br v-if="ordering"><template v-if="page.kind !== 'edit_lot'">
         <form class="auction-filter" method="get" :action="page.url" @submit.prevent="filter()"><div class="auction-filter-controls"><input v-model="filters.name" type="search" class="auction-search" name="filter[name]" maxlength="100" :placeholder="t('Название')" :aria-label="t('Название')" :disabled="blocked"><select v-model="filters.type" name="filter[type]" :aria-label="t('Тип предмета')" :disabled="blocked"><option value="">{{ t('Все типы') }}</option><option v-for="type in page.types" :key="type.value" :value="type.value">{{ type.label }}</option></select><GameButton small type="submit" label="Найти" :disabled="blocked" /><GameButton small label="Сбросить" :disabled="blocked" @press="filter(true)" /></div></form>
-        <div class="backpack_overflow lscroll"><ul class="backpack_list auction-order-items auction-selection-grid"><li v-for="item in page.items" :key="item.itemId"><button type="button" class="auction-select-icon" :data-id="item.itemId" :aria-label="item.name" :disabled="blocked" @mouseenter="itemTooltip($event, true)" @mouseleave="itemTooltip($event, false)" @click="choose(item)"><img :src="item.image" :alt="item.name"><div v-if="!ordering && item.count > 1" class="bpdig">{{ item.count }}</div></button></li></ul></div>
+        <div class="backpack_overflow lscroll"><ul class="backpack_list auction-order-items auction-selection-grid"><li v-for="item in page.items" :key="item.itemId"><ItemIcon as="button" type="button" class="auction-select-icon" :id="item.itemId" :image="item.image"
+                      :name="item.name" :aria-label="item.name" :framed="false" :enhancements="page.tooltips?.[item.itemId]"
+                      :disabled="blocked" @click="choose(item)">
+                <div v-if="!ordering && item.count > 1" class="bpdig">{{ item.count }}</div>
+            </ItemIcon></li></ul></div>
         <AuctionPagination :pagination="page.pagination" @follow="(event, url) => emit('follow', event, url)" />
     </template></AuctionFormFrame></td>
 </tr></tbody></table></template>

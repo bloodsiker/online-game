@@ -121,6 +121,7 @@
             font-size: 11px;
         }
     </style>
+    @include('item::partials.socket-styles')
 </head>
 <body leftmargin="0" rightmargin="0">
 
@@ -235,8 +236,9 @@
                                 </div>
                             </td>
                             <td class="brd2-top brd2" style="padding: 0" width="60" height="60">
-                                <div style="position: relative; width: 60px; height: 60px">
+                                <div class="warehouse-icon" style="position: relative; width: 60px; height: 60px">
                                     <img src="{{ $item->image }}" style="width: 60px; height: 60px" alt="">
+                                    @include('item::partials.socket-indicators', ['sockets' => $page->tooltips[$item->itemId]['socketIndicators'] ?? [], 'runes' => $page->tooltips[$item->itemId]['runeIndicators'] ?? []])
                                     <table width="60" height="60" border="0" cellspacing="0" cellpadding="0" style="position: absolute; inset: 0; z-index: 2">
                                         <tr><td data-id="{{ $item->itemId }}" onmouseover="showItemInfo(this,event,2)" onmouseout="showItemInfo(this,event,0)" valign="bottom">&nbsp;</td></tr>
                                     </table>

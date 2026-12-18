@@ -15,6 +15,9 @@ interface ItemReadRepository
 
     public function findChestWithItems(int $id): ?Item;
 
+    /** Размер стопки экземпляра там, где он сейчас лежит (рюкзак, склады, земля, аукцион…); 1, если нигде не найден. */
+    public function stackCount(int $itemId): int;
+
     /**
      * @return Collection<int, ItemOnLocation>
      */

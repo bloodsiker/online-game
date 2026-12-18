@@ -1,4 +1,5 @@
 <script setup>
+import ItemIcon from '../shared/ItemIcon.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { useGamePage } from '../shared/useGamePage.js';
 import GameFrame from '../shared/GameFrame.vue';
@@ -60,7 +61,10 @@ function info(event) { event.preventDefault(); window.open(event.currentTarget.h
                         <tr v-for="(row, index) in rows" :key="row.id" height="17" class="brd2-top brd2" :class="{ bg_l: index % 2 === 1 }" align="center">
                             <template v-if="page.kind === 'sale_proceeds'"><td align="left"><b>{{ row.name }}</b> ×{{ row.count }}<br><span style="color:#888">{{ row.date }}</span></td><td><img src="/img/icon/m_game.gif" width="11" height="11" alt=""> <b>{{ money(row.amount) }}</b></td><td><GameButton small label="забрать" :disabled="blocked" @press="act(row.takeUrl)" /></td></template>
                             <template v-else>
-                                <td class="auction-row-icon" :data-id="row.itemId" @mouseenter="itemTooltip($event, true)" @mouseleave="itemTooltip($event, false)"><img v-if="row.image" :src="row.image" :alt="row.name" class="auction-row-image"><div v-if="row.count > 1 && ['buy', 'my_lot', 'claims'].includes(page.kind)" class="bpdig">{{ row.count }}</div></td>
+                                <ItemIcon as="td" class="auction-row-icon" :id="row.itemId" :framed="false" :enhancements="page.tooltips?.[row.itemId]">
+                                    <template #image><img v-if="row.image" :src="row.image" :alt="row.name" class="auction-row-image"></template>
+                                    <div v-if="row.count > 1 && ['buy', 'my_lot', 'claims'].includes(page.kind)" class="bpdig">{{ row.count }}</div>
+                                </ItemIcon>
                                 <td align="left"><a :href="row.infoUrl" @click="itemInfo" class="b" style="color:#666" :data-id="row.itemId" @mouseenter="itemTooltip($event, true)" @mouseleave="itemTooltip($event, false)">{{ row.name }}</a><br><span><img src="/img/icon/tbl-shp_item-icon.gif" width="11" height="10" align="absmiddle" alt=""> {{ row.typeName }}</span></td>
                                 <td v-if="['buy', 'exchange'].includes(page.kind)" class="auction-avatar-row"><template v-if="row.user"><a href="#" :title="t('Написать в приват')" @click.prevent="privateMessage(row.user.name)"><img src="/img/icon/users-arrow.gif" width="12" height="10" alt=""></a> <a v-if="row.user.clanUrl" :href="row.user.clanUrl" target="_blank" rel="noopener"><img v-if="row.user.clanIcon" :src="row.user.clanIcon" :alt="row.user.clanName" width="13" height="13"><span v-else>[{{ row.user.clanName }}]</span></a> <b>{{ row.user.name }} [{{ row.user.level }}]</b> <a :href="row.user.infoUrl" :title="t('Информация о персонаже')" @click="info"><img src="/img/icon/info.gif" width="12" height="11" alt="i"></a></template><span v-else>{{ t('Анонимно') }}</span></td>
                                 <td nowrap><b>{{ row.count }}</b></td>

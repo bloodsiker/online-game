@@ -283,7 +283,26 @@ let renderItemInfo = (id) => {
     if (a.image) {
         content += '<table width="266" style=" margin: 3px" border="0" cellspacing="0" cellpadding="0" class="aa-table-t"><tr>';
         content += '<td align="center" valign="top" width="72">';
-        content += '<table width="72" height="71" cellpadding="0" cellspacing="0" border="0" style="margin:2px; background-image: url(/main/images/user-reward-frame.png), url(' + a.image + '); background-size: 72px 71px, 60px 60px; background-position: 0 0, 6px 5px; background-repeat: no-repeat;"><tr><td valign="bottom">';
+        content += '<div style="position:relative;width:72px;height:71px;margin:2px;background:url(/main/images/user-reward-frame.png) no-repeat;">';
+        content += '<img src="' + a.image + '" alt="" style="position:absolute;left:6px;top:5px;width:60px;height:60px;">';
+        if (a.socketIndicators && a.socketIndicators.length) {
+            content += '<div aria-hidden="true" style="position:absolute;right:8px;top:7px;display:flex;flex-direction:column;gap:3px;z-index:2;pointer-events:none;">';
+            a.socketIndicators.forEach(function(socket) {
+                const color = /^#[\da-f]{6}$/i.test(socket.color) ? socket.color : '#666666';
+                content += `<span style="width:9px;height:9px;box-sizing:border-box;border:1px solid #c1cad2;border-top-color:#f5f8fb;border-bottom-color:#78838e;border-radius:50%;background:radial-gradient(circle at 35% 28%, #fff 0%, ${color} 48%, #171c25 100%);box-shadow:0 0 0 1px #242a30,0 0 4px 1px ${color};"></span>`;
+            });
+            content += '</div>';
+        }
+        if (a.runeIndicators?.length) {
+            const bottom = a.count || a.enchant_icon || a.oprava ? 23 : 9;
+            content += `<div aria-hidden="true" style="position:absolute;left:9px;bottom:${bottom}px;display:flex;flex-direction:column-reverse;gap:5px;z-index:2;pointer-events:none;">`;
+            for (const rune of a.runeIndicators) {
+                const color = /^#[\da-f]{6}$/i.test(rune.color) ? rune.color : '#666666';
+                content += `<span style="display:grid;place-items:center;width:8px;height:8px;box-sizing:border-box;border:1px solid #c1cad2;border-radius:1px;background-color:${color};background-color:color-mix(in srgb,${color} 76%,white);box-shadow:0 0 0 1px #242a30,0 0 5px 1px ${color};transform:rotate(45deg);"><span style="color:#fff;font:bold 6px/1 sans-serif;text-shadow:0 0 1px #242a30;transform:rotate(-45deg);">ᛟ</span></span>`;
+            }
+            content += '</div>';
+        }
+        content += '<div style="position:absolute;right:0;bottom:0;left:0;">';
         if (a.count && a.count !== undefined) {
             content += '<div class="bpdig">' + a.count + '</div>';
         } else if ((a.enchant_icon && a.enchant_icon !== undefined) || (a.oprava && a.oprava !== undefined)) {
@@ -299,7 +318,7 @@ let renderItemInfo = (id) => {
             content += '&nbsp;';
         }
 
-        content += '</td></tr></table>';
+        content += '</div></div>';
         content += '</td><td>';
         content += '<div><img src="/img/icon/tbl-shp_item-icon.gif" width="11" height="10" align="absmiddle">&nbsp;' + a.kind + '</div>';
         if (a.dur && a.dur != undefined && !(a.nobreaks && a.nobreaks != undefined)) {

@@ -10,12 +10,28 @@ use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemOnLocation;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class EloquentItemReadRepository implements ItemReadRepository
 {
     public function findItem(int $id): ?Item
     {
         return Item::find($id);
+    }
+
+    /** Таблицы, где лежат экземпляры предметов со своим count. */
+    private const STACK_TABLES = ['backpacks', 'warehouses', 'clan_warehouses', 'item_on_locations', 'item_container_entries', 'item_in_chest', 'auctions'];
+
+    public function stackCount(int $itemId): int
+    {
+        foreach (self::STACK_TABLES as $table) {
+            $count = DB::table($table)->where('item_id', $itemId)->max('count');
+            if ($count !== null) {
+                return max(1, (int) $count);
+            }
+        }
+
+        return 1;
     }
 
     public function findChestWithItems(int $id): ?Item

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, shallowRef } from 'vue';
 import ShopAmount from './ShopAmount.vue';
+import ItemIcon from '../shared/ItemIcon.vue';
 import ShopCost from './ShopCost.vue';
 import ShopPanel from './ShopPanel.vue';
 import { itemTooltip, t } from './display.js';
@@ -48,11 +49,11 @@ function add() {
         <p class="shop-empty">{{ t('Нажмите на предмет, чтобы добавить его в корзину на продажу') }}</p>
         <ul v-if="availableItems.length" class="shop-sell-grid" role="list">
             <li v-for="item in availableItems" :key="item.itemId">
-                <button type="button" class="shop-item-frame" :aria-label="item.name" :data-id="item.itemId" :disabled="busy"
-                        @click="choose(item)" @mouseenter="itemTooltip($event, true)" @mouseleave="itemTooltip($event, false)">
-                    <img :src="item.image" alt="">
+                <ItemIcon as="button" type="button" class="shop-item-frame" :aria-label="item.name"
+                          :id="item.itemId" :image="item.image" :framed="false" :disabled="busy"
+                          :enhancements="page.tooltips?.[item.itemId]" @click="choose(item)">
                     <span v-if="item.left > 1" class="bpdig">{{ item.left }}</span>
-                </button>
+                </ItemIcon>
             </li>
         </ul>
         <p v-else class="shop-empty">{{ t(search ? 'Ничего не найдено.' : 'Нет предметов, которые можно продать в магазин.') }}</p>
@@ -67,7 +68,8 @@ function add() {
                 <div class="popup-left-center"><div class="popup-right-center"><div class="popup_global_content">
                     <div class="sell-dialog__question redd">{{ t('Сколько штук добавить в корзину на продажу?') }}</div>
                     <div class="sell-dialog__item">
-                        <span class="sell-dialog__frame"><img :src="selected.image" :alt="selected.name"></span>
+                        <ItemIcon class="sell-dialog__frame" :image="selected.image" :name="selected.name"
+                                  :framed="false" :tooltip="false" :enhancements="page.tooltips?.[selected.itemId]" />
                         <div>
                             <div class="sell-dialog__name" :style="{ color: selected.color }">{{ selected.name }}</div>
                             <div>{{ t('Цена за 1 шт:') }} <b>{{ selected.sellPrice.toLocaleString('ru-RU') }}</b> <img class="coin-icon" src="/img/icon/m_game.gif" width="11" height="11" alt="Монеты"></div>

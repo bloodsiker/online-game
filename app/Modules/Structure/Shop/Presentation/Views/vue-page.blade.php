@@ -13,6 +13,7 @@
     <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
     <script src="{{ asset('js/shop-cart-quantity.js') }}?v={{ filemtime(public_path('js/shop-cart-quantity.js')) }}"></script>
     @vite('resources/js/shop/app.js')
+    @include('item::partials.socket-styles')
 </head>
 <body>
     <main id="shop-app">{{ __('Загрузка…') }}</main>

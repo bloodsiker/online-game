@@ -223,6 +223,7 @@
     {!! $playerStatsScript !!}
     <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
     <link rel="stylesheet" href="{{ asset('css/main.css') }}">
+    @include('item::partials.socket-styles')
     <link rel="stylesheet" href="{{ asset('css/injury.css') }}?v={{ filemtime(public_path('css/injury.css')) }}">
     <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
     @vite('resources/js/backpack/equip.js')

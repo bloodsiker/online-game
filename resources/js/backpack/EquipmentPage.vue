@@ -21,6 +21,10 @@ const accessoryRows = [
 let timer;
 let read;
 
+function enhancementsFor(item) {
+    return page.value.tooltips?.[item?.id];
+}
+
 function applyPage(next) {
     hideTooltip();
     window.itemTooltip = next.tooltips;
@@ -88,21 +92,21 @@ onUnmounted(() => {
                 <tbody>
                     <tr>
                         <td v-for="slot in topSlots" :key="slot" class="item-hero" align="center">
-                            <EquippedItem v-bind="page.slots[slot]" :now="now" :busy="busy" @remove="remove" />
+                            <EquippedItem v-bind="page.slots[slot]" :enhancements="enhancementsFor(page.slots[slot].item)" :now="now" :busy="busy" @remove="remove" />
                         </td>
                     </tr>
                     <tr v-for="([left, right], index) in bodySlots" :key="left">
-                        <td class="item-hero"><EquippedItem v-bind="page.slots[left]" :now="now" :busy="busy" @remove="remove" /></td>
+                        <td class="item-hero"><EquippedItem v-bind="page.slots[left]" :enhancements="enhancementsFor(page.slots[left].item)" :now="now" :busy="busy" @remove="remove" /></td>
                         <td v-if="index === 0" class="profile-avatar-cell" align="center" rowspan="4" colspan="3">
                             <div class="profile-avatar-frame">
                                 <img class="profile-avatar-frame__image" :src="page.avatar" :alt="page.name">
                             </div>
                         </td>
-                        <td class="item-hero"><EquippedItem v-bind="page.slots[right]" :now="now" :busy="busy" @remove="remove" /></td>
+                        <td class="item-hero"><EquippedItem v-bind="page.slots[right]" :enhancements="enhancementsFor(page.slots[right].item)" :now="now" :busy="busy" @remove="remove" /></td>
                     </tr>
                     <tr>
                         <td v-for="slot in jewelry" :key="slot" class="item-hero" align="center">
-                            <EquippedItem v-bind="page.slots[slot]" :busy="busy" @remove="remove" />
+                            <EquippedItem v-bind="page.slots[slot]" :enhancements="enhancementsFor(page.slots[slot].item)" :busy="busy" @remove="remove" />
                         </td>
                     </tr>
                     <tr v-for="row in accessoryRows" :key="row[0]">
@@ -110,7 +114,7 @@ onUnmounted(() => {
                             <table class="equip-grid" cellspacing="0" cellpadding="0" border="0" role="presentation">
                                 <tbody><tr>
                                     <td v-for="slot in row" :key="slot" class="item-hero">
-                                        <EquippedItem v-bind="page.slots[slot]" :now="now" :busy="busy" @remove="remove" />
+                                        <EquippedItem v-bind="page.slots[slot]" :enhancements="enhancementsFor(page.slots[slot].item)" :now="now" :busy="busy" @remove="remove" />
                                     </td>
                                 </tr></tbody>
                             </table>
@@ -122,7 +126,7 @@ onUnmounted(() => {
                 <GameHeading :title="t('Артефакты')" />
                 <div class="artifact-grid">
                     <div v-for="item in page.artifacts" :key="item.id" class="item-hero">
-                        <EquippedItem :item="item" :busy="busy" @remove="remove" />
+                        <EquippedItem :item="item" :enhancements="enhancementsFor(item)" :busy="busy" @remove="remove" />
                     </div>
                 </div>
             </section>
@@ -130,7 +134,7 @@ onUnmounted(() => {
                 <GameHeading :title="t('Сувениры')" />
                 <div class="artifact-grid">
                     <div v-for="item in page.souvenirs" :key="item.id" class="item-hero">
-                        <EquippedItem :item="item" :busy="busy" @remove="remove" />
+                        <EquippedItem :item="item" :enhancements="enhancementsFor(item)" :busy="busy" @remove="remove" />
                     </div>
                 </div>
             </section>

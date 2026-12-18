@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
+    @include('item::partials.socket-styles')
     <meta charset="UTF-8">
     @include('partials.google-tag')
     @include('interface::partials.game-translations')
@@ -88,12 +89,30 @@
         .tbl_red { font-size: 11px; color: #BA0000; font-family: Tahoma; text-decoration: none; }
         .tbl-shp_item-ico { margin-left: 0; margin-right: 6px; border: 0; }
         .item-picture-frame {
+            position: relative;
             float: left;
             width: 60px;
             height: 60px;
             margin: 1px;
             padding: 5px 6px 6px;
             background: url({{ asset('main/images/user-reward-frame.png') }}) 0 0 no-repeat;
+        }
+        /* Количество в стопке — как в рюкзаке (main.css .bpdig) */
+        .item-picture-frame .bpdig {
+            position: absolute;
+            z-index: 2;
+            left: 6px;
+            bottom: 6px;
+            box-sizing: content-box;
+            min-width: 32px;
+            height: 14px;
+            margin: 2px;
+            padding: 0 2px;
+            border: 1px solid #6f4a24;
+            background-color: #6e534c;
+            color: #f6d9a6;
+            font: bold 11px/14px Tahoma, Verdana, sans-serif;
+            text-align: center;
         }
         .item-picture-frame img {
             display: block;
@@ -161,6 +180,10 @@
                                                                                         @if($page->image)
                                                                                             <img src="{{ $page->image }}" alt="{{ $page->name }}">
                                                                                         @endif
+                                                                                        @if($page->count > 1)
+                                                                                            <span class="bpdig">{{ $page->count }}</span>
+                                                                                        @endif
+                                                                                        @include('item::partials.socket-indicators', ['sockets' => $page->socketIndicators, 'runes' => $page->runeIndicators])
                                                                                     </div>
                                                                                 </td>
                                                                                 <td rowspan="5" width="12">&nbsp;</td>

@@ -4,6 +4,10 @@ export function createDeliveryModalHost(hostWindow, styles) {
         const gameDocument = hostWindow.top.document;
         if (gameDocument.getElementById('game-frame')) document = gameDocument;
     } catch { /* A standalone or cross-origin page keeps its local dialog. */ }
+    const socketStyles = hostWindow.document.getElementById('item-sockets-styles');
+    if (socketStyles && !document.getElementById(socketStyles.id)) {
+        document.head.appendChild(document.importNode(socketStyles, true));
+    }
     let style = document.getElementById('warehouse-delivery-shared-styles');
     if (!style) {
         style = document.createElement('style');

@@ -40,7 +40,7 @@
 .warehouse-delivery-modal .item-container__panel h2 { margin: 0 0 8px; color: #762911; font-size: 13px; text-align: center; }
 .warehouse-delivery-modal .item-container__list { margin: 0; padding: 0; list-style: none; }
 .warehouse-delivery-modal .item-container__item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid #e3cfa8; }
-.warehouse-delivery-modal .item-container__picture { display: grid; place-items: center; flex: 0 0 47px; height: 47px; background: url('/main/images/user-reward-frame.png') center / 100% 100% no-repeat; }
+.warehouse-delivery-modal .item-container__picture { position: relative; display: grid; place-items: center; flex: 0 0 47px; height: 47px; background: url('/main/images/user-reward-frame.png') center / 100% 100% no-repeat; }
 .warehouse-delivery-modal .item-container__picture img { width: 39px; height: 39px; object-fit: contain; }
 .warehouse-delivery-modal .item-container__name { flex: 1 1 100px; font-weight: bold; overflow-wrap: anywhere; }
 .warehouse-delivery-modal .item-container__actions { display: flex; gap: 4px; align-items: center; margin: 0; }

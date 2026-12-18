@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import ItemIcon from '../shared/ItemIcon.vue';
 
 const props = defineProps({
     initialPage: { type: Object, required: true },
@@ -149,15 +150,14 @@ onBeforeUnmount(() => {
                         </header>
                         <div v-if="page.items.length" class="loot-grid" :aria-busy="pending">
                             <article v-for="(item, index) in page.items" :key="item.actionUrl" class="loot-card">
-                                <div class="loot-icon" :data-id="item.shareItemId"
-                                     @mouseenter="showTooltip($event, 2)" @mouseleave="showTooltip($event, 0)">
-                                    <img :src="item.image" :alt="item.name">
+                                <ItemIcon as="div" class="loot-icon" :id="item.itemId" :image="item.image"
+                                          :name="item.name" :framed="false" :enhancements="page.tooltips?.[item.itemId]">
                                     <span v-if="item.quantity > 1" class="loot-quantity">×{{ item.quantity }}</span>
-                                </div>
+                                </ItemIcon>
                                 <div class="loot-card-content">
                                     <div>
                                         <div class="loot-item-name" :style="{ color: item.color }">
-                                            <a v-if="item.infoUrl" :href="item.infoUrl" :data-id="item.shareItemId"
+                                            <a v-if="item.infoUrl" :href="item.infoUrl" :data-id="item.itemId"
                                                :title="t('Открыть информацию о предмете')" @click="openInfo"
                                                @mouseenter="showTooltip($event, 2)" @mouseleave="showTooltip($event, 0)">{{ item.name }}</a>
                                             <template v-else>{{ item.name }}</template>

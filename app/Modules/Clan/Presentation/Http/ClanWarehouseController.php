@@ -243,13 +243,14 @@ class ClanWarehouseController extends Controller
 
         $this->collector->collectFrom(new BackpackItemTooltipStrategy($backpackItems));
 
+        $countInWarehouse = ClanWarehouse::where('clan_id', $clan->id)->where('structure_id', $id)->count();
         if ($request->boolean('plain') && ! $request->expectsJson()) {
             $itemTooltipScript = $this->collector->renderScript();
+            $tooltips = $this->collector->all();
 
-            return view('clan::warehouse.put', compact('clanWarehouse', 'clan', 'membership', 'backpackItems', 'countInWarehouse', 'itemTooltipScript'));
+            return view('clan::warehouse.put', compact('clanWarehouse', 'clan', 'membership', 'backpackItems', 'countInWarehouse', 'itemTooltipScript', 'tooltips'));
         }
 
-        $countInWarehouse = ClanWarehouse::where('clan_id', $clan->id)->where('structure_id', $id)->count();
         $page = $this->presenter->clan($clanWarehouse, $clan, 'put', $backpackItems, $countInWarehouse, $this->collector->all());
 
         return $this->respond($request, $page, $storedItems);
@@ -411,13 +412,14 @@ class ClanWarehouseController extends Controller
 
         $this->collector->collectFrom(new ClanWarehouseItemTooltipStrategy($warehouseItems));
 
+        $countInWarehouse = ClanWarehouse::where('clan_id', $clan->id)->where('structure_id', $id)->count();
         if ($request->boolean('plain') && ! $request->expectsJson()) {
             $itemTooltipScript = $this->collector->renderScript();
+            $tooltips = $this->collector->all();
 
-            return view('clan::warehouse.take', compact('clanWarehouse', 'clan', 'membership', 'warehouseItems', 'countInWarehouse', 'itemTooltipScript'));
+            return view('clan::warehouse.take', compact('clanWarehouse', 'clan', 'membership', 'warehouseItems', 'countInWarehouse', 'itemTooltipScript', 'tooltips'));
         }
 
-        $countInWarehouse = ClanWarehouse::where('clan_id', $clan->id)->where('structure_id', $id)->count();
         $page = $this->presenter->clan($clanWarehouse, $clan, 'take', $warehouseItems, $countInWarehouse, $this->collector->all());
 
         return $this->respond($request, $page);
