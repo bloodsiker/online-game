@@ -3,14 +3,15 @@
 use App\Http\Controllers\Admin\ActionController;
 use App\Http\Controllers\Admin\ApiController;
 use App\Http\Controllers\Admin\BankStockController;
+use App\Http\Controllers\Admin\BossAbilityController;
 use App\Http\Controllers\Admin\ClanController;
 use App\Http\Controllers\Admin\ClanLevelController;
 use App\Http\Controllers\Admin\ClanSkillController;
+use App\Http\Controllers\Admin\ClanWarehouseLevelController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DocsController;
 use App\Http\Controllers\Admin\DungeonController;
 use App\Http\Controllers\Admin\GameToolsController;
-use App\Http\Controllers\Admin\BossAbilityController;
 use App\Http\Controllers\Admin\InjuryTypeController;
 use App\Http\Controllers\Admin\ItemActionLogController;
 use App\Http\Controllers\Admin\ItemController;
@@ -97,6 +98,12 @@ Route::get('/clan-skill/{clanSkill}/level/{level}/delete', [ClanSkillController:
 Route::post('/clan-skill/{clanSkill}/level/{level}/item', [ClanSkillController::class, 'addItemRequirement'])->name('clan_skill.item.add');
 Route::get('/clan-skill/{clanSkill}/level/{level}/item/{requirement}/delete', [ClanSkillController::class, 'deleteItemRequirement'])->name('clan_skill.item.delete');
 
+Route::get('/clan-warehouse-levels', [ClanWarehouseLevelController::class, 'index'])->name('clan_warehouse_levels');
+Route::post('/clan-warehouse-level', [ClanWarehouseLevelController::class, 'store'])->name('clan_warehouse_level.store');
+Route::post('/clan-warehouse-level/{level}', [ClanWarehouseLevelController::class, 'update'])->name('clan_warehouse_level.update');
+Route::get('/clan-warehouse-level/{level}/delete', [ClanWarehouseLevelController::class, 'delete'])->name('clan_warehouse_level.delete');
+Route::post('/clan-warehouse-level/{level}/item', [ClanWarehouseLevelController::class, 'addItem'])->name('clan_warehouse_level.item.add');
+Route::get('/clan-warehouse-level/{level}/item/{item}/delete', [ClanWarehouseLevelController::class, 'deleteItem'])->name('clan_warehouse_level.item.delete');
 Route::get('/clan-levels', [ClanLevelController::class, 'index'])->name('clan_levels');
 Route::post('/clan-level', [ClanLevelController::class, 'store'])->name('clan_level.store');
 Route::post('/clan-level/{clanLevel}', [ClanLevelController::class, 'update'])->name('clan_level.update');

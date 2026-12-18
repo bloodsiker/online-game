@@ -8,6 +8,7 @@ import ClanCharacteristics from './ClanCharacteristics.vue';
 import ClanSkills from './ClanSkills.vue';
 import ClanQuests from './ClanQuests.vue';
 import ClanBoss from './ClanBoss.vue';
+import ClanWarehouseContents from './ClanWarehouseContents.vue';
 import ClanLogs from './ClanLogs.vue';
 
 const props = defineProps({
@@ -17,7 +18,7 @@ const props = defineProps({
 });
 const sections = {
     member: ClanMembers, role: ClanRoles, information: ClanInformation, characteristics: ClanCharacteristics,
-    skills: ClanSkills, quests: ClanQuests, boss: ClanBoss, logs: ClanLogs,
+    skills: ClanSkills, quests: ClanQuests, boss: ClanBoss, storage: ClanWarehouseContents, logs: ClanLogs,
 };
 const page = shallowRef(props.page);
 const busy = ref(false);

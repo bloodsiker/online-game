@@ -7,7 +7,10 @@ namespace App\Modules\Clan\Presentation\ViewData;
 use App\Modules\Clan\Domain\Enums\ClanJoinRequestStatus;
 use App\Modules\Clan\Domain\Enums\ClanPermission;
 use App\Modules\Clan\Domain\Models\Clan;
+use App\Modules\Clan\Domain\Models\ClanWarehouse;
 use App\Modules\Forum\Domain\Services\ForumHtmlSanitizer;
+use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
+use App\Modules\Item\Application\ItemTooltip\Strategy\ClanWarehouseItemTooltipStrategy;
 use App\Modules\Quest\Domain\Enums\QuestPlayerStatus;
 use App\Modules\Quest\Domain\Enums\QuestRewardType;
 use App\Modules\Quest\Infrastructure\Persistence\Models\Quest;
@@ -30,12 +33,14 @@ final class ClanPage
         'skills' => 'Навыки',
         'quests' => 'Квесты',
         'boss' => 'Башня',
+        'storage' => 'clan.warehouse_tab',
         'logs' => 'Логи',
     ];
 
     public function __construct(
         private readonly ForumHtmlSanitizer $html,
         private readonly ClanBossViewData $boss,
+        private readonly ItemTooltipCollector $tooltips,
     ) {}
 
     public function respond(string $tab, array $data): View|JsonResponse
@@ -52,6 +57,7 @@ final class ClanPage
                 'skills' => $this->skills($data),
                 'quests' => $this->quests($data),
                 'boss' => $this->boss->build($data, $userId),
+                'storage' => $this->storage($data),
                 'logs' => $this->logs($data),
             },
         ];
@@ -73,6 +79,42 @@ final class ClanPage
         return request()->expectsJson()
             ? response()->json(['message' => $message, 'redirect' => route('clan')], 403)
             : redirect()->route('clan')->with('message', $message);
+    }
+
+    private function storage(array $data): array
+    {
+        $items = $data['items'];
+
+        return [
+            'message' => $data['message'],
+            'tooltips' => $this->tooltips->collectFrom(new ClanWarehouseItemTooltipStrategy($items))->all(),
+            'warehouses' => $items->groupBy('structure_id')->map(function ($entries): array {
+                $structure = $entries->first()->structure;
+                $map = $structure->location?->map;
+
+                return [
+                    'id' => $structure->id,
+                    'title' => $map ? $structure->name.' — '.$map->name : $structure->name,
+                    'items' => $entries->map(static function (ClanWarehouse $entry): array {
+                        $item = $entry->item;
+                        $depositor = $entry->depositor;
+
+                        return [
+                            'id' => $entry->id,
+                            'itemId' => $item->id,
+                            'name' => $item->getNameWithTreasureTerritory().($item->upgrade_lvl > 0 ? ' +'.$item->upgrade_lvl : ''),
+                            'image' => $item->itemInfo->image,
+                            'count' => (int) $entry->count,
+                            'url' => route('items.info', $item->id),
+                            'depositor' => $depositor ? [
+                                'name' => $depositor->name,
+                                'url' => route('info.user', $depositor->id),
+                            ] : null,
+                        ];
+                    })->values(),
+                ];
+            })->values(),
+        ];
     }
 
     private function member(array $data, int $userId): array

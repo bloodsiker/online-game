@@ -6,6 +6,7 @@ import GameFrame from '../shared/GameFrame.vue';
 import ShopAmount from '../shop/ShopAmount.vue';
 import { money, itemTooltip } from '../shop/display.js';
 import WarehouseDeliveryModal from './WarehouseDeliveryModal.vue';
+import WarehouseBuild from './WarehouseBuild.vue';
 import SettingsSelect from '../settings/SettingsSelect.vue';
 
 const props = defineProps({ initialPage: { type: Object, required: true }, initialMessage: String });
@@ -17,7 +18,7 @@ let nextDeliveryRefresh = 0;
 const selected = reactive({});
 const counts = reactive(Object.fromEntries(props.initialPage.items.map(item => [item.key, item.count])));
 const { page, busy, stale, message, failed, notice, follow, navigate, mutate, refresh } = useGamePage(props.initialPage, {
-    valid: data => ['put', 'take', 'logs', 'remote'].includes(data?.mode) && Array.isArray(data.items),
+    valid: data => ['put', 'take', 'logs', 'remote', 'build'].includes(data?.mode) && Array.isArray(data.items),
     fallback: props.initialPage.labels['Не удалось обновить хранилище.'],
     result(data) {
         if (data.success === true) deliveryDialog.value?.close();
@@ -98,6 +99,7 @@ function transfer() {
                     &nbsp;&nbsp;&nbsp;<b class="redd"><img src="/img/icon/m_game.gif" width="11" height="11" align="absmiddle" alt="">&nbsp;{{ money(page.money) }}</b>
                     &nbsp;&nbsp;&nbsp;<b class="redd"><img src="/img/icon/m_dmd.gif" width="11" height="11" align="absmiddle" alt="">&nbsp;{{ money(page.diamonds) }}</b>
                 </td>
+                <td v-if="page.clan" align="center" nowrap><b>{{ t('Уровень хранилища:') }}</b> <b class="redd">{{ page.warehouseLevel }}</b></td>
                 <td v-if="page.mode === 'logs'" align="right"><b>{{ t('Хранилище:') }}</b> {{ page.structureName }}</td>
                 <td v-else align="right" nowrap><b>{{ t(page.clan ? 'Вместимость хранилища:' : 'Вместимость:') }}</b> <b class="redd">{{ page.used }}/{{ page.capacity }}</b></td>
             </tr></tbody></table>
@@ -160,6 +162,7 @@ function transfer() {
                     <tr v-if="!page.items.length"><td :colspan="page.clan ? 3 : 2" align="center" style="padding:10px">{{ t('Хранилище пусто') }}</td></tr>
                 </tbody>
             </table>
+            <WarehouseBuild v-else-if="page.mode === 'build'" :build="page.build" :blocked="blocked" @contribute="body => mutate(page.build.contributeUrl, body)" @upgrade="body => mutate(page.build.contributeUrl, body)" @navigate="url => navigate(url)" />
             <template v-else>
                 <table class="coll w100 brd2-all" border="0" cellspacing="0" cellpadding="0"><colgroup><col width="130"><col width="50"><col><col width="60"><col width="130"></colgroup><tbody>
                     <tr height="17" class="bg_l"><td v-for="label in ['Дата', 'Игрок', 'Предмет', 'К-во', 'Действие']" :key="label" class="brd2 p6h" align="center"><b>{{ t(label) }}</b></td></tr>

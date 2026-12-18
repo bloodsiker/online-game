@@ -17,7 +17,7 @@ class Clan extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'description', 'news_1', 'news_2', 'news_3', 'icon', 'owner_id', 'lvl', 'experience', 'warehouse_capacity', 'points', 'treasury', 'tax_paid_until', 'tax_penalties_applied_at'];
+    protected $fillable = ['name', 'description', 'news_1', 'news_2', 'news_3', 'icon', 'owner_id', 'lvl', 'experience', 'warehouse_capacity', 'warehouse_level', 'points', 'treasury', 'tax_paid_until', 'tax_penalties_applied_at'];
 
     protected $casts = [
         'experience' => 'decimal:2',
@@ -27,6 +27,7 @@ class Clan extends Model
 
     protected $attributes = [
         'lvl' => 1,
+        'warehouse_level' => 1,
     ];
 
     protected $with = ['owner'];

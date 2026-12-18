@@ -128,28 +128,93 @@
     overscroll-behavior: contain;
 }
 
-.inventory-dialog h1 { margin: 0; }
+.inventory-dialog h1 { margin: 0; font-size: inherit; }
 
-.inventory-dialog__item, .inventory-dialog__buttons, .inventory-quantity {
+.inventory-dialog .popup_global_content { padding: 12px; }
+
+.inventory-dialog .popup_global_close_btn {
+    z-index: 1;
+    top: 0;
+    right: 0;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+}
+
+.inventory-dialog__question { margin: 0 0 12px; text-align: center; }
+
+.inventory-dialog__item, .inventory-dialog__buttons {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
 }
 
-.inventory-dialog__item img {
+.inventory-dialog__item-frame {
+    position: relative;
+    flex: 0 0 72px;
+    height: 71px;
+}
+
+.inventory-dialog__item-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url(/main/images/user-reward-frame.png) no-repeat;
+    pointer-events: none;
+}
+
+.inventory-dialog__item-frame img {
+    position: absolute;
+    top: 5px;
+    left: 6px;
     width: 60px;
     height: 60px;
     object-fit: contain;
 }
 
 .inventory-quantity {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, max-content) max-content max-content max-content;
+    align-items: center;
+    justify-content: center;
+    column-gap: 6px;
     margin: 12px 0;
 }
 
-.inventory-quantity input { width: 42px; }
+.inventory-quantity > label,
+.inventory-quantity > span { line-height: 23px; }
+.inventory-quantity > span { white-space: nowrap; }
+.inventory-quantity .b-input,
+.inventory-quantity .b-input__inner { display: block; }
+.inventory-quantity .arrow { top: 1px; padding: 0; border: 0; }
+.inventory-quantity .cart_amount_sell_input {
+    display: block;
+    box-sizing: border-box;
+    width: 42px;
+    height: 23px;
+    padding: 0;
+    appearance: textfield;
+    text-align: center;
+}
+.inventory-quantity input::-webkit-inner-spin-button,
+.inventory-quantity input::-webkit-outer-spin-button { appearance: none; }
 .inventory-dialog__buttons { margin-top: 12px; }
+.inventory-dialog__buttons > .butt1 {
+    flex: 0 1 158px;
+    min-width: 0;
+}
+.inventory-dialog__buttons > .butt1 > b { display: block; }
+.inventory-quantity > .inventory-quantity__all { line-height: 0; }
+.inventory-quantity__all .butt1,
+.inventory-quantity__all .butt1 > b,
+.inventory-quantity__all input { vertical-align: top; }
+.inventory-quantity__all input { width: 60px; }
+.inventory-dialog__buttons .butt1 input {
+    width: calc(100% - 66px);
+    padding-inline: 0;
+    white-space: nowrap;
+}
 
 .inventory-gift {
     display: grid;

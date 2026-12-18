@@ -162,6 +162,12 @@
                             <span>Уровни клана</span>
                         </a>
                     </li>
+                    <li class="{{ request()->routeIs('admin.clan_warehouse_levels', 'admin.clan_warehouse_level.*') ? 'nav-active' : '' }}">
+                        <a class="nav-link" href="{{ route('admin.clan_warehouse_levels') }}">
+                            <i class="bx bx-archive" aria-hidden="true"></i>
+                            <span>Клановое хранилище</span>
+                        </a>
+                    </li>
                     <li class="{{ request()->routeIs('admin.clan_skills', 'admin.clan_skill.*') ? 'nav-active' : '' }}">
                         <a class="nav-link" href="{{ route('admin.clan_skills') }}">
                             <i class="bx bx-star" aria-hidden="true"></i>

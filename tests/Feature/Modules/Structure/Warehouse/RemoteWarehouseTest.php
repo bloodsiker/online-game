@@ -146,9 +146,56 @@ class RemoteWarehouseTest extends TestCase
 
     public function test_remote_routes_do_not_accept_post_requests(): void
     {
-        foreach (['warehouse.remote', 'clan.warehouse.remote'] as $name) {
+        foreach (['warehouse.remote', 'clan.warehouse.remote', 'clan.storage'] as $name) {
             $this->assertSame(['GET', 'HEAD'], app('router')->getRoutes()->getByName($name)->methods());
         }
+    }
+
+    public function test_clan_storage_lists_only_the_current_clans_stored_items_across_cities(): void
+    {
+        $this->withoutMiddleware();
+        $this->withoutExceptionHandling();
+        Schema::table('items', fn (Blueprint $table) => $table->unsignedBigInteger('share_item_id'));
+        Schema::create('share_items', function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('type');
+        });
+        Schema::create('share_recipes', fn (Blueprint $table) => $table->unsignedBigInteger('share_item_id'));
+        Schema::create('treasure_hunts', fn (Blueprint $table) => $table->unsignedBigInteger('map_item_id'));
+        Schema::table('users', fn (Blueprint $table) => $table->string('name'));
+        DB::table('users')->insert(['id' => 15, 'name' => 'Энки']);
+        DB::table('share_items')->insert(['id' => 1, 'name' => 'Реликт', 'type' => 'resource']);
+        DB::table('items')->insert(['id' => 1, 'share_item_id' => 1]);
+        DB::table('clan_warehouses')->insert([
+            ['clan_id' => 7, 'structure_id' => 4, 'item_id' => 1, 'count' => 3, 'delivery_id' => null, 'depositor_user_id' => 15],
+            ['clan_id' => 7, 'structure_id' => 5, 'item_id' => 1, 'count' => 5, 'delivery_id' => null, 'depositor_user_id' => null],
+            ['clan_id' => 7, 'structure_id' => 5, 'item_id' => 1, 'count' => 99, 'delivery_id' => 1, 'depositor_user_id' => null],
+            ['clan_id' => 8, 'structure_id' => 5, 'item_id' => 1, 'count' => 99, 'delivery_id' => null, 'depositor_user_id' => null],
+        ]);
+        $collector = $this->mock(ItemTooltipCollector::class);
+        $collector->shouldReceive('collectFrom')->andReturnSelf();
+        $collector->shouldReceive('all')->andReturn([]);
+        $user = $this->user();
+        $user->location_id = 99;
+        $clan = (new Clan)->forceFill(['id' => 7, 'tax_paid_until' => now()->addDay()]);
+        $user->setRelation('clanMembership', (new ClanMember)->setRelation('clan', $clan));
+        $this->actingAs($user)->getJson(route('clan.storage', ['clan_id' => 8]))->assertOk()
+            ->assertJsonPath('tab', 'storage')
+            ->assertJsonCount(2, 'data.warehouses')
+            ->assertJsonCount(1, 'data.warehouses.0.items')
+            ->assertJsonPath('data.warehouses.0.items.0.count', 3)
+            ->assertJsonPath('data.warehouses.0.items.0.depositor.name', 'Энки')
+            ->assertJsonPath('data.warehouses.0.items.0.depositor.url', route('info.user', 15))
+            ->assertJsonCount(1, 'data.warehouses.1.items')
+            ->assertJsonPath('data.warehouses.1.items.0.count', 5)
+            ->assertJsonPath('data.warehouses.1.items.0.depositor', null)
+            ->assertJsonMissingPath('data.actionUrl');
+
+        $clan->tax_paid_until = now()->subDay();
+        $this->getJson(route('clan.storage'))->assertOk()
+            ->assertJsonPath('data.message', __('clan.warehouse_tax_required'))
+            ->assertJsonCount(0, 'data.warehouses');
     }
 
     public function test_city_installation_copies_actions_and_does_not_duplicate_structures(): void

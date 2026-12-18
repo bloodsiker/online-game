@@ -7,10 +7,13 @@ namespace App\Modules\Clan\Presentation\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\ItemTooltip\BackpackItemTooltipStrategy;
+use App\Modules\Clan\Application\UseCases\GetClanWarehouseContents;
+use App\Modules\Clan\Application\UseCases\ResolveClanContext;
 use App\Modules\Clan\Domain\Enums\ClanPermission;
 use App\Modules\Clan\Domain\Enums\ClanWarehouseAction;
 use App\Modules\Clan\Domain\Models\ClanWarehouse;
 use App\Modules\Clan\Domain\Models\ClanWarehouseLog;
+use App\Modules\Clan\Presentation\ViewData\ClanPage;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ClanWarehouseItemTooltipStrategy;
 use App\Modules\Item\Application\ItemTooltip\Strategy\WarehouseLogItemTooltipStrategy;
@@ -20,8 +23,12 @@ use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\Warehouse\Presentation\Services\WarehousePagePresenter;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+use RuntimeException;
 
 class ClanWarehouseController extends Controller
 {
@@ -29,6 +36,17 @@ class ClanWarehouseController extends Controller
         protected readonly ItemTooltipCollector $collector,
         private readonly WarehousePagePresenter $presenter,
     ) {}
+
+    public function contents(Request $request, ResolveClanContext $context, GetClanWarehouseContents $contents, ClanPage $page): View|JsonResponse|RedirectResponse
+    {
+        try {
+            $clan = $context->require($request->user())->clan;
+        } catch (RuntimeException $e) {
+            return $page->unavailable($e->getMessage());
+        }
+
+        return $page->respond('storage', $contents->execute($clan));
+    }
 
     public function put(Request $request, int $id): mixed
     {

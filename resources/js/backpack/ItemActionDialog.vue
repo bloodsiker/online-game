@@ -61,10 +61,16 @@ defineExpose({ open });
                 <h1 id="inventory-dialog-title" class="popup_global_title">
                     {{ active.mode === 'gift' ? labels.gift : t(active.mode === 'drop' ? 'Выброс предмета' : 'Использование предмета') }}
                 </h1>
-            </div></div></div>
+            </div></div>
+                <button type="button" class="popup_global_close_btn" :aria-label="t('Закрыть')" :title="t('Закрыть')"
+                        :disabled="pending" @click="dialog.close()"></button>
+            </div>
             <div class="popup-left-center"><div class="popup-right-center"><div class="popup_global_content">
-                <p v-if="active.mode === 'drop'">{{ t('Вы уверены, что хотите выбросить предмет?') }}</p>
-                <div class="inventory-dialog__item"><img :src="active.item.image" alt=""><b>{{ active.item.name }}</b></div>
+                <p v-if="active.mode === 'drop'" class="inventory-dialog__question redd">{{ t('Вы уверены, что хотите выбросить предмет?') }}</p>
+                <div class="inventory-dialog__item">
+                    <span class="inventory-dialog__item-frame"><img :src="active.item.image" alt=""></span>
+                    <b>{{ active.item.name }}</b>
+                </div>
                 <div v-if="active.mode === 'gift'" class="inventory-gift">
                     <label>{{ labels.recipient }} <input v-model.trim="recipient" type="text" maxlength="64" required autofocus></label>
                     <label>{{ labels.giftMessage }} ({{ message.length }}/150)
@@ -81,21 +87,28 @@ defineExpose({ open });
                 </label>
                 <div v-if="active.mode === 'bulk' || (active.mode === 'drop' && active.item.count > 1)" class="inventory-quantity">
                     <label for="inventory-quantity">{{ active.mode === 'bulk' ? t('Сколько штук использовать?') : t('Количество') }}</label>
-                    <button type="button" :disabled="quantity <= 1" @click="quantity--">−</button>
-                    <input id="inventory-quantity" v-model.number="quantity" type="number" min="1" :max="active.item.count" required
-                           :autofocus="active.mode === 'bulk'">
-                    <button type="button" :disabled="quantity >= active.item.count" @click="quantity++">+</button>
-                    <span>/ {{ active.item.count }}</span>
-                    <button type="button" @click="quantity = active.item.count">{{ t('Все') }}</button>
+                    <span class="cart-amount-input-cont">
+                        <span class="b-input"><span class="b-input__inner">
+                            <button type="button" class="arrow" :class="quantity <= 1 ? 'left-disabled' : 'left'"
+                                    :disabled="pending || quantity <= 1" :aria-label="t('Уменьшить кол-во')" @click="quantity--"></button>
+                            <button type="button" class="arrow" :class="quantity >= active.item.count ? 'right-disabled' : 'right'"
+                                    :disabled="pending || quantity >= active.item.count" :aria-label="t('Увеличить кол-во')" @click="quantity++"></button>
+                            <input id="inventory-quantity" v-model.number="quantity" type="number" min="1" :max="active.item.count"
+                                   class="cart_amount_sell_input" required :autofocus="active.mode === 'bulk'" :disabled="pending">
+                        </span></span>
+                    </span>
+                    <span>{{ t('из') }} {{ active.item.count }}</span>
+                    <span class="inventory-quantity__all">
+                        <b class="butt1 pointer"><b><input type="button" class="redd" :value="t('Все')" :disabled="pending"
+                                                            @click="quantity = active.item.count"></b></b>
+                    </span>
                 </div>
                 <p v-if="error" class="redd" role="alert">{{ error }}</p>
                 <div class="inventory-dialog__buttons">
-                    <b class="butt1 pointer"><b><button class="butt1" type="submit" :disabled="pending">
-                        {{ active.mode === 'gift' ? labels.send : t(active.mode === 'drop' ? 'Выбросить' : 'Использовать') }}
-                    </button></b></b>
-                    <b class="butt1 pointer"><b><button class="butt1" type="button" :disabled="pending" :autofocus="active.mode === 'drop'" @click="dialog.close()">
-                        {{ t('Отмена') }}
-                    </button></b></b>
+                    <b class="butt1 pointer"><b><input type="submit" class="redd" :disabled="pending"
+                        :value="active.mode === 'gift' ? labels.send : t(active.mode === 'drop' ? 'Выбросить' : 'Использовать')"></b></b>
+                    <b class="butt1 pointer"><b><input type="button" class="redd" :value="t('Отмена')" :disabled="pending"
+                        :autofocus="active.mode === 'drop'" @click="dialog.close()"></b></b>
                 </div>
             </div></div></div>
             <div class="popup-left-bottom"><div class="popup-right-bottom"><div class="popup-bottom-center"></div></div></div>

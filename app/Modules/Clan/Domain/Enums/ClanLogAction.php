@@ -35,6 +35,7 @@ enum ClanLogAction: string
     case TREASURY_WITHDRAW = 'treasury_withdraw';
     case TAX_PAID = 'tax_paid';
     case BOSS_KILLED = 'boss_killed';
+    case WAREHOUSE_UPGRADED = 'warehouse_upgraded';
 
     public function label(): string
     {
@@ -68,6 +69,7 @@ enum ClanLogAction: string
             self::TREASURY_WITHDRAW => __('Снятие из казны'),
             self::TAX_PAID => __('Оплата налога'),
             self::BOSS_KILLED => __('Повержен клан-босс'),
+            self::WAREHOUSE_UPGRADED => __('Построен уровень хранилища'),
         };
     }
 }

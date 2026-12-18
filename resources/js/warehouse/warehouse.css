@@ -57,3 +57,88 @@ table.coll { border-collapse: collapse; border-spacing: 0; }
 .warehouse-delivery-progress::-webkit-progress-bar { background: #d6b795; }
 .warehouse-delivery-progress::-webkit-progress-value { background: linear-gradient(#ffe89a, #dca52b); }
 .warehouse-delivery-progress::-moz-progress-bar { background: linear-gradient(#ffe89a, #dca52b); }
+.warehouse-build { color: #49382d; }
+.warehouse-build-empty { padding: 12px; text-align: center; color: #795b48; }
+.warehouse-build-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 8px; }
+.warehouse-build-levels { margin-top: 0; }
+.warehouse-build-inset { margin: 0 0 10px; border: 0; border-spacing: 0; border-collapse: separate; }
+.warehouse-build-inset .common-inset-tl { background: url(/main/images/common-inset-tl.png) no-repeat; }
+.warehouse-build-inset .common-inset-tr { background: url(/main/images/common-inset-tr.png) no-repeat; }
+.warehouse-build-inset .common-inset-bl { background: url(/main/images/common-inset-bl.png) no-repeat; }
+.warehouse-build-inset .common-inset-br { background: url(/main/images/common-inset-br.png) no-repeat; }
+.warehouse-build-inset .common-inset-t { background: url(/main/images/common-inset-t.png) repeat-x; }
+.warehouse-build-inset .common-inset-b { background: url(/main/images/common-inset-b.png) repeat-x; }
+.warehouse-build-inset .common-inset-l { background: url(/main/images/common-inset-l.png) repeat-y; }
+.warehouse-build-inset .common-inset-r { background: url(/main/images/common-inset-r.png) repeat-y; }
+.warehouse-build-inset .common-inset-bg { background: #ffffd6; }
+.warehouse-build-progress-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; padding: 7px 10px; color: #5d3b28; text-align: center; }
+.warehouse-build-inset .rep-progress-bar--small { display: inline-block; position: relative; width: 220px; max-width: 100%; height: 17px; vertical-align: middle; }
+.warehouse-build-inset .rep-progress-bar--small .rep-progress-bar__bg { position: absolute; inset: 0 3px; height: 17px; overflow: hidden; background: url(/img/bg/progress-bar.png) 0 -51px repeat-x; }
+.warehouse-build-inset .rep-progress-bar--small .rep-progress-bar__fill { height: 17px; background: url(/img/bg/progress-bar.png) 0 -68px repeat-x; }
+.warehouse-build-inset .rep-progress-bar--small .rep-progress-bar__border { position: absolute; inset: 0; pointer-events: none; }
+.warehouse-build-inset .rep-progress-bar--small .rep-progress-bar__border-left,
+.warehouse-build-inset .rep-progress-bar--small .rep-progress-bar__border-right,
+.warehouse-build-inset .rep-progress-bar--small .rep-progress-bar__border-center { position: absolute; top: 0; height: 17px; background: url(/img/bg/progress-bar.png) no-repeat; }
+.warehouse-build-inset .rep-progress-bar--small .rep-progress-bar__border-left { left: 0; width: 20px; background-position: 0 -17px; }
+.warehouse-build-inset .rep-progress-bar--small .rep-progress-bar__border-right { right: 0; width: 20px; background-position: 0 -34px; }
+.warehouse-build-inset .rep-progress-bar--small .rep-progress-bar__border-center { left: 20px; right: 20px; background-position: 0 0; background-repeat: repeat-x; }
+.warehouse-build-inset .rep-progress-bar--small .rep-progress-bar__text { position: absolute; inset: 0; color: #fff; font-size: 10px; font-weight: bold; line-height: 17px; text-align: center; text-shadow: 0 1px 2px #402211; pointer-events: none; }
+.warehouse-build-done { color: #2a7a2a; font-weight: bold; }
+.warehouse-build-title { margin: 14px 0 6px; color: #6c382c; font-size: 13px; }
+.warehouse-build-scroll { overflow-x: auto; }
+.warehouse-build-me td { background: rgba(195, 153, 91, .18); }
+.warehouse-build-upgrade { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; padding: 6px 10px; border: 1px solid #7fae6b; background: #eaf5dc; color: #2a5a1f; font-weight: bold; }
+
+/* Постройка: карточки ресурсов — в стиле карточек репутации */
+.warehouse-build-title--center { text-align: center; }
+.wb-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 4px 0 12px; }
+.wb-card { position: relative; flex: 0 0 210px; max-width: 100%; border: 1px solid #b99a7c; box-shadow: 0 1px 0 #fff inset, 0 1px 3px rgba(67, 37, 17, .25); background: #ead8ba url(/img/bg/common-bg.png) repeat; overflow: hidden; font-size: 11px; }
+.wb-card.is-done { border-color: #7fae6b; box-shadow: 0 0 0 1px #a8d08f inset, 0 1px 3px rgba(67, 37, 17, .25); }
+.wb-card-body { display: flex; flex-direction: column; align-items: center; padding: 10px 14px 12px; }
+.wb-emblem { display: flex; width: 60px; height: 60px; margin: 4px auto 4px; padding: 5px 6px 6px; align-items: center; justify-content: center; background: url(/main/images/user-reward-frame.png) 0 0 no-repeat; }
+.wb-name { margin-top: 2px; font-weight: bold; font-size: 12px; text-align: center; overflow-wrap: anywhere; }
+.wb-emblem { box-sizing: content-box; border: 0; cursor: pointer; }
+.wb-emblem:disabled { cursor: default; }
+.wb-emblem:focus-visible { outline: 1px solid #9a5c2e; outline-offset: 1px; }
+.warehouse-build [data-id], .sell-dialog__frame { cursor: pointer; }
+.wb-emblem img { display: block; max-width: 60px; max-height: 60px; }
+.wb-divider { position: relative; width: 88%; height: 11px; margin: 7px 0 5px; }
+.wb-divider::before { position: absolute; top: 5px; right: 0; left: 0; height: 1px; background: linear-gradient(90deg, transparent, #9a704f 18%, #9a704f 82%, transparent); content: ''; }
+.wb-divider::after { position: absolute; top: 2px; left: 50%; width: 7px; height: 7px; border: 1px solid #895936; background: #d4aa70; content: ''; transform: translateX(-50%) rotate(45deg); }
+.wb-progress-title { margin-bottom: 5px; color: #6c2f1f; font-size: 12px; font-weight: bold; }
+.wb-progress-bar { position: relative; width: 100%; height: 31px; overflow: hidden; }
+.wb-progress-bar__bg { height: 27px; margin: 2px 5px 0; overflow: hidden; border-radius: 5px; background: url(/img/progressbar/progress-bar-1-bg.png) 0 -54px repeat-x; }
+.wb-progress-bar__fill { height: 27px; background: url(/img/progressbar/progress-bar-1-bg.png) 0 -27px repeat-x; }
+.wb-progress-bar__border { position: absolute; top: 0; left: 0; width: 100%; height: 31px; }
+.wb-progress-bar__border-left, .wb-progress-bar__border-right, .wb-progress-bar__border-center { height: 31px; background: url(/img/progressbar/progress-bar-1-border.png) no-repeat; }
+.wb-progress-bar__border-left, .wb-progress-bar__border-right { position: absolute; top: 0; width: 20px; }
+.wb-progress-bar__border-left { left: 0; }
+.wb-progress-bar__border-right { right: 0; background-position: 0 -31px; }
+.wb-progress-bar__border-center { margin: 0 20px; background-position: 0 -62px; background-repeat: repeat-x; }
+.wb-progress-bar__text { position: absolute; top: 0; left: 0; width: 100%; color: #fff; font-size: 11px; font-weight: bold; line-height: 31px; text-align: center; text-shadow: -1px 0 2px #444, 0 1px 2px #444, 1px 0 2px #444, 0 -1px 2px #444; }
+.wb-points { margin-top: 4px; color: #52392b; font-size: 11px; }
+.wb-points b { color: #8b2f1e; }
+.wb-owned { margin-top: 4px; color: #745744; }
+.wb-owned b { color: #594133; }
+.wb-btn { min-height: 23px; margin-top: 9px; white-space: nowrap; }
+.wb-btn .butt1 input { width: 90px; }
+.warehouse-build-missing { color: #a02020; }
+
+/* Модалка сдачи — как «Продажа предмета» в магазине */
+.shop-sell-dialog { width: 380px; max-width: calc(100vw - 20px); max-height: calc(100vh - 20px); padding: 0; border: 0; background: transparent; overflow: visible; }
+.shop-sell-dialog:focus { outline: none; }
+.shop-sell-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.shop-sell-dialog form { margin: 0; }
+.shop-sell-dialog .popup_global_content { padding: 16px 20px !important; }
+.sell-dialog__question { margin: 0 0 16px; line-height: 1.5; text-align: center; }
+.sell-dialog__item { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 16px; }
+.sell-dialog__frame { position: relative; flex: 0 0 72px; width: 72px; height: 71px; }
+.sell-dialog__frame img { position: absolute; top: 5px; left: 6px; width: 60px; height: 60px; object-fit: cover; }
+.sell-dialog__frame::after { content: ''; position: absolute; inset: 0; background: url(/main/images/user-reward-frame.png) 0 0 no-repeat; pointer-events: none; }
+.sell-dialog__name { font-weight: bold; line-height: 1.5; overflow-wrap: anywhere; }
+.sell-dialog__qty { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; margin: 0 0 16px; }
+.sell-dialog__qty .shop-amount { float: none; margin: 0 10px; height: 23px; line-height: 23px; }
+.sell-dialog__qty input[type=text] { box-sizing: content-box; width: 34px; margin: 0; }
+.sell-dialog__qty.is-money input[type=text] { width: 80px; }
+.sell-dialog__actions { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.shop-sell-dialog .popup_global_close_btn { border: none; }

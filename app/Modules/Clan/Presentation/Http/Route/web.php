@@ -3,6 +3,7 @@
 use App\Modules\Clan\Presentation\Http\ClanController;
 use App\Modules\Clan\Presentation\Http\ClanSkillController;
 use App\Modules\Clan\Presentation\Http\ClanTreasuryController;
+use App\Modules\Clan\Presentation\Http\ClanWarehouseBuildController;
 use App\Modules\Clan\Presentation\Http\ClanWarehouseController;
 use App\Modules\Structure\Warehouse\Presentation\Http\Middleware\WarehouseMutation;
 use App\Modules\Structure\Warehouse\Presentation\Http\RemoteWarehouseController;
@@ -33,6 +34,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/clan/characteristics', [ClanController::class, 'characteristics'])->name('clan.characteristics');
     Route::get('/clan/logs', [ClanController::class, 'logs'])->name('clan.logs');
     Route::get('/clan/boss', [ClanController::class, 'boss'])->name('clan.boss');
+    Route::get('/clan/storage', [ClanWarehouseController::class, 'contents'])->name('clan.storage');
     Route::get('/clan/quests', [ClanController::class, 'quests'])->name('clan.quests');
     Route::post('/clan/information/description', [ClanController::class, 'saveDescription'])->name('clan.information.save-description');
     Route::post('/clan/information/news', [ClanController::class, 'saveNews'])->name('clan.information.save-news');
@@ -44,6 +46,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/clan-warehouse/{id}/other-cities', RemoteWarehouseController::class)->middleware(WarehouseMutation::class)->name('clan.warehouse.remote');
     Route::match(['get', 'post'], '/clan-warehouse/{id}', [ClanWarehouseController::class, 'put'])->middleware(WarehouseMutation::class)->name('clan.warehouse');
     Route::match(['get', 'post'], '/clan-warehouse/{id}/take', [ClanWarehouseController::class, 'take'])->middleware(WarehouseMutation::class)->name('clan.warehouse.take');
+    Route::match(['get', 'post'], '/clan-warehouse/{id}/build', ClanWarehouseBuildController::class)->middleware(WarehouseMutation::class)->name('clan.warehouse.build');
     Route::get('/clan-warehouse/{id}/logs', [ClanWarehouseController::class, 'logs'])->middleware(WarehouseMutation::class)->name('clan.warehouse.logs');
     Route::match(['get', 'post'], '/clan-warehouse/{id}/treasury', [ClanTreasuryController::class, 'index'])->name('clan.treasury');
 
