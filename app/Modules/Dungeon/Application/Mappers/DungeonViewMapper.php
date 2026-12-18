@@ -21,12 +21,14 @@ class DungeonViewMapper
 {
     /**
      * @param  Collection<int, Dungeon>  $dungeons
+     * @param  array<int, int>  $personalCooldownSeconds
      */
-    public function mapIndex(Collection $dungeons, ?DungeonSession $activeSession): DungeonIndexPageDTO
+    public function mapIndex(Collection $dungeons, ?DungeonSession $activeSession, array $personalCooldownSeconds = []): DungeonIndexPageDTO
     {
         return new DungeonIndexPageDTO(
             dungeons: $dungeons->map(fn (Dungeon $dungeon): DungeonViewDTO => $this->mapDungeon($dungeon))->all(),
             activeSession: $this->mapActiveSession($activeSession),
+            personalCooldownSeconds: $personalCooldownSeconds,
         );
     }
 

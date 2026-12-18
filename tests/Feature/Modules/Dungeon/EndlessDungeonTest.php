@@ -60,6 +60,39 @@ class EndlessDungeonTest extends TestCase
         $this->assertSame(110, (int) $spawns->first()->hp_max);
     }
 
+    public function test_dungeon_list_displays_only_the_viewers_active_personal_cooldown(): void
+    {
+        $this->withoutMiddleware();
+        $this->freezeSecond();
+        app('view')->share('errors', new \Illuminate\Support\ViewErrorBag);
+        Schema::table('dungeons', function (Blueprint $table): void {
+            $table->boolean('is_active')->default(true);
+            $table->string('death_behavior')->default('exit');
+            $table->string('cooldown_type')->default('personal');
+            $table->unsignedInteger('cooldown_seconds')->default(86400);
+        });
+        (require database_path('migrations/2026_04_01_000009_create_dungeon_cooldowns_table.php'))->up();
+        DB::table('dungeon_sessions')->delete();
+        DB::table('dungeon_cooldowns')->insert([
+            ['dungeon_id' => 1, 'user_id' => 1, 'available_at' => now()->addSeconds(3723)],
+            ['dungeon_id' => 1, 'user_id' => 2, 'available_at' => now()->addHours(5)],
+            ['dungeon_id' => 1, 'user_id' => 0, 'available_at' => now()->addHours(6)],
+        ]);
+
+        $viewer = $this->economyUser();
+        $viewer->player->setRelation('skills', collect());
+        $this->actingAs($viewer)->get(route('dungeon.index'))->assertOk()
+            ->assertSee('data-dungeon-cooldown="3723"', false)
+            ->assertSee('01:02:03')
+            ->assertDontSee('data-dungeon-cooldown="18000"', false)
+            ->assertDontSee('data-dungeon-cooldown="21600"', false);
+
+        $this->travel(3723)->seconds();
+        $this->get(route('dungeon.index'))->assertOk()
+            ->assertDontSee('data-dungeon-cooldown=', false)
+            ->assertSee(__('Нет активного отката'));
+    }
+
     public function test_monster_relation_returns_scaled_copy_and_keeps_species_intact(): void
     {
         $spawn = MonsterOnLocation::query()->create([

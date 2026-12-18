@@ -11,6 +11,12 @@ interface DungeonCooldownRepository
 {
     public function findPersonal(int $dungeonId, int $userId): ?DungeonCooldown;
 
+    /**
+     * @param  list<int>  $dungeonIds
+     * @return array<int, int> Remaining seconds keyed by dungeon ID.
+     */
+    public function personalRemainingSeconds(int $userId, array $dungeonIds, Carbon $now): array;
+
     public function findGlobal(int $dungeonId): ?DungeonCooldown;
 
     public function isPersonalOnCooldown(int $dungeonId, int $userId): bool;

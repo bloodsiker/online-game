@@ -8,9 +8,11 @@ final readonly class DungeonIndexPageDTO
 {
     /**
      * @param  array<int, DungeonViewDTO>  $dungeons
+     * @param  array<int, int>  $personalCooldownSeconds
      */
     public function __construct(
         public array $dungeons,
         public ?ActiveDungeonSessionDTO $activeSession,
+        public array $personalCooldownSeconds = [],
     ) {}
 }

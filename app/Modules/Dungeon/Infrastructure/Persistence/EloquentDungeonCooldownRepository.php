@@ -26,6 +26,18 @@ final class EloquentDungeonCooldownRepository implements DungeonCooldownReposito
             ->first();
     }
 
+    public function personalRemainingSeconds(int $userId, array $dungeonIds, Carbon $now): array
+    {
+        return DungeonCooldown::query()
+            ->where('user_id', $userId)
+            ->whereIn('dungeon_id', $dungeonIds)
+            ->where('available_at', '>', $now)
+            ->get(['dungeon_id', 'available_at'])
+            ->mapWithKeys(static fn (DungeonCooldown $cooldown): array => [
+                $cooldown->dungeon_id => $cooldown->available_at->timestamp - $now->timestamp,
+            ])->all();
+    }
+
     public function isPersonalOnCooldown(int $dungeonId, int $userId): bool
     {
         return DungeonCooldown::query()

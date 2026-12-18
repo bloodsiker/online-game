@@ -209,6 +209,16 @@
                                     @if ($dungeon->cooldownSeconds > 0)
                                         <div>{{ __('Кулдаун:') }} <b>{{ round($dungeon->cooldownSeconds / 3600, 1) }} {{ __('ч.') }}</b></div>
                                     @endif
+                                    @php($remaining = $page->personalCooldownSeconds[$dungeon->id] ?? 0)
+                                    @if ($remaining > 0 || ($dungeon->cooldownType === 'personal' && $dungeon->cooldownSeconds > 0))
+                                        <div>{{ __('Персональный откат:') }}
+                                            @if ($remaining > 0)
+                                                <b class="redd" role="timer" data-dungeon-cooldown="{{ $remaining }}">{{ sprintf('%02d:%02d:%02d', intdiv($remaining, 3600), intdiv($remaining % 3600, 60), $remaining % 60) }}</b>
+                                            @else
+                                                <b class="grnn">{{ __('Нет активного отката') }}</b>
+                                            @endif
+                                        </div>
+                                    @endif
                                     @if ($dungeon->timeLimitSeconds)
                                         <div>{{ __('Таймер:') }} <b>{{ round($dungeon->timeLimitSeconds / 60) }} {{ __('мин.') }}</b></div>
                                     @endif
@@ -241,6 +251,33 @@
     </table>
 
 </div>
+
+@if ($page->personalCooldownSeconds !== [])
+    <script>
+        (() => {
+            const ready = @js(__('Нет активного отката'));
+            const startedAt = Date.now();
+            const timers = Array.from(document.querySelectorAll('[data-dungeon-cooldown]'), element => ({
+                element,
+                seconds: Number(element.dataset.dungeonCooldown),
+            }));
+            const interval = window.setInterval(() => {
+                const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+                for (const { element, seconds } of timers) {
+                    const remaining = seconds - elapsed;
+                    if (remaining <= 0) {
+                        element.textContent = ready;
+                        element.classList.replace('redd', 'grnn');
+                    } else {
+                        element.textContent = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]
+                            .map(part => String(part).padStart(2, '0')).join(':');
+                    }
+                }
+                if (timers.every(timer => timer.seconds <= elapsed)) window.clearInterval(interval);
+            }, 1000);
+        })();
+    </script>
+@endif
 
 </body>
 </html>
