@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\User\Presentation\Services;
 
+use App\Modules\User\Application\Services\ProfileMarkupRenderer;
 use App\Modules\User\Domain\Settings\HotkeyActions;
 use App\Modules\User\Infrastructure\Persistence\Models\UserProfile;
 
@@ -87,6 +88,12 @@ final class SettingsPagePresenter
             'residence' => $profile?->residence,
             'motto' => $profile?->motto,
             'about' => $profile?->about,
+            'notes' => $profile?->notes,
+            'markup' => [
+                'previewUrl' => route('settings.profile.preview'),
+                'itemsUrl' => route('settings.profile.items'),
+                'colors' => ProfileMarkupRenderer::COLORS,
+            ],
             'birth_day' => $profile?->birth_date?->day,
             'birth_month' => $profile?->birth_date?->month,
             'birth_year' => $profile?->birth_date?->year,
@@ -122,7 +129,7 @@ final class SettingsPagePresenter
             'hotkeys_reset_all', 'hidden_players_maps', 'hidden_players_maps_hint', 'hidden_players_maps_note',
             'preview_sound', 'no_sound', 'save_changes', 'settings_note', 'close',
             'real_name', 'birth_date', 'birth_day', 'birth_month', 'birth_year',
-            'residence', 'motto', 'about', 'save', 'cancel_action',
+            'residence', 'motto', 'about', 'notes', 'notes_hint', 'markup_bold', 'markup_italic', 'markup_underline', 'markup_strike', 'markup_color', 'markup_list', 'markup_item', 'markup_preview', 'markup_edit', 'markup_choose_item', 'markup_no_items', 'markup_loading', 'markup_hint', 'save', 'cancel_action',
             'current_password', 'new_password', 'confirm_password', 'password_mismatch',
             'saving', 'password_changed', 'password_failed', 'session_expired',
             'too_many_attempts', 'login_again',

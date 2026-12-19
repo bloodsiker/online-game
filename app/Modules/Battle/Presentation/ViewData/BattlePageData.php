@@ -6,6 +6,7 @@ namespace App\Modules\Battle\Presentation\ViewData;
 
 use App\Modules\Battle\Application\DTOs\FightDTO;
 use App\Modules\Battle\Application\Services\BattleLogTranslator;
+use App\Modules\Battle\Application\Services\TrainingDummyService;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleRound;
@@ -29,6 +30,7 @@ final class BattlePageData
     public function __construct(
         private readonly GameSettingsService $settings,
         private readonly PlayerStatService $statService,
+        private readonly TrainingDummyService $training,
     ) {}
 
     public function battle(
@@ -40,7 +42,6 @@ final class BattlePageData
         ?FightDTO $result = null,
         ?Structure $lair = null,
         ?int $hitsLeft = null,
-        string $trainingHtml = '',
     ): array {
         $dead = $result?->isPlayerDead() ?? false;
         $active = ! $dead && $battle->status->isActive();
@@ -83,7 +84,9 @@ final class BattlePageData
             'allies' => $active ? $this->allies($battle, (int) $player->user_id, $player, $playerState) : [],
             'spells' => $targetMonster ? $this->spells($player, $target->locationMonster->monster->isTrainingDummy()) : [],
             'hitsLeft' => $hitsLeft,
-            'trainingHtml' => $trainingHtml,
+            'trainingHtml' => $active && $battle->detailsWithMonsters->contains(
+                static fn (BattleDetail $detail): bool => $detail->locationMonster?->monster?->isTrainingDummy() ?? false,
+            ) ? $this->training->summaryTable($battle, $player) : '',
             'message' => session('message'),
             'urls' => [
                 'page' => route($lair ? 'fight.clan-boss' : 'fight', $battle->id),

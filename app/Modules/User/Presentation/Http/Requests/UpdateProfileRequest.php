@@ -21,6 +21,7 @@ final class UpdateProfileRequest extends FormRequest
             'residence' => ['nullable', 'string', 'max:100'],
             'motto' => ['nullable', 'string', 'max:150'],
             'about' => ['nullable', 'string', 'max:5000'],
+            'notes' => ['nullable', 'string', 'max:5000'],
             'birth_day' => ['nullable', 'required_with:birth_month,birth_year', 'integer', 'between:1,31'],
             'birth_month' => ['nullable', 'required_with:birth_day,birth_year', 'integer', 'between:1,12'],
             'birth_year' => ['nullable', 'required_with:birth_day,birth_month', 'integer', 'between:'.(now()->year - 100).','.now()->year],
@@ -45,6 +46,6 @@ final class UpdateProfileRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['real_name' => 'Ваше имя', 'residence' => 'Место проживания', 'motto' => 'Девиз', 'about' => 'О себе', 'birth_day' => 'День рождения', 'birth_month' => 'Месяц рождения', 'birth_year' => 'Год рождения'];
+        return ['real_name' => 'Ваше имя', 'residence' => 'Место проживания', 'motto' => 'Девиз', 'about' => 'О себе', 'notes' => 'Заметки', 'birth_day' => 'День рождения', 'birth_month' => 'Месяц рождения', 'birth_year' => 'Год рождения'];
     }
 }

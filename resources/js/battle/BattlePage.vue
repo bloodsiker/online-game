@@ -91,7 +91,6 @@ async function performAction(url) {
             data = await readResponse(data.redirect, 'GET');
             if (data.battle && data.battle.nextRound === battle.value.nextRound) {
                 data.battle.round ??= battle.value.round;
-                data.battle.trainingHtml ||= battle.value.trainingHtml;
             }
         }
         if (data.redirect) {
@@ -183,7 +182,6 @@ async function refreshFromServer() {
             target: next.active ? (keptTarget ?? next.target) : next.target,
             urls: keptTarget ? { ...next.urls, attack: current.urls.attack } : next.urls,
             round: current.round,
-            trainingHtml: current.trainingHtml,
             message: current.message,
             player: next.player ?? current.player,
         });

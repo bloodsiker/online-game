@@ -107,6 +107,11 @@ function openShop() { window.location.href = page.value.shopUrl; }
                         </div>
                         <template v-if="!isCollection">
                             <div class="quest-winner">{{ t('festival.winner_banner', { side: t('festival.side_'+page.winnerSide) }) }}</div>
+                            <div v-if="page.score?.length" class="quest-score">
+                                <div v-for="row in page.score" :key="row.side" :class="{ 'quest-score__win': row.side === page.winnerSide }">
+                                    {{ t('festival.score_row', { side: t('festival.score_side_'+row.side), players: money(row.players), points: money(row.points) }) }}
+                                </div>
+                            </div>
                         </template>
                         <div class="quest-acceptor">
                             {{ isCollection ? t('festival.collection_ends') : t('festival.rewards_ends') }}: <b>{{ page.endDate }}</b>

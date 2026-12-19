@@ -153,10 +153,6 @@ readonly class FightOrchestrator
             $attackLog = $this->attackService->execute($player, $locationMonster, $action, $battle, $xpMultiplier);
             $playerLog->merge($attackLog);
 
-            if ($isDummy) {
-                $playerLog->logSide(app(TrainingDummyService::class)->summaryTable($battle, $player));
-            }
-
             if ($clanBossStage !== null) {
                 $this->clanBossService->recordHit(
                     $user,

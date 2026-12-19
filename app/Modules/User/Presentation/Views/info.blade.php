@@ -120,6 +120,10 @@
         .list_dark { background-color: #F4BB8A; }
         .skill_list td { padding: 0 7px; }
         .red, .red * { color: #d00000; }
+        /* ББ-коды анкеты (ProfileMarkupRenderer) */
+        .profile-markup .profile-markup-list { margin: 2px 0; padding-left: 18px; }
+        .profile-markup .profile-markup-item { font-weight: bold; text-decoration: none; }
+        .profile-markup .profile-markup-item:hover { text-decoration: underline; }
     </style>
     {!! $itemTooltipScript !!}
     <script>

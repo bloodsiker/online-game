@@ -15,6 +15,7 @@ final class UserProfileService
             'residence' => $data['residence'] ?? null,
             'motto' => $data['motto'] ?? null,
             'about' => $data['about'] ?? null,
+            'notes' => $data['notes'] ?? null,
             'birth_date' => empty($data['birth_year']) ? null : sprintf('%04d-%02d-%02d', $data['birth_year'], $data['birth_month'], $data['birth_day']),
         ]);
     }

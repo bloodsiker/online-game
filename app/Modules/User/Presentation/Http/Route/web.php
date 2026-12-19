@@ -15,3 +15,5 @@ Route::get('/info/u/{id}', [UserController::class, 'info'])->name('info.user');
 Route::get('/info/u/{id}/effects', [UserController::class, 'effects'])->whereNumber('id')->name('info.user.effects');
 Route::get('/settings/profile', [UserProfileController::class, 'show'])->middleware('auth')->name('settings.profile');
 Route::post('/settings/profile', [UserProfileController::class, 'update'])->middleware(['auth', 'throttle:10,1'])->name('settings.profile.update');
+Route::post('/settings/profile/preview', [UserProfileController::class, 'preview'])->middleware(['auth', 'throttle:60,1'])->name('settings.profile.preview');
+Route::get('/settings/profile/items', [UserProfileController::class, 'items'])->middleware(['auth', 'throttle:30,1'])->name('settings.profile.items');

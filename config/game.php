@@ -26,9 +26,9 @@ return [
     // Боссов не касается. AGGRESSION_LEVEL_SCALING=false — выключить.
     'aggression_level_scaling' => [
         'enabled' => (bool) env('AGGRESSION_LEVEL_SCALING', true),
-        'grace_levels' => (int) env('AGGRESSION_GRACE_LEVELS', 8),
-        'half_life_levels' => (int) env('AGGRESSION_HALF_LIFE_LEVELS', 20),
-        'floor' => (float) env('AGGRESSION_FLOOR', 0.35),
+        'grace_levels' => (int) env('AGGRESSION_GRACE_LEVELS', 20),
+        'half_life_levels' => (int) env('AGGRESSION_HALF_LIFE_LEVELS', 30),
+        'floor' => (float) env('AGGRESSION_FLOOR', 0.6),
         'min_chance' => (float) env('AGGRESSION_MIN_CHANCE', 10),
     ],
 

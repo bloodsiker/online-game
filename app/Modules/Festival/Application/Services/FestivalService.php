@@ -76,7 +76,33 @@ final class FestivalService
             'isWinner' => $isWinner,
             'claimable' => $this->claimablePoints($user),
             'coinCount' => (int) ($owned[(int) $settings?->coin_share_item_id] ?? 0),
+            'score' => $this->score($festival),
         ];
+    }
+
+    /**
+     * Итоги первого этапа: сколько игроков записалось за каждую сторону и сколько очков она набрала.
+     * Пока идёт сбор камней, счёт скрыт.
+     *
+     * @return list<array{side: string, players: int, points: int}>|null
+     */
+    private function score(?Festival $festival): ?array
+    {
+        if ($festival === null || $festival->status === Festival::STATUS_COLLECTION) {
+            return null;
+        }
+
+        $players = FestivalParticipant::query()
+            ->where('festival_id', $festival->id)
+            ->selectRaw('side, COUNT(*) AS total')
+            ->groupBy('side')
+            ->pluck('total', 'side');
+
+        return array_map(static fn (FestivalSide $side): array => [
+            'side' => $side->value,
+            'players' => (int) ($players[$side->value] ?? 0),
+            'points' => (int) ($side === FestivalSide::Light ? $festival->light_points : $festival->dark_points),
+        ], FestivalSide::cases());
     }
 
     public function register(User $user, int $npcId, string $side): void

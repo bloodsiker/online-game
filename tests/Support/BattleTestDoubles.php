@@ -10,6 +10,7 @@ use App\Modules\Battle\Application\Services\Combat\BattleEffectService;
 use App\Modules\Battle\Application\Services\Combat\MonsterAttackService;
 use App\Modules\Battle\Application\Services\DropService;
 use App\Modules\Battle\Application\Services\MonsterLootService;
+use App\Modules\Battle\Application\Services\TrainingDummyService;
 use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
@@ -42,6 +43,11 @@ readonly class FixedMonsterAttack extends MonsterAttackService
 {
     public function __construct(private int $damage) {}
 
+    public function executeTrainingDummy(Player $player, MonsterOnLocation $locationMonster, AttackResultDTO $result): bool
+    {
+        return true;
+    }
+
     public function execute(Player $player, MonsterOnLocation $locationMonster, AttackResultDTO $result): void
     {
         if ($this->damage > 0) {
@@ -58,6 +64,9 @@ readonly class FixedDamageAttack extends AttackService
     public function execute(Player $player, MonsterOnLocation $locMonster, int $action, Battle $battle, float $xpMultiplier = 1.0): AttackResultDTO
     {
         (new MonsterLootService)->damage($locMonster, 10, (int) $player->user_id, (int) $battle->id);
+        if ($locMonster->monster->isTrainingDummy()) {
+            app(TrainingDummyService::class)->recordHit($battle, $player, 10, false);
+        }
 
         return (new AttackResultDTO)->log('<p>Урон 10.</p>');
     }

@@ -42,6 +42,7 @@
         .profile-select-option.is-highlighted { color: #fff2ce; background: linear-gradient(#a65a3b, #76351e); box-shadow: inset 0 1px rgba(255, 238, 197, .35); }
         .profile-select-list[hidden], .profile-select[hidden] { display: none; }
         .profile-textarea { box-sizing: border-box; display: block; width: 100%; min-height: 175px; padding: 6px; resize: vertical; border: 1px solid #baa276; border-radius: 4px; outline-color: #9c6c3b; color: #6c382c; background: #f9e4ab; box-shadow: inset 0 1px 4px rgba(106, 74, 33, .22); font: 11px Tahoma, Arial, sans-serif; }
+        .profile-hint { margin-top: 4px; color: #8a6a4a; font: 11px Tahoma, Arial, sans-serif; }
         .profile-actions { padding-top: 10px !important; text-align: center; }
         .profile-actions .butt1 input { width: 170px; }
         .profile-preview-note { margin: 8px 0 0; font-size: 10px; color: #927660; }

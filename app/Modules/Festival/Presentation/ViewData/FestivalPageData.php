@@ -36,6 +36,7 @@ final class FestivalPageData
             'claimable' => $source['claimable'] ?? 0,
             'isWinner' => $source['isWinner'] ?? false,
             'winnerSide' => $festival?->winner_side,
+            'score' => $source['score'] ?? [],
             'endDate' => $end?->format('d.m.Y H:i'),
             'percent' => $end ? (int) max(0, min(100, round(100 - $left / max(1, $start->diffInSeconds($end, true)) * 100))) : 0,
             'leftText' => $days > 0 ? $days.' '.__('festival.unit_d').' '.$hours.' '.__('festival.unit_h')

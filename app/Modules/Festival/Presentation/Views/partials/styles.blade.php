@@ -83,6 +83,8 @@
         .active-quest .quest-title .badge-step { display: inline-block; margin-left: 6px; padding: 0 4px 1px; border: 1px solid #c49485; background: #f5dfc7 url(/img/bg/info/bg_l.gif) repeat; color: #8b0000; font-size: 9px; font-weight: bold; line-height: 12px; vertical-align: middle; }
         .active-quest .quest-acceptor { color: #955c4a; margin-bottom: 6px; }
         .active-quest .quest-winner { margin-bottom: 6px; color: #8b0000; font-weight: bold; }
+        .active-quest .quest-score { margin-bottom: 6px; color: #461c0b; }
+        .active-quest .quest-score__win { font-weight: bold; }
         .progress-row { margin: 0 0 6px; }
         .progress-label { color: #461c0b; margin-bottom: 2px; }
         .rep-progress-bar { position: relative; width: 100%; max-width: 600px; height: 31px; margin: 0 auto; overflow: hidden; }

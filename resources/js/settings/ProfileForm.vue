@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, watch } from 'vue';
 import SettingsSelect from './SettingsSelect.vue';
+import MarkupEditor from './MarkupEditor.vue';
 
 const props = defineProps({
     profile: { type: Object, required: true },
@@ -17,6 +18,7 @@ const form = reactive({
     residence: '',
     motto: '',
     about: '',
+    notes: '',
 });
 
 const dayOptions = computed(() => [
@@ -43,6 +45,7 @@ function sync(profile) {
     form.residence = profile.residence ?? '';
     form.motto = profile.motto ?? '';
     form.about = profile.about ?? '';
+    form.notes = profile.notes ?? '';
 }
 
 watch(() => props.profile, sync, { immediate: true });
@@ -57,6 +60,7 @@ function submit() {
     body.set('residence', form.residence);
     body.set('motto', form.motto);
     body.set('about', form.about);
+    body.set('notes', form.notes);
     props.onSave(body);
 }
 </script>
@@ -95,7 +99,14 @@ function submit() {
             </tr>
             <tr>
                 <th><label for="profile-about">{{ labels.about }}</label></th>
-                <td><textarea id="profile-about" v-model="form.about" name="about" class="profile-textarea" rows="10" maxlength="5000"></textarea></td>
+                <td><textarea id="profile-about" v-model="form.about" name="about" class="profile-textarea" maxlength="5000"></textarea></td>
+            </tr>
+            <tr>
+                <th><label for="profile-notes">{{ labels.notes }}</label></th>
+                <td>
+                    <MarkupEditor id="profile-notes" v-model="form.notes" name="notes" :labels="labels" :markup="profile.markup" describedby="profile-notes-hint" />
+                    <div id="profile-notes-hint" class="profile-hint">{{ labels.notes_hint }} {{ labels.markup_hint }}</div>
+                </td>
             </tr>
             <tr>
                 <td colspan="2" class="profile-actions">

@@ -7,7 +7,6 @@ use App\Modules\Battle\Application\DTOs\FightDTO;
 use App\Modules\Battle\Application\Services\Battle\BattleOrchestrator;
 use App\Modules\Battle\Application\Services\Battle\BattleService;
 use App\Modules\Battle\Application\Services\Combat\FightOrchestrator;
-use App\Modules\Battle\Application\Services\TrainingDummyService;
 use App\Modules\Battle\Application\UseCases\LeaveClanBossBattle;
 use App\Modules\Battle\Application\UseCases\RunAway;
 use App\Modules\Battle\Domain\Events\BattleUpdated;
@@ -78,12 +77,8 @@ class FightController extends Controller
 
         $hitsLeft = $this->hitsLeftForClanBoss($randomAttackedMonster, $user);
 
-        $dummyPanel = $battle->status->isActive() && $this->isTrainingDummyBattle($battle)
-            ? app(TrainingDummyService::class)->summaryTable($battle, $player)
-            : '';
-
         return $this->renderBattle('index', $this->pageData->battle(
-            $battle, $player, $playerDecorator, $randomAttackedMonster, $lastRound, hitsLeft: $hitsLeft, trainingHtml: $dummyPanel,
+            $battle, $player, $playerDecorator, $randomAttackedMonster, $lastRound, hitsLeft: $hitsLeft,
         ));
     }
 
@@ -98,13 +93,6 @@ class FightController extends Controller
         return response()
             ->json(['battle' => $this->pageData->state($battle, $userId)])
             ->header('Cache-Control', 'no-store');
-    }
-
-    private function isTrainingDummyBattle(Battle $battle): bool
-    {
-        return BattleDetail::where('battle_id', $battle->id)
-            ->whereHas('locationMonster.monster', fn ($query) => $query->where('is_training_dummy', true))
-            ->exists();
     }
 
     public function clanBoss(int $id): View|RedirectResponse|JsonResponse

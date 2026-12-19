@@ -57,6 +57,13 @@
             <td><textarea id="profile-about" name="about" class="profile-textarea" rows="10" maxlength="5000">{{ old('about', $profile?->about) }}</textarea></td>
         </tr>
         <tr>
+            <th><label for="profile-notes">{{ __('ui.notes') }}</label></th>
+            <td>
+                <textarea id="profile-notes" name="notes" class="profile-textarea" rows="10" maxlength="5000" aria-describedby="profile-notes-hint">{{ old('notes', $profile?->notes) }}</textarea>
+                <div id="profile-notes-hint" class="profile-hint">{{ __('ui.notes_hint') }}</div>
+            </td>
+        </tr>
+        <tr>
             <td colspan="2" class="profile-actions">
                 <span class="butt1 pointer"><span><input type="submit" value="{{ __('ui.save') }}"></span></span>
             </td>

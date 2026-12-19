@@ -109,10 +109,8 @@ class BattleTransactionsTest extends TestCase
         $this->assertDatabaseCount('battles', 0);
     }
 
-    public function test_attack_json_updates_the_round_and_removes_a_killed_target(): void
+    private function prepareBattlePage(): void
     {
-        $this->withoutMiddleware()->withoutExceptionHandling();
-        $battleId = $this->enter();
         $this->mock(PlayerStatService::class)->shouldReceive('resolve')->andReturn(new StatSheet);
         Schema::create('player_equipments', fn (Blueprint $table) => $table->unsignedBigInteger('player_id'));
         Schema::create('user_game_settings', function (Blueprint $table): void {
@@ -132,6 +130,38 @@ class BattleTransactionsTest extends TestCase
         });
 
         Auth::user()->player->setRelation('skills', collect());
+    }
+
+    public function test_training_summary_stays_out_of_the_round_log_on_attacks_and_reload(): void
+    {
+        $this->withoutMiddleware()->withoutExceptionHandling();
+        DB::table('monsters')->update(['is_training_dummy' => true]);
+        $battleId = $this->enter();
+        $this->prepareBattlePage();
+
+        $pageUrl = route('fight', $battleId);
+        $this->getJson($pageUrl)->assertOk()->assertJsonPath('battle.trainingHtml', '');
+
+        $url = route('fight.attack', ['id' => $battleId, 'monsterId' => 1, 'action' => 0]);
+        $attack = $this->postJson($url)->assertOk()->assertJsonPath('battle.round.number', 1);
+        $title = __('Статистика тренировки');
+        $summary = $attack->json('battle.trainingHtml');
+
+        $this->assertSame(1, substr_count($summary, $title));
+        $this->assertMatchesRegularExpression('/Увороты<\/td><td[^>]*>1<\/td>/u', $summary);
+        $this->assertStringNotContainsString($title, $attack->json('battle.round.html'));
+        $this->postJson($url)->assertOk()->assertJsonPath('redirect', $pageUrl);
+        $reloaded = $this->getJson($pageUrl)->assertOk()->json('battle.trainingHtml');
+        $this->assertSame(1, substr_count($reloaded, $title));
+        $this->assertMatchesRegularExpression('/Увороты<\/td><td[^>]*>1<\/td>/u', $reloaded);
+    }
+
+    public function test_attack_json_updates_the_round_and_removes_a_killed_target(): void
+    {
+        $this->withoutMiddleware()->withoutExceptionHandling();
+        $battleId = $this->enter();
+        $this->prepareBattlePage();
+
         $this->get(route('fight', $battleId))->assertOk()->assertViewIs('battle::index')
             ->assertSee('id="battle-data"', false)
             ->assertSee('"nextRound":1', false);
