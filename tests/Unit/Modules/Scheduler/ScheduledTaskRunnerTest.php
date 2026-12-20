@@ -7,6 +7,7 @@ namespace Tests\Unit\Modules\Scheduler;
 use App\Modules\Scheduler\Application\Services\ScheduledTaskManager;
 use App\Modules\Scheduler\Application\Services\ScheduledTaskRegistry;
 use App\Modules\Scheduler\Application\Services\ScheduledTaskRunner;
+use App\Modules\Scheduler\Application\Services\ScheduledTaskStatusStore;
 use App\Modules\Scheduler\Domain\DTOs\ScheduledTaskDefinition;
 use App\Modules\Scheduler\Domain\Enums\ScheduledTaskFrequency;
 use App\Modules\Scheduler\Infrastructure\Persistence\Models\ScheduledTaskRun;
@@ -77,13 +78,14 @@ class ScheduledTaskRunnerTest extends TestCase
         $registry->shouldReceive('find')->once()->with('test.task')->andReturn($definition);
         $registry->shouldReceive('execute')->once()->with('test.task')->andReturn('Готово.');
 
-        $result = (new ScheduledTaskRunner($registry))->run(
+        $result = (new ScheduledTaskRunner($registry, new ScheduledTaskStatusStore))->run(
             'test.task',
             ScheduledTaskRun::TRIGGER_MANUAL,
         );
 
         $this->assertSame('Готово.', $result);
-        $this->assertSame(ScheduledTaskRun::STATUS_SUCCESS, ScheduledTaskSetting::query()->firstOrFail()->last_status);
+        $this->assertNull(ScheduledTaskSetting::query()->firstOrFail()->getRawOriginal('last_status'), 'Статус не должен писаться в MySQL.');
+        $this->assertSame(ScheduledTaskRun::STATUS_SUCCESS, (new ScheduledTaskStatusStore)->applyTo(ScheduledTaskSetting::query()->firstOrFail())->last_status);
         $this->assertDatabaseHas('scheduled_task_runs', [
             'task_key' => 'test.task',
             'status' => ScheduledTaskRun::STATUS_SUCCESS,
@@ -112,13 +114,13 @@ class ScheduledTaskRunnerTest extends TestCase
         $registry->shouldReceive('execute')->once()->andThrow(new RuntimeException('Проверочная ошибка.'));
 
         try {
-            (new ScheduledTaskRunner($registry))->run('test.failed');
+            (new ScheduledTaskRunner($registry, new ScheduledTaskStatusStore))->run('test.failed');
             $this->fail('Исключение задачи не было проброшено.');
         } catch (RuntimeException $exception) {
             $this->assertSame('Проверочная ошибка.', $exception->getMessage());
         }
 
-        $this->assertSame(ScheduledTaskRun::STATUS_FAILED, ScheduledTaskSetting::query()->firstOrFail()->last_status);
+        $this->assertSame(ScheduledTaskRun::STATUS_FAILED, (new ScheduledTaskStatusStore)->applyTo(ScheduledTaskSetting::query()->firstOrFail())->last_status);
         $this->assertDatabaseHas('scheduled_task_runs', [
             'task_key' => 'test.failed',
             'status' => ScheduledTaskRun::STATUS_FAILED,

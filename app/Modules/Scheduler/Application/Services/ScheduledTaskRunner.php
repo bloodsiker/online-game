@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Scheduler\Application\Services;
 
 use App\Modules\Scheduler\Infrastructure\Persistence\Models\ScheduledTaskRun;
-use App\Modules\Scheduler\Infrastructure\Persistence\Models\ScheduledTaskSetting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -14,7 +13,10 @@ use Throwable;
 
 class ScheduledTaskRunner
 {
-    public function __construct(private readonly ScheduledTaskRegistry $registry) {}
+    public function __construct(
+        private readonly ScheduledTaskRegistry $registry,
+        private readonly ScheduledTaskStatusStore $statuses,
+    ) {}
 
     public function run(
         string $key,
@@ -30,13 +32,13 @@ class ScheduledTaskRunner
 
         $startedAt = now();
         $startedNs = hrtime(true);
-        $this->markRunning($key, $startedAt);
+        $this->statuses->markRunning($key, $startedAt);
 
         try {
             $output = Str::limit($this->registry->execute($key), 60000, '…');
             $finishedAt = now();
             $durationMs = (int) round((hrtime(true) - $startedNs) / 1_000_000);
-            $this->markFinished($key, ScheduledTaskRun::STATUS_SUCCESS, $finishedAt, $durationMs, $output, null);
+            $this->statuses->markFinished($key, ScheduledTaskRun::STATUS_SUCCESS, $startedAt, $finishedAt, $durationMs, null);
 
             if ($trigger === ScheduledTaskRun::TRIGGER_MANUAL
                 || Cache::add('scheduled-task:history:'.$key, true, $definition->successHistoryIntervalSeconds)) {
@@ -57,7 +59,7 @@ class ScheduledTaskRunner
             $finishedAt = now();
             $durationMs = (int) round((hrtime(true) - $startedNs) / 1_000_000);
             $error = Str::limit($exception->getMessage(), 60000, '…');
-            $this->markFinished($key, ScheduledTaskRun::STATUS_FAILED, $finishedAt, $durationMs, null, $error);
+            $this->statuses->markFinished($key, ScheduledTaskRun::STATUS_FAILED, $startedAt, $finishedAt, $durationMs, $error);
             $this->writeHistory(
                 key: $key,
                 status: ScheduledTaskRun::STATUS_FAILED,
@@ -73,43 +75,6 @@ class ScheduledTaskRunner
         } finally {
             $lock->release();
         }
-    }
-
-    private function markRunning(string $key, $startedAt): void
-    {
-        if (! $this->hasTables()) {
-            return;
-        }
-
-        ScheduledTaskSetting::query()->where('task_key', $key)->update([
-            'last_status' => 'running',
-            'last_started_at' => $startedAt,
-            'last_finished_at' => null,
-            'last_duration_ms' => null,
-            'last_output' => null,
-            'last_error' => null,
-        ]);
-    }
-
-    private function markFinished(
-        string $key,
-        string $status,
-        $finishedAt,
-        int $durationMs,
-        ?string $output,
-        ?string $error,
-    ): void {
-        if (! $this->hasTables()) {
-            return;
-        }
-
-        ScheduledTaskSetting::query()->where('task_key', $key)->update([
-            'last_status' => $status,
-            'last_finished_at' => $finishedAt,
-            'last_duration_ms' => $durationMs,
-            'last_output' => $output,
-            'last_error' => $error,
-        ]);
     }
 
     private function writeHistory(
@@ -138,8 +103,6 @@ class ScheduledTaskRunner
             'output' => $output,
             'error' => $error,
         ]);
-
-        ScheduledTaskRun::query()->where('created_at', '<', now()->subDays(30))->delete();
     }
 
     private function hasTables(): bool

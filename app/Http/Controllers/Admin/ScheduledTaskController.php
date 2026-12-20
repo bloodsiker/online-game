@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Scheduler\Application\Services\ScheduledTaskManager;
 use App\Modules\Scheduler\Application\Services\ScheduledTaskRegistry;
 use App\Modules\Scheduler\Application\Services\ScheduledTaskRunner;
+use App\Modules\Scheduler\Application\Services\ScheduledTaskStatusStore;
 use App\Modules\Scheduler\Infrastructure\Persistence\Models\ScheduledTaskRun;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,13 +19,13 @@ use Throwable;
 
 class ScheduledTaskController extends Controller
 {
-    public function index(ScheduledTaskManager $manager): View
+    public function index(ScheduledTaskManager $manager, ScheduledTaskStatusStore $statuses): View
     {
         $manager->ensureSettings();
         $definitions = $manager->definitions();
         $settings = collect($definitions)
             ->mapWithKeys(fn ($definition): array => [
-                $definition->key => $manager->setting($definition)->loadMissing('updatedBy'),
+                $definition->key => $statuses->applyTo($manager->setting($definition)->loadMissing('updatedBy')),
             ]);
         $runs = ScheduledTaskRun::query()
             ->with('initiator')

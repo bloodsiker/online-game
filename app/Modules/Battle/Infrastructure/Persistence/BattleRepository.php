@@ -70,17 +70,19 @@ class BattleRepository
 
     public function hasLivingPlayerInActiveBattle(int $userId, int $locationId): bool
     {
-        return BattleDetail::query()
-            ->where('user_id', $userId)
-            ->where('status', BattleDetailStatus::LIFE)
-            ->whereHas('battle', static fn (Builder $query): Builder => $query
-                ->where('location_id', $locationId)
-                ->where('status', BattleStatus::ACTIVE)
-                // Бой с клановым боссом не удерживает игрока на локации (выход — «Безопасный выход» или просто уход).
-                ->whereDoesntHave('details', static fn ($detail) => $detail->whereHas(
-                    'locationMonster',
-                    static fn ($spawn) => $spawn->whereNotNull('clan_boss_stage_state_id'),
-                )))
+        // Начинаем с активных боёв локации (индекс status+location_id, единицы строк), а не с участий игрока:
+        // у старых игроков десятки тысяч завершённых боёв, и запрос от battle_details перебирал их все.
+        return Battle::query()
+            ->where('status', BattleStatus::ACTIVE)
+            ->where('location_id', $locationId)
+            ->whereHas('details', static fn ($detail) => $detail
+                ->where('user_id', $userId)
+                ->where('status', BattleDetailStatus::LIFE))
+            // Бой с клановым боссом не удерживает игрока на локации (выход — «Безопасный выход» или просто уход).
+            ->whereDoesntHave('details', static fn ($detail) => $detail->whereHas(
+                'locationMonster',
+                static fn ($spawn) => $spawn->whereNotNull('clan_boss_stage_state_id'),
+            ))
             ->exists();
     }
 
