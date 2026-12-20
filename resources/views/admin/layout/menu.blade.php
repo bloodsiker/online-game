@@ -204,6 +204,12 @@
                             <span>Данжи</span>
                         </a>
                     </li>
+                    <li class="{{ request()->routeIs('admin.god_treasury', 'admin.god_treasury.*') ? 'nav-active' : '' }}">
+                        <a class="nav-link" href="{{ route('admin.god_treasury') }}">
+                            <i class="bx bx-diamond" aria-hidden="true"></i>
+                            <span>Сокровищница богов</span>
+                        </a>
+                    </li>
                     <li class="{{ request()->routeIs('admin.structures', 'admin.structure.*') ? 'nav-active' : '' }}">
                         <a class="nav-link" href="{{ route('admin.structures') }}">
                             <i class="bx bx-layout" aria-hidden="true"></i>

@@ -118,6 +118,8 @@
             </div>
         @endif
     </aside>
+@elseif(!empty($godTreasury))
+    @include('god-treasury::panel', ['panel' => $godTreasury])
 @elseif($page->dungeonSession !== null)
     <div style="background:#ffe8b0; border:1px solid #c90; padding:4px 6px; margin:6px 0; font-size:11px;">
         <b>{{ __("Данж:") }}</b> {{ $page->dungeonSession->name }}

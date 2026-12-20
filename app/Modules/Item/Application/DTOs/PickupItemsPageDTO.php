@@ -17,5 +17,6 @@ final readonly class PickupItemsPageDTO
         public string $locationUrl,
         public string $backpackUrl,
         public array $tooltips = [],
+        public bool $messageModal = false,
     ) {}
 }

@@ -20,6 +20,7 @@ final class LocationLoot
             'backpackUrl' => $page->backpackUrl ?? null,
             'refreshUrl' => route('take_items'),
             'message' => $page->message ?? '',
+            'messageModal' => $page instanceof PickupItemsPageDTO && $page->messageModal,
             'money' => $page->money ?? null,
             'tooltips' => $page->tooltips,
         ];

@@ -216,6 +216,16 @@
     white-space: nowrap;
 }
 
+.inventory-charge__counts {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    gap: 3px 10px;
+    margin: 6px 0;
+}
+
+.inventory-charge__counts dd { margin: 0; font-weight: bold; }
+
 .inventory-gift {
     display: grid;
     gap: 7px;

@@ -1,4 +1,18 @@
+import { createApp } from 'vue';
+import GodTreasuryPanel from '../god-treasury/GodTreasuryPanel.vue';
+
 const context = document.getElementById('location-context');
+
+// Блок локации подменяется готовой разметкой — Vue-панели монтируются заново после каждой подмены.
+function mountGodTreasury() {
+    const root = context.querySelector('[data-god-treasury-root]');
+    const data = root?.querySelector('script[type="application/json"]');
+    if (!root || !data) return null;
+    const { panel, urls, labels, csrf } = JSON.parse(data.textContent);
+    const app = createApp(GodTreasuryPanel, { initialPanel: panel, urls, labels, csrf });
+    app.mount(root);
+    return app;
+}
 let disposeWidgets;
 
 export function updateContext(html, arrivalUrl) {
@@ -41,10 +55,12 @@ export function updateContext(html, arrivalUrl) {
 
     const treasure = context.querySelector('[data-treasure-search]');
     const disposeTreasure = treasure && window.initTreasureSearch?.(treasure);
+    const godTreasury = mountGodTreasury();
     disposeWidgets = () => {
         clearTimeout(tradeTimer);
         clearInterval(dungeonTimer);
         disposeTreasure?.();
+        godTreasury?.unmount();
     };
 }
 

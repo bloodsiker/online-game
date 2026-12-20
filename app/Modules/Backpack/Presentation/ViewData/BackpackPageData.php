@@ -5,15 +5,27 @@ declare(strict_types=1);
 namespace App\Modules\Backpack\Presentation\ViewData;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
+use App\Modules\GodTreasury\Application\Services\GodRuneChargeQuote;
 use App\Modules\Item\Presentation\Services\ItemUpgradeFrame;
+use App\Modules\Share\Domain\Enums\ItemEffectType;
 use App\Modules\Share\Domain\Enums\ShareItemType as Type;
+use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 
 final class BackpackPageData
 {
+    public function __construct(private readonly ?GodRuneChargeQuote $chargeQuote = null) {}
+
     public function make(array $view): array
     {
         $data = $view['data'];
         $user = $view['user'];
+        $runeIds = $data->getBackpack()
+            ->filter(fn (Backpack $entry): bool => $this->hasEffect($entry->item->itemInfo, ItemEffectType::CHARGE_GOD_RUNE))
+            ->map(fn (Backpack $entry): int => (int) $entry->item->share_item_id)
+            ->unique()->values()->all();
+        $view['chargeQuotes'] = $runeIds === []
+            ? []
+            : ($this->chargeQuote ?? app(GodRuneChargeQuote::class))->forRunes($user, $runeIds);
         $present = fn (Backpack $entry) => $this->item($entry, $view);
 
         $sections = [];
@@ -108,7 +120,10 @@ final class BackpackPageData
             'socketIndicators' => $view['tooltips'][$id]['socketIndicators'] ?? [],
             'runeIndicators' => $view['tooltips'][$id]['runeIndicators'] ?? [],
             'actions' => $actions,
+            'useLabel' => $this->useLabel($share),
+            'charge' => $view['chargeQuotes'][(int) $item->share_item_id] ?? null,
             'useMode' => match (true) {
+                isset($view['chargeQuotes'][(int) $item->share_item_id]) => 'charge',
                 $type === Type::HOLIDAY_GIFT => 'holidayGift',
                 $type === Type::CHEST => $has('lockedChestItemIds') ? 'lockpick' : 'chest',
                 $has('debuffTargetItemIds') => 'target',
@@ -119,6 +134,22 @@ final class BackpackPageData
                 default => 'simple',
             },
         ];
+    }
+
+    /** Своя подпись пункта «Использовать» для предметов с особым действием (руны богов). */
+    private function useLabel(ShareItem $share): ?string
+    {
+        return match (true) {
+            $this->hasEffect($share, ItemEffectType::CHARGE_GOD_RUNE) => __('Зарядить руну'),
+            $this->hasEffect($share, ItemEffectType::OPEN_GOD_TREASURY) => __('Открыть руну'),
+            default => null,
+        };
+    }
+
+    private function hasEffect(?ShareItem $share, ItemEffectType $type): bool
+    {
+        return $share !== null && $share->relationLoaded('effects')
+            && $share->effects->contains(fn ($effect): bool => $effect->effect_type === $type);
     }
 
     private function categories(): array

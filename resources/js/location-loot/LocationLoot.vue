@@ -102,7 +102,18 @@ function use(item) {
             refreshWhenIdle: true,
         });
         const data = await response.json().catch(() => null);
-        if (data?.redirect_url) {
+        if (data?.godTreasury) {
+            // Сундук зала Сокровищницы богов: добыча уже в рюкзаке — показываем её и обновляем список.
+            const result = data.godTreasury;
+            const items = (result.loot || []).map(loot => ({ id: loot.share_item_id, name: loot.name, image: loot.image, count: loot.count }));
+            if (window.top.openGameMessageModal) {
+                window.top.openGameMessageModal({ title: t('Сокровищница богов'), message: result.message, items });
+            } else {
+                message.value = result.message;
+            }
+            window.top.refreshHotbar?.();
+            await read();
+        } else if (data?.redirect_url) {
             navigate(data.redirect_url);
         } else if (data?.unavailable) {
             message.value = data.message;
@@ -110,6 +121,9 @@ function use(item) {
         } else if (response.ok && data?.items) {
             updatePage(data);
             message.value = data.message;
+            if (data.messageModal && window.top.openGameMessageModal) {
+                window.top.openGameMessageModal({ title: t('Сокровищница богов'), message: data.message });
+            }
         } else {
             throw new Error(data?.message || fallback);
         }

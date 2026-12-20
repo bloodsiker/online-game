@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Item\Application\UseCases;
 
+use App\Modules\GodTreasury\Application\Services\GodTreasuryKeyGuard;
 use App\Modules\Item\Application\DTOs\PickupItemsPageDTO;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
@@ -32,6 +33,8 @@ class GetPickupItemsPage
             message: $message,
             money: (int) $user->money,
             tooltips: $this->tooltipCollector->all(),
+            // Отказ поднять второй ключ Сокровищницы — в модальном окне, а не строкой.
+            messageModal: $message === GodTreasuryKeyGuard::message(),
         );
     }
 }

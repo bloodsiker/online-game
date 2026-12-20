@@ -15,6 +15,7 @@ use App\Modules\Dungeon\Domain\Contracts\TransactionManager;
 use App\Modules\Dungeon\Domain\Enums\DungeonCooldownType;
 use App\Modules\Dungeon\Domain\Enums\DungeonDeathBehavior;
 use App\Modules\Dungeon\Domain\Enums\DungeonRunStatus;
+use App\Modules\Dungeon\Domain\Events\DungeonSessionClosed;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\Dungeon;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonRun;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonRunParticipant;
@@ -156,7 +157,7 @@ class DungeonCoordinator
             return;
         }
 
-        $returnLocationId = $session->dungeon->return_location_id ?? 6;
+        $returnLocationId = $this->returnLocationId($session);
 
         $this->transactionManager->run(function () use ($user, $session, $returnLocationId) {
             if ($session->dungeon?->isEndless()) {
@@ -173,6 +174,7 @@ class DungeonCoordinator
             $this->markParticipantFinished($session, 'abandoned');
             $this->cleanupSessionMonsters($session);
             $this->sessionRepository->delete($session);
+            $this->dispatchClosed($session);
         });
     }
 
@@ -212,7 +214,7 @@ class DungeonCoordinator
             if ($session === null || (! $session->isExpired() && ! $stageExpired)) {
                 return false;
             }
-            $returnLocationId = $session->dungeon->return_location_id ?? 6;
+            $returnLocationId = $this->returnLocationId($session);
             $activeIds = $session->dungeon_run_id === null ? [$session->user_id] : DungeonSession::where('dungeon_run_id', $session->dungeon_run_id)->pluck('user_id')->all();
             foreach ($battles as $battle) {
                 BattleDetail::where('battle_id', $battle->id)->whereIn('user_id', $activeIds)
@@ -233,6 +235,7 @@ class DungeonCoordinator
                 $this->teleportUser($lockedUser, $returnLocationId);
                 $this->cleanupSessionMonsters($session);
                 $this->sessionRepository->delete($session);
+                $this->dispatchClosed($session);
             }
             DB::afterCommit(function () use ($activeIds): void {
                 foreach ($activeIds as $id) {
@@ -442,12 +445,13 @@ class DungeonCoordinator
 
     private function handleDeathExit(User $user, DungeonSession $session): string
     {
-        $returnLocationId = $session->dungeon->return_location_id ?? 6;
+        $returnLocationId = $this->returnLocationId($session);
 
         $this->transactionManager->run(function () use ($user, $session, $returnLocationId) {
             $this->teleportUser($user, $returnLocationId);
             $this->cleanupSessionMonsters($session);
             $this->sessionRepository->delete($session);
+            $this->dispatchClosed($session);
         });
 
         return 'Смерть завершила поход. Вы выброшены из данжа.';
@@ -695,6 +699,19 @@ class DungeonCoordinator
                 }
             }
         });
+    }
+
+    /** Сессия может помнить, откуда вошёл игрок (Сокровищница богов); иначе — выход подземелья. */
+    private function returnLocationId(DungeonSession $session): int
+    {
+        return (int) ($session->return_location_id ?? $session->dungeon?->return_location_id ?? 6);
+    }
+
+    private function dispatchClosed(DungeonSession $session): void
+    {
+        if ($session->dungeon_run_id === null) {
+            DungeonSessionClosed::dispatch((int) $session->user_id, (int) $session->id, (int) $session->dungeon_id);
+        }
     }
 
     private function teleportUser(User $user, int $locationId): void

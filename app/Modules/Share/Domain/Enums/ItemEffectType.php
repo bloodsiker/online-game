@@ -35,6 +35,10 @@ enum ItemEffectType: string
     case GRANT_PREMIUM = 'grant_premium';
     // EXPAND_WAREHOUSE — «Свиток расширения хранилища»: value — на сколько ячеек растёт личное хранилище героя.
     case EXPAND_WAREHOUSE = 'expand_warehouse';
+    // CHARGE_GOD_RUNE — «Руна богов»: заряжается Искрами (цена — god_treasury_tiers), превращается в заряженную.
+    case CHARGE_GOD_RUNE = 'charge_god_rune';
+    // OPEN_GOD_TREASURY — «Заряженная руна богов»: переносит в личную Сокровищницу богов.
+    case OPEN_GOD_TREASURY = 'open_god_treasury';
 
     public function label(): string
     {
@@ -59,6 +63,8 @@ enum ItemEffectType: string
             self::TELEPORT_LOCATION => __('Телепорт'),
             self::GRANT_PREMIUM => __('Выдача премиума'),
             self::EXPAND_WAREHOUSE => __('Расширение личного хранилища'),
+            self::CHARGE_GOD_RUNE => __('Зарядка руны богов'),
+            self::OPEN_GOD_TREASURY => __('Открывает Сокровищницу богов'),
         };
     }
 
@@ -94,7 +100,8 @@ enum ItemEffectType: string
     public function requiresInventoryUse(): bool
     {
         return match ($this) {
-            self::GRANT_DIAMONDS, self::PRODUCE_ITEM, self::GRANT_REPUTATION, self::TELEPORT_LOCATION, self::GRANT_PREMIUM, self::EXPAND_WAREHOUSE => true,
+            self::GRANT_DIAMONDS, self::PRODUCE_ITEM, self::GRANT_REPUTATION, self::TELEPORT_LOCATION, self::GRANT_PREMIUM, self::EXPAND_WAREHOUSE,
+            self::CHARGE_GOD_RUNE, self::OPEN_GOD_TREASURY => true,
             default => false,
         };
     }

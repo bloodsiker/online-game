@@ -4,6 +4,9 @@ import ItemIcon from '../shared/ItemIcon.vue';
 import { itemQuantityPayload } from './item-quantity';
 import { translate as t } from './request';
 
+const titles = { drop: 'Выброс предмета', charge: 'Зарядка руны' };
+const submitLabels = { drop: 'Выбросить', charge: 'Зарядить' };
+
 const props = defineProps({
     labels: { type: Object, required: true },
     targets: { type: Array, required: true },
@@ -40,6 +43,7 @@ function submit() {
         bulk: itemQuantityPayload('bulk', quantity.value, item.count),
         target: { target_player_id: Number(target.value) },
         gift: { backpack_id: item.backpackId, recipient: recipient.value, message: message.value, anonymous: anonymous.value },
+        charge: undefined,
     }[mode];
 
     pending.value = true;
@@ -60,7 +64,7 @@ defineExpose({ open });
         <form v-if="active" class="popup_global_container" @submit.prevent="submit">
             <div class="popup-top-left"><div class="popup-top-right"><div class="popup-top-center">
                 <h1 id="inventory-dialog-title" class="popup_global_title">
-                    {{ active.mode === 'gift' ? labels.gift : t(active.mode === 'drop' ? 'Выброс предмета' : 'Использование предмета') }}
+                    {{ active.mode === 'gift' ? labels.gift : t(titles[active.mode] ?? 'Использование предмета') }}
                 </h1>
             </div></div>
                 <button type="button" class="popup_global_close_btn" :aria-label="t('Закрыть')" :title="t('Закрыть')"
@@ -72,6 +76,21 @@ defineExpose({ open });
                     <ItemIcon class="inventory-dialog__item-frame" :image="active.item.image"
                               :framed="false" :tooltip="false" :enhancements="active.item" />
                     <b>{{ active.item.name }}</b>
+                </div>
+                <div v-if="active.mode === 'charge'" class="inventory-charge">
+                    <p class="inventory-dialog__question">{{ t('Для зарядки руны будет потрачено:') }}</p>
+                    <div class="inventory-dialog__item">
+                        <ItemIcon class="inventory-dialog__item-frame" :image="active.item.charge.image" :framed="false" :tooltip="false" />
+                        <b>{{ active.item.charge.name }}</b>
+                    </div>
+                    <dl class="inventory-charge__counts">
+                        <dt>{{ t('Нужно на зарядку:') }}</dt><dd>{{ active.item.charge.need }}</dd>
+                        <dt>{{ t('В наличии:') }}</dt>
+                        <dd :class="{ redd: active.item.charge.have < active.item.charge.need }">{{ active.item.charge.have }}</dd>
+                    </dl>
+                    <p v-if="active.item.charge.have < active.item.charge.need" class="redd" role="alert">
+                        {{ t('Недостаточно Искр для зарядки.') }}
+                    </p>
                 </div>
                 <div v-if="active.mode === 'gift'" class="inventory-gift">
                     <label>{{ labels.recipient }} <input v-model.trim="recipient" type="text" maxlength="64" required autofocus></label>
@@ -107,8 +126,9 @@ defineExpose({ open });
                 </div>
                 <p v-if="error" class="redd" role="alert">{{ error }}</p>
                 <div class="inventory-dialog__buttons">
-                    <b class="butt1 pointer"><b><input type="submit" class="redd" :disabled="pending"
-                        :value="active.mode === 'gift' ? labels.send : t(active.mode === 'drop' ? 'Выбросить' : 'Использовать')"></b></b>
+                    <b class="butt1 pointer"><b><input type="submit" class="redd"
+                        :disabled="pending || (active.mode === 'charge' && active.item.charge.have < active.item.charge.need)"
+                        :value="active.mode === 'gift' ? labels.send : t(submitLabels[active.mode] ?? 'Использовать')"></b></b>
                     <b class="butt1 pointer"><b><input type="button" class="redd" :value="t('Отмена')" :disabled="pending"
                         :autofocus="active.mode === 'drop'" @click="dialog.close()"></b></b>
                 </div>

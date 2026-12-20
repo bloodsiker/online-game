@@ -10,6 +10,7 @@ use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
 use App\Modules\Event\Application\Appearances\AppearanceService;
 use App\Modules\Event\Application\DTOs\WorldEventCollectionResult;
 use App\Modules\Event\Domain\Services\WorldEventCollectionService;
+use App\Modules\GodTreasury\Application\Services\GodTreasuryKeyGuard;
 use App\Modules\Item\Domain\DTOs\InstantRewardResult;
 use App\Modules\Item\Domain\Enums\ItemActionType;
 use App\Modules\Item\Domain\Enums\LocationItemInteractionType;
@@ -85,6 +86,12 @@ class ItemService
             if ($item->itemInfo->type === ShareItemType::CHEST
                 && $slot->interaction_type !== LocationItemInteractionType::PICKUP) {
                 return __('Этот сундук нужно открыть прямо на локации.');
+            }
+
+            // Ключи Сокровищницы богов лежат только в её закрытой карте.
+            if ($location->dungeon_id !== null
+                && ($keyBlock = app(GodTreasuryKeyGuard::class)->blockReason($user, (int) $item->share_item_id))) {
+                return $keyBlock;
             }
 
             $eventCollection = ($this->worldEventCollectionService ?? app(WorldEventCollectionService::class))->collect($user, $slot);

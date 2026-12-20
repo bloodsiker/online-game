@@ -12,6 +12,7 @@ use App\Modules\Festival\FestivalServiceProvider;
 use App\Modules\Forum\ForumServiceProvider;
 use App\Modules\Friend\FriendServiceProvider;
 use App\Modules\Gift\GiftServiceProvider;
+use App\Modules\GodTreasury\GodTreasuryServiceProvider;
 use App\Modules\Influence\InfluenceServiceProvider;
 use App\Modules\Interface\InterfaceServiceProvider;
 use App\Modules\Item\ItemServiceProvider;
@@ -76,6 +77,7 @@ return [
     ShareServiceProvider::class,
     SecretKnowledgeServiceProvider::class,
     FestivalServiceProvider::class,
+    GodTreasuryServiceProvider::class,
     WeatherServiceProvider::class,
     ItemSpawnServiceProvider::class,
     UserServiceProvider::class,

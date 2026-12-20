@@ -1416,9 +1416,9 @@
         GameActionRequest.submit(@js(route('logout')));
     }
 
-    function confirmDungeonExit(form, message) {
+    function confirmDungeonExit(form, message, title) {
         openGameMessageModal({
-            title: @js(__('Выход из данжа')),
+            title: title || @js(__('Выход из данжа')),
             message: message,
             actions: [
                 { label: @js(__('ui.exit')), onClick: function () {

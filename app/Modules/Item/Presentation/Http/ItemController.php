@@ -8,6 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Battle\Application\DTOs\AttackResultDTO;
 use App\Modules\Battle\Application\Services\Combat\BattleEffectService;
+use App\Modules\GodTreasury\Application\UseCases\ChargeGodRune;
+use App\Modules\GodTreasury\Application\UseCases\EnterGodTreasury;
+use App\Modules\GodTreasury\Application\UseCases\OpenHallChest;
 use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
 use App\Modules\Item\Application\ItemEffect\ItemEffectStrategyFactory;
 use App\Modules\Item\Application\ItemEffect\Strategies\ExpandWarehouseStrategy;
@@ -74,6 +77,8 @@ class ItemController extends Controller
         private readonly QuestProgressService $questProgressService,
         private readonly DetentionService $detentionService,
         private readonly TeleportByItem $teleportByItem,
+        private readonly ChargeGodRune $chargeGodRune,
+        private readonly EnterGodTreasury $enterGodTreasury,
         private readonly ItemService $itemService,
         private readonly ?MapInfluenceRequirementService $influenceRequirements = null,
     ) {}
@@ -179,6 +184,11 @@ class ItemController extends Controller
 
     public function openChest(Request $request, int $id, OpenInventoryChest $openInventoryChest): RedirectResponse|JsonResponse
     {
+        // Сундуки зала Сокровищницы богов лежат только в подземельях.
+        if (Auth::user()?->currentLocation?->dungeon_id !== null && OpenHallChest::isTreasuryChest($id)) {
+            return $this->openTreasuryChest($request, $id);
+        }
+
         if ($redirect = $this->lockedChestRedirect($id)) {
             return $request->expectsJson()
                 ? response()->json(['redirect_url' => $redirect->getTargetUrl()])
@@ -207,6 +217,22 @@ class ItemController extends Controller
         return $request->expectsJson()
             ? response()->json(['redirect_url' => $destination])
             : redirect()->to($destination);
+    }
+
+    /** Сундук зала Сокровищницы богов: открывается сразу, добыча — в рюкзак и в окно с сообщением. */
+    private function openTreasuryChest(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        try {
+            $result = app(OpenHallChest::class)->execute(Auth::user(), $id);
+        } catch (ChestUnavailableException $unavailable) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $unavailable->getMessage(), 'unavailable' => true], 409)
+                : $this->backWithMessage($unavailable->getMessage());
+        }
+
+        return $request->expectsJson()
+            ? response()->json(['godTreasury' => $result], headers: ['Cache-Control' => 'no-store'])
+            : $this->backWithMessage($result['message']);
     }
 
     public function viewChest(int $id): mixed
@@ -400,6 +426,31 @@ class ItemController extends Controller
                 'teleport_url' => route('location'),
                 'message' => $questUse['messages'][0] ?? null,
                 'quest_messages' => $questUse['messages'],
+            ]);
+        }
+
+        $effectTypes = $backpack->item->itemInfo->effects->pluck('effect_type');
+        if ($effectTypes->contains(ItemEffectType::CHARGE_GOD_RUNE)) {
+            $charged = $this->chargeGodRune->execute($user, $backpack);
+            $left = (int) (Backpack::query()->whereKey($backpack->id)->value('count') ?? 0);
+
+            return response()->json([
+                'status' => 'success',
+                'removed' => $left === 0,
+                'count' => $left,
+                'inventory_changed' => true,
+                'message' => __('Руна заряжена: :name.', ['name' => $charged->name]),
+            ]);
+        }
+        if ($effectTypes->contains(ItemEffectType::OPEN_GOD_TREASURY)) {
+            $this->enterGodTreasury->execute($user, $player, $backpack);
+            $left = (int) (Backpack::query()->whereKey($backpack->id)->value('count') ?? 0);
+
+            return response()->json([
+                'status' => 'success',
+                'removed' => $left === 0,
+                'count' => $left,
+                'teleport_url' => route('location'),
             ]);
         }
 

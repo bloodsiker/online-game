@@ -21,7 +21,7 @@ let pageUrl = window.location.href;
 
 const menuLabels = computed(() => ({
     info: t('Информация'), equip: t('Надеть'), unequip: t('Снять'),
-    use: t(['chest', 'holidayGift', 'lockpick'].includes(selected.value?.useMode) ? 'Открыть' : 'Использовать'),
+    use: selected.value?.useLabel ?? t(['chest', 'holidayGift', 'lockpick'].includes(selected.value?.useMode) ? 'Открыть' : 'Использовать'),
     quiver: t('Пополнить колчан'), learn: t('Изучить'), chat: t('Отправить в чат'), drop: t('Выкинуть'),
     ...page.value.labels,
 }));
@@ -223,7 +223,7 @@ function choose(action) {
             openExistingModal(item.actions.use, 'openLockpickingModal');
         } else if (mode === 'target' && !page.value.targets.length) {
             showError(t('В этой локации нет другого активного игрока.'));
-        } else if (mode === 'bulk' || mode === 'target') {
+        } else if (mode === 'bulk' || mode === 'target' || mode === 'charge') {
             dialog.value.open(mode, item);
         } else {
             void run(action, item);
@@ -234,7 +234,7 @@ function choose(action) {
 }
 
 function confirm(mode, item, payload, done) {
-    const action = mode === 'bulk' || mode === 'target' ? 'use' : mode;
+    const action = ['bulk', 'target', 'charge'].includes(mode) ? 'use' : mode;
     void run(action, item, payload, done);
 }
 
