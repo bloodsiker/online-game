@@ -117,6 +117,7 @@ class MapController extends Controller
             $map->parent_id = $data['parent_id'] ?? null;
             $map->resp_location_id = (int) $data['resp_location_id'];
             $map->has_gathering_field = (bool) $request->input('has_gathering_field', false);
+            $map->is_listed = $request->boolean('is_listed');
 
             if ($request->hasFile('gathering_field_image')) {
                 $oldImage = $map->getRawOriginal('gathering_field_image');

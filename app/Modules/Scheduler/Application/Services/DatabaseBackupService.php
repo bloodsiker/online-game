@@ -157,6 +157,13 @@ final class DatabaseBackupService
             $command[] = '--port='.(string) ($configuration['port'] ?? 3306);
         }
 
+        // Опция есть только в mysqldump от MariaDB; без неё таблицы выгружаются целиком, как раньше.
+        if ($this->supportsOption($binary, '--ignore-table-data')) {
+            foreach ((array) config('database-backup.ignore_table_data', []) as $table) {
+                $command[] = '--ignore-table-data='.$database.'.'.(string) $table;
+            }
+        }
+
         $command[] = $database;
 
         $environment = [];
@@ -170,7 +177,8 @@ final class DatabaseBackupService
             env: $environment,
             timeout: max(60, (int) config('database-backup.timeout_seconds', 1800)),
         );
-        $stream = gzopen($temporaryPath, 'wb9');
+        // Уровень 6: почти то же сжатие, что 9, но в разы меньше нагрузки на процессор.
+        $stream = gzopen($temporaryPath, 'wb6');
 
         if ($stream === false) {
             throw new RuntimeException('Не удалось открыть временный файл резервной копии.');

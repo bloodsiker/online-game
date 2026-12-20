@@ -89,6 +89,13 @@
                                                 </div>
                                             </div>
                                             <div class="form-group">
+                                                <div class="checkbox-custom checkbox-primary">
+                                                    <input type="hidden" name="is_listed" value="0">
+                                                    <input type="checkbox" id="is_listed" name="is_listed" value="1" @checked($map->is_listed ?? true)>
+                                                    <label for="is_listed">Показывать на странице карт (/maps)</label>
+                                                </div>
+                                            </div>
+                                            <div class="form-group">
                                                 @include('admin.map._profile-image')
                                                 <label class="col-form-label">Картинка поля сбора</label>
                                                 @if($map->gathering_field_image)

@@ -14,7 +14,9 @@ final class GetMapsPage
 {
     public function execute(?int $currentMapId = null): MapsPageDTO
     {
+        // Скрытые карты (Сокровищница богов и т. п.) на странице не показываем.
         $maps = Map::query()
+            ->where('is_listed', true)
             ->orderBy('name->ru')
             ->get(['id', 'parent_id', 'name', 'slug'])
             ->keyBy('id');
@@ -40,7 +42,7 @@ final class GetMapsPage
         return new MapsPageDTO(
             roots: $roots,
             mapsCount: $maps->count(),
-            locationsCount: Location::query()->count(),
+            locationsCount: Location::query()->whereIn('map_id', $maps->keys())->count(),
         );
     }
 

@@ -17,6 +17,7 @@ enum ScheduledTaskFrequency: string
     case EVERY_FIVE_MINUTES = 'every_five_minutes';
     case EVERY_FIFTEEN_MINUTES = 'every_fifteen_minutes';
     case HOURLY = 'hourly';
+    case EVERY_THREE_HOURS = 'every_three_hours';
     case DAILY = 'daily';
 
     public function label(): string
@@ -29,6 +30,7 @@ enum ScheduledTaskFrequency: string
             self::EVERY_FIVE_MINUTES => 'Каждые 5 минут',
             self::EVERY_FIFTEEN_MINUTES => 'Каждые 15 минут',
             self::HOURLY => 'Каждый час',
+            self::EVERY_THREE_HOURS => 'Каждые 3 часа',
             self::DAILY => 'Раз в сутки',
         };
     }
@@ -43,6 +45,7 @@ enum ScheduledTaskFrequency: string
             self::EVERY_FIVE_MINUTES => $event->everyFiveMinutes(),
             self::EVERY_FIFTEEN_MINUTES => $event->everyFifteenMinutes(),
             self::HOURLY => $event->hourly(),
+            self::EVERY_THREE_HOURS => $event->everyThreeHours(),
             self::DAILY => $event->daily(),
         };
     }
@@ -59,6 +62,8 @@ enum ScheduledTaskFrequency: string
             self::EVERY_FIVE_MINUTES => $this->nextMinutes($now, 5),
             self::EVERY_FIFTEEN_MINUTES => $this->nextMinutes($now, 15),
             self::HOURLY => $now->addHour()->startOfHour(),
+            // Как everyThreeHours(): в 0, 3, 6 … часов.
+            self::EVERY_THREE_HOURS => $now->startOfHour()->addHours(3 - $now->hour % 3),
             self::DAILY => $now->addDay()->startOfDay(),
         };
     }

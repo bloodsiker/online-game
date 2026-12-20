@@ -206,6 +206,7 @@ class MapGatheringResourceConfigurationTest extends TestCase
             $table->unsignedBigInteger('parent_id')->nullable();
             $table->unsignedBigInteger('resp_location_id')->nullable();
             $table->boolean('has_gathering_field')->default(false);
+            $table->boolean('is_listed')->default(true);
             $table->string('gathering_field_image')->nullable();
             $table->timestamps();
         });

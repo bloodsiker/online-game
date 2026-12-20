@@ -188,9 +188,11 @@ final class WorldEventLifecycleService
         DB::transaction(function () use ($items): void {
             $itemIds = $items->pluck('id');
 
-            // Единственная старая связь без cascadeOnDelete. Предмет должен
+            // Связи без cascadeOnDelete: хранилище клана (restrict) и личное хранилище
+            // (set null — иначе остаётся строка без предмета). Предмет должен
             // исчезнуть по таймеру независимо от того, где он сейчас хранится.
             DB::table('clan_warehouses')->whereIn('item_id', $itemIds)->delete();
+            DB::table('warehouses')->whereIn('item_id', $itemIds)->delete();
             Item::query()->whereKey($itemIds)->delete();
         });
 

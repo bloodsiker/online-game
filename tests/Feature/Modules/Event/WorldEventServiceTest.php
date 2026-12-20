@@ -236,6 +236,35 @@ final class WorldEventServiceTest extends TestCase
         $this->assertSame('2026-09-20 18:00:00', $foreign->fresh()->expires_at->format('Y-m-d H:i:s'));
     }
 
+    public function test_expired_items_are_removed_from_personal_and_clan_warehouses(): void
+    {
+        Schema::create('warehouses', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('item_id')->nullable();
+            $table->unsignedInteger('count')->default(1);
+        });
+        Schema::create('clan_warehouses', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('item_id');
+        });
+        $now = Carbon::parse('2026-09-20 12:00:00');
+        $expired = Item::query()->forceCreate(['share_item_id' => 20, 'expires_at' => $now->copy()->subMinute()]);
+        $alive = Item::query()->forceCreate(['share_item_id' => 20, 'expires_at' => $now->copy()->addHour()]);
+        DB::table('warehouses')->insert([
+            ['user_id' => 1, 'item_id' => $expired->id, 'count' => 4],
+            ['user_id' => 1, 'item_id' => $alive->id, 'count' => 1],
+        ]);
+        DB::table('clan_warehouses')->insert(['item_id' => $expired->id]);
+
+        $this->assertSame(1, app(WorldEventLifecycleService::class)->deleteExpiredInventoryItems($now));
+
+        // Строка хранилища уходит вместе с предметом, а не остаётся пустой (item_id = null).
+        $this->assertSame([$alive->id], DB::table('warehouses')->pluck('item_id')->map(fn ($id): int => (int) $id)->all());
+        $this->assertSame(0, DB::table('clan_warehouses')->count());
+        $this->assertNull(Item::query()->find($expired->id));
+    }
+
     public function test_reaching_global_goal_with_zero_lifetime_expires_items_at_completion(): void
     {
         Carbon::setTestNow('2026-09-20 12:00:00');

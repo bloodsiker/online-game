@@ -256,9 +256,9 @@ class ScheduledTaskRegistry
             self::DATABASE_BACKUP => new ScheduledTaskDefinition(
                 key: self::DATABASE_BACKUP,
                 name: 'Резервная копия базы данных',
-                description: 'Каждый час сохраняет сжатый дамп в storage/app/backups/database. За текущий день хранит все копии, за вчера — только последнюю; более старые удаляет.',
-                defaultFrequency: ScheduledTaskFrequency::HOURLY,
-                allowedFrequencies: [ScheduledTaskFrequency::HOURLY],
+                description: 'Каждые 3 часа сохраняет сжатый дамп в storage/app/backups/database (журнал боёв — только структура, без строк; он есть в ночном полном дампе). За текущий день хранит все копии, за вчера — только последнюю; более старые удаляет. Выключается DB_BACKUP_ENABLED=false.',
+                defaultFrequency: ScheduledTaskFrequency::EVERY_THREE_HOURS,
+                allowedFrequencies: [ScheduledTaskFrequency::EVERY_THREE_HOURS],
                 settingsMutable: false,
                 lockSeconds: 3600,
                 successHistoryIntervalSeconds: 3600,
@@ -383,6 +383,10 @@ class ScheduledTaskRegistry
 
     private function createDatabaseBackup(): string
     {
+        if (! (bool) config('database-backup.enabled', true)) {
+            return 'Резервное копирование выключено (DB_BACKUP_ENABLED=false).';
+        }
+
         $result = $this->databaseBackupService->execute();
 
         return sprintf(

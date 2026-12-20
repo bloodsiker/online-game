@@ -161,3 +161,19 @@ Fantasy MMORPG location banner: a gloomy twilight swamp: black still water betwe
 ```text
 Fantasy MMORPG location banner: the witch's lair in the deepest part of a swamp: a dark whirlpool-like pool of black water ringed with rotting roots, a crooked stilt hut built on piles of old bones and driftwood, hanging charms, bundles of herbs and small glowing green lanterns, sickly green mist rising from the water, bare gnarled trees leaning over the pond, a cold witchlight glow from the hut windows. Wide cinematic panoramic landscape, strict 5:2 aspect ratio (2.5:1), painterly dark-fantasy MMORPG environment concept art, rich detail, atmospheric depth, warm gold light against deep shadows, one consistent art style for the whole series. Composition: the main subject sits in the upper two-thirds; the bottom 30% is a calm, darker foreground (ground, water, mist) with no important details, because the website overlays a dark gradient and the map name there. No characters, no creatures in the foreground, no text, no letters, no watermark, no frame, no border. --ar 5:2
 ```
+
+## 26. Сокровищница богов
+
+Карты поиска ключей (26, 28, 29 — одна картинка на все три).
+
+```text
+Fantasy MMORPG location banner: a forgotten temple of the gods floating beyond the world among slow golden clouds: a maze of ancient white-marble halls and broken colonnades under a starry violet sky, faded frescoes of three deities — a hooded figure with an hourglass, a woman holding a sprouting seedling, a warrior with a blade — four sealed stone altars glowing faintly with bone-white, gold, blood-red and moonlit-silver light, and in the far center a colossal round stone door carved with an hourglass, a seedling and a blade in a ring, a thin seam of divine golden light leaking through it. Mysterious, sacred and abandoned atmosphere. Wide cinematic panoramic landscape, strict 5:2 aspect ratio (2.5:1), painterly dark-fantasy MMORPG environment concept art, rich detail, atmospheric depth, warm gold light against deep shadows, one consistent art style for the whole series. Composition: the main subject sits in the upper two-thirds; the bottom 30% is a calm, darker foreground (ground, water, mist) with no important details, because the website overlays a dark gradient and the map name there. No characters, no creatures in the foreground, no text, no letters, no watermark, no frame, no border. --ar 5:2
+```
+
+## 27. Зал сокровищ
+
+Зал сокровищ обычной руны (карта 30).
+
+```text
+Fantasy MMORPG location banner: the hidden treasure hall of the gods: a vast domed chamber of white marble and gold, rows of ornate gold-bound chests on stone pedestals scattered across the hall, heaps of gold coins, gilded relics and glittering gemstones, three towering statues of deities — a hooded figure with an hourglass, a woman holding a sprouting seedling, a warrior with a blade — watching over the hoard from the far wall, beams of divine golden light falling from an opening in the dome, sparks and dust shimmering in the beams. Majestic, rich, breathtaking atmosphere. Wide cinematic panoramic landscape, strict 5:2 aspect ratio (2.5:1), painterly dark-fantasy MMORPG environment concept art, rich detail, atmospheric depth, warm gold light against deep shadows, one consistent art style for the whole series. Composition: the main subject sits in the upper two-thirds; the bottom 30% is a calm, darker foreground (ground, water, mist) with no important details, because the website overlays a dark gradient and the map name there. No characters, no creatures in the foreground, no text, no letters, no watermark, no frame, no border. --ar 5:2
+```

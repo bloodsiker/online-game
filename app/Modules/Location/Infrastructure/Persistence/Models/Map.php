@@ -16,12 +16,13 @@ class Map extends Model
 
     public $translatable = ['name'];
 
-    protected $fillable = ['parent_id', 'name', 'folder', 'slug', 'resp_location_id', 'has_gathering_field', 'gathering_field_image', 'profile_image'];
+    protected $fillable = ['parent_id', 'name', 'folder', 'slug', 'resp_location_id', 'has_gathering_field', 'is_listed', 'gathering_field_image', 'profile_image'];
 
     protected function casts(): array
     {
         return [
             'has_gathering_field' => 'boolean',
+            'is_listed' => 'boolean',
         ];
     }
 
