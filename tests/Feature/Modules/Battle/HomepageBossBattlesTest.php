@@ -63,6 +63,7 @@ final class HomepageBossBattlesTest extends TestCase
             DB::table('battle_details')->insert(['battle_id' => 13, 'location_monster_id' => $spawn]);
         }
 
+        GetHomepageBossBattles::forget();
         DB::enableQueryLog();
         $battles = app(GetHomepageBossBattles::class)->execute();
         $this->assertSame([2, 13, 12, 11, 10, 9, 8, 7, 6, 5], $battles->modelKeys());

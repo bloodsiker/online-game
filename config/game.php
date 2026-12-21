@@ -15,7 +15,7 @@ return [
 
     // Хранение боёв: завершённые бои старше N дней удаляются целиком (раунды, удары, участники, урон), так же мёртвые спавны монстров.
     // Бои с боссами не трогаются: на них ссылаются главная страница и лог побед. История запусков планировщика — отдельный срок.
-    'battle_log_retention_days' => (int) env('BATTLE_LOG_RETENTION_DAYS', 14),
+    'battle_log_retention_days' => (int) env('BATTLE_LOG_RETENTION_DAYS', 3),
     'scheduler_history_retention_days' => (int) env('SCHEDULER_HISTORY_RETENTION_DAYS', 7),
 
     // Потолок личного хранилища героя: «Свиток расширения хранилища» не поднимает вместимость выше этого числа ячеек.

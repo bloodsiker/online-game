@@ -247,7 +247,7 @@ class ScheduledTaskRegistry
             self::PRUNE_OLD_LOGS => new ScheduledTaskDefinition(
                 key: self::PRUNE_OLD_LOGS,
                 name: 'Очистка старых логов',
-                description: 'Удаляет завершённые бои старше срока хранения целиком — сам бой, участников, урон, раунды и удары (game.battle_log_retention_days, по умолчанию 14 дней; бои с боссами не трогает), мёртвые спавны монстров, на которые больше никто не ссылается, и историю запусков планировщика старше game.scheduler_history_retention_days (7 дней).',
+                description: 'Удаляет завершённые бои старше срока хранения целиком — сам бой, участников, урон, раунды и удары (game.battle_log_retention_days, по умолчанию 3 дня; бои с боссами не трогает), мёртвые спавны монстров, на которые больше никто не ссылается, и историю запусков планировщика старше game.scheduler_history_retention_days (7 дней).',
                 defaultFrequency: ScheduledTaskFrequency::HOURLY,
                 allowedFrequencies: [ScheduledTaskFrequency::HOURLY, ScheduledTaskFrequency::DAILY],
                 lockSeconds: 900,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Battle\Infrastructure\Persistence;
 
+use App\Modules\Battle\Application\UseCases\GetHomepageBossBattles;
 use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
 use App\Modules\Battle\Domain\Enums\BattleStatus;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
@@ -120,6 +121,11 @@ class BattleRepository
 
         if ($monsterOnLocation instanceof MonsterOnLocation) {
             $identity['location_monster_id'] = $monsterOnLocation->id;
+
+            // Новый бой с боссом должен сразу появиться в списке на главной странице.
+            if ($monsterOnLocation->monster?->is_boss) {
+                GetHomepageBossBattles::forget();
+            }
         }
 
         // firstOrCreate uses a savepoint and handles only a real unique conflict.

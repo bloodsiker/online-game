@@ -224,3 +224,11 @@ Painterly semi-realistic fantasy landscape illustration, the central chamber of 
 ```text
 Painterly semi-realistic fantasy landscape illustration, the hidden treasure hall of the gods: a vast domed chamber of white marble and gold, rows of ancient sealed chests on stone pedestals, heaps of gold coins, gilded relics and gemstones glittering on the floor, three towering statues of deities — a hooded figure with an hourglass, a woman holding a sprouting seedling, a warrior with a blade — watching over the hoard, beams of divine golden light falling from an opening in the dome, dust sparkling in the beams. Majestic, rich, breathtaking atmosphere, warm golden palette with deep shadows, no creatures, no characters, no text. Square composition, the hall leading the eye toward the statues, detailed environmental storytelling, dramatic lighting, full-bleed with no border or frame.
 ```
+
+## Картинка анонса новости «Руны богов и Сокровищница богов»
+
+Формат: 1400×600 (на сайте показывается шириной 700), без рамки, без текста.
+
+```
+Широкая живописная иллюстрация в стиле тёмного фэнтези MMORPG, без рамки и без надписей. Огромный древний подземный зал богов: тёмный камень, колонны уходят во мглу. В центре дальнего плана — массивная каменная дверь, по бокам от неё в стенах четыре круглые печати со светящимися знаками: костяно-белая (бог мёртвых), золотая (богиня жизни), кроваво-красная (бог войны), лунно-голубая (вечность). Из щелей двери пробивается тёплый золотой свет. На переднем плане по центру в воздухе парит крупная древняя руна с одним большим иероглифом выдуманного письма (не китайский и не японский), штрихи залиты золотым светом, вокруг неё летают живые искры. У подножия руны — приоткрытые каменные сундуки с золотом и самоцветами, слева и справа на полу лежат четыре старинных ключа разных цветов. Атмосфера тайны и награды: контровый свет, тёплые золотые блики на холодном тёмно-синем камне, лёгкий туман у пола, глубина кадра. Композиция широкая, центр свободен для взгляда, по краям затемнение.
+```
