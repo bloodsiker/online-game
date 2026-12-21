@@ -72,8 +72,8 @@ class ItemGroupCooldownTest extends TestCase
     {
         $policy = $this->policy(inBattle: true);
         $player = $this->player();
-        $weak = $this->item(1, ItemEffectGroup::RECOVERY_POTION, 25);
-        $strong = $this->item(2, ItemEffectGroup::RECOVERY_POTION, 120);
+        $weak = $this->item(1, ItemEffectGroup::RECOVERY_POTION_HP, 25);
+        $strong = $this->item(2, ItemEffectGroup::RECOVERY_POTION_HP, 120);
 
         $policy->reserveUse($player, $weak);
 
@@ -87,9 +87,9 @@ class ItemGroupCooldownTest extends TestCase
         $policy = $this->policy(inBattle: true);
         $player = $this->player();
 
-        $policy->reserveUse($player, $this->item(2, ItemEffectGroup::RECOVERY_POTION, 120));
+        $policy->reserveUse($player, $this->item(2, ItemEffectGroup::RECOVERY_POTION_HP, 120));
 
-        $until = $policy->cooldownUntil($player, $this->item(1, ItemEffectGroup::RECOVERY_POTION, 25));
+        $until = $policy->cooldownUntil($player, $this->item(1, ItemEffectGroup::RECOVERY_POTION_HP, 25));
         $this->assertEqualsWithDelta(120, now()->diffInSeconds($until), 2);
     }
 
@@ -99,8 +99,8 @@ class ItemGroupCooldownTest extends TestCase
         $this->travelTo(now()->startOfSecond());
         $policy = $this->policy(inBattle: true);
         $player = $this->player();
-        $weak = $this->item(1, ItemEffectGroup::RECOVERY_POTION, 25);
-        $strong = $this->item(2, ItemEffectGroup::RECOVERY_POTION, 120);
+        $weak = $this->item(1, ItemEffectGroup::RECOVERY_POTION_HP, 25);
+        $strong = $this->item(2, ItemEffectGroup::RECOVERY_POTION_HP, 120);
         $policy->reserveUse($player, $weak);
         $availableAt = now()->addSeconds(25);
 
@@ -123,10 +123,10 @@ class ItemGroupCooldownTest extends TestCase
         $policy = $this->policy(inBattle: true);
         $player = $this->player();
 
-        $policy->reserveUse($player, $this->item(1, ItemEffectGroup::RECOVERY_POTION, 25));
+        $policy->reserveUse($player, $this->item(1, ItemEffectGroup::RECOVERY_POTION_HP, 25));
 
-        $this->assertNull($policy->cooldownUntil($player, $this->item(3, ItemEffectGroup::RECOVERY_FOOD, 15)));
-        $policy->reserveUse($player, $this->item(3, ItemEffectGroup::RECOVERY_FOOD, 15));
+        $this->assertNull($policy->cooldownUntil($player, $this->item(3, ItemEffectGroup::RECOVERY_FOOD_HP, 15)));
+        $policy->reserveUse($player, $this->item(3, ItemEffectGroup::RECOVERY_FOOD_HP, 15));
         $this->addToAssertionCount(1);
     }
 
@@ -135,20 +135,20 @@ class ItemGroupCooldownTest extends TestCase
         $policy = $this->policy(inBattle: false);
         $player = $this->player();
 
-        $policy->reserveUse($player, $this->item(1, ItemEffectGroup::RECOVERY_POTION, 25));
+        $policy->reserveUse($player, $this->item(1, ItemEffectGroup::RECOVERY_POTION_HP, 25));
 
-        $this->assertNull($policy->cooldownUntil($player, $this->item(2, ItemEffectGroup::RECOVERY_POTION, 120)));
-        $policy->reserveUse($player, $this->item(2, ItemEffectGroup::RECOVERY_POTION, 120));
+        $this->assertNull($policy->cooldownUntil($player, $this->item(2, ItemEffectGroup::RECOVERY_POTION_HP, 120)));
+        $policy->reserveUse($player, $this->item(2, ItemEffectGroup::RECOVERY_POTION_HP, 120));
         $this->assertSame(0, DB::table('player_item_group_cooldowns')->count());
     }
 
     public function test_group_cooldown_expires_after_battle(): void
     {
         $player = $this->player();
-        $this->policy(inBattle: true)->reserveUse($player, $this->item(1, ItemEffectGroup::RECOVERY_POTION, 25));
+        $this->policy(inBattle: true)->reserveUse($player, $this->item(1, ItemEffectGroup::RECOVERY_POTION_HP, 25));
 
         $afterBattle = $this->policy(inBattle: false);
 
-        $this->assertNull($afterBattle->cooldownUntil($player, $this->item(2, ItemEffectGroup::RECOVERY_POTION, 120)));
+        $this->assertNull($afterBattle->cooldownUntil($player, $this->item(2, ItemEffectGroup::RECOVERY_POTION_HP, 120)));
     }
 }
