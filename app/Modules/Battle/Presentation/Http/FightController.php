@@ -288,7 +288,7 @@ class FightController extends Controller
         ));
     }
 
-    public function log(int $id): View
+    public function log(int $id): \Illuminate\Http\Response
     {
         $battle = Battle::with(['location'])->findOrFail($id);
         $rounds = BattleRound::with(['user.player', 'locationMonster.monster', 'hits'])
@@ -332,7 +332,9 @@ class FightController extends Controller
             ->mapWithKeys(fn (User $user): array => [$user->id => $this->statService->resolve($user->player)->getHpMax()])
             ->all();
 
-        return view('battle::log', compact('battle', 'rounds', 'participants', 'hpMaxByUser'));
+        return response()
+            ->view('battle::log', compact('battle', 'rounds', 'participants', 'hpMaxByUser'))
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function leaveClanBoss(int $id): RedirectResponse|JsonResponse

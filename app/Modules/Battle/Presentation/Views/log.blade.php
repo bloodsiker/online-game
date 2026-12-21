@@ -3,6 +3,7 @@
 <head>
     @include('interface::partials.game-translations')
     <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
     <title>{{ __("История сражения") }} #{{ $battle->id }}</title>
     <style>
         html, body { height: 100%; margin: 0; }
