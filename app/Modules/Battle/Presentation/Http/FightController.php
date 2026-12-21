@@ -303,9 +303,18 @@ class FightController extends Controller
             ->pluck('total_damage', 'user_id');
 
         $participantIds = $battle->detailsWithUsers()->pluck('user_id');
-        if ($battle->detailsWithMonsters()->whereHas(
-            'locationMonster', fn ($query) => $query->whereNotNull('clan_boss_stage_state_id'),
-        )->exists()) {
+        $clanBossStageStateId = $battle->detailsWithMonsters()
+            ->join('monster_on_locations', 'monster_on_locations.id', '=', 'battle_details.location_monster_id')
+            ->whereNotNull('monster_on_locations.clan_boss_stage_state_id')
+            ->value('monster_on_locations.clan_boss_stage_state_id');
+        if ($clanBossStageStateId !== null) {
+            // Урон по клановому боссу общий на этап похода и лежит в clan_boss_contributions, а не в battle_monster_damage.
+            $damageByUser = DB::table('clan_boss_contributions as c')
+                ->join('clan_boss_run_stages as s', fn ($join) => $join
+                    ->on('s.clan_boss_run_id', '=', 'c.clan_boss_run_id')
+                    ->on('s.dungeon_stage_id', '=', 'c.dungeon_stage_id'))
+                ->where('s.id', $clanBossStageStateId)
+                ->pluck('c.damage', 'c.user_id');
             $participantIds = $participantIds->merge($rounds->pluck('user_id'))->merge($damageByUser->keys());
         }
 
