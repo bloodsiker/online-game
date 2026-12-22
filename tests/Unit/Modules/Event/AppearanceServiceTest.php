@@ -83,6 +83,7 @@ final class AppearanceServiceTest extends TestCase
             $t->id();
             $t->text('name');
             $t->string('rarity')->default('uncommon');
+            $t->boolean('is_stackable')->default(true);
         });
         Schema::create('items', function (Blueprint $t): void {
             $t->id();
@@ -116,6 +117,7 @@ final class AppearanceServiceTest extends TestCase
         (require base_path('database/migrations/2026_12_03_120000_create_appearance_events.php'))->up();
         (require base_path('database/migrations/2026_12_03_140000_normalize_appearance_event_content.php'))->up();
         (require base_path('database/migrations/2026_12_03_160000_add_appearance_auto_start.php'))->up();
+        (require database_path('migrations/2026_12_22_120000_add_quantity_max_to_appearance_pool_entries.php'))->up();
         (require database_path('migrations/2026_12_09_150000_add_mute_defeat_announcement_to_monsters.php'))->up();
         $chat = Mockery::mock(ChatService::class);
         $chat->shouldReceive('sendSystem')->andReturn(new ChatMessage);
@@ -158,6 +160,49 @@ final class AppearanceServiceTest extends TestCase
         DB::transaction(fn () => $this->service->killed($spawn, 1));
         $this->service->expireDue();
         self::assertTrue($planned->equalTo($event->fresh()->next_start_at));
+    }
+
+    public function test_item_quantity_is_rolled_once_and_matches_spawn_and_announcement(): void
+    {
+        $original = $this->launch('item');
+        $event = AppearanceEvent::findOrFail($original->appearance_event_id);
+        $entry = $event->poolEntries()->where('share_item_id', 7)->firstOrFail();
+        app(AppearanceConfiguration::class)->savePool($event, [
+            'target_id' => 7, 'weight' => 1, 'quantity_min' => 3, 'quantity_max' => 8,
+        ], $entry->id);
+
+        self::assertSame(1, $original->fresh()->snapshot['entry']['quantity']);
+        self::assertSame(1, (int) ItemOnLocation::where('appearance_run_id', $original->id)->value('count'));
+        $this->travel(2)->minutes();
+        $this->service->expireDue();
+
+        $run = Model::withoutEvents(fn () => $this->service->start($event->id));
+        $quantity = $run->snapshot['entry']['quantity'];
+        self::assertGreaterThanOrEqual(3, $quantity);
+        self::assertLessThanOrEqual(8, $quantity);
+        self::assertSame($quantity, (int) ItemOnLocation::where('appearance_run_id', $run->id)->value('count'));
+        self::assertStringContainsString("({$quantity} шт.)", $run->announcements['start']['text']['ru']);
+    }
+
+    public function test_item_quantity_rejects_reversed_ranges_and_multiple_unstackable_items(): void
+    {
+        $run = $this->launch('item');
+        $event = AppearanceEvent::findOrFail($run->appearance_event_id);
+        $entry = $event->poolEntries()->where('share_item_id', 7)->firstOrFail();
+
+        foreach ([[4, 2, true], [1, 2, false]] as [$min, $max, $stackable]) {
+            DB::table('share_items')->where('id', 7)->update(['is_stackable' => $stackable]);
+            try {
+                app(AppearanceConfiguration::class)->savePool($event, [
+                    'target_id' => 7, 'weight' => 1, 'quantity_min' => $min, 'quantity_max' => $max,
+                ], $entry->id);
+                self::fail('An invalid quantity range was accepted.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('quantity_max', $exception->errors());
+            }
+        }
+        self::assertSame(1, $entry->fresh()->quantity);
+        self::assertNull($entry->fresh()->quantity_max);
     }
 
     public function test_due_event_starts_once_and_clears_planned_date(): void

@@ -60,26 +60,36 @@ final class AppearanceConfiguration
         DB::transaction(function () use ($appearance, $input, $entryId): void {
             $event = AppearanceEvent::whereKey($appearance->id)->lockForUpdate()->firstOrFail();
             $entry = $entryId === null ? null : $event->poolEntries()->findOrFail($entryId);
-            $column = $event->type === 'item' ? 'share_item_id' : 'monster_id';
+            $isItem = $event->type === 'item';
+            $column = $isItem ? 'share_item_id' : 'monster_id';
             $data = validator($input, [
-                'target_id' => ['required', 'integer', Rule::exists($event->type === 'item' ? 'share_items' : 'monsters', 'id'),
+                'target_id' => ['required', 'integer', Rule::exists($isItem ? 'share_items' : 'monsters', 'id'),
                     Rule::unique('appearance_pool_entries', $column)->where('appearance_event_id', $event->id)->ignore($entry?->id)],
-                'quantity' => ['required', 'integer', 'min:1', 'max:10000'],
                 'weight' => ['required', 'integer', 'min:0', 'max:1000000'],
-            ])->validate();
-            if ($event->type === 'item') {
+                ...($isItem ? [
+                    'quantity_min' => ['required', 'integer', 'min:1', 'max:10000'],
+                    'quantity_max' => ['required', 'integer', 'min:1', 'max:10000', 'gte:quantity_min'],
+                ] : []),
+            ], [
+                'quantity_max.gte' => 'Количество «До» должно быть не меньше количества «От».',
+            ], ['quantity_min' => 'Количество от', 'quantity_max' => 'Количество до'])->validate();
+            if ($isItem) {
                 $target = ShareItem::findOrFail($data['target_id']);
-                if ($data['quantity'] > 1 && ! $target->is_stackable) {
-                    throw ValidationException::withMessages(['quantity' => 'Для нестакаемого предмета количество должно быть 1.']);
+                if ($data['quantity_max'] > 1 && ! $target->is_stackable) {
+                    throw ValidationException::withMessages(['quantity_max' => 'Для нестакаемого предмета обе границы количества должны быть равны 1.']);
                 }
             } else {
                 $target = Monster::findOrFail($data['target_id']);
                 if ($target->is_training_dummy) {
                     throw ValidationException::withMessages(['target_id' => 'Тренировочное чучело не может быть целью события.']);
                 }
-                $data['quantity'] = 1;
             }
-            $values = [$column => $target->id, 'quantity' => (int) $data['quantity'], 'weight' => (int) $data['weight']];
+            $values = [
+                $column => $target->id,
+                'quantity' => $isItem ? (int) $data['quantity_min'] : 1,
+                'quantity_max' => $isItem ? (int) $data['quantity_max'] : null,
+                'weight' => (int) $data['weight'],
+            ];
             if ($entry) {
                 $entry->update($values);
             } else {

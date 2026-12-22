@@ -13,7 +13,7 @@ final class AppearancePoolEntry extends Model
 {
     protected $guarded = [];
 
-    protected $casts = ['quantity' => 'integer', 'weight' => 'integer'];
+    protected $casts = ['quantity' => 'integer', 'quantity_max' => 'integer', 'weight' => 'integer'];
 
     public function event(): BelongsTo
     {

@@ -29,22 +29,25 @@ final class AppearanceService
             $map = Map::whereIn('id', $event->map_ids)->whereHas('locations', fn ($q) => $q->whereNull('dungeon_id')->where('is_locked', false))->inRandomOrder()->first();
             $this->require($map !== null, 'На выбранных картах нет доступных локаций вне подземелий.');
             $location = Location::where('map_id', $map->id)->whereNull('dungeon_id')->where('is_locked', false)->inRandomOrder()->firstOrFail();
-            $pool = $event->poolEntries()->where('weight', '>', 0)->get()->map(fn ($row) => [
-                'id' => $row->share_item_id ?? $row->monster_id, 'quantity' => $row->quantity, 'weight' => $row->weight,
-            ])->all();
+            $pool = $event->poolEntries()->where('weight', '>', 0)->get();
             $messages = $event->messageVariants()->get()->groupBy('phase')->map(fn ($rows) => $rows->pluck('text')->all())->all();
             foreach (['start', 'success', 'expired'] as $phase) {
                 $this->require(! empty($messages[$phase]), 'Добавьте хотя бы один вариант сообщения для каждого этапа.');
             }
-            $this->require($pool !== [], 'Пул события пуст.');
-            $roll = random_int(1, array_sum(array_column($pool, 'weight')));
-            foreach ($pool as $entry) {
-                $roll -= $entry['weight'];
+            $this->require($pool->isNotEmpty(), 'Пул события пуст.');
+            $roll = random_int(1, $pool->sum('weight'));
+            foreach ($pool as $chosen) {
+                $roll -= $chosen->weight;
                 if ($roll <= 0) {
                     break;
                 }
             }
-            $target = $event->type === 'item' ? ShareItem::findOrFail($entry['id']) : Monster::findOrFail($entry['id']);
+            $target = $event->type === 'item' ? ShareItem::findOrFail($chosen->share_item_id) : Monster::findOrFail($chosen->monster_id);
+            $entry = [
+                'id' => $target->id,
+                'quantity' => $event->type === 'item' ? random_int($chosen->quantity, $chosen->quantity_max ?? $chosen->quantity) : 1,
+                'weight' => $chosen->weight,
+            ];
             $snapshot = ['messages' => $messages, 'entry' => $entry, 'territory' => $map->getTranslations('name'), 'target' => $target->getTranslations('name')];
             if ($event->type === 'item') {
                 $snapshot['target_rarity'] = $target->rarity?->value ?? 'common';
