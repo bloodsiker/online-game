@@ -33,6 +33,7 @@ final class ItemModelTooltipStrategy implements ItemTooltipStrategyInterface
             'itemInfo.lockpickConfig',
             'gems.gemInfo',
             'runes.runeInfo',
+            'elementResists',
         ]);
         BookSpellInfo::preload($items->pluck('itemInfo'));
 
@@ -61,7 +62,7 @@ final class ItemModelTooltipStrategy implements ItemTooltipStrategyInterface
                 nogive: ! $itemInfo->is_give,
                 noweight: ! $itemInfo->is_weight,
                 nosell: ! $itemInfo->is_sell,
-                stats: ItemTooltipStatsBuilder::buildForTooltip($itemInfo, $upgradeLvl),
+                stats: [...ItemTooltipStatsBuilder::buildForTooltip($itemInfo, $upgradeLvl), ...ItemTooltipStatsBuilder::buildElements($item)],
                 requirements: ItemTooltipStatsBuilder::buildRequirements($itemInfo),
                 gems: ItemTooltipStatsBuilder::buildGems($item),
                 socketIndicators: ItemTooltipStatsBuilder::buildSocketIndicators($item),

@@ -498,6 +498,42 @@
                                     </div>
                                 </x-game.inset-frame>
 
+                                <x-game.inset-frame class="char-card">
+                                    <div class="char-card-title">{{ __('Стихии') }}</div>
+                                    <div class="char-card-body">
+                                        <div class="char-stat-row">
+                                            <span class="char-stat-label">
+                                                {{ __('Стихия атаки') }}
+                                                <span class="char-stat-help-wrap" data-setting-hint="{{ __('Стихия оружия добавляет к удару надбавку: до 25% при 150 и до 45% при 300. Надбавку срезает защита цели от этой же стихии. Крит стихию не усиливает. Удар каждой рукой несёт стихию своего оружия, заклинания — стихию оружия с большим значением.') }}">
+                                                    <button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Стихия атаки')]) }}">?</button>
+                                                </span>
+                                            </span>
+                                            <span class="char-stat-val">
+                                                @forelse($characterStats['elements']['attack'] as $attack)
+                                                    <span style="color: {{ $attack['color'] }}; font-weight: bold;">{{ $attack['label'] }} {{ $attack['value'] }}</span>@if($attack['hand'] !== '') <span style="color:#888">({{ $attack['hand'] }})</span>@endif @if(! $loop->last)<br>@endif
+                                                @empty
+                                                    <span style="color:#888">{{ __('нет') }}</span>
+                                                @endforelse
+                                            </span>
+                                        </div>
+                                        <div class="char-stat-row">
+                                            <span class="char-stat-label">
+                                                {{ __('Защита от стихий') }}
+                                                <span class="char-stat-help-wrap" data-setting-hint="{{ __('Сумма защиты от стихий со всех частей доспеха и щита. Срезает надбавку стихии атакующего той же стихии: при защите не меньше силы его стихии надбавки нет.') }}">
+                                                    <button type="button" class="char-stat-help" aria-label="{{ __('Что даёт: :stat', ['stat' => __('Защита от стихий')]) }}">?</button>
+                                                </span>
+                                            </span>
+                                            <span class="char-stat-val">
+                                                @forelse($characterStats['elements']['resists'] as $resist)
+                                                    <span style="color: {{ $resist['color'] }}; font-weight: bold;">{{ $resist['label'] }} {{ $resist['value'] }}</span>@if(! $loop->last)<br>@endif
+                                                @empty
+                                                    <span style="color:#888">{{ __('нет') }}</span>
+                                                @endforelse
+                                            </span>
+                                        </div>
+                                    </div>
+                                </x-game.inset-frame>
+
                             </div>
 
                             {{-- ════ ПРАВАЯ КОЛОНКА: навыки ════ --}}

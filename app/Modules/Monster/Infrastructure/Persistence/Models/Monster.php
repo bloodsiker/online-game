@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Monster\Infrastructure\Persistence\Models;
 
+use App\Modules\Battle\Domain\Contracts\ElementalCombatant;
 use App\Modules\Battle\Domain\Contracts\FightHitInterface;
 use App\Modules\Battle\Domain\Enums\CombatClass;
 use App\Modules\Effect\Infrastructure\Persistence\Models\Effect;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Monster\Domain\Enums\MonsterAttackStyle;
-use App\Modules\Monster\Domain\Enums\MonsterType;
 use App\Modules\Monster\Domain\Enums\MonsterAttackType;
+use App\Modules\Monster\Domain\Enums\MonsterType;
 use App\Modules\Share\Domain\Enums\CombatPassiveType;
+use App\Modules\Share\Domain\Enums\Element;
 use App\Modules\Share\Infrastructure\Localization\HasLegacyTranslations;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -22,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-class Monster extends Model implements FightHitInterface
+class Monster extends Model implements ElementalCombatant, FightHitInterface
 {
     use HasFactory;
     use HasLegacyTranslations;
@@ -33,7 +35,7 @@ class Monster extends Model implements FightHitInterface
         'lvl', 'name', 'description', 'image', 'thumbnail', 'hp', 'armor', 'dodge', 'critical', 'min_dmg', 'max_dmg', 'aggression',
         'passive_type', 'passive_value', 'exp', 'min_money', 'max_money', 'attack_type', 'attack_style', 'monster_type', 'magic_attack',
         'magic_power_coefficient', 'magic_resistance', 'is_boss', 'does_not_regenerate_hp', 'is_training_dummy', 'respawn_min_minutes', 'respawn_max_minutes',
-        'mute_defeat_announcement',
+        'mute_defeat_announcement', 'element', 'element_power', 'element_resists',
     ];
 
     protected $attributes = [
@@ -50,6 +52,9 @@ class Monster extends Model implements FightHitInterface
         'monster_type' => MonsterType::class,
         'passive_type' => CombatPassiveType::class,
         'respawn_at' => 'datetime',
+        'element' => Element::class,
+        'element_power' => 'integer',
+        'element_resists' => 'array',
     ];
 
     protected function thumbnail(): Attribute
@@ -245,6 +250,22 @@ class Monster extends Model implements FightHitInterface
     public function getMagicCritDamage(): int
     {
         return 150;
+    }
+
+    /** Атакующая стихия монстра; без силы стихия не действует. */
+    public function elementAttack(): ?Element
+    {
+        return $this->element_power > 0 ? $this->element : null;
+    }
+
+    public function elementPower(): int
+    {
+        return $this->elementAttack() === null ? 0 : (int) $this->element_power;
+    }
+
+    public function elementResist(Element $element): int
+    {
+        return (int) (($this->element_resists ?? [])[$element->value] ?? 0);
     }
 
     public function getLevel(): int

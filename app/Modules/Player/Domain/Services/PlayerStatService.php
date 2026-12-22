@@ -265,6 +265,7 @@ class PlayerStatService
         $sheet->weatherChanceFactor = $player->user_id !== null
             ? app(WeatherService::class)->combatChanceFactor((int) $player->user_id)
             : 1.0;
+        $this->applyElements($player, $sheet);
 
         return $sheet;
     }
@@ -305,6 +306,21 @@ class PlayerStatService
     // -------------------------------------------------------------------------
 
     /** @return StatModifier[] */
+    /** Стихия атаки по рукам и сопротивления из надетых вещей — см. PlayerElementSheet. */
+    private function applyElements(Player $player, StatSheet $sheet): void
+    {
+        $equip = $this->equipmentLoader->load($player);
+        if (! $equip) {
+            return;
+        }
+
+        (new PlayerElementSheet)->apply($sheet, $equip->handLeft, $equip->handRight, [
+            $equip->helmetSlot, $equip->shoulderSlot, $equip->forearmSlot,
+            $equip->armorSlot, $equip->leggingSlot, $equip->chainArmorSlot,
+            $equip->cloakSlot, $equip->shoesSlot,
+        ]);
+    }
+
     private function fromEquipment(Player $player): array
     {
         $modifiers = [];

@@ -972,6 +972,40 @@
         </div>
     </div>
 
+    @if($item->type === \App\Modules\Share\Domain\Enums\ShareItemType::ELEMENT_STONE)
+    {{-- СТИХИЯ КАМНЯ --}}
+    <div class="row">
+        <div class="col-md-12">
+            <section class="card">
+                <header class="card-header">
+                    <h2 class="card-title">Стихия камня</h2>
+                    <p class="card-subtitle text-muted">Камень у кузнеца вплавляется в оружие (атака) или в часть доспеха и щит (защита) и даёт +5 к этой стихии.</p>
+                </header>
+                <div class="card-body">
+                    <form action="{{ route('admin.item.element.update', $item->id) }}" method="post">
+                        {{ csrf_field() }}
+                        <div class="row align-items-end">
+                            <div class="col-md-4">
+                                <div class="form-group mb-2">
+                                    <select name="element" class="form-control">
+                                        <option value="">Нет</option>
+                                        @foreach(\App\Modules\Share\Domain\Enums\Element::cases() as $element)
+                                            <option value="{{ $element->value }}" @selected($item->element === $element)>{{ $element->label() }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-primary btn-sm mb-2">Сохранить стихию</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+    @endif
+
     {{-- ГРУППА ЭФФЕКТОВ --}}
     <div class="row">
         <div class="col-md-12">

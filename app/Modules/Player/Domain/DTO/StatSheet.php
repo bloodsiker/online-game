@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Domain\DTO;
 
+use App\Modules\Battle\Domain\Contracts\ElementalCombatant;
 use App\Modules\Battle\Domain\Contracts\FightHitInterface;
 use App\Modules\Battle\Domain\Enums\CombatClass;
+use App\Modules\Share\Domain\Enums\Element;
 
-class StatSheet implements FightHitInterface
+class StatSheet implements ElementalCombatant, FightHitInterface
 {
     public int $strength = 0;
 
@@ -95,6 +97,17 @@ class StatSheet implements FightHitInterface
 
     public CombatClass $combatClass = CombatClass::TANK;
 
+    /** Атакующая стихия с оружия в руках (null — нет) и её сила */
+    public ?Element $elementAttack = null;
+
+    public int $elementPower = 0;
+
+    /** @var array<string, array{element: Element, power: int}> стихия оружия по руке ('left'/'right') */
+    public array $elementByHand = [];
+
+    /** @var array<string, int> сопротивления по стихиям (ключ — Element::value), сумма по доспехам и щиту */
+    public array $elementResists = [];
+
     /** @var StatModifier[] */
     public array $modifiers = [];
 
@@ -125,6 +138,37 @@ class StatSheet implements FightHitInterface
     }
 
     // FightHitInterface
+    public function elementAttack(): ?Element
+    {
+        return $this->elementAttack;
+    }
+
+    public function elementPower(): int
+    {
+        return $this->elementAttack === null ? 0 : $this->elementPower;
+    }
+
+    /**
+     * Стихия удара конкретной рукой: только стихия оружия в этой руке.
+     * Без руки (магия, особые удары) — общая стихия игрока.
+     *
+     * @return array{0: ?Element, 1: int}
+     */
+    public function elementForHand(?string $handSide): array
+    {
+        if ($handSide === null) {
+            return [$this->elementAttack(), $this->elementPower()];
+        }
+        $hand = $this->elementByHand[$handSide] ?? null;
+
+        return [$hand['element'] ?? null, $hand['power'] ?? 0];
+    }
+
+    public function elementResist(Element $element): int
+    {
+        return (int) ($this->elementResists[$element->value] ?? 0);
+    }
+
     public function getArmor(): int
     {
         return $this->armor;

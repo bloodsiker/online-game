@@ -3,9 +3,11 @@
 namespace App\Modules\Battle\Application\Services\Combat;
 
 use App\Modules\Battle\Application\DTOs\FightHitDTO;
+use App\Modules\Battle\Domain\Contracts\ElementalCombatant;
 use App\Modules\Battle\Domain\Contracts\FightHitInterface;
 use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Battle\Domain\Enums\CombatClass;
+use App\Modules\Battle\Domain\Services\ElementalDamage;
 use App\Modules\Player\Domain\DTO\StatSheet;
 use App\Modules\Player\Domain\Services\PlayerStatFormulas;
 
@@ -56,6 +58,7 @@ readonly class HitCalculator
         int $max,
         int $weaponSkillLevel = 0,
         bool $canDodge = true,
+        ?string $handSide = null,
     ): FightHitDTO {
         $dto = new FightHitDTO;
 
@@ -66,6 +69,8 @@ readonly class HitCalculator
         $damage = $this->random->between(min($min, $max), max($min, $max));
         $damage = (int) round($damage * self::weaponSkillMultiplier($weaponSkillLevel));
         $isCrit = $this->isCritical($attacker, $defender);
+        // Урон без крита — от него считается надбавка стихии, чтобы стихия не умножала крит.
+        $baseDamage = $damage;
 
         if ($isCrit) {
             $dto->setCritical(true);
@@ -81,10 +86,39 @@ readonly class HitCalculator
         $final = $damage * ($armorConstant / ($armorConstant + $this->effectiveArmor($attacker, $defender, $isCrit)));
         $final = max(1, (int) round($final));
         $dto->setArmorAbsorbed(max(0, $damage - $final));
+        $elementBase = $isCrit
+            ? max(1, (int) round($baseDamage * ($armorConstant / ($armorConstant + $this->effectiveArmor($attacker, $defender, false)))))
+            : $final;
+        $final += self::elementalBonus($attacker, $defender, $elementBase, $dto, $handSide);
 
         [$final, $reflected, $blocked] = $this->applyShieldBlock($defender, $final);
 
         return $dto->setDamage($final)->setReflectedDamage($reflected)->setBlocked($blocked);
+    }
+
+    /**
+     * Надбавка стихии атакующего от урона после брони без крита (крит стихию не усиливает). Сама надбавка бронёй не режется,
+     * её срезает только сопротивление цели этой же стихии. $handSide — рука удара игрока ('left'/'right').
+     */
+    public static function elementalBonus(FightHitInterface $attacker, FightHitInterface $defender, int $damage, FightHitDTO $dto, ?string $handSide = null): int
+    {
+        if (! $attacker instanceof ElementalCombatant) {
+            return 0;
+        }
+        // У игрока удар рукой несёт стихию только оружия в этой руке, а не лучшую из двух.
+        [$element, $power] = $attacker instanceof StatSheet
+            ? $attacker->elementForHand($handSide)
+            : [$attacker->elementAttack(), $attacker->elementPower()];
+        if ($element === null) {
+            return 0;
+        }
+        $resist = $defender instanceof ElementalCombatant ? $defender->elementResist($element) : 0;
+        $bonus = ElementalDamage::bonus($damage, $power, $resist);
+        if ($bonus > 0) {
+            $dto->setElementalDamage($bonus)->setElement($element);
+        }
+
+        return $bonus;
     }
 
     /** H=0 → ×1, H=300 → ×1.5, H=1000 → ×1.77. */

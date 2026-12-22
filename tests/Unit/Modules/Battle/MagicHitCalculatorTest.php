@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Modules\Battle;
 
 use App\Modules\Battle\Application\Services\Combat\MagicHitCalculator;
+use App\Modules\Share\Domain\Enums\Element;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\StubCombatant;
 
@@ -128,5 +129,18 @@ class MagicHitCalculatorTest extends TestCase
         $this->assertEqualsWithDelta(0.30, $crits($plain) / 4000, 0.04);
         // 650 сопротивления на 65 ур. режут шанс примерно на 40%: 30% -> ~18%.
         $this->assertEqualsWithDelta(0.18, $crits($resistant) / 4000, 0.04);
+    }
+
+    public function test_element_of_attacker_adds_bonus_to_spell_damage(): void
+    {
+        $calc = new MagicHitCalculator;
+        $defender = new StubCombatant(level: 12);
+
+        $plain = $calc->hit(new StubCombatant(level: 12), $defender, minDamage: 100, maxDamage: 100, powerCoefficient: 0.3);
+        $fire = $calc->hit(new StubCombatant(level: 12, element: Element::FIRE, elementPower: 150), $defender, minDamage: 100, maxDamage: 100, powerCoefficient: 0.3);
+
+        $this->assertSame(100, $plain->getDamage());
+        $this->assertSame(125, $fire->getDamage());
+        $this->assertSame(25, $fire->getElementalDamage());
     }
 }

@@ -11,6 +11,7 @@ use App\Modules\Battle\Application\Services\BattlePhraseBook;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossShieldService;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossSummonBarrierService;
 use App\Modules\Battle\Application\Services\DropService;
+use App\Modules\Battle\Application\Services\ElementalHitText;
 use App\Modules\Battle\Application\Services\MonsterLootService;
 use App\Modules\Battle\Application\Services\PartyBossQuestCredit;
 use App\Modules\Battle\Application\Services\TrainingDummyService;
@@ -1108,7 +1109,8 @@ readonly class AttackService
             $miss ? $phrases->playerMiss($key) : $phrases->playerHit($key, $hit->isCritical()),
             $weaponTag,
             BattleLogTranslator::contentName($locMonster->monster),
-            $damage,
+            // Пометка стихии идёт сразу за числом урона: фразы заканчиваются на «</p>», дописать после нельзя.
+            $miss ? $damage : $damage.ElementalHitText::for($hit),
             $exp,
             $ammo,
         );

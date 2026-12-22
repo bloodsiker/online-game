@@ -200,6 +200,29 @@
                                                 <label class="col-form-label">Магическое сопротивление</label>
                                                 <input type="number" min="0" class="form-control" name="magic_resistance" value="{{ $monster->magic_resistance }}">
                                             </div>
+                                            <h6 class="text-muted mb-3 mt-3">Стихии</h6>
+                                            <div class="form-group">
+                                                <label class="col-form-label">Стихия атаки</label>
+                                                <select name="element" class="form-control">
+                                                    <option value="">Нет</option>
+                                                    @foreach(\App\Modules\Share\Domain\Enums\Element::cases() as $element)
+                                                        <option value="{{ $element->value }}" @selected($monster->element === $element)>{{ $element->label() }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="col-form-label">Сила стихии (0–300)</label>
+                                                <input type="number" min="0" max="300" class="form-control" name="element_power" value="{{ $monster->element_power }}">
+                                            </div>
+                                            <label class="col-form-label">Сопротивления стихиям</label>
+                                            <div class="row">
+                                                @foreach(\App\Modules\Share\Domain\Enums\Element::cases() as $element)
+                                                    <div class="col-6 form-group">
+                                                        <small style="color: {{ $element->color() }}">{{ $element->label() }}</small>
+                                                        <input type="number" min="0" max="600" class="form-control form-control-sm" name="element_resists[{{ $element->value }}]" value="{{ ($monster->element_resists ?? [])[$element->value] ?? 0 }}">
+                                                    </div>
+                                                @endforeach
+                                            </div>
                                         </div>
 
                                         <div class="col-lg-4">

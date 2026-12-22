@@ -13,6 +13,7 @@ use App\Modules\Share\Domain\Enums\ShareItemStatType;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Structure\Blacksmith\Domain\Services\ArtifactUpgradeRules;
+use App\Modules\Structure\Blacksmith\Domain\Services\ElementInfusionRules;
 
 /**
  * Строит массив строк характеристик для тултипа предмета.
@@ -46,6 +47,8 @@ final class ItemTooltipStatsBuilder
                 'value' => sprintf('<span style="color:%s">%s</span>', $item->effect_group->color(), e($item->effect_group->label())),
             ];
         }
+
+        array_push($stats, ...self::buildStoneElement($item));
 
         if ($item->type === ShareItemType::LOCKPICK && $item->lockpickConfig !== null) {
             $config = $item->lockpickConfig;
@@ -363,6 +366,48 @@ final class ItemTooltipStatsBuilder
      *
      * @return array<int, array{title: string, value: string, header?: bool, url?: string, color: string}>
      */
+    /**
+     * Строка камня стихии: «Стихия: +5 Огонь». Пусто для остальных предметов.
+     *
+     * @return array<int, array{title: string, value: string}>
+     */
+    public static function buildStoneElement(ShareItem $item): array
+    {
+        if ($item->type !== ShareItemType::ELEMENT_STONE || $item->element === null) {
+            return [];
+        }
+
+        return [[
+            'title' => __('Стихия'),
+            'value' => sprintf('<span style="color:%s">+%d %s</span>', $item->element->color(), ElementInfusionRules::STEP, e($item->element->label())),
+        ]];
+    }
+
+    /**
+     * Стихия экземпляра: у оружия — атакующая стихия, у частей доспеха и щита — сопротивления. Пусто, если стихии нет.
+     *
+     * @return array<int, array{title: string, value: string}>
+     */
+    public static function buildElements(Item $item): array
+    {
+        $cap = ElementInfusionRules::capFor($item->itemInfo->type);
+        if ($cap === 0) {
+            return [];
+        }
+
+        if ($item->itemInfo->type === ShareItemType::WEAPON) {
+            return $item->element === null || (int) $item->element_value <= 0 ? [] : [[
+                'title' => __('Стихия атаки'),
+                'value' => sprintf('<span style="color:%s">%s %d</span> / %d', $item->element->color(), e($item->element->label()), (int) $item->element_value, $cap),
+            ]];
+        }
+
+        return $item->elementResists->where('value', '>', 0)->sortByDesc('value')->map(static fn ($resist): array => [
+            'title' => __('Защита от стихии'),
+            'value' => sprintf('<span style="color:%s">%s %d</span>', $resist->element->color(), e($resist->element->label()), (int) $resist->value),
+        ])->values()->all();
+    }
+
     public static function buildGems(Item $item): array
     {
         $rows = [];

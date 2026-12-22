@@ -19,6 +19,7 @@ use App\Modules\Quest\Infrastructure\Persistence\Models\QuestReward;
 use App\Modules\Share\Application\UseCases\Admin\DeleteShareItem;
 use App\Modules\Share\Application\UseCases\Admin\ReorderRecipeIngredients;
 use App\Modules\Share\Domain\Enums\CombatPassiveType;
+use App\Modules\Share\Domain\Enums\Element;
 use App\Modules\Share\Domain\Enums\GatheringToolFamily;
 use App\Modules\Share\Domain\Enums\ItemBuffReapplyPolicy;
 use App\Modules\Share\Domain\Enums\ItemEffectGroup;
@@ -410,6 +411,17 @@ class ItemController extends Controller
         $item->forceFill(['effect_group' => $data['effect_group'] ?: null])->save();
 
         return redirect()->back()->with('success', 'Группа эффектов сохранена.');
+    }
+
+    public function updateElement(Request $request, ShareItem $item): RedirectResponse
+    {
+        $data = $request->validate([
+            'element' => ['nullable', 'string', Rule::in(array_column(Element::cases(), 'value'))],
+        ]);
+
+        $item->forceFill(['element' => $data['element'] ?: null])->save();
+
+        return redirect()->back()->with('success', 'Стихия камня сохранена.');
     }
 
     public function updateUseLimit(Request $request, ShareItem $item): RedirectResponse

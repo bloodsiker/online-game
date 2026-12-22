@@ -23,6 +23,7 @@ use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterEffect;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterSummonPool;
 use App\Modules\Share\Application\Services\ContentTranslationEditor;
 use App\Modules\Share\Domain\Enums\CombatPassiveType;
+use App\Modules\Share\Domain\Enums\Element;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Services\Media\AdminImageStorage;
 use Illuminate\Http\JsonResponse;
@@ -419,6 +420,19 @@ class MonsterController extends Controller
         $monster->magic_power_coefficient = max(0, (float) $request->input('magic_power_coefficient', 0));
         $monster->magic_resistance = max(0, (int) $request->input('magic_resistance', $monster->lvl));
         $monster->aggression = (int) $request->input('aggression', 0);
+        // Стихии есть только в форме редактирования: при создании поля не приходят и значения не трогаем.
+        if ($request->has('element_power')) {
+            $monster->element = Element::tryFrom((string) $request->input('element'));
+            $monster->element_power = $monster->element === null ? 0 : max(0, min(300, (int) $request->input('element_power')));
+            $resists = [];
+            foreach (Element::cases() as $element) {
+                $value = max(0, min(600, (int) $request->input('element_resists.'.$element->value, 0)));
+                if ($value > 0) {
+                    $resists[$element->value] = $value;
+                }
+            }
+            $monster->element_resists = $resists === [] ? null : $resists;
+        }
 
         $rawPassiveType = $request->input('passive_type');
         $monster->passive_type = $rawPassiveType ? CombatPassiveType::from($rawPassiveType) : null;

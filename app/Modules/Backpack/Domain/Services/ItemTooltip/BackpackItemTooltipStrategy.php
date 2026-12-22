@@ -27,6 +27,7 @@ class BackpackItemTooltipStrategy implements ItemTooltipStrategyInterface
             'item.treasureHunt.targetMap',
             'item.gems.gemInfo',
             'item.runes.runeInfo',
+            'item.elementResists',
         ]);
         BookSpellInfo::preload($backpacks->pluck('item.itemInfo'));
 
@@ -56,7 +57,7 @@ class BackpackItemTooltipStrategy implements ItemTooltipStrategyInterface
                 nogive: ! $itemInfo->is_give,
                 noweight: ! $itemInfo->is_weight,
                 nosell: ! $itemInfo->is_sell,
-                stats: ItemTooltipStatsBuilder::buildForTooltip($itemInfo, $upgradeLvl),
+                stats: [...ItemTooltipStatsBuilder::buildForTooltip($itemInfo, $upgradeLvl), ...ItemTooltipStatsBuilder::buildElements($item)],
                 requirements: ItemTooltipStatsBuilder::buildRequirements($itemInfo),
                 gems: ItemTooltipStatsBuilder::buildGems($item),
                 runes: ItemTooltipStatsBuilder::buildRunes($item),

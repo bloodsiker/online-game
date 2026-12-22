@@ -2,6 +2,7 @@
 
 use App\Modules\ItemAssembly\Presentation\Http\ItemAssemblyController;
 use App\Modules\Structure\Blacksmith\Presentation\Http\BlacksmithController;
+use App\Modules\Structure\Blacksmith\Presentation\Http\ElementController;
 use App\Modules\Structure\Blacksmith\Presentation\Http\GemController;
 use App\Modules\Structure\Blacksmith\Presentation\Http\RuneController;
 use Illuminate\Support\Facades\Route;
@@ -10,6 +11,10 @@ Route::get('/blacksmith/{id}/gems', [GemController::class, 'index'])->name('blac
 Route::post('/blacksmith/{id}/gems/insert', [GemController::class, 'insertGem'])->name('blacksmith.gems.insert');
 Route::post('/blacksmith/{id}/gems/remove', [GemController::class, 'removeGem'])->name('blacksmith.gems.remove');
 Route::post('/blacksmith/{id}/gems/open-socket', [GemController::class, 'openSocket'])->name('blacksmith.gems.open_socket');
+
+Route::get('/blacksmith/{id}/elements', [ElementController::class, 'index'])->name('blacksmith.elements');
+Route::post('/blacksmith/{id}/elements/infuse', [ElementController::class, 'infuse'])->name('blacksmith.elements.infuse');
+Route::post('/blacksmith/{id}/elements/reset', [ElementController::class, 'reset'])->name('blacksmith.elements.reset');
 
 Route::get('/blacksmith/{id}/runes', [RuneController::class, 'index'])->name('blacksmith.runes');
 Route::post('/blacksmith/{id}/runes/imbue', [RuneController::class, 'imbue'])->name('blacksmith.runes.imbue');

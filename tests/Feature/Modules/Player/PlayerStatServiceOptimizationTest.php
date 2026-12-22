@@ -50,6 +50,13 @@ class PlayerStatServiceOptimizationTest extends TestCase
             $table->unsignedBigInteger('share_item_id');
             $table->unsignedInteger('socket_index')->default(0);
         });
+        Schema::connection('sqlite')->create('item_element_resists', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('item_id');
+            $table->string('element', 16);
+            $table->unsignedSmallInteger('value')->default(0);
+            $table->timestamps();
+        });
         Schema::connection('sqlite')->create('item_runes', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('item_id');
@@ -143,7 +150,7 @@ class PlayerStatServiceOptimizationTest extends TestCase
         $firstLoadQueries = count(DB::getQueryLog());
         $loader->load($player);
 
-        $this->assertSame(5, $firstLoadQueries);
+        $this->assertSame(6, $firstLoadQueries);
         $this->assertCount($firstLoadQueries, DB::getQueryLog());
         $this->assertSame(11, $loaded?->handLeft?->id);
         $this->assertSame(12, $loaded?->helmetSlot?->id);

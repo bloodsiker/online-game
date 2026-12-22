@@ -51,6 +51,7 @@ enum ShareItemType: string
     case TREASURE_MAP_FRAGMENT = 'treasure_map_fragment';
     case GIFT = 'gift';
     case GEM = 'gem';
+    case ELEMENT_STONE = 'element_stone';
     case MOUNT = 'mount';
     case RUNE = 'rune';
     case RUNE_KEY = 'rune_key';
@@ -95,6 +96,26 @@ enum ShareItemType: string
             self::CLOAK,
             self::SHOES,
             self::GLOVES,
+        ];
+    }
+
+    /**
+     * Предметы, которые несут сопротивления стихий: 8 частей доспеха и щит. Перчатки и украшения — нет.
+     *
+     * @return list<self>
+     */
+    public static function elementResistTypes(): array
+    {
+        return [
+            self::HELMET,
+            self::SHOULDER,
+            self::FOREARM,
+            self::ARMOR,
+            self::LEGGING,
+            self::CHAIN_ARMOR,
+            self::SHOES,
+            self::CLOAK,
+            self::SHIELD,
         ];
     }
 
@@ -190,6 +211,7 @@ enum ShareItemType: string
             self::EAT => __('Еда'),
             self::GIFT => __('Подарок'),
             self::GEM => __('Камень'),
+            self::ELEMENT_STONE => __('Камень стихии'),
             self::MOUNT => __('Оправа'),
             self::RUNE => __('Руна'),
             self::RUNE_KEY => __('Рунный ключ'),
@@ -232,6 +254,7 @@ enum ShareItemType: string
                 self::TREASURE_MAP,
                 self::TREASURE_MAP_FRAGMENT,
                 self::GEM,
+                self::ELEMENT_STONE,
                 self::MOUNT,
                 self::RUNE,
                 self::RUNE_KEY,

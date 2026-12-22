@@ -7,6 +7,7 @@ use App\Modules\Battle\Application\DTOs\FightHitDTO;
 use App\Modules\Battle\Application\Services\BattleLogTranslator;
 use App\Modules\Battle\Application\Services\BattlePhraseBook;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossPhaseService;
+use App\Modules\Battle\Application\Services\ElementalHitText;
 use App\Modules\Battle\Application\Services\MonsterLootService;
 use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
@@ -101,12 +102,12 @@ readonly class MonsterAttackService
         $player->hp_now = max(0, $player->hp_now - $hit->getDamage());
 
         $msg = $isMagic
-            ? BattleLogTranslator::format('<p>%s использует магическую атаку! <br>Повреждения: <b class="color-magic">%s</b></p>', BattleLogTranslator::contentName($monster), $hit->getDamage())
+            ? BattleLogTranslator::format('<p>%s использует магическую атаку! <br>Повреждения: <b class="color-magic">%s</b></p>', BattleLogTranslator::contentName($monster), $hit->getDamage().ElementalHitText::for($hit))
             : BattleLogTranslator::format(
                 $this->phrases()->monsterHit($monster->attack_style, $hit->isCritical()),
                 BattleLogTranslator::contentName($monster),
                 $hit->getDamage(),
-                $this->armorAbsorbedText($hit).$barrierText,
+                $this->armorAbsorbedText($hit).ElementalHitText::for($hit).$barrierText,
             );
 
         $result->log($msg);
@@ -404,7 +405,7 @@ readonly class MonsterAttackService
                 $this->phrases()->monsterHit($monster->attack_style, $hit->isCritical()),
                 '<b class="color-boss">'.BattleLogTranslator::contentName($monster).'</b>',
                 $hit->getDamage(),
-                $this->armorAbsorbedText($hit).$barrierText.$modifierText,
+                $this->armorAbsorbedText($hit).ElementalHitText::for($hit).$barrierText.$modifierText,
             );
 
         $result->log($msg);
@@ -498,7 +499,7 @@ readonly class MonsterAttackService
                 $skill->skill_name ?? $randomSkill,
                 $hit->getDamage(),
                 $damageMultiplier,
-                $this->armorAbsorbedText($hit).$barrierText,
+                $this->armorAbsorbedText($hit).ElementalHitText::for($hit).$barrierText,
             )
             : BattleLogTranslator::format(
                 '<p><b class="color-boss">%s</b> использует <b class="color-skill">%s %s</b>! <br>Повреждения: <b>%s</b> (x%.1f)%s</p>',
@@ -507,7 +508,7 @@ readonly class MonsterAttackService
                 $skill->skill_name ?? $randomSkill,
                 $hit->getDamage(),
                 $damageMultiplier,
-                $this->armorAbsorbedText($hit).$barrierText,
+                $this->armorAbsorbedText($hit).ElementalHitText::for($hit).$barrierText,
             ));
 
         $result->log($msg);

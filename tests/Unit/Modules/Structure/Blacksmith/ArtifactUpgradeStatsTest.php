@@ -67,7 +67,7 @@ final class ArtifactUpgradeStatsTest extends TestCase
         }
         $source->setRelation('useLimit', null)->setRelation('lockpickConfig', null);
         $item = (new Item)->forceFill(['id' => 10, 'upgrade_lvl' => 11])->setRelation('itemInfo', $source)
-            ->setRelation('gems', new Collection)->setRelation('runes', new Collection);
+            ->setRelation('gems', new Collection)->setRelation('runes', new Collection)->setRelation('elementResists', new Collection);
         $preview = clone $item;
         $preview->upgrade_lvl = 12;
         $collector = new ItemTooltipCollector(new ItemTooltipRenderer);

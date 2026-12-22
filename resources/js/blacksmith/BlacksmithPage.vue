@@ -7,6 +7,7 @@ import GameModal from '../shared/GameModal.vue';
 import SmithUpgrade from './SmithUpgrade.vue';
 import SmithTransfer from './SmithTransfer.vue';
 import SmithSockets from './SmithSockets.vue';
+import SmithElements from './SmithElements.vue';
 import SmithCards from './SmithCards.vue';
 import SmithCraft from './SmithCraft.vue';
 import { money, t } from '../shop/display.js';
@@ -23,7 +24,7 @@ const { page, busy, stale, message, failed, notice, follow, mutate, refresh } = 
     fallback: t('Не удалось обновить кузню.'),
     async result(data) {
         if (animate) await animate(data);
-        if (['upgrade', 'break'].includes(page.value.kind) && data.message && (data.success || page.value.kind === 'break') || ['upgrade-transfer', 'rarity-upgrade', 'gems', 'runes'].includes(page.value.kind) && data.message) {
+        if (['upgrade', 'break'].includes(page.value.kind) && data.message && (data.success || page.value.kind === 'break') || ['upgrade-transfer', 'rarity-upgrade', 'gems', 'runes', 'elements'].includes(page.value.kind) && data.message) {
             showUpgradeResult(data.message);
             data.message = '';
         }
@@ -55,6 +56,7 @@ function navigate(event, url) { if (!working.value) follow(event, url); else eve
         <SmithUpgrade v-if="page.kind === 'upgrade'" :page="page" :blocked="busy || stale" @act="act" @working="working = $event" />
         <SmithTransfer v-else-if="page.kind === 'upgrade-transfer'" :page="page" :blocked="busy || stale" @act="act" />
         <SmithSockets v-else-if="['gems', 'runes'].includes(page.kind)" :key="page.kind" :page="page" :blocked="busy || stale" @act="act" />
+        <SmithElements v-else-if="page.kind === 'elements'" :page="page" :blocked="busy || stale" @act="act" />
         <SmithCraft v-else-if="page.kind === 'kraft'" :page="page" :blocked="busy || stale" @act="act" @follow="navigate" />
         <SmithCards v-else :page="page" :blocked="busy || stale" @act="act" />
     </GameFrame>

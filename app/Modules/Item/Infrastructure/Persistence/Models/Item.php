@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Item\Infrastructure\Persistence\Models;
 
 use App\Modules\HolidayGift\Infrastructure\HolidayGiftClaim;
+use App\Modules\Share\Domain\Enums\Element;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\TreasureHunt\Infrastructure\Persistence\Models\TreasureHunt;
@@ -55,12 +56,15 @@ class Item extends Model
         'count_use' => 0,
         'is_open' => 0,
         'quiver_arrow_count' => 0,
+        'element_value' => 0,
     ];
 
     protected $casts = [
         'expires_at' => 'datetime',
         'quiver_arrow_share_item_id' => 'integer',
         'quiver_arrow_count' => 'integer',
+        'element' => Element::class,
+        'element_value' => 'integer',
     ];
 
     public function getName(): string
@@ -161,6 +165,12 @@ class Item extends Model
     public function itemsInChest(): BelongsToMany
     {
         return $this->belongsToMany(self::class, 'item_in_chest', 'chest_id', 'item_id')->withPivot(['count']);
+    }
+
+    /** Сопротивления стихий части доспеха. */
+    public function elementResists(): HasMany
+    {
+        return $this->hasMany(ItemElementResist::class);
     }
 
     public function gems(): HasMany

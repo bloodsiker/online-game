@@ -531,6 +531,22 @@
                                                                 <td class="brd2-top brd2-bt b">Маг. критический урон</td>
                                                                 <td class="brd2-top brd2-bt b redd" align="right">{{ $stats->getMagicCritDamage() }}</td>
                                                             </tr>
+                                                            @if($stats instanceof \App\Modules\Battle\Domain\Contracts\ElementalCombatant)
+                                                                @if($stats->elementAttack())
+                                                                <tr class="bg_l">
+                                                                    <td class="brd2-top brd2-bt b">{{ __('Стихия атаки') }}</td>
+                                                                    <td class="brd2-top brd2-bt b" align="right" style="color: {{ $stats->elementAttack()->color() }}">{{ $stats->elementAttack()->label() }} {{ $stats->elementPower() }}</td>
+                                                                </tr>
+                                                                @endif
+                                                                @foreach(\App\Modules\Share\Domain\Enums\Element::cases() as $element)
+                                                                    @if($stats->elementResist($element) > 0)
+                                                                    <tr>
+                                                                        <td class="brd2-top brd2-bt b">{{ __('Защита от стихии') }}</td>
+                                                                        <td class="brd2-top brd2-bt b" align="right" style="color: {{ $element->color() }}">{{ $element->label() }} {{ $stats->elementResist($element) }}</td>
+                                                                    </tr>
+                                                                    @endif
+                                                                @endforeach
+                                                            @endif
                                                             </tbody>
                                                         </table>
 

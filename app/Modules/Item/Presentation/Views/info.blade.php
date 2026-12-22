@@ -258,7 +258,7 @@
                                                                             @foreach ($page->stats as $stat)
                                                                                 <tr>
                                                                                     <td class="{{ $light ? 'tbl-sts_bg-light' : '' }} tbl-usi_brd-bottom"><b>{{ $stat['title'] }}</b></td>
-                                                                                    <td class="{{ $light ? 'tbl-sts_bg-light' : '' }} tbl-usi_brd-bottom" align="right" style="padding-right: 3px"><b class="tbl_red">{{ $stat['value'] }}</b></td>
+                                                                                    <td class="{{ $light ? 'tbl-sts_bg-light' : '' }} tbl-usi_brd-bottom" align="right" style="padding-right: 3px"><b class="tbl_red" @isset($stat['color']) style="color: {{ $stat['color'] }}" @endisset>{{ $stat['value'] }}</b></td>
                                                                                 </tr>
                                                                                 @php $light = ! $light; @endphp
                                                                             @endforeach

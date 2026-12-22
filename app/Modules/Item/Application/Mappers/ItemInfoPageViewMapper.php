@@ -18,6 +18,7 @@ use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItemRequirement;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareRecipe;
+use App\Modules\Structure\Blacksmith\Domain\Services\ElementInfusionRules;
 
 class ItemInfoPageViewMapper
 {
@@ -28,7 +29,7 @@ class ItemInfoPageViewMapper
             $name .= ' +'.$item->upgrade_lvl;
         }
 
-        $item->loadMissing(['gems.gemInfo', 'runes.runeInfo']);
+        $item->loadMissing(['gems.gemInfo', 'runes.runeInfo', 'elementResists']);
 
         return $this->build(
             shareItem: $item->itemInfo,
@@ -44,6 +45,7 @@ class ItemInfoPageViewMapper
             upgradeLvl: $item->upgrade_lvl,
             description: $item->getDescription(),
             count: $count,
+            extraStats: $this->elementRows($item),
         );
     }
 
@@ -65,6 +67,46 @@ class ItemInfoPageViewMapper
         );
     }
 
+    /**
+     * Строки стихии экземпляра для страницы предмета: текст без HTML, цвет отдельно (страница экранирует значения).
+     *
+     * @return list<array{title: string, value: string, color: string}>
+     */
+    private function elementRows(Item $item): array
+    {
+        $cap = ElementInfusionRules::capFor($item->itemInfo->type);
+        if ($cap === 0) {
+            return [];
+        }
+        if ($item->itemInfo->type === ShareItemType::WEAPON) {
+            return $item->element === null || (int) $item->element_value <= 0 ? [] : [[
+                'title' => __('Стихия атаки'),
+                'value' => sprintf('%s %d / %d', $item->element->label(), (int) $item->element_value, $cap),
+                'color' => $item->element->color(),
+            ]];
+        }
+
+        return $item->elementResists->where('value', '>', 0)->sortByDesc('value')->map(static fn ($resist): array => [
+            'title' => __('Защита от стихии'),
+            'value' => sprintf('%s %d', $resist->element->label(), (int) $resist->value),
+            'color' => $resist->element->color(),
+        ])->values()->all();
+    }
+
+    /** @return list<array{title: string, value: string, color: string}> */
+    private function stoneElementRows(ShareItem $shareItem): array
+    {
+        if ($shareItem->type !== ShareItemType::ELEMENT_STONE || $shareItem->element === null) {
+            return [];
+        }
+
+        return [[
+            'title' => __('Стихия'),
+            'value' => sprintf('+%d %s', ElementInfusionRules::STEP, $shareItem->element->label()),
+            'color' => $shareItem->element->color(),
+        ]];
+    }
+
     private function build(
         ShareItem $shareItem,
         string $name,
@@ -78,6 +120,7 @@ class ItemInfoPageViewMapper
         ?string $description = null,
         array $socketIndicators = [],
         array $runeIndicators = [],
+        array $extraStats = [],
         int $count = 1,
     ): ItemInfoPageDTO {
         $shareItem->loadMissing('stats', 'effects', 'requirements.skill', 'skill');
@@ -130,7 +173,7 @@ class ItemInfoPageViewMapper
             noWeight: ! $shareItem->is_weight,
             noSell: ! $shareItem->is_sell,
             gateLocations: $this->buildGateLocations((int) $shareItem->id),
-            stats: ItemTooltipStatsBuilder::build($shareItem, $upgradeLvl),
+            stats: [...ItemTooltipStatsBuilder::build($shareItem, $upgradeLvl), ...$this->stoneElementRows($shareItem), ...$extraStats],
             gatheringRequirement: $gatheringRequirement,
             requirements: $requirements,
             handOverUrl: $handOverUrl,

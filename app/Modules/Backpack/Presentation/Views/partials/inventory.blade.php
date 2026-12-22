@@ -12,7 +12,7 @@
         'recipes' => ['title' => __('Рецепты'), 'types' => ['recipe']],
         'books' => ['title' => __('Книги заклинаний'), 'types' => ['book']],
         'chests' => ['title' => __('Шкатулки'), 'types' => ['chest', 'lockpick']],
-        'gems' => ['title' => __('Камни'), 'types' => ['gem', 'mount']],
+        'gems' => ['title' => __('Камни'), 'types' => ['gem', 'element_stone', 'mount']],
         'runes' => ['title' => __('Руны'), 'types' => ['rune', 'rune_key']],
         'trade_goods' => ['title' => __('Торговые товары'), 'types' => ['trade_goods']],
     ];

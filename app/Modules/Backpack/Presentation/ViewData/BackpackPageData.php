@@ -167,7 +167,7 @@ final class BackpackPageData
             'recipes' => ['Рецепты', ['recipe']],
             'books' => ['Книги заклинаний', ['book', 'boss_manual']],
             'chests' => ['Шкатулки', ['chest', 'holiday_gift', 'lockpick']],
-            'gems' => ['Камни', ['gem', 'mount']],
+            'gems' => ['Камни', ['gem', 'element_stone', 'mount']],
             'runes' => ['Руны', ['rune', 'rune_key']],
             'trade_goods' => ['Торговые товары', ['trade_goods']],
         ];

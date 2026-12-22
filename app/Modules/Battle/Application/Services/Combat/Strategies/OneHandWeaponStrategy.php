@@ -34,7 +34,7 @@ class OneHandWeaponStrategy implements AttackStrategyInterface
             ? $this->player->getLeftHandMaxDmg()
             : $this->player->getRightHandMaxDmg();
 
-        $roll = fn () => $this->hitCalc->hit($this->player, $this->monster, $min, $max, $this->weaponSkillLevel);
+        $roll = fn () => $this->hitCalc->hit($this->player, $this->monster, $min, $max, $this->weaponSkillLevel, handSide: $itemInfoLeft ? 'left' : 'right');
         $hit = $roll()->setReroll($roll);
 
         return [

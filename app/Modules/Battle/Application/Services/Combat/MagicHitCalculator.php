@@ -66,6 +66,7 @@ readonly class MagicHitCalculator
         $resist = max(0, $defender->getMagicResistance());
         $critCut = self::MAGIC_CRIT_RESIST_MAX_CUT * $resist / ($resist + $critSoftcap);
         $magicCritChance = PlayerStatFormulas::effectiveMagicCriticalChance($attacker->getMagicCriticalChance()) * (1 - $critCut);
+        $baseRawDamage = $rawDamage;
         $isCrit = $magicCritChance > 0
             && random_int(1, 10000) <= (int) round($magicCritChance * 100);
         if ($isCrit) {
@@ -79,6 +80,9 @@ readonly class MagicHitCalculator
         }
 
         $final = max(1, (int) round($rawDamage * $damageMultiplier));
+        // Стихия оружия мага усиливает и заклинание (от урона без крита); её режет только сопротивление цели этой стихии.
+        $elementBase = $isCrit ? max(1, (int) round($baseRawDamage * $damageMultiplier)) : $final;
+        $final += HitCalculator::elementalBonus($attacker, $defender, $elementBase, $dto);
 
         return $dto->setDamage($final);
     }

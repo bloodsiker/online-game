@@ -53,4 +53,10 @@ interface BlacksmithReadRepository
 
     /** @return Collection<int, mixed> */
     public function getRuneKeys(User $user): Collection;
+
+    /** Не надетые оружие, части доспеха и щиты, в которые можно вплавить стихию. */
+    public function getElementItems(User $user): Collection;
+
+    /** Камни стихий в рюкзаке. */
+    public function getElementStones(User $user): Collection;
 }

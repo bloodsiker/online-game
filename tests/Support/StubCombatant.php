@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Modules\Battle\Domain\Contracts\ElementalCombatant;
 use App\Modules\Battle\Domain\Contracts\FightHitInterface;
 use App\Modules\Battle\Domain\Enums\CombatClass;
+use App\Modules\Share\Domain\Enums\Element;
 
-final class StubCombatant implements FightHitInterface
+final class StubCombatant implements ElementalCombatant, FightHitInterface
 {
     public function __construct(
         private int $level = 12,
@@ -17,7 +19,26 @@ final class StubCombatant implements FightHitInterface
         private int $magicCriticalChance = 0,
         private int $critDamage = 175,
         private int $magicCritDamage = 175,
+        private ?Element $element = null,
+        private int $elementPower = 0,
+        /** @var array<string, int> */
+        private array $elementResists = [],
     ) {}
+
+    public function elementAttack(): ?Element
+    {
+        return $this->element;
+    }
+
+    public function elementPower(): int
+    {
+        return $this->element === null ? 0 : $this->elementPower;
+    }
+
+    public function elementResist(Element $element): int
+    {
+        return (int) ($this->elementResists[$element->value] ?? 0);
+    }
 
     public function getCritical(): int
     {

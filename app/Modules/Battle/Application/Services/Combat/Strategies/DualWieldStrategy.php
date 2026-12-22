@@ -31,6 +31,7 @@ class DualWieldStrategy implements AttackStrategyInterface
             $this->player->getLeftHandMinDmg(),
             $this->player->getLeftHandMaxDmg(),
             $this->leftWeaponSkillLevel,
+            handSide: 'left',
         );
         $leftHit = $leftRoll()->setReroll($leftRoll);
         $hits[] = $leftHit
@@ -46,6 +47,7 @@ class DualWieldStrategy implements AttackStrategyInterface
             $this->player->getRightHandMinDmg(),
             $this->player->getRightHandMaxDmg(),
             $this->rightWeaponSkillLevel,
+            handSide: 'right',
         );
         $rightHit = $rightRoll()->setReroll($rightRoll);
         $hits[] = $rightHit

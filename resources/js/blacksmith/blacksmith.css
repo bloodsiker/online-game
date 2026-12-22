@@ -5,6 +5,7 @@
 @import './rarity-upgrade.css';
 @import './gems.css';
 @import './runes.css';
+@import './elements.css';
 
 html,body { margin:0; min-height:100%; font:11px Tahoma,Arial,sans-serif; }
 .blacksmith-page .game-page-frame-content { padding:8px 10px; text-align:center; }
@@ -39,7 +40,7 @@ html,body { margin:0; min-height:100%; font:11px Tahoma,Arial,sans-serif; }
 .blacksmith-page .gp-frame-br { background-position:100% 100%; }
 .blacksmith-page .gp-frame-bg { background-image:url('/img/bg/common-bg.png'); padding:10px; }
 
-.blacksmith--upgrade,.blacksmith--upgrade-transfer,.blacksmith--gems,.blacksmith--runes { color:#955c4a; }
+.blacksmith--upgrade,.blacksmith--upgrade-transfer,.blacksmith--gems,.blacksmith--runes,.blacksmith--elements { color:#955c4a; }
 .blacksmith-page .game-panel-title { font-weight:bold; }
 .blacksmith-page .craft-hint-frame { table-layout:fixed; border-spacing:0; }
 .blacksmith-page .game-page-tabs > tbody > tr > td:has(> a) > a { padding-left:6px; padding-right:6px; }

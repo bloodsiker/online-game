@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Monster\Domain\DTO;
 
+use App\Modules\Battle\Domain\Contracts\ElementalCombatant;
 use App\Modules\Battle\Domain\Contracts\FightHitInterface;
 use App\Modules\Battle\Domain\Enums\CombatClass;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
+use App\Modules\Share\Domain\Enums\Element;
 
 /**
  * Обёртка над видовым Monster + активные дебаффы конкретного MonsterOnLocation.
@@ -17,7 +19,7 @@ use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
  * Затрагивает только защитные статы (armor/dodge) — см. спеку, стартовый набор
  * заклинаний ограничен дебаффом брони/уворота.
  */
-final readonly class MonsterCombatant implements FightHitInterface
+final readonly class MonsterCombatant implements ElementalCombatant, FightHitInterface
 {
     /** @param  array<string, float>  $statModifierTotals  Суммарные флэт-дебаффы по стате, напр. ['armor' => -15.0] */
     public function __construct(
@@ -58,6 +60,21 @@ final readonly class MonsterCombatant implements FightHitInterface
     public function getMagicCritDamage(): int
     {
         return $this->monster->getMagicCritDamage();
+    }
+
+    public function elementAttack(): ?Element
+    {
+        return $this->monster->elementAttack();
+    }
+
+    public function elementPower(): int
+    {
+        return $this->monster->elementPower();
+    }
+
+    public function elementResist(Element $element): int
+    {
+        return $this->monster->elementResist($element);
     }
 
     public function getLevel(): int

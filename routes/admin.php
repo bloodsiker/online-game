@@ -175,6 +175,7 @@ Route::post('/item/{item}/buff', [ItemController::class, 'addBuff'])->name('item
 Route::get('/item/{item}/buff/{buff}/delete', [ItemController::class, 'deleteBuff'])->name('item.buff.delete');
 Route::post('/item/{item}/use-limit', [ItemController::class, 'updateUseLimit'])->name('item.use_limit.update');
 Route::post('/item/{item}/effect-group', [ItemController::class, 'updateEffectGroup'])->name('item.effect_group.update');
+Route::post('/item/{item}/element', [ItemController::class, 'updateElement'])->name('item.element.update');
 Route::post('/item/{item}/debuff', [ItemController::class, 'addDebuff'])->name('item.debuff.add');
 Route::get('/item/{item}/debuff/{debuff}/delete', [ItemController::class, 'deleteDebuff'])->name('item.debuff.delete');
 Route::post('/item/{item}/requirement', [ItemController::class, 'addRequirement'])->name('item.requirement.add');

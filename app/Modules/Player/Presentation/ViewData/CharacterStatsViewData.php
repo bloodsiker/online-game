@@ -7,6 +7,7 @@ namespace App\Modules\Player\Presentation\ViewData;
 use App\Modules\Battle\Application\Services\Combat\HitCalculator;
 use App\Modules\Player\Application\DTOs\CharacterDTO;
 use App\Modules\Player\Domain\DTO\StatSheet;
+use App\Modules\Share\Domain\Enums\Element;
 
 final class CharacterStatsViewData
 {
@@ -41,6 +42,7 @@ final class CharacterStatsViewData
         ) * 100);
 
         return [
+            'elements' => self::elements($stats),
             'allocation' => ['free' => $character->freeStats, 'bases' => $bases, 'full' => $full],
             'class' => $class,
             'hp' => [
@@ -78,6 +80,35 @@ final class CharacterStatsViewData
                 'magic_critical' => self::withEffects($stats, 'magic_critical', $stats->getMagicCriticalChance(), suffix: '%'),
             ],
         ];
+    }
+
+    /**
+     * Стихии персонажа для блока «Стихии»: атака по каждой руке с оружием и сопротивления по каждой стихии.
+     * Меняются только сменой экипировки, поэтому рисуются сервером и не обновляются скриптом.
+     *
+     * @return array{attack: list<array{label: string, value: int, color: string, hand: string}>, resists: list<array{label: string, value: int, color: string}>}
+     */
+    private static function elements(StatSheet $stats): array
+    {
+        $hands = ['left' => __('левая рука'), 'right' => __('правая рука')];
+        $attack = [];
+        foreach ($stats->elementByHand as $side => $hand) {
+            $attack[] = [
+                'label' => $hand['element']->label(),
+                'value' => (int) $hand['power'],
+                'color' => $hand['element']->color(),
+                'hand' => count($stats->elementByHand) > 1 ? $hands[$side] ?? '' : '',
+            ];
+        }
+
+        $resists = [];
+        foreach (Element::cases() as $element) {
+            if (($value = $stats->elementResist($element)) > 0) {
+                $resists[] = ['label' => $element->label(), 'value' => $value, 'color' => $element->color()];
+            }
+        }
+
+        return ['attack' => $attack, 'resists' => $resists];
     }
 
     private static function withEffects(StatSheet $stats, string $key, int $number, string $suffix = '', ?array $annotation = null): array

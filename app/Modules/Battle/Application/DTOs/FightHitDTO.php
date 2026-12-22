@@ -6,6 +6,7 @@ namespace App\Modules\Battle\Application\DTOs;
 
 use App\Modules\Effect\Infrastructure\Persistence\Models\Effect;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
+use App\Modules\Share\Domain\Enums\Element;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Skill\Infrastructure\Persistence\Models\Skill;
 use Illuminate\Support\Collection;
@@ -27,6 +28,11 @@ final class FightHitDTO
 
     /** Сколько урона погасила броня цели (для строки лога); 0 — броня ничего не сняла */
     protected int $armorAbsorbed = 0;
+
+    /** Надбавка стихии атакующего, уже включённая в damage (для строки лога); 0 — надбавки нет */
+    protected int $elementalDamage = 0;
+
+    protected ?Element $element = null;
 
     protected bool $dodge = false;
 
@@ -104,6 +110,30 @@ final class FightHitDTO
     public function setArmorAbsorbed(int $armorAbsorbed): self
     {
         $this->armorAbsorbed = $armorAbsorbed;
+
+        return $this;
+    }
+
+    public function getElementalDamage(): int
+    {
+        return $this->elementalDamage;
+    }
+
+    public function setElementalDamage(int $elementalDamage): self
+    {
+        $this->elementalDamage = $elementalDamage;
+
+        return $this;
+    }
+
+    public function getElement(): ?Element
+    {
+        return $this->element;
+    }
+
+    public function setElement(?Element $element): self
+    {
+        $this->element = $element;
 
         return $this;
     }

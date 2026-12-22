@@ -15,6 +15,7 @@
         ['key' => 'rarity-upgrade', 'label' => 'Апгрейд', 'route' => route('blacksmith.rarity_upgrade', ['id' => $blacksmith->id]), 'width' => 70],
         ['key' => 'gems',    'label' => 'Камни',           'route' => route('blacksmith.gems',  ['id' => $blacksmith->id]), 'width' => 65],
         ['key' => 'runes',   'label' => 'Руны',            'route' => route('blacksmith.runes', ['id' => $blacksmith->id]), 'width' => 55],
+        ['key' => 'elements', 'label' => 'Стихии',         'route' => route('blacksmith.elements', ['id' => $blacksmith->id]), 'width' => 60],
     ];
 @endphp
 

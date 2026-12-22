@@ -35,7 +35,7 @@ class ItemTooltipBatchLoadingTest extends TestCase
         $sixItemQueries = $this->collectTooltipsFor([1, 2, 3, 4, 5, 6]);
 
         $this->assertSame($singleItemQueries, $sixItemQueries);
-        $this->assertLessThanOrEqual(7, $sixItemQueries);
+        $this->assertLessThanOrEqual(8, $sixItemQueries);
     }
 
     public function test_tooltip_contains_remaining_item_uses(): void
@@ -229,6 +229,13 @@ class ItemTooltipBatchLoadingTest extends TestCase
             $table->unsignedBigInteger('item_id');
             $table->unsignedInteger('socket_index');
             $table->unsignedBigInteger('share_item_id');
+            $table->timestamps();
+        });
+        Schema::create('item_element_resists', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('item_id');
+            $table->string('element', 16);
+            $table->unsignedSmallInteger('value')->default(0);
             $table->timestamps();
         });
         Schema::create('item_runes', function (Blueprint $table): void {

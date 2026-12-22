@@ -19,7 +19,7 @@ final class BlacksmithPagePresenter
         $kind = str_replace('blacksmith::', '', $view);
         $section = $data['craftSection'] ?? 'craft';
         $tabs = [];
-        foreach (['kraft' => ['Крафтить', 'blacksmith'], 'break' => ['Разбить предмет', 'blacksmith.break'], 'upgrade' => ['Заточка', 'blacksmith.upgrade'], 'upgrade-transfer' => ['Перенос', 'blacksmith.upgrade_transfer'], 'rarity-upgrade' => ['Апгрейд', 'blacksmith.rarity_upgrade'], 'gems' => ['Камни', 'blacksmith.gems'], 'runes' => ['Руны', 'blacksmith.runes']] as $key => [$label, $route]) {
+        foreach (['kraft' => ['Крафтить', 'blacksmith'], 'break' => ['Разбить предмет', 'blacksmith.break'], 'upgrade' => ['Заточка', 'blacksmith.upgrade'], 'upgrade-transfer' => ['Перенос', 'blacksmith.upgrade_transfer'], 'rarity-upgrade' => ['Апгрейд', 'blacksmith.rarity_upgrade'], 'gems' => ['Камни', 'blacksmith.gems'], 'runes' => ['Руны', 'blacksmith.runes'], 'elements' => ['Стихии', 'blacksmith.elements']] as $key => [$label, $route]) {
             $tabs[] = ['key' => $key, 'label' => __($label), 'url' => route($route, ['id' => $structure->id])];
         }
         $page = [
@@ -32,14 +32,14 @@ final class BlacksmithPagePresenter
             'maxSockets' => GemService::MAX_SOCKETS,
             'maxRuneSlots' => max(config('game.runes.slots', [0])),
         ];
-        foreach (['break.perform', 'upgrade.process', 'upgrade_transfer.process', 'rarity_upgrade.process', 'artifact_upgrade', 'gems.insert', 'gems.remove', 'gems.open_socket', 'runes.imbue', 'runes.remove', 'runes.reroll', 'runes.open_slot'] as $action) {
+        foreach (['break.perform', 'upgrade.process', 'upgrade_transfer.process', 'rarity_upgrade.process', 'artifact_upgrade', 'gems.insert', 'gems.remove', 'gems.open_socket', 'runes.imbue', 'runes.remove', 'runes.reroll', 'runes.open_slot', 'elements.infuse', 'elements.reset'] as $action) {
             $page['actions'][$action] = route('blacksmith.'.$action, ['id' => $structure->id]);
         }
         $page['craftUrl'] = route('blacksmith.kraft', ['id' => '__item__']);
         $page['assemblyUrl'] = route('blacksmith.assemble', ['id' => $structure->id, 'assembly' => '__item__']);
         $page['infoUrl'] = route('items.info', ['id' => '__item__']);
         $page['shareInfoUrl'] = route('items.info.share', ['id' => '__item__']);
-        foreach (['items', 'recipes', 'assemblies', 'baseScrolls', 'bonusScrolls', 'sourceItems', 'targetItems', 'transgressors', 'gems', 'mounts', 'runes', 'runeKeys', 'tooltips', 'hpMp', 'maxUpgradeLevel'] as $key) {
+        foreach (['items', 'recipes', 'assemblies', 'baseScrolls', 'bonusScrolls', 'sourceItems', 'targetItems', 'transgressors', 'gems', 'mounts', 'runes', 'runeKeys', 'stones', 'tooltips', 'hpMp', 'maxUpgradeLevel'] as $key) {
             if (isset($data[$key])) {
                 $page[$key] = $data[$key];
             }

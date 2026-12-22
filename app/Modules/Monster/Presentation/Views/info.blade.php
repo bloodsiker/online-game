@@ -257,6 +257,20 @@
                                                     <td class="brd2-top brd2-bt b">Магическое сопротивление</td>
                                                     <td class="brd2-top brd2-bt b redd" align="right">{{ $page->monster->getMagicResistance() }}</td>
                                                 </tr>
+                                                @if($page->monster->elementAttack())
+                                                <tr class="{{ $row++ % 2 === 0 ? 'bg_l' : '' }}">
+                                                    <td class="brd2-top brd2-bt b">{{ __('Стихия атаки') }}</td>
+                                                    <td class="brd2-top brd2-bt b" align="right" style="color: {{ $page->monster->elementAttack()->color() }}">{{ $page->monster->elementAttack()->label() }} {{ $page->monster->elementPower() }}</td>
+                                                </tr>
+                                                @endif
+                                                @foreach(\App\Modules\Share\Domain\Enums\Element::cases() as $element)
+                                                    @if($page->monster->elementResist($element) > 0)
+                                                    <tr class="{{ $row++ % 2 === 0 ? 'bg_l' : '' }}">
+                                                        <td class="brd2-top brd2-bt b">{{ __('Защита от стихии') }}</td>
+                                                        <td class="brd2-top brd2-bt b" align="right" style="color: {{ $element->color() }}">{{ $element->label() }} {{ $page->monster->elementResist($element) }}</td>
+                                                    </tr>
+                                                    @endif
+                                                @endforeach
                                                 @if($page->monster->dodge)
                                                 <tr class="{{ $row++ % 2 === 0 ? 'bg_l' : '' }}">
                                                     <td class="brd2-top brd2-bt b">Уворот</td>

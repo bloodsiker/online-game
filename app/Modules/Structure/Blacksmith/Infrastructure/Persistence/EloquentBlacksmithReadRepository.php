@@ -209,4 +209,31 @@ class EloquentBlacksmithReadRepository implements BlacksmithReadRepository
             ->where('share_items.type', ShareItemType::RUNE_KEY->value)
             ->get();
     }
+
+    public function getElementItems(User $user): Collection
+    {
+        return Backpack::select('backpacks.*')
+            ->with(['item', 'item.elementResists'])
+            ->join('items', 'backpacks.item_id', '=', 'items.id')
+            ->join('share_items', 'items.share_item_id', '=', 'share_items.id')
+            ->where('backpacks.user_id', $user->id)
+            ->where('backpacks.equipped', 0)
+            ->whereIn('share_items.type', [
+                ShareItemType::WEAPON->value,
+                ...ShareItemType::values(ShareItemType::elementResistTypes()),
+            ])
+            ->get();
+    }
+
+    public function getElementStones(User $user): Collection
+    {
+        return Backpack::select('backpacks.*')
+            ->with(['item'])
+            ->join('items', 'backpacks.item_id', '=', 'items.id')
+            ->join('share_items', 'items.share_item_id', '=', 'share_items.id')
+            ->where('backpacks.user_id', $user->id)
+            ->where('backpacks.equipped', 0)
+            ->where('share_items.type', ShareItemType::ELEMENT_STONE->value)
+            ->get();
+    }
 }

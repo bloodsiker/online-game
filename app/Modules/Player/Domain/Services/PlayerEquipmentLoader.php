@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Player\Domain\Services;
 
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
+use App\Modules\Item\Infrastructure\Persistence\Models\ItemElementResist;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemGem;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemRune;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
@@ -60,6 +61,10 @@ final class PlayerEquipmentLoader
             ->orderBy('slot_index')
             ->get();
 
+        $itemElementResists = ItemElementResist::query()
+            ->whereIn('item_id', $itemIds->all())
+            ->get();
+
         $shareItemIds = $items->pluck('share_item_id')
             ->merge($itemGems->pluck('share_item_id'))
             ->merge($itemRunes->pluck('share_item_id'))
@@ -91,6 +96,10 @@ final class PlayerEquipmentLoader
                 'runes',
                 new EloquentCollection($itemRunes->where('item_id', $item->id)->values()->all()),
             );
+            $item->setRelation(
+                'elementResists',
+                new EloquentCollection($itemElementResists->where('item_id', $item->id)->values()->all()),
+            );
         }
 
         foreach (PlayerEquipment::ITEM_SLOT_RELATIONS as $relation => $column) {
@@ -115,7 +124,8 @@ final class PlayerEquipmentLoader
 
             if (! $item->relationLoaded('itemInfo')
                 || ! $item->relationLoaded('gems')
-                || ! $item->relationLoaded('runes')) {
+                || ! $item->relationLoaded('runes')
+                || ! $item->relationLoaded('elementResists')) {
                 return false;
             }
 
