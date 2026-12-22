@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Structure;
 
+use App\Modules\Auth\Presentation\Http\Middleware\EnsureSingleLoginSession;
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\BackpackService;
+use App\Modules\Chat\Presentation\Http\Middleware\ClearChatAfkOnActivity;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Domain\Services\ItemRequirementService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
@@ -19,6 +21,7 @@ use App\Modules\ItemAssembly\Infrastructure\Persistence\Models\ItemAssembly;
 use App\Modules\ItemAssembly\Presentation\Http\Admin\ItemAssemblyController;
 use App\Modules\Structure\Blacksmith\Application\UseCases\GetKraftPage;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
+use App\Modules\User\Presentation\Http\Middleware\ApplyGameLocale;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -312,7 +315,37 @@ final class ItemAssemblyTest extends TestCase
         $this->assertStringContainsString('assembly-item-select', $html);
         $index = $controller->index(Request::create('/admin/item-assemblies'))->render();
         $this->assertStringContainsString('name="type"', $index);
+        $this->assertStringContainsString(route('admin.item_assemblies.destroy', $assembly), $index);
+        $this->assertStringContainsString('name="_method" value="DELETE"', $index);
         $this->assertStringContainsString('Сборка', $index);
+    }
+
+    public function test_admin_can_delete_a_cube_assembly_and_return_to_the_filtered_list(): void
+    {
+        $this->withMiddleware()->withoutMiddleware([
+            EnsureSingleLoginSession::class,
+            ClearChatAfkOnActivity::class,
+            ApplyGameLocale::class,
+        ]);
+        $assembly = $this->createAssembly(['type' => 'combo_cube']);
+        $other = $this->createAssembly(['type' => 'combo_cube']);
+        $filters = ['type' => 'combo_cube', 'q' => 'Сборка'];
+        $url = route('admin.item_assemblies.destroy', ['assembly' => $assembly] + $filters);
+
+        auth()->user()->forceFill(['email_verified_at' => now()]);
+        $this->delete($url)->assertRedirect('/');
+        $this->assertDatabaseHas('item_assemblies', ['id' => $assembly->id]);
+
+        auth()->user()->forceFill(['is_admin' => true]);
+        $this->post($url, ['_method' => 'DELETE'])
+            ->assertRedirect(route('admin.item_assemblies.index', $filters))
+            ->assertSessionHas('success', 'Сборка удалена.');
+
+        $this->assertDatabaseMissing('item_assemblies', ['id' => $assembly->id]);
+        $this->assertDatabaseMissing('item_assembly_components', ['item_assembly_id' => $assembly->id]);
+        $this->assertDatabaseMissing('item_assembly_rewards', ['item_assembly_id' => $assembly->id]);
+        $this->assertDatabaseHas('item_assemblies', ['id' => $other->id]);
+        $this->assertDatabaseHas('share_items', ['id' => 201]);
     }
 
     public function test_fixed_result_can_be_used_for_non_artifact_assemblies(): void

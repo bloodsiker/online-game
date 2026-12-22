@@ -13,7 +13,18 @@
     <div class="table-responsive"><table class="table table-bordered table-hover">
         <thead><tr><th>ID</th><th>Название</th><th>Тип</th><th>Результат</th><th>Компонентов</th><th>Наград</th><th>Активна</th><th></th></tr></thead>
         <tbody>@forelse($assemblies as $assembly)
-            <tr><td>{{ $assembly->id }}</td><td>{{ $assembly->name }}</td><td>{{ $assembly->type->label() }}</td><td>{{ $assembly->result_mode->label() }}</td><td>{{ $assembly->components_count }}</td><td>{{ $assembly->rewards_count }}</td><td>{{ $assembly->is_active ? 'Да' : 'Нет' }}</td><td><a class="btn btn-sm btn-primary" href="{{ route('admin.item_assemblies.edit', $assembly) }}">Редактировать</a></td></tr>
+            <tr><td>{{ $assembly->id }}</td><td>{{ $assembly->name }}</td><td>{{ $assembly->type->label() }}</td><td>{{ $assembly->result_mode->label() }}</td><td>{{ $assembly->components_count }}</td><td>{{ $assembly->rewards_count }}</td><td>{{ $assembly->is_active ? 'Да' : 'Нет' }}</td>
+                <td class="text-nowrap">
+                    <a class="btn btn-sm btn-primary" href="{{ route('admin.item_assemblies.edit', $assembly) }}">Редактировать</a>
+                    <form class="d-inline" method="post"
+                          action="{{ route('admin.item_assemblies.destroy', ['assembly' => $assembly] + request()->only('type', 'q')) }}"
+                          onsubmit="return confirm('Удалить эту сборку?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                    </form>
+                </td>
+            </tr>
         @empty<tr><td colspan="8" class="text-center">Сборок пока нет.</td></tr>@endforelse</tbody>
     </table></div>
     {{ $assemblies->links('admin.pagination') }}

@@ -151,6 +151,7 @@ Route::get('/item-assemblies/create', [ItemAssemblyController::class, 'create'])
 Route::post('/item-assemblies', [ItemAssemblyController::class, 'store'])->name('item_assemblies.store');
 Route::get('/item-assemblies/{assembly}/edit', [ItemAssemblyController::class, 'edit'])->name('item_assemblies.edit');
 Route::post('/item-assemblies/{assembly}', [ItemAssemblyController::class, 'update'])->name('item_assemblies.update');
+Route::delete('/item-assemblies/{assembly}', [ItemAssemblyController::class, 'destroy'])->name('item_assemblies.destroy');
 Route::get('/item/create', [ItemController::class, 'create'])->name('item.create');
 Route::post('/item/create', [ItemController::class, 'store'])->name('item.store');
 Route::get('/item/{item}/drop', [ItemController::class, 'drop'])->name('item.drop');
