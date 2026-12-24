@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Event\Domain\Services;
 
+use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
+use App\Modules\Battle\Domain\Enums\BattleStatus;
 use App\Modules\Event\Domain\Enums\WorldEventObjectiveType;
 use App\Modules\Event\Domain\Events\WorldEventStarted;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEvent;
@@ -16,6 +18,7 @@ use App\Modules\Item\Infrastructure\Persistence\Models\ItemOnLocation;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Share\Domain\Enums\ShareItemType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +34,7 @@ final class WorldEventLifecycleService
             ->where('status', WorldEventRun::STATUS_COMPLETED)
             ->pluck('id')
             ->each(fn (int $runId) => $this->cleanupTargets($runId));
+        $this->removeLeftoverMonsters();
 
         WorldEventRun::query()
             ->where('status', WorldEventRun::STATUS_ACTIVE)
@@ -346,9 +350,40 @@ final class WorldEventLifecycleService
     private function cleanupTargets(int $runId): void
     {
         $this->deleteGroundItems($runId);
-        MonsterOnLocation::query()
+        $this->withoutMonstersInFight(MonsterOnLocation::query()
             ->where('world_event_run_id', $runId)
-            ->where('active', 1)
+            ->where('active', 1))
             ->update(['active' => 0]);
+    }
+
+    /** Монстры закончившихся событий, которые при завершении были в бою: снимаются, когда бой закончился. */
+    private function removeLeftoverMonsters(): void
+    {
+        $this->withoutMonstersInFight(MonsterOnLocation::query()
+            ->where('active', 1)
+            ->whereIn('world_event_run_id', WorldEventRun::query()
+                ->select('id')
+                ->where('status', '!=', WorldEventRun::STATUS_ACTIVE)))
+            ->update(['active' => 0]);
+    }
+
+    /**
+     * Монстра, с которым идёт бой с живым игроком, не снимаем: иначе бой остаётся открытым,
+     * а удар по снятому монстру отвечает «Этот противник уже побеждён» и игрок застревает.
+     * Убийство после конца события в прогресс не идёт (WorldEventProgressService проверяет статус).
+     */
+    private function withoutMonstersInFight(Builder $query): Builder
+    {
+        return $query->whereNotExists(fn ($fight) => $fight->selectRaw('1')
+            ->from('battle_details as monster_detail')
+            ->join('battles', 'battles.id', '=', 'monster_detail.battle_id')
+            ->whereColumn('monster_detail.location_monster_id', 'monster_on_locations.id')
+            ->where('battles.status', BattleStatus::ACTIVE->value)
+            ->where('monster_detail.status', BattleDetailStatus::LIFE->value)
+            ->whereExists(fn ($player) => $player->selectRaw('1')
+                ->from('battle_details as player_detail')
+                ->whereColumn('player_detail.battle_id', 'battles.id')
+                ->whereNotNull('player_detail.user_id')
+                ->where('player_detail.status', BattleDetailStatus::LIFE->value)));
     }
 }

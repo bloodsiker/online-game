@@ -313,6 +313,29 @@ final class WorldEventServiceTest extends TestCase
         $this->assertDatabaseHas('map_influences', ['user_id' => 1, 'map_id' => 1, 'influence' => 3]);
     }
 
+    public function test_expired_event_keeps_monster_in_fight_until_the_fight_ends(): void
+    {
+        Carbon::setTestNow('2026-09-20 12:00:00');
+        $service = app(WorldEventLifecycleService::class);
+        $run = $service->start(2, now());
+        [$fighting, $idle] = MonsterOnLocation::query()->where('world_event_run_id', $run->id)->orderBy('id')->get()->all();
+        $battleId = DB::table('battles')->insertGetId(['location_id' => $fighting->location_id, 'status' => 1]);
+        DB::table('battle_details')->insert([
+            ['battle_id' => $battleId, 'user_id' => 1, 'location_monster_id' => null, 'status' => 1],
+            ['battle_id' => $battleId, 'user_id' => null, 'location_monster_id' => $fighting->id, 'status' => 1],
+        ]);
+
+        $service->finish($run->id, WorldEventRun::STATUS_EXPIRED, now());
+
+        $this->assertTrue((bool) $fighting->fresh()->active, 'монстр в бою не снимается посреди боя');
+        $this->assertFalse((bool) $idle->fresh()->active);
+
+        DB::table('battles')->where('id', $battleId)->update(['status' => 0]);
+        $service->tick(now()->addMinute());
+
+        $this->assertFalse((bool) $fighting->fresh()->active, 'после боя монстр закончившегося события снимается');
+    }
+
     public function test_stage_spawns_and_accepts_multiple_collection_targets(): void
     {
         Carbon::setTestNow('2026-09-20 12:00:00');
@@ -670,6 +693,8 @@ final class WorldEventServiceTest extends TestCase
             $table->unsignedInteger('socket_count')->default(0);
             $table->unsignedInteger('rune_slot_count')->default(0);
             $table->unsignedInteger('quiver_arrow_count')->default(0);
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->integer('additional_attack')->default(0);
             $table->unsignedInteger('count_use')->default(0);
             $table->boolean('is_open')->default(false);
@@ -811,6 +836,21 @@ final class WorldEventServiceTest extends TestCase
             $table->boolean('is_drop_money')->default(false);
             $table->unsignedInteger('current_phase')->default(1);
             $table->unsignedInteger('aggression')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('battles', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('location_id');
+            $table->unsignedTinyInteger('status');
+            $table->unsignedInteger('rounds')->default(0);
+            $table->timestamps();
+        });
+        Schema::create('battle_details', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('battle_id');
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->unsignedBigInteger('location_monster_id')->nullable();
+            $table->unsignedTinyInteger('status')->default(1);
             $table->timestamps();
         });
     }

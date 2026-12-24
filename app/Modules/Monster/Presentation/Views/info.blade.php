@@ -208,6 +208,80 @@
                                 </table>
                                 @endif
 
+                                @php
+                                    // Шкала полосок стихий: 300 — разница, после которой надбавка не растёт (ElementalDamage).
+                                    $elementScale = 300;
+                                    $attackElement = $page->monster->elementAttack();
+                                    $resistElements = collect(\App\Modules\Share\Domain\Enums\Element::cases())
+                                        ->map(fn ($element) => ['element' => $element, 'value' => $page->monster->elementResist($element)])
+                                        ->filter(fn (array $row) => $row['value'] > 0)
+                                        ->values();
+                                    $elementBlocks = [
+                                        ['title' => __('Владение стихией'), 'rows' => $attackElement ? [['element' => $attackElement, 'value' => $page->monster->elementPower()]] : []],
+                                        ['title' => __('Защита от стихий'), 'rows' => $resistElements->all()],
+                                    ];
+                                @endphp
+                                @if($attackElement || $resistElements->isNotEmpty())
+                                <table width="490" border="0" cellspacing="0" cellpadding="0" class="mrg-top" style="height:1px;">
+                                    <tbody>
+                                    <tr>
+                                        @foreach($elementBlocks as $block)
+                                        <td width="50%" valign="top" style="height:100%;">
+                                            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="height:100%;">
+                                                <tbody>
+                                                <tr height="22">
+                                                    <td width="20" align="right" valign="bottom"><img src="{{ asset('img/bg/info/tbl-shp_sml-corner-top-left.gif') }}" width="20" height="22" alt></td>
+                                                    <td class="tbl-shp_sml-top" valign="top" align="center">
+                                                        <table border="0" cellspacing="0" cellpadding="0"><tbody><tr height="22">
+                                                            <td><img src="{{ asset('img/bg/info/tbl-usi_label-left.gif') }}" width="27" height="22" alt></td>
+                                                            <td class="tbl-usi_label-center" style="white-space:nowrap;">{{ $block['title'] }}</td>
+                                                            <td><img src="{{ asset('img/bg/info/tbl-usi_label-right.gif') }}" width="27" height="22" alt></td>
+                                                        </tr></tbody></table>
+                                                    </td>
+                                                    <td width="20" align="left" valign="bottom"><img src="{{ asset('img/bg/info/tbl-shp_sml-corner-top-right.gif') }}" width="20" height="22" alt></td>
+                                                </tr>
+                                                <tr>
+                                                    <td class="tbl-usi_left">&nbsp;</td>
+                                                    <td class="tbl-usi_bg" valign="top" style="padding:6px 4px;">
+                                                        @forelse($block['rows'] as $row)
+                                                            @php $percent = min(100, round($row['value'] / $elementScale * 100)); @endphp
+                                                            <div class="monster-element" title="{{ $row['element']->label() }}: {{ $row['value'] }}">
+                                                                <div class="monster-element__head b">
+                                                                    <span style="color: {{ $row['element']->color() }}">{{ $row['element']->label() }}</span>
+                                                                    <span style="color: {{ $row['element']->color() }}">{{ $row['value'] }}</span>
+                                                                </div>
+                                                                <div class="monster-element__bar" role="meter" aria-label="{{ $row['element']->label() }}" aria-valuemin="0" aria-valuemax="{{ $elementScale }}" aria-valuenow="{{ $row['value'] }}">
+                                                                    <div class="monster-element__fill" style="width: {{ $percent }}%; background-color: {{ $row['element']->color() }};"></div>
+                                                                </div>
+                                                            </div>
+                                                        @empty
+                                                            <div class="monster-element__none">{{ __('Нет') }}</div>
+                                                        @endforelse
+                                                    </td>
+                                                    <td class="tbl-usi_right">&nbsp;</td>
+                                                </tr>
+                                                <tr height="18">
+                                                    <td width="20" align="right" valign="top"><img src="{{ asset('img/bg/info/tbl-shp_sml-corner-bottom-left.gif') }}" width="20" height="18" alt></td>
+                                                    <td class="tbl-shp_sml-bottom" valign="top" align="center">&nbsp;</td>
+                                                    <td width="20" align="left" valign="top"><img src="{{ asset('img/bg/info/tbl-shp_sml-corner-bottom-right.gif') }}" width="20" height="18" alt></td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                        @endforeach
+                                    </tr>
+                                    </tbody>
+                                </table>
+                                <style>
+                                    .monster-element { margin: 2px 0 6px; }
+                                    .monster-element:last-child { margin-bottom: 0; }
+                                    .monster-element__head { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+                                    .monster-element__bar { height: 5px; border: 1px solid #b9a27a; border-radius: 3px; background: #efe6d2; overflow: hidden; }
+                                    .monster-element__fill { height: 100%; border-radius: 2px; }
+                                    .monster-element__none { color: #8a7a5c; text-align: center; padding: 2px 0; }
+                                </style>
+                                @endif
+
                                 <table width="490" border="0" cellspacing="0" cellpadding="0" class="mrg-top">
                                     <tbody>
                                     <tr height="22">
@@ -257,20 +331,6 @@
                                                     <td class="brd2-top brd2-bt b">Магическое сопротивление</td>
                                                     <td class="brd2-top brd2-bt b redd" align="right">{{ $page->monster->getMagicResistance() }}</td>
                                                 </tr>
-                                                @if($page->monster->elementAttack())
-                                                <tr class="{{ $row++ % 2 === 0 ? 'bg_l' : '' }}">
-                                                    <td class="brd2-top brd2-bt b">{{ __('Стихия атаки') }}</td>
-                                                    <td class="brd2-top brd2-bt b" align="right" style="color: {{ $page->monster->elementAttack()->color() }}">{{ $page->monster->elementAttack()->label() }} {{ $page->monster->elementPower() }}</td>
-                                                </tr>
-                                                @endif
-                                                @foreach(\App\Modules\Share\Domain\Enums\Element::cases() as $element)
-                                                    @if($page->monster->elementResist($element) > 0)
-                                                    <tr class="{{ $row++ % 2 === 0 ? 'bg_l' : '' }}">
-                                                        <td class="brd2-top brd2-bt b">{{ __('Защита от стихии') }}</td>
-                                                        <td class="brd2-top brd2-bt b" align="right" style="color: {{ $element->color() }}">{{ $element->label() }} {{ $page->monster->elementResist($element) }}</td>
-                                                    </tr>
-                                                    @endif
-                                                @endforeach
                                                 @if($page->monster->dodge)
                                                 <tr class="{{ $row++ % 2 === 0 ? 'bg_l' : '' }}">
                                                     <td class="brd2-top brd2-bt b">Уворот</td>
