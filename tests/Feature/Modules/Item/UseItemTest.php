@@ -896,6 +896,7 @@ class UseItemTest extends TestCase
         });
 
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->boolean('is_weight')->default(true);
             $table->id();
             $table->boolean('is_use')->default(false);
@@ -917,6 +918,8 @@ class UseItemTest extends TestCase
         });
 
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->integer('upgrade_lvl')->default(0);

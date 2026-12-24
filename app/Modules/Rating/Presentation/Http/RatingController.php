@@ -51,8 +51,8 @@ class RatingController
     public function search(Request $request): JsonResponse
     {
         $result = $this->searchRating->execute(
-            (string) $request->get('nick', ''),
-            (string) $request->get('type', 'level'),
+            (string) $request->input('nick', ''),
+            (string) $request->input('type', 'level'),
         );
 
         if (! $result->ok) {

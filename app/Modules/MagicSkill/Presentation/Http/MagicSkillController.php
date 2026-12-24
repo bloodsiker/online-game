@@ -34,7 +34,7 @@ class MagicSkillController extends Controller
     {
         $page = $this->getMagicSkillPage->execute(
             Auth::user(),
-            (string) $request->get('group', 'magic_skill'),
+            (string) $request->input('group', 'magic_skill'),
         );
 
         return view('magic-skill::index', [

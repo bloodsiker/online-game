@@ -50,6 +50,7 @@ final class ItemAssemblyTest extends TestCase
             $table->unsignedBigInteger('location_id');
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->json('name');
             $table->string('type');

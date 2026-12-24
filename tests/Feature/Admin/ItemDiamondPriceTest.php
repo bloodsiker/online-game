@@ -21,6 +21,7 @@ final class ItemDiamondPriceTest extends TestCase
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->integer('price')->default(0);
         });

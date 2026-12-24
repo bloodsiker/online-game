@@ -11,10 +11,13 @@ use App\Modules\Forum\Presentation\Services\ForumSitemap;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\CreatesSitemapContentTables;
 use Tests\TestCase;
 
 final class ForumSitemapTest extends TestCase
 {
+    use CreatesSitemapContentTables;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,9 +30,7 @@ final class ForumSitemapTest extends TestCase
             $table->id();
             $table->timestamp('last_online_at')->nullable();
         });
-        Schema::create('players', function (Blueprint $table): void {
-            $table->id();
-        });
+        $this->createSitemapContentTables();
         (require database_path('migrations/2026_09_10_000005_create_library_tables.php'))->up();
         Schema::table('library_categories', function (Blueprint $table): void {
             $table->string('content_type')->default('articles');

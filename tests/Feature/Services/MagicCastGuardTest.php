@@ -22,6 +22,15 @@ class MagicCastGuardTest extends TestCase
         config()->set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
 
+        // Безмолвие и ослепление проверяются по активным эффектам (PlayerRestrictionService).
+        Schema::create('player_active_effects', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('player_id');
+            $table->string('type')->nullable();
+            $table->decimal('current_value', 10, 2)->default(0);
+            $table->timestamp('expires_at')->nullable();
+            $table->timestamps();
+        });
         Schema::create('players', function (Blueprint $table): void {
             $table->id();
             $table->integer('mp_now')->default(10);

@@ -74,6 +74,9 @@ trait CreatesBattleFixture
             $table->integer('damage');
         });
         Schema::create('monsters', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_power')->default(0);
+            $table->json('element_resists')->nullable();
             $table->id();
             $table->string('name');
             $table->integer('hp')->default(20);

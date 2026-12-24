@@ -40,6 +40,7 @@ class BagRuneTest extends TestCase
             $table->timestamps();
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->json('name');
             $table->string('type');
@@ -60,6 +61,8 @@ class BagRuneTest extends TestCase
             $table->integer('value');
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->integer('rune_slot_count')->default(0);

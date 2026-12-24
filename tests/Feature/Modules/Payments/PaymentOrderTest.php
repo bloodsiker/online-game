@@ -262,7 +262,11 @@ final class PaymentOrderTest extends TestCase
     {
         $order = $this->createOrder();
         $this->loginAs(1)->get(route('payments.orders.show', $order->public_id))->assertOk()->assertSee($order->public_id);
-        $this->get(route('premium.topup'))->assertOk()->assertSee('top-up-form')->assertSee('Мои ордера')
+        // Форму пополнения и список ордеров рисует Vue (TopupCalculator) из payload.
+        $this->get(route('premium.topup'))->assertOk()
+            ->assertViewHas('payload', fn (array $payload): bool => $payload['action'] === route('payments.orders.store')
+                && count($payload['orders']['rows']) === 1
+                && $payload['orders']['rows'][0]['url'] === route('payments.orders.show', $order->public_id))
             ->assertSee('PaymentUser1')->assertDontSee('Aizen')
             ->assertSee(route('info.user', ['id' => 1]))
             ->assertSee('img/icon/users-arrow.gif')->assertSee('main/images/player_info.gif');
@@ -430,8 +434,11 @@ final class PaymentOrderTest extends TestCase
         $this->enableHeleket();
         $order = $this->createOrder();
         $this->assertSame('heleket', $order->provider);
+        // Страница ордера на Vue: способы оплаты приходят в payload (в HTML они экранированы JSON-ом).
         $this->loginAs(1)->get(route('payments.orders.show', $order->public_id))->assertOk()
-            ->assertSee('21 021.00 UAH')->assertSee(__('payments.pay_card'))->assertSee(__('payments.pay_crypto'));
+            ->assertSee('21 021.00 UAH')
+            ->assertViewHas('payload', fn (array $payload): bool => in_array(__('payments.pay_card'), array_column($payload['providers'], 'label'), true)
+                && count(array_filter(array_column($payload['providers'], 'label'), fn (string $label): bool => str_starts_with($label, __('payments.pay_crypto')))) === 1);
 
         $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id), ['method' => 'monobank'])->assertRedirect('https://pay.mbnk.test/mono-inv-1');
         $this->assertSame('monobank', $order->fresh()->provider);
@@ -439,7 +446,7 @@ final class PaymentOrderTest extends TestCase
         $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id), ['method' => 'heleket'])->assertSessionHasErrors('order');
         $this->assertSame('monobank', $order->fresh()->provider);
         $this->loginAs(1)->get(route('payments.orders.show', $order->public_id))->assertOk()
-            ->assertSee(__('payments.pay_card'))->assertDontSee(__('payments.pay_crypto'));
+            ->assertViewHas('payload', fn (array $payload): bool => array_column($payload['providers'], 'label') === [__('payments.pay_card')]);
     }
 
     public function test_monobank_success_webhook_credits_once_and_rejects_forgery(): void

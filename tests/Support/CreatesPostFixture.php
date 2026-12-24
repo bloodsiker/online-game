@@ -20,6 +20,7 @@ trait CreatesPostFixture
             $table->timestamps();
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->json('name');
             $table->string('type')->default('resource');
@@ -28,6 +29,8 @@ trait CreatesPostFixture
             $table->timestamps();
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->unsignedInteger('quiver_arrow_count')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');

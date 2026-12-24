@@ -50,6 +50,14 @@ class PlayerHeartbeatTest extends TestCase
         config()->set('game.player_heartbeat_seconds', 10);
         DB::purge('sqlite');
         (require database_path('migrations/2026_09_09_000001_create_player_artifacts_table.php'))->up();
+        (require database_path('migrations/2026_10_15_000001_add_prison_structure_and_detentions.php'))->up();
+        (require database_path('migrations/2026_10_16_000001_create_player_trade_sessions_table.php'))->up();
+        Schema::create('user_game_settings', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+            $table->json('settings');
+            $table->timestamps();
+        });
         Schema::create('player_souvenirs', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('player_id');
@@ -130,7 +138,7 @@ class PlayerHeartbeatTest extends TestCase
             'current_value' => 7,
         ]);
 
-        $response = $this->actingAs($user->fresh())->postJson(route('player.heartbeat'));
+        $response = $this->signIn($user->fresh())->postJson(route('player.heartbeat'));
 
         $response->assertOk()
             ->assertJsonPath('hp.current', 93)
@@ -408,7 +416,7 @@ class PlayerHeartbeatTest extends TestCase
         $user->save();
         $this->withoutVite();
 
-        $response = $this->actingAs($user)->get(route('game'));
+        $response = $this->signIn($user)->get(route('game'));
 
         $response->assertOk()
             ->assertSee('window.Echo.private(playerStateChannelName)', false)
@@ -518,7 +526,7 @@ class PlayerHeartbeatTest extends TestCase
         config()->set('broadcasting.connections.reverb.app_id', 'test-app');
         require base_path('routes/channels.php');
 
-        $this->actingAs($user)
+        $this->signIn($user)
             ->postJson('/broadcasting/auth', [
                 'socket_id' => '123.456',
                 'channel_name' => 'private-player.77',
@@ -624,7 +632,7 @@ class PlayerHeartbeatTest extends TestCase
             $mock->shouldReceive('handlePlayerDeath')->once()->andReturnNull();
         });
 
-        $response = $this->actingAs($user->fresh())->postJson(route('player.heartbeat'));
+        $response = $this->signIn($user->fresh())->postJson(route('player.heartbeat'));
 
         $response->assertOk()
             ->assertJsonPath('dead', true)
@@ -665,7 +673,22 @@ class PlayerHeartbeatTest extends TestCase
         Schema::connection('sqlite')->create('locations', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('map_id')->nullable();
+            $table->unsignedBigInteger('dungeon_id')->nullable();
             $table->string('name');
+            $table->timestamps();
+        });
+        Schema::connection('sqlite')->create('monster_on_locations', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('monster_id')->default(0);
+            $table->unsignedBigInteger('location_id')->nullable();
+            $table->unsignedBigInteger('dungeon_session_id')->nullable();
+            $table->unsignedBigInteger('clan_boss_stage_state_id')->nullable();
+            $table->unsignedBigInteger('world_event_run_id')->nullable();
+            $table->unsignedBigInteger('appearance_run_id')->nullable();
+            $table->integer('hp_now')->default(0);
+            $table->integer('hp_max')->default(0);
+            $table->boolean('active')->default(true);
+            $table->timestamp('last_regen_at')->nullable();
             $table->timestamps();
         });
         Schema::connection('sqlite')->create('users', function (Blueprint $table): void {
@@ -813,5 +836,13 @@ class PlayerHeartbeatTest extends TestCase
             $table->float('tick_remainder')->default(0);
             $table->timestamps();
         });
+    }
+
+    /** Вход с токеном единой сессии: без него EnsureSingleLoginSession разлогинивает игрока. */
+    private function signIn(User $user): static
+    {
+        $user->forceFill(['active_login_token' => 'test-login', 'email_verified_at' => $user->email_verified_at ?? now()]);
+
+        return $this->actingAs($user)->withSession([ActivateLoginSession::SESSION_KEY => 'test-login']);
     }
 }

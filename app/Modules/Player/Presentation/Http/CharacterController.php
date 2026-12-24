@@ -37,7 +37,7 @@ class CharacterController extends Controller
     {
         $player = Auth::user()->player;
         $character = $this->getCharacter->execute($player);
-        $group = $request->get('group', 'character');
+        $group = $request->input('group', 'character');
 
         return view('player::index', compact('character', 'group'));
     }

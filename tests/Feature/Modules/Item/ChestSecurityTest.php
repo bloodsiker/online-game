@@ -7,6 +7,7 @@ namespace Tests\Feature\Modules\Item;
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Item\Application\Mappers\PickupItemsPageViewMapper;
+use App\Modules\Item\Domain\Exceptions\ChestUnavailableException;
 use App\Modules\Item\Domain\Services\InstantItemRewardService;
 use App\Modules\Item\Domain\Services\ItemActionLogger;
 use App\Modules\Item\Domain\Services\ItemRequirementService;
@@ -89,7 +90,7 @@ class ChestSecurityTest extends TestCase
         try {
             $this->service()->openChestOrFail($this->user(1), 999);
             $this->fail('Expected the chest to be unavailable.');
-        } catch (\App\Modules\Item\Domain\Exceptions\ChestUnavailableException $unavailable) {
+        } catch (ChestUnavailableException $unavailable) {
             $this->assertSame(__('Сундука здесь уже нет — кто-то успел открыть его раньше вас.'), $unavailable->getMessage());
         }
     }
@@ -338,6 +339,7 @@ class ChestSecurityTest extends TestCase
     private function createTables(): void
     {
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
             $table->string('type');
@@ -393,6 +395,8 @@ class ChestSecurityTest extends TestCase
             $table->integer('count')->default(1);
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->integer('upgrade_lvl')->default(0);

@@ -127,14 +127,7 @@ final class GameSettingsTest extends TestCase
 
     public function test_sidebar_is_rendered_on_the_selected_side_only_once(): void
     {
-        $source = file_get_contents(app_path('Modules/Interface/Presentation/Views/index.blade.php'));
-        $leftStart = strpos($source, "@if((\$gameSettings['show_map'] ?? true) && (\$gameSettings['map_side'] ?? 'right') === 'left')");
-        $gameStart = strpos($source, '<td id="game-panel"');
-        $rightStart = strpos($source, '{{-- Optional sidebar map --}}');
-        $rightEnd = strpos($source, '{{-- End sidebar map --}}', $rightStart);
-        $this->assertLessThan($gameStart, $leftStart);
-        $this->assertLessThan($rightStart, $gameStart);
-        $template = substr($source, $leftStart, $gameStart - $leftStart).'<td id="game-panel"></td>'.substr($source, $rightStart, $rightEnd - $rightStart);
+        $template = $this->sidebarLayoutTemplate();
         foreach (['left', 'right'] as $side) {
             $html = Blade::render($template, ['gameSettings' => ['show_map' => true, 'map_side' => $side]]);
             $this->assertSame(1, substr_count($html, 'id="map-frame"'));
@@ -146,16 +139,36 @@ final class GameSettingsTest extends TestCase
 
     public function test_disabled_map_is_not_rendered_including_its_sidebar_and_toggle(): void
     {
-        $source = file_get_contents(app_path('Modules/Interface/Presentation/Views/index.blade.php'));
-        $start = strpos($source, '{{-- Optional sidebar map --}}');
-        $end = strpos($source, '{{-- End sidebar map --}}', $start);
-        $template = substr($source, $start, $end - $start);
+        $template = $this->sidebarLayoutTemplate();
         $hidden = Blade::render($template, ['gameSettings' => ['show_map' => false]]);
         $visible = Blade::render($template, ['gameSettings' => ['show_map' => true]]);
         foreach (['id="map-frame"', 'id="td-map"', 'map-toggle-btn'] as $element) {
             $this->assertStringNotContainsString($element, $hidden);
             $this->assertStringContainsString($element, $visible);
         }
+    }
+
+    /**
+     * Кусок главного шаблона: боковая карта слева (до игровой панели) и справа (после неё),
+     * сама панель заменена пустым блоком. Карта — партиал interface::partials.sidebar-map.
+     */
+    private function sidebarLayoutTemplate(): string
+    {
+        $source = file_get_contents(app_path('Modules/Interface/Presentation/Views/index.blade.php'));
+        $condition = "@if((\$gameSettings['show_map'] ?? true) && (\$gameSettings['map_side'] ?? 'right') ";
+        $leftStart = strpos($source, $condition."=== 'left')");
+        $gameStart = strpos($source, '<div class="game-panel" id="game-panel">');
+        $rightStart = strpos($source, $condition."!== 'left')");
+        $this->assertNotFalse($leftStart);
+        $this->assertNotFalse($gameStart);
+        $this->assertNotFalse($rightStart);
+        $this->assertLessThan($gameStart, $leftStart);
+        $this->assertLessThan($rightStart, $gameStart);
+        $rightEnd = strpos($source, '@endif', $rightStart) + strlen('@endif');
+
+        return substr($source, $leftStart, $gameStart - $leftStart)
+            .'<div id="game-panel"></div>'
+            .substr($source, $rightStart, $rightEnd - $rightStart);
     }
 
     public function test_hotbar_and_tooltip_settings_save_and_survive_partial_updates(): void

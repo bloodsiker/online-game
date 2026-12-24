@@ -32,6 +32,7 @@ class BulkLettersBatchLoadingTest extends TestCase
         });
         DB::table('users')->insert(['id' => 10]);
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
             $table->timestamps();

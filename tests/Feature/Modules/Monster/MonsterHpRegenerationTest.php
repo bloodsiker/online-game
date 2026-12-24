@@ -23,6 +23,9 @@ class MonsterHpRegenerationTest extends TestCase
         DB::purge('sqlite');
 
         Schema::create('monsters', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_power')->default(0);
+            $table->json('element_resists')->nullable();
             $table->id();
             $table->json('name')->nullable();
             $table->integer('lvl')->default(1);
@@ -44,6 +47,7 @@ class MonsterHpRegenerationTest extends TestCase
             $table->integer('hp_now');
             $table->integer('hp_max');
             $table->timestamp('last_regen_at')->nullable();
+            $table->boolean('active')->default(true);
             $table->unsignedBigInteger('clan_boss_stage_state_id')->nullable();
             $table->boolean('is_drop_money')->default(false);
             $table->timestamps();

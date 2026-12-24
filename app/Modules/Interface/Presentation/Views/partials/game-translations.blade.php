@@ -1,7 +1,10 @@
-@php($gameClientTranslations = array_filter(app('translator')->getLoader()->load(app()->getLocale(), '*', '*'), static fn (string $key): bool => !str_contains($key, '<'), ARRAY_FILTER_USE_KEY))
+@php($gameTranslations = app(\App\Modules\Interface\Presentation\Services\GameClientTranslations::class))
+@php($gameTranslationsLocale = in_array(app()->getLocale(), \App\Modules\Interface\Presentation\Services\GameClientTranslations::LOCALES, true) ? app()->getLocale() : 'ru')
 @include('auth::session-guard')
+{{-- Словарь — отдельный кэшируемый файл (раньше ~84 КБ встраивались в каждую страницу). Скрипт синхронный: словарь готов до кода ниже. --}}
+<script src="{{ route('game.translations', ['locale' => $gameTranslationsLocale, 'v' => $gameTranslations->version($gameTranslationsLocale)]) }}"></script>
 <script>
-    window.gameTranslations = @json($gameClientTranslations, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+    window.gameTranslations = window.gameTranslations || {};
     window.gameTranslate = function (key, parameters) {
         let text = Object.prototype.hasOwnProperty.call(window.gameTranslations, key)
             ? window.gameTranslations[key] : key;

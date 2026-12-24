@@ -34,6 +34,8 @@ final class UserProfileTest extends TestCase
             $table->timestamp('email_verified_at')->nullable();
         });
         (require database_path('migrations/2026_10_10_000000_create_user_profiles_table.php'))->up();
+        (require database_path('migrations/2026_10_14_000000_add_avatar_to_user_profiles_table.php'))->up();
+        (require database_path('migrations/2026_12_19_100000_add_notes_to_user_profiles_table.php'))->up();
         DB::table('users')->insert([
             ['id' => 1, 'active_login_token' => 'profile-login-token', 'email_verified_at' => now()],
             ['id' => 2, 'active_login_token' => 'profile-other-token', 'email_verified_at' => now()],

@@ -69,6 +69,9 @@ final class MonsterNpcTranslationsTest extends TestCase
     public function test_search_matches_both_locales_and_does_not_bypass_other_filters(): void
     {
         Schema::create('monsters', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_power')->default(0);
+            $table->json('element_resists')->nullable();
             $table->id();
             $table->json('name');
             $table->json('description')->nullable();
@@ -134,7 +137,7 @@ final class MonsterNpcTranslationsTest extends TestCase
             $npc->setRelation($relation, new Collection);
         }
         $data = ['monster' => $monster, 'npc' => $npc, 'errors' => new ViewErrorBag, 'movementMap' => null, 'movementLocations' => collect()];
-        foreach (['allMonsters', 'availableEffects', 'mechanicTypes', 'statTypes', 'effectTypes'] as $key) {
+        foreach (['allMonsters', 'availableEffects', 'mechanicTypes', 'statTypes', 'effectTypes', 'bossAbilities'] as $key) {
             $data[$key] = collect();
         }
         foreach (['monster', 'npc'] as $type) {

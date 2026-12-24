@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Presentation\Http\Requests;
 
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class RegisterRequest extends FormRequest
@@ -23,7 +23,7 @@ class RegisterRequest extends FormRequest
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'race' => ['required', 'exists:races,id'],
             'sex' => ['required', 'in:male,female'],
-            'avatar' => Schema::hasTable('race_avatars')
+            'avatar' => app(SchemaTables::class)->has('race_avatars')
                 ? [
                     'required',
                     'integer',

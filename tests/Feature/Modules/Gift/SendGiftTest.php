@@ -187,6 +187,7 @@ final class SendGiftTest extends TestCase
             $table->timestamps();
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('type');
             $table->text('name');
@@ -197,6 +198,8 @@ final class SendGiftTest extends TestCase
             $table->timestamps();
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->integer('upgrade_lvl')->default(0);

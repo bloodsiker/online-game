@@ -18,6 +18,8 @@ trait CreatesCatalogFixture
 
         Schema::create('users', fn (Blueprint $table) => $table->id());
         (require database_path('migrations/2024_09_03_081326_create_maps_table.php'))->up();
+        // Карта показывается игрокам только с is_listed (миграция 2026_12_20_120000_add_is_listed_to_maps).
+        Schema::table('maps', fn (Blueprint $table) => $table->boolean('is_listed')->default(true));
         Schema::create('locations', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('map_id')->nullable()->constrained();

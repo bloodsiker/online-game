@@ -70,12 +70,15 @@ final class LocationItemInteractionTypeTest extends TestCase
     private function createTables(): void
     {
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
             $table->string('type');
             $table->timestamps();
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->unsignedInteger('quiver_arrow_count')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');

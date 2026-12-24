@@ -29,6 +29,8 @@ final class AuctionNewOrderPageTest extends TestCase
             $table->integer('count');
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
         });
@@ -39,6 +41,7 @@ final class AuctionNewOrderPageTest extends TestCase
         });
         Schema::create('locations', fn (Blueprint $table) => $table->id());
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->boolean('is_weight')->default(true);
             $table->id();
             $table->json('name');

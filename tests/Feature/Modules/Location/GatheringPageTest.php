@@ -59,13 +59,14 @@ class GatheringPageTest extends TestCase
         $this->assertSame('/gathering/complete', parse_url(route('gathering.complete'), PHP_URL_PATH));
     }
 
-    public function test_gathering_write_routes_do_not_require_csrf_token(): void
+    public function test_gathering_write_routes_are_protected_by_csrf_token(): void
     {
+        // С рефакторинга 3ddc8db9 сбор шлёт CSRF-токен, исключения из проверки убраны.
         foreach (['gathering.start', 'gathering.complete', 'gathering.cancel'] as $routeName) {
             $route = app('router')->getRoutes()->getByName($routeName);
 
             $this->assertNotNull($route);
-            $this->assertContains(ValidateCsrfToken::class, $route->excludedMiddleware());
+            $this->assertNotContains(ValidateCsrfToken::class, $route->excludedMiddleware());
         }
     }
 

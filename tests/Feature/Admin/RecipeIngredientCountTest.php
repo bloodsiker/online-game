@@ -24,6 +24,7 @@ class RecipeIngredientCountTest extends TestCase
         DB::purge('sqlite');
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->json('name');
         });

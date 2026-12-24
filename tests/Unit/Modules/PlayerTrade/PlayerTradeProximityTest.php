@@ -328,6 +328,7 @@ final class PlayerTradeProximityTest extends TestCase
     private function seedInventory(): void
     {
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->text('name');
             $table->string('rarity')->default('common');
@@ -336,6 +337,8 @@ final class PlayerTradeProximityTest extends TestCase
             $table->boolean('is_stackable')->default(true);
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->unsignedInteger('socket_count')->default(0);

@@ -24,6 +24,7 @@ class BackpackItemTooltipStrategy implements ItemTooltipStrategyInterface
             'item.itemInfo.effects',
             'item.itemInfo.useLimit',
             'item.itemInfo.requirements.skill',
+            'item.itemInfo.lockpickConfig',
             'item.treasureHunt.targetMap',
             'item.gems.gemInfo',
             'item.runes.runeInfo',

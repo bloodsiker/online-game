@@ -16,6 +16,7 @@ use App\Modules\Post\Application\UseCases\GetMailbox;
 use App\Modules\Premium\Application\Services\PremiumBonusService;
 use App\Modules\Race\Infrastructure\Persistence\Models\Race;
 use App\Modules\Race\Infrastructure\Persistence\Models\RaceAvatar;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\Prison\Application\Services\DetentionService;
 use App\Modules\User\Application\Services\GameSettingsService;
@@ -24,7 +25,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class InterfaceController extends Controller
@@ -225,7 +225,7 @@ class InterfaceController extends Controller
 
         $races = Race::query()->select(['id', 'name'])->orderBy('name')->get();
 
-        $myAvatars = Schema::hasTable('race_avatars') && $user->player !== null
+        $myAvatars = app(SchemaTables::class)->has('race_avatars') && $user->player !== null
             ? RaceAvatar::query()
                 ->where('race_id', $user->player->race_id)
                 ->where('sex', (string) $user->profile?->sex)

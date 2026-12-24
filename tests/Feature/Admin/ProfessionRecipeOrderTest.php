@@ -24,6 +24,7 @@ class ProfessionRecipeOrderTest extends TestCase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
         Schema::create('skills', fn (Blueprint $table) => $table->id());
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->unsignedBigInteger('skill_id')->nullable();
             $table->string('name');

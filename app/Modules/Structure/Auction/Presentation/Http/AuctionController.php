@@ -148,7 +148,7 @@ class AuctionController extends Controller
 
         $selectedItem = null;
         if ($request->filled('iid')) {
-            $selectedItem = Backpack::where('item_id', (int) $request->get('iid'))
+            $selectedItem = Backpack::where('item_id', (int) $request->input('iid'))
                 ->where('user_id', $user->id)
                 ->with('item')
                 ->first();
@@ -258,7 +258,7 @@ class AuctionController extends Controller
 
         $selectedItem = null;
         if ($request->filled('siid')) {
-            $selectedItem = ShareItem::where('id', (int) $request->get('siid'))
+            $selectedItem = ShareItem::where('id', (int) $request->input('siid'))
                 ->where('is_auction_sellable', 1)
                 ->first();
         }

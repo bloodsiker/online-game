@@ -661,13 +661,25 @@ class GatheringService
 
     private function professionStates(Player $player): array
     {
-        return Skill::query()
+        $skills = Skill::query()
             ->where('type', 'peaceful')
             ->whereIn('name->ru', self::PROFESSION_NAMES)
             ->get()
             ->sortBy(fn (Skill $skill): int => array_search($skill->getTranslation('name', 'ru'), self::PROFESSION_NAMES, true))
-            ->values()
-            ->map(fn (Skill $skill): array => $this->professionState($this->ensureProfession($player, $skill)))
+            ->values();
+        // Состояние опрашивается часто: профессии игрока одним запросом, а не по 3 запроса на каждую.
+        $playerSkills = PlayerSkill::query()
+            ->where('player_id', $player->id)
+            ->whereIn('skill_id', $skills->modelKeys())
+            ->get()
+            ->keyBy('skill_id');
+
+        return $skills
+            ->map(function (Skill $skill) use ($player, $playerSkills): array {
+                $playerSkill = $playerSkills->get($skill->id) ?? $this->ensureProfession($player, $skill);
+
+                return $this->professionState($playerSkill->setRelation('skill', $skill));
+            })
             ->all();
     }
 

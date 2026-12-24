@@ -29,6 +29,7 @@ final class HomepageRankingsTest extends TestCase
             $table->integer('exp');
         });
         Schema::create('clans', function (Blueprint $table): void {
+            $table->unsignedSmallInteger('warehouse_level')->default(1);
             $table->id();
             $table->string('name');
             $table->string('icon')->nullable();

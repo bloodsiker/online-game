@@ -347,6 +347,7 @@ class ClanInviteTest extends TestCase
             $t->unsignedInteger('lvl')->default(1);
         });
         Schema::create('clans', function (Blueprint $t): void {
+            $t->unsignedSmallInteger('warehouse_level')->default(1);
             $t->increments('id');
             $t->string('name')->unique();
             $t->string('icon')->nullable();

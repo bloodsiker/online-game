@@ -66,6 +66,8 @@ class SkillEffectImageUploadTest extends TestCase
             $table->unsignedBigInteger('effect_id');
             $table->integer('chance')->default(100);
             $table->unsignedInteger('duration_seconds')->default(0);
+            $table->decimal('power_percent', 5, 2)->nullable();
+            $table->string('power_basis', 16)->nullable();
             $table->timestamps();
         });
 

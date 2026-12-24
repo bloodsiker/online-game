@@ -27,11 +27,17 @@ class BarterShopConfigurationTest extends TestCase
             $table->id();
             $table->string('type')->default('shop');
             $table->string('name');
+            $table->text('description')->nullable();
+            $table->boolean('is_active')->default(true);
             $table->unsignedBigInteger('location_id')->nullable();
             $table->unsignedBigInteger('npc_id')->nullable();
+            $table->unsignedBigInteger('reputation_id')->nullable();
+            $table->unsignedBigInteger('dungeon_id')->nullable();
+            $table->unsignedBigInteger('warehouse_network_id')->nullable();
             $table->timestamps();
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
             $table->timestamps();
@@ -116,8 +122,9 @@ class BarterShopConfigurationTest extends TestCase
             'type' => 'barter_shop',
         ])->assertRedirect();
 
+        // Названия строений хранятся с переводами (JSON).
         $this->assertDatabaseHas('structures', [
-            'name' => 'Лавка редкостей',
+            'name' => json_encode(['ru' => 'Лавка редкостей'], JSON_UNESCAPED_UNICODE),
             'type' => 'barter_shop',
         ]);
     }
@@ -125,11 +132,11 @@ class BarterShopConfigurationTest extends TestCase
     public function test_admin_can_create_and_attach_a_shop_category(): void
     {
         $this->post(route('admin.structure.info.category', 1), [
-            'category_name' => 'Редкие ресурсы',
+            'name' => 'Редкие ресурсы', // форма категории шлёт name (+ translations.uk.name)
         ])->assertRedirect();
 
         $categoryId = DB::table('share_structure_categories')
-            ->where('name', 'Редкие ресурсы')
+            ->whereIn('name', ['Редкие ресурсы', json_encode(['ru' => 'Редкие ресурсы'], JSON_UNESCAPED_UNICODE)])
             ->value('id');
 
         $this->assertNotNull($categoryId);

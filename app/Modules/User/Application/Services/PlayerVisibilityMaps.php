@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\User\Application\Services;
 
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
-use Illuminate\Support\Facades\Schema;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use Illuminate\Support\Facades\View;
 
 /**
@@ -17,7 +17,7 @@ final class PlayerVisibilityMaps
     /** @return array<int, string> id карты => название */
     public function options(): array
     {
-        if (! Schema::hasTable('maps')) {
+        if (! app(SchemaTables::class)->has('maps')) {
             return [];
         }
 

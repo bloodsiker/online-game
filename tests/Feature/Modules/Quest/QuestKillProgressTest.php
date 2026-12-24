@@ -410,10 +410,14 @@ class QuestKillProgressTest extends TestCase
             $t->timestamps();
         });
         Schema::create('monsters', function (Blueprint $t): void {
+            $t->string('element', 16)->nullable();
+            $t->unsignedSmallInteger('element_power')->default(0);
+            $t->json('element_resists')->nullable();
             $t->increments('id');
             $t->string('name')->nullable();
         });
         Schema::create('share_items', function (Blueprint $t): void {
+            $t->string('element', 16)->nullable();
             $t->increments('id');
             $t->string('name');
             $t->string('type');
@@ -444,6 +448,7 @@ class QuestKillProgressTest extends TestCase
             $t->unsignedInteger('clan_id')->nullable();
         });
         Schema::create('clans', function (Blueprint $t): void {
+            $t->unsignedSmallInteger('warehouse_level')->default(1);
             $t->increments('id');
             $t->string('name');
             $t->unsignedInteger('owner_id');

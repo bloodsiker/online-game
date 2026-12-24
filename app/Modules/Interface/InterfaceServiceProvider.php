@@ -11,6 +11,8 @@ use App\Modules\Interface\Application\Listeners\UpdatePlayerPresenceFromSocket;
 use App\Modules\Interface\Domain\Contracts\InterfaceReadRepository;
 use App\Modules\Interface\Domain\Events\OnlinePlayerStatusChanged;
 use App\Modules\Interface\Infrastructure\Persistence\EloquentInterfaceReadRepository;
+use App\Modules\Interface\Presentation\Http\GameTranslationsController;
+use App\Modules\Interface\Presentation\Services\GameClientTranslations;
 use App\Modules\Player\Domain\Events\PlayerInjured;
 use App\Modules\Player\Domain\Events\PlayerLeveledUp;
 use App\Modules\User\Domain\Events\UserLocationChanged;
@@ -25,6 +27,7 @@ class InterfaceServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(InterfaceReadRepository::class, EloquentInterfaceReadRepository::class);
+        $this->app->singleton(GameClientTranslations::class);
     }
 
     public function boot(): void
@@ -49,5 +52,10 @@ class InterfaceServiceProvider extends ServiceProvider
 
         Route::middleware(['web'])
             ->group(__DIR__.'/Presentation/Http/Route/web.php');
+
+        // Словарь переводов JS — статический по сути файл: без группы web (сессии, cookies), чтобы его кэшировали браузер и прокси.
+        Route::get('/game-translations/{locale}', GameTranslationsController::class)
+            ->whereIn('locale', GameClientTranslations::LOCALES)
+            ->name('game.translations');
     }
 }

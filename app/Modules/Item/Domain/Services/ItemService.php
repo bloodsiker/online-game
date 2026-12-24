@@ -724,16 +724,21 @@ class ItemService
             return __('Слот занят двуручным оружием');
         }
 
+        // Рука под бинтом тоже «занята», но игроку нужно сказать именно про травму, а не «Слот занят».
+        $handInjury = $injuries->get('hand_left') ?? $injuries->get('hand_right');
+
         if ($shareItem->is_two_hand && ($leftOccupied || $rightOccupied)) {
-            return __('Нужны обе свободные руки');
+            return $handInjury !== null ? $this->injuryEquipError($handInjury) : __('Нужны обе свободные руки');
         }
 
         if (in_array($type, [ShareItemType::TOOL, ShareItemType::WEAPON], true) && $leftOccupied && $rightOccupied) {
-            return __('Слот занят');
+            return $handInjury !== null ? $this->injuryEquipError($handInjury) : __('Слот занят');
         }
 
         if ($type === ShareItemType::SHIELD && $rightOccupied) {
-            return __('Слот занят');
+            $rightInjury = $injuries->get('hand_right');
+
+            return $rightInjury !== null ? $this->injuryEquipError($rightInjury) : __('Слот занят');
         }
 
         return null;

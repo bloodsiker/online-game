@@ -28,7 +28,7 @@ class SlotsController extends Controller
     {
         $user = Auth::user();
         $player = $user->player;
-        $group = $request->get('group', 'slots');
+        $group = $request->input('group', 'slots');
         $pickSlot = max(0, (int) $request->query('pick', 0));
 
         $player->loadMissing('magicSkills.skillEffects');

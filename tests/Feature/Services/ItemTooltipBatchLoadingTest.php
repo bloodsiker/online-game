@@ -35,7 +35,8 @@ class ItemTooltipBatchLoadingTest extends TestCase
         $sixItemQueries = $this->collectTooltipsFor([1, 2, 3, 4, 5, 6]);
 
         $this->assertSame($singleItemQueries, $sixItemQueries);
-        $this->assertLessThanOrEqual(8, $sixItemQueries);
+        // 9-й запрос — настройки отмычек одним запросом (раньше по запросу на каждую отмычку в рюкзаке).
+        $this->assertLessThanOrEqual(9, $sixItemQueries);
     }
 
     public function test_tooltip_contains_remaining_item_uses(): void
@@ -151,6 +152,7 @@ class ItemTooltipBatchLoadingTest extends TestCase
     private function createTables(): void
     {
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('type');
             $table->string('name');
@@ -171,6 +173,8 @@ class ItemTooltipBatchLoadingTest extends TestCase
             $table->timestamps();
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->unsignedInteger('upgrade_lvl')->default(0);
@@ -222,6 +226,15 @@ class ItemTooltipBatchLoadingTest extends TestCase
             $table->string('stat_key')->nullable();
             $table->unsignedBigInteger('skill_id')->nullable();
             $table->unsignedInteger('min_value');
+            $table->timestamps();
+        });
+        Schema::create('share_item_lockpick_configs', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('share_item_id')->unique();
+            $table->unsignedTinyInteger('tier')->default(1);
+            $table->unsignedTinyInteger('speed_bonus_percent')->default(0);
+            $table->unsignedTinyInteger('failure_preserve_chance_percent')->default(0);
+            $table->unsignedTinyInteger('trap_avoid_chance_percent')->default(0);
             $table->timestamps();
         });
         Schema::create('item_gems', function (Blueprint $table): void {

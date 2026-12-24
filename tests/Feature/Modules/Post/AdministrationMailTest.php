@@ -97,7 +97,7 @@ final class AdministrationMailTest extends TestCase
     public function test_other_player_cannot_read_or_continue_thread(): void
     {
         $thread = app(AdministrationMailService::class)->send($this->user(1), 'Секрет', 'Личная информация');
-        $this->loginAs(2)->get(route('post', ['mode' => 'administration', 'reply_to' => $thread->id]))->assertNotFound();
+        $this->loginAs(2)->get(route('post', ['plain' => 1, 'mode' => 'administration', 'reply_to' => $thread->id]))->assertNotFound();
         $this->post(route('post.administration.send'), ['thread_id' => $thread->id, 'subject' => 'Взлом', 'text' => 'Взлом'])->assertNotFound();
         $this->assertSame(1, PostLetter::count());
     }
@@ -114,11 +114,11 @@ final class AdministrationMailTest extends TestCase
     public function test_player_views_render_and_escape_messages(): void
     {
         $thread = app(AdministrationMailService::class)->send($this->user(1), 'Тема', '<script>bad()</script>');
-        $this->loginAs(1)->get(route('post', ['mode' => 'administration']))->assertOk()->assertSee('Написать Администрации')->assertSee('Тема');
-        $this->get(route('post', ['mode' => 'administration', 'reply_to' => $thread->id]))
+        $this->loginAs(1)->get(route('post', ['plain' => 1, 'mode' => 'administration']))->assertOk()->assertSee('Написать Администрации')->assertSee('Тема');
+        $this->get(route('post', ['plain' => 1, 'mode' => 'administration', 'reply_to' => $thread->id]))
             ->assertOk()->assertSee('&lt;script&gt;bad()&lt;/script&gt;', false)->assertDontSee('<script>bad()</script>', false);
         $reply = app(AdministrationMailService::class)->reply($this->user(3), $thread->id, 'Ответ поддержки');
-        $this->get(route('post.letter', $reply->id))->assertOk()->assertSee('Администрация')->assertSee('Ответ поддержки')->assertDontSee('MailUser3');
+        $this->get(route('post.letter', ['id' => $reply->id, 'plain' => 1]))->assertOk()->assertSee('Администрация')->assertSee('Ответ поддержки')->assertDontSee('MailUser3');
     }
 
     public function test_admin_can_answer_through_controller(): void

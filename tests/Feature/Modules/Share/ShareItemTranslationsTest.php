@@ -108,6 +108,7 @@ class ShareItemTranslationsTest extends TestCase
     public function test_migration_copies_verifies_and_swaps_columns_without_losing_ids_or_text(): void
     {
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
             $table->text('description')->nullable();
@@ -133,6 +134,7 @@ class ShareItemTranslationsTest extends TestCase
     public function test_legacy_seeder_queries_encode_json_and_preserve_other_languages(): void
     {
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->json('name');
             $table->json('description')->nullable();

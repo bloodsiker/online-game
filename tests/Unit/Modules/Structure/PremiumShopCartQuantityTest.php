@@ -38,6 +38,7 @@ final class PremiumShopCartQuantityTest extends TestCase
         Schema::create('users', fn (Blueprint $table) => $table->id());
         DB::table('users')->insert([['id' => 1], ['id' => 2]]);
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->text('name')->nullable();
         });

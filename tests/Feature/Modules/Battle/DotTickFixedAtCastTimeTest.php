@@ -33,6 +33,9 @@ class DotTickFixedAtCastTimeTest extends TestCase
         DB::purge('sqlite');
 
         Schema::create('monsters', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_power')->default(0);
+            $table->json('element_resists')->nullable();
             $table->id();
             $table->string('name')->default('test');
             $table->boolean('is_boss')->default(false);

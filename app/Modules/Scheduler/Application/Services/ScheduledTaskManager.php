@@ -7,9 +7,9 @@ namespace App\Modules\Scheduler\Application\Services;
 use App\Modules\Scheduler\Domain\DTOs\ScheduledTaskDefinition;
 use App\Modules\Scheduler\Domain\Enums\ScheduledTaskFrequency;
 use App\Modules\Scheduler\Infrastructure\Persistence\Models\ScheduledTaskSetting;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -41,7 +41,7 @@ class ScheduledTaskManager
     public function setting(ScheduledTaskDefinition $definition): ScheduledTaskSetting
     {
         try {
-            if (! Schema::hasTable('scheduled_task_settings')) {
+            if (! app(SchemaTables::class)->has('scheduled_task_settings')) {
                 return $this->defaultSetting($definition);
             }
 

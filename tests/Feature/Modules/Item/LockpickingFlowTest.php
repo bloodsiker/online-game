@@ -366,6 +366,7 @@ class LockpickingFlowTest extends TestCase
             $table->timestamps();
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
             $table->string('type');
@@ -407,6 +408,8 @@ class LockpickingFlowTest extends TestCase
             $table->unsignedBigInteger('share_item_id');
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->boolean('is_open')->default(false);

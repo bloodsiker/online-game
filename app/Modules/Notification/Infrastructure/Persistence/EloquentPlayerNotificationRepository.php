@@ -9,10 +9,10 @@ use App\Modules\Chat\Application\UseCases\SendSystemMessage;
 use App\Modules\Chat\Domain\ChatMessageLifetime;
 use App\Modules\Notification\Domain\Contracts\PlayerNotificationRepository;
 use App\Modules\Notification\Infrastructure\Persistence\Models\PlayerNotification;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 final readonly class EloquentPlayerNotificationRepository implements PlayerNotificationRepository
 {
@@ -20,7 +20,7 @@ final readonly class EloquentPlayerNotificationRepository implements PlayerNotif
 
     public function available(): bool
     {
-        return Schema::hasTable('player_notifications');
+        return app(SchemaTables::class)->has('player_notifications');
     }
 
     public function create(int $userId, string $type, string $deduplicationKey, LocalizedChatMessage $message): PlayerNotification

@@ -157,6 +157,7 @@ class RemoteWarehouseTest extends TestCase
         $this->withoutExceptionHandling();
         Schema::table('items', fn (Blueprint $table) => $table->unsignedBigInteger('share_item_id'));
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
             $table->string('type');

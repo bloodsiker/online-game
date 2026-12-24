@@ -13,10 +13,13 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\CreatesSitemapContentTables;
 use Tests\TestCase;
 
 final class LibrarySeoTest extends TestCase
 {
+    use CreatesSitemapContentTables;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -30,38 +33,7 @@ final class LibrarySeoTest extends TestCase
             $table->timestamp('last_online_at')->nullable();
             $table->boolean('is_admin')->default(false);
         });
-        // Карта сайта собирает ещё и публичные страницы игры (карты, предметы, монстры, NPC, кланы, игроки) — таблицы пустые.
-        Schema::create('maps', function (Blueprint $table): void {
-            $table->id();
-            $table->string('slug')->nullable();
-            $table->string('folder')->default('');
-            $table->timestamps();
-        });
-        Schema::create('share_items', function (Blueprint $table): void {
-            $table->id();
-            $table->timestamps();
-        });
-        Schema::create('monsters', function (Blueprint $table): void {
-            $table->id();
-            $table->boolean('is_training_dummy')->default(false);
-            $table->timestamps();
-        });
-        Schema::create('npcs', function (Blueprint $table): void {
-            $table->id();
-            $table->boolean('is_active')->default(true);
-            $table->string('uuid')->nullable();
-            $table->timestamps();
-        });
-        Schema::create('clans', function (Blueprint $table): void {
-            $table->id();
-            $table->timestamps();
-        });
-        Schema::create('players', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('user_id');
-            $table->integer('lvl')->default(1);
-            $table->timestamps();
-        });
+        $this->createSitemapContentTables();
         $migration = require database_path('migrations/2026_09_10_000005_create_library_tables.php');
         $migration->up();
         Schema::table('library_categories', function (Blueprint $table): void {
@@ -172,7 +144,8 @@ final class LibrarySeoTest extends TestCase
         $this->article();
         $response = $this->get('/uk/library')->assertOk()
             ->assertSee('Бібліотека гри', false)
-            ->assertSee('href="'.url('/uk/library').'?category=guide"', false)
+            // Плитка категории ведёт сразу на её первую статью (LibraryUrls::category).
+            ->assertSee('href="'.url('/uk/library/guide/treasure').'"', false)
             ->assertSee('href="'.url('/ru/library').'" lang="ru" hreflang="ru"', false);
         $xpath = $this->xpath($response->getContent());
         $this->assertSame('website', $xpath->evaluate('string(//meta[@property="og:type"]/@content)'));
@@ -225,7 +198,8 @@ final class LibrarySeoTest extends TestCase
         $this->get('/uk/library/guide/treasure')->assertOk()
             ->assertSee('href="'.url('/uk/library/guide-other/other').'?q=x#part"', false)
             ->assertSee('href="'.url('/uk/library/guide-other/other').'"', false)
-            ->assertSee('href="'.url('/uk/library').'?category=guide"', false)
+            // Плитка категории ведёт сразу на её первую статью (LibraryUrls::category).
+            ->assertSee('href="'.url('/uk/library/guide/treasure').'"', false)
             ->assertSee('href="https://example.org/library/other"', false);
     }
 
@@ -302,7 +276,18 @@ final class LibrarySeoTest extends TestCase
 
     public function test_sitemap_builds_categorized_article_urls_without_a_query_for_each_link(): void
     {
-        foreach (range(1, 30) as $number) {
+        $countQueries = function (): int {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->get('/sitemap.xml')->assertOk();
+            $count = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $count;
+        };
+        $this->article(slug: 'article-1');
+        $withOneArticle = $countQueries();
+        foreach (range(2, 30) as $number) {
             $this->article(slug: 'article-'.$number);
         }
         DB::enableQueryLog();
@@ -310,7 +295,8 @@ final class LibrarySeoTest extends TestCase
         $response = $this->get('/sitemap.xml')->assertOk();
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
-        $this->assertLessThanOrEqual(5, count($queries));
+        // Число запросов не растёт с числом статей (раньше был запрос на каждую ссылку).
+        $this->assertSame($withOneArticle, count($queries));
         $response->assertSee('/uk/library/guide-article-30/article-30', false);
         $this->assertSame(64, substr_count($response->getContent(), '<loc>'));
     }

@@ -174,10 +174,11 @@ class MagicBuffStrategyTest extends TestCase
             $this->sheet(intelligence: 100, hpMax: 500),
         )->getHits();
 
-        // 10 + 40 = 50 против 10 + (40 + round(100 × 0.35)) = 85 — та же формула,
-        // что у внебоевого пути в UseMagicSkill.
+        // 10 + 40 = 50 против 10 + (40 + round(cappedIntelligence(100) × 0.35)) — та же формула,
+        // что у внебоевого пути в UseMagicSkill. Интеллект идёт через мягкий потолок:
+        // 200 × 99 / (99 + 200) = 66.2; × 0.35 = 23.2 → 23; итого 73.
         $this->assertSame(50, $dumbPlayer->hp_now);
-        $this->assertSame(85, $smartPlayer->hp_now);
+        $this->assertSame(73, $smartPlayer->hp_now);
     }
 
     public function test_heal_is_clamped_by_the_resolved_sheet_hp_max_not_the_raw_model_field(): void

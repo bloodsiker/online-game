@@ -245,7 +245,7 @@ final class PremiumSystemTest extends TestCase
         $this->assertSame(10.0, $bonuses->value(1, PremiumBonus::MONSTER_MONEY));
         $this->assertSame(10, PremiumLevel::find(1)->bonuses['experience_percent']);
         $this->assertTrue(PremiumLevel::find(2)->bonusEnabled(PremiumBonus::EXPERIENCE));
-        $request = Request::create('/premium/status');
+        $request = Request::create('/premium/status', 'GET', ['plain' => 1]);
         $request->setUserResolver(fn () => (new User)->forceFill(['id' => 1, 'money' => 10, 'diamond' => 100]));
         view()->share('errors', new ViewErrorBag);
         $html = app(PremiumController::class)->index($request, $bonuses)->render();
@@ -279,6 +279,7 @@ final class PremiumSystemTest extends TestCase
             $table->unsignedBigInteger('user_id');
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->json('name');
             $table->boolean('is_auction_sellable');
@@ -299,7 +300,7 @@ final class PremiumSystemTest extends TestCase
     public function test_frontend_and_admin_render_five_levels_and_current_state(): void
     {
         $this->exchange('20');
-        $request = Request::create('/premium/status');
+        $request = Request::create('/premium/status', 'GET', ['plain' => 1]);
         $request->setUserResolver(fn () => (new User)->forceFill(['id' => 1, 'money' => 2010, 'diamond' => '980.50']));
         view()->share('errors', new ViewErrorBag);
         $view = app(PremiumController::class)->index($request, app(PremiumBonusService::class));

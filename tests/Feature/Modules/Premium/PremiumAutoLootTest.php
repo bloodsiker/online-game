@@ -46,6 +46,9 @@ final class PremiumAutoLootTest extends TestCase
             $table->timestamps();
         });
         Schema::create('monsters', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_power')->default(0);
+            $table->json('element_resists')->nullable();
             $table->boolean('is_boss')->default(false);
             $table->id();
             $table->integer('lvl')->default(10);
@@ -67,6 +70,7 @@ final class PremiumAutoLootTest extends TestCase
             $table->unsignedBigInteger('location_monster_id');
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->json('name');
             $table->string('type');
@@ -89,6 +93,8 @@ final class PremiumAutoLootTest extends TestCase
             $table->string('reward_type');
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->integer('quiver_arrow_count')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');

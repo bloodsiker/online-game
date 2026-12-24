@@ -78,9 +78,10 @@ class ChatMessageExpirationTest extends TestCase
         $user = new User;
         $user->id = 99;
 
-        if (DB::connection()->getDriverName() !== 'sqlite' || DB::connection()->getDatabaseName() !== ':memory:') {
-            $this->markTestSkipped('Only SQLite :memory: is allowed.');
-        }
+        // Только своя SQLite в памяти, никогда не база игры.
+        config()->set('database.default', 'sqlite');
+        config()->set('database.connections.sqlite.database', ':memory:');
+        DB::purge('sqlite');
         if (! Schema::hasTable('user_game_settings')) {
             Schema::create('user_game_settings', function (Blueprint $table): void {
                 $table->id();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Frontend;
 
 use App\Modules\Battle\Application\Services\BattleLogTranslator;
+use App\Modules\Interface\Presentation\Services\GameClientTranslations;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipDto;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipRenderer;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipStatsBuilder;
@@ -16,7 +17,6 @@ use App\Modules\Share\Domain\Enums\ShareItemSlot;
 use App\Modules\Share\Domain\Enums\ShareItemStatType;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
@@ -98,7 +98,7 @@ class LocalizedGameplayTest extends TestCase
     {
         app()->setLocale('uk');
 
-        $html = view('battle::index', ['page' => ['active' => true, 'id' => 10]])->render();
+        $html = $this->withClientDictionary(view('battle::index', ['page' => ['active' => true, 'id' => 10]])->render());
         $actions = file_get_contents(resource_path('js/battle/BattleActions.vue'));
         $page = file_get_contents(resource_path('js/battle/BattlePage.vue'));
 
@@ -134,7 +134,7 @@ class LocalizedGameplayTest extends TestCase
     public function test_backpack_tabs_and_context_actions_render_in_ukrainian(): void
     {
         app()->setLocale('uk');
-        $html = view('backpack::bag', ['page' => ['group' => 'main']])->render();
+        $html = $this->withClientDictionary(view('backpack::bag', ['page' => ['group' => 'main']])->render());
         $this->assertStringContainsString('<html lang="uk">', $html);
         $this->assertStringContainsString('"Вещи":"Речі"', $html);
         $this->assertStringContainsString('"Подарки":"Подарунки"', $html);
@@ -162,13 +162,13 @@ class LocalizedGameplayTest extends TestCase
             itemsOnLocationCount: 0, takeItemsUrl: '/items', gatheringUrl: null, structures: [], gateActions: [],
             locationUsersJson: '[]', playerFrame: new LocationPlayerFrameDTO(50, 100, 20, 40, 0, 1), hasClanMembership: false,
         );
-        $html = view('location::index', ['page' => $page])->render();
+        $html = $this->withClientDictionary(view('location::index', ['page' => $page])->render());
         $this->assertStringContainsString('Вас атаковано!', $html);
         $this->assertStringContainsString('"Продолжить":"Продовжити"', $html);
         $this->assertStringContainsString('"battleUrl":"/fight/1"', $html);
         $this->assertStringContainsString('Город Нейрин', $html);
         $page = new LocationPageDTO(...[...get_object_vars($page), 'hasBattle' => false]);
-        $html = view('location::index', ['page' => $page])->render();
+        $html = $this->withClientDictionary(view('location::index', ['page' => $page])->render());
         $this->assertStringContainsString('північ', $html);
         $this->assertStringContainsString('Шукати тут', $html);
         $this->assertStringContainsString('"takeItemsUrl":"/items"', $html);
@@ -186,5 +186,16 @@ class LocalizedGameplayTest extends TestCase
         $this->assertStringContainsString('method="post" action="/open/1"', $html);
         $this->assertStringContainsString('value="Відкрити"', $html);
         $this->assertStringContainsString('Скриню можна відкрити й оглянути', $html);
+    }
+
+    /**
+     * Что получает браузер: страница подключает словарь отдельным файлом (/game-translations/uk),
+     * подписи интерфейса переводит window.gameTranslate на клиенте.
+     */
+    private function withClientDictionary(string $html): string
+    {
+        $this->assertStringContainsString('/game-translations/uk?v=', $html);
+
+        return $html.app(GameClientTranslations::class)->script('uk');
     }
 }

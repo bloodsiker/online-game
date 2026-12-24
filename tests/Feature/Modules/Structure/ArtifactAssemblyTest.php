@@ -37,6 +37,7 @@ final class ArtifactAssemblyTest extends TestCase
         DB::table('users')->insert(['id' => 1, 'location_id' => 1]);
         DB::table('structures')->insert(['location_id' => 1, 'type' => 'blacksmith']);
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->json('name');
             $table->string('type');

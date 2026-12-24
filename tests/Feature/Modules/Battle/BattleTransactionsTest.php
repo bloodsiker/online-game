@@ -216,12 +216,13 @@ class BattleTransactionsTest extends TestCase
         $views->getDispatcher()->forget('composing: location::context');
         $views->share(['resumableTrade' => null, 'locationEvents' => []]);
 
+        // Надпись «Вы атакованы!» рисует Vue по флагу hasBattle из данных страницы.
+        $this->assertStringContainsString("t('Вы атакованы!')", file_get_contents(resource_path('js/location/LocationScene.vue')));
         $arrival = route('location', ['arrival' => 1]);
         foreach ([route('move-to', ['direction' => 'east']), route('gate-pass', ['gateId' => 1])] as $url) {
             Cache::forget('cd:move:'.$user->id);
             $this->post($url)->assertStatus(303)->assertRedirect($arrival);
             $this->get($arrival)->assertOk()->assertViewIs('location::index')
-                ->assertSee(__('Вы атакованы!'))
                 ->assertSee('"hasBattle":true,"battleUrl":"'.route('fight', ['id' => $battleId]).'"', false);
 
             Cache::forget('cd:move:'.$user->id);

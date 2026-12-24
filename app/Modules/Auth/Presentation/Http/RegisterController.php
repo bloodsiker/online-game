@@ -10,6 +10,7 @@ use App\Modules\Player\Application\UseCases\RegisterPlayerProfile;
 use App\Modules\Race\Infrastructure\Persistence\Models\Race;
 use App\Modules\Race\Infrastructure\Persistence\Models\RaceAvatar;
 use App\Modules\Referral\Application\UseCases\ApplyReferralCode;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use App\Modules\User\Application\Services\GameSettingsService;
 use App\Modules\User\Domain\Events\UserRegistered;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -17,7 +18,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Throwable;
 
@@ -33,7 +33,7 @@ class RegisterController extends Controller
 
     public function index(Request $request): View
     {
-        $avatarCatalogReady = Schema::hasTable('race_avatars');
+        $avatarCatalogReady = app(SchemaTables::class)->has('race_avatars');
 
         return view('auth::register', [
             'races' => Race::query()->when($avatarCatalogReady, fn ($query) => $query->with('avatars'))->get(),
@@ -60,7 +60,7 @@ class RegisterController extends Controller
         $this->registerPlayerProfile->execute($user, $request->integer('race'));
         $this->gameSettings->update($user->id, ['character_tutorial_pending' => true]);
 
-        $avatarPath = Schema::hasTable('race_avatars')
+        $avatarPath = app(SchemaTables::class)->has('race_avatars')
             ? RaceAvatar::query()
                 ->where('race_id', $request->integer('race'))
                 ->where('sex', $request->string('sex')->toString())

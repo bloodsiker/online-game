@@ -406,7 +406,7 @@ class PeacefulProfessionFlowTest extends TestCase
         ]);
 
         $requirements = Mockery::mock(ItemRequirementService::class);
-        $requirements->shouldReceive('check')->once()->andReturnNull();
+        $requirements->shouldReceive('check')->zeroOrMoreTimes()->andReturnNull(); // травма отсекает надевание до проверки требований
         $service = new ItemService(
             Mockery::mock(BackpackService::class),
             Mockery::mock(HotbarService::class),
@@ -675,6 +675,7 @@ class PeacefulProfessionFlowTest extends TestCase
             $table->timestamps();
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('type');
             $table->string('name');
@@ -706,6 +707,8 @@ class PeacefulProfessionFlowTest extends TestCase
             $table->timestamps();
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->integer('count_use')->default(0);

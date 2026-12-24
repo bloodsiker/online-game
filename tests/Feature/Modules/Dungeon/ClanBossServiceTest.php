@@ -777,6 +777,8 @@ class ClanBossServiceTest extends TestCase
     public function test_boss_drop_receipt_and_clan_notice_describe_the_actual_warehouse_reward(): void
     {
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             foreach (['upgrade_lvl', 'upgrade_pity', 'upgrade_fail_streak', 'socket_count', 'rune_slot_count', 'additional_attack', 'count_use', 'is_open', 'quiver_arrow_count'] as $column) {
@@ -993,6 +995,7 @@ class ClanBossServiceTest extends TestCase
             $table->timestamps();
         });
         Schema::create('clans', function (Blueprint $table): void {
+            $table->unsignedSmallInteger('warehouse_level')->default(1);
             $table->id();
             $table->timestamp('tax_paid_until')->nullable();
             $table->string('name');
@@ -1085,6 +1088,9 @@ class ClanBossServiceTest extends TestCase
             $table->timestamps();
         });
         Schema::create('monsters', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_power')->default(0);
+            $table->json('element_resists')->nullable();
             $table->id();
             $table->string('name');
             $table->integer('hp');
@@ -1103,6 +1109,7 @@ class ClanBossServiceTest extends TestCase
             $table->timestamps();
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
             $table->string('rarity')->nullable();

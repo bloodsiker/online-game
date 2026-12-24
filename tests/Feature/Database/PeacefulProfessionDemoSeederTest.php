@@ -85,6 +85,7 @@ class PeacefulProfessionDemoSeederTest extends TestCase
             $table->string('type');
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('type');
             $table->string('name');
@@ -114,6 +115,8 @@ class PeacefulProfessionDemoSeederTest extends TestCase
             $table->timestamps();
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->timestamps();

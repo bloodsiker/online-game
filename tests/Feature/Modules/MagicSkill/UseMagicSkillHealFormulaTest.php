@@ -347,6 +347,8 @@ class UseMagicSkillHealFormulaTest extends TestCase
         });
 
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id')->nullable();
             $table->integer('upgrade_lvl')->default(0);
@@ -354,6 +356,7 @@ class UseMagicSkillHealFormulaTest extends TestCase
         });
 
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name')->nullable();
             $table->string('slot')->nullable();

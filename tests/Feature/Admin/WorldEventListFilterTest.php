@@ -23,9 +23,9 @@ final class WorldEventListFilterTest extends TestCase
         $this->withoutMiddleware(AdminMiddleware::class);
 
         DB::table('maps')->insert([
-            ['id' => 1, 'name' => 'Город'],
-            ['id' => 2, 'name' => 'Канализация'],
-            ['id' => 3, 'name' => 'Кладбище'],
+            ['id' => 1, 'name' => '{"ru": "Город"}'],
+            ['id' => 2, 'name' => '{"ru": "Канализация"}'],
+            ['id' => 3, 'name' => '{"ru": "Кладбище"}'],
         ]);
         $this->insertEvent(1, 'Травы города', 1, 1);
         $this->insertEvent(2, 'Крысы канализации', 2, 1);
@@ -61,7 +61,7 @@ final class WorldEventListFilterTest extends TestCase
 
     public function test_events_can_be_filtered_by_stage_target_item(): void
     {
-        DB::table('share_items')->insert(['id' => 1746, 'name' => 'Событийный предмет']);
+        DB::table('share_items')->insert(['id' => 1746, 'name' => '{"ru": "Событийный предмет"}']);
         DB::table('world_event_stages')->insert([
             'id' => 10,
             'world_event_id' => 1,
@@ -116,6 +116,7 @@ final class WorldEventListFilterTest extends TestCase
     private function createSchema(): void
     {
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
         });

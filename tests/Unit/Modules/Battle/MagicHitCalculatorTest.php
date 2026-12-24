@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Modules\Battle;
 
+use App\Modules\Battle\Application\DTOs\FightHitDTO;
 use App\Modules\Battle\Application\Services\Combat\MagicHitCalculator;
 use App\Modules\Share\Domain\Enums\Element;
 use PHPUnit\Framework\TestCase;
@@ -27,13 +28,14 @@ class MagicHitCalculatorTest extends TestCase
     public function test_intelligence_and_magic_attack_both_add_to_raw_damage(): void
     {
         $calc = new MagicHitCalculator;
-        // magic_power = 21 (intelligence) + 9 (gear) = 30; 30 * 0.3 = 9 bonus
+        // Интеллект идёт через мягкий потолок (PlayerStatFormulas::cappedIntelligence):
+        // 200 * 20 / (20 + 200) = 18.18; + 9 (снаряжение) = 27.18; * 0.3 = 8.15 → 8; 10 + 8 = 18
         $attacker = new StubCombatant(level: 12, intelligence: 21, magicAttack: 9);
         $defender = new StubCombatant(level: 12);
 
         $hit = $calc->hit($attacker, $defender, minDamage: 10, maxDamage: 10, powerCoefficient: 0.3);
 
-        $this->assertSame(19, $hit->getDamage());
+        $this->assertSame(18, $hit->getDamage());
     }
 
     public function test_magic_resistance_mitigates_like_armor_softcap(): void
@@ -64,10 +66,10 @@ class MagicHitCalculatorTest extends TestCase
         $calc = new MagicHitCalculator;
         $caster = new StubCombatant(level: 12, intelligence: 21);
 
-        // magic_power = 21 * 0.4 = 8.4 -> round 8; base 50 -> 58
+        // magic_power = cappedIntelligence(21) = 18.18; * 0.4 = 7.27 → 7; база 50 → 57
         $healed = $calc->heal($caster, minHeal: 50, maxHeal: 50, powerCoefficient: 0.4);
 
-        $this->assertSame(58, $healed);
+        $this->assertSame(57, $healed);
     }
 
     public function test_zero_magic_critical_chance_never_crits(): void
@@ -90,7 +92,7 @@ class MagicHitCalculatorTest extends TestCase
         $attacker = new StubCombatant(level: 12, magicCriticalChance: 100, critDamage: 300);
         $defender = new StubCombatant(level: 12);
 
-        $hit = $calc->hit($attacker, $defender, minDamage: 10, maxDamage: 10, powerCoefficient: 0.3);
+        $hit = $this->criticalHit($calc, $attacker, $defender);
 
         $this->assertTrue($hit->isCritical());
         $this->assertSame(18, $hit->getDamage());
@@ -104,7 +106,7 @@ class MagicHitCalculatorTest extends TestCase
         $attacker = new StubCombatant(level: 12, magicCriticalChance: 100, magicCritDamage: 300);
         $defender = new StubCombatant(level: 12);
 
-        $hit = $calc->hit($attacker, $defender, minDamage: 10, maxDamage: 10, powerCoefficient: 0.3);
+        $hit = $this->criticalHit($calc, $attacker, $defender);
 
         $this->assertTrue($hit->isCritical());
         $this->assertSame(24, $hit->getDamage());
@@ -142,5 +144,21 @@ class MagicHitCalculatorTest extends TestCase
         $this->assertSame(100, $plain->getDamage());
         $this->assertSame(125, $fire->getDamage());
         $this->assertSame(25, $fire->getElementalDamage());
+    }
+
+    /**
+     * Шанс маг-крита проходит через мягкий потолок (PlayerStatFormulas::effectiveMagicCriticalChance),
+     * поэтому даже «100» — не гарантия: бьём, пока не выпадет крит.
+     */
+    private function criticalHit(MagicHitCalculator $calc, StubCombatant $attacker, StubCombatant $defender): FightHitDTO
+    {
+        for ($i = 0; $i < 500; $i++) {
+            $hit = $calc->hit($attacker, $defender, minDamage: 10, maxDamage: 10, powerCoefficient: 0.3);
+            if ($hit->isCritical()) {
+                return $hit;
+            }
+        }
+
+        $this->fail('за 500 ударов не выпало ни одного крита');
     }
 }

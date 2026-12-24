@@ -230,7 +230,8 @@ class ClanBossPageTest extends TestCase
             ->get(route('clan.boss'))
             ->assertOk()
             ->assertViewIs('clan::vue-page')
-            ->assertViewHas('tabs', fn ($tabs) => count($tabs) === 8)
+            // Все вкладки клана, включая склад: member, role, information, characteristics, skills, quests, boss, storage, logs.
+            ->assertViewHas('tabs', fn ($tabs) => array_column($tabs, 'key') === ['member', 'role', 'information', 'characteristics', 'skills', 'quests', 'boss', 'storage', 'logs'])
             ->assertSee('id="clan-app"', false);
 
         $this->getJson(route('clan.boss'))
@@ -354,6 +355,7 @@ class ClanBossPageTest extends TestCase
             $table->timestamps();
         });
         Schema::create('clans', function (Blueprint $table): void {
+            $table->unsignedSmallInteger('warehouse_level')->default(1);
             $table->id();
             $table->string('name');
             $table->integer('lvl')->default(1);
@@ -420,6 +422,9 @@ class ClanBossPageTest extends TestCase
             $table->timestamps();
         });
         Schema::create('monsters', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_power')->default(0);
+            $table->json('element_resists')->nullable();
             $table->id();
             $table->string('name');
             $table->integer('hp');

@@ -10,6 +10,7 @@ use App\Modules\Item\Application\ItemTooltip\Strategy\PremiumShopItemTooltipStra
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use App\Modules\Structure\Bank\Infrastructure\Persistence\Models\BankStock;
 use App\Modules\Structure\Bank\Presentation\Services\BankPagePresenter;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
@@ -25,7 +26,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -144,7 +144,7 @@ class PremiumShopController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        $paymentSettings = Schema::hasTable('payment_settings')
+        $paymentSettings = app(SchemaTables::class)->has('payment_settings')
             ? DB::table('payment_settings')->find(1) : null;
         $paymentOrders = $paymentSettings
             ? PaymentOrder::query()->where('user_id', $user->id)

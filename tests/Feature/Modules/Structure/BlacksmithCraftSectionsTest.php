@@ -80,6 +80,10 @@ final class BlacksmithCraftSectionsTest extends TestCase
         $useCase->shouldReceive('execute')->once()->with($user, 8)->andReturn($page);
         $this->app->instance(GetKraftPage::class, $useCase);
 
-        return app(BlacksmithController::class)->index(Request::create('/blacksmith/8', 'GET', ['section' => $section]), 8)->render();
+        // Кузница на Vue; разметку Blade отдаёт запасной режим ?plain=1 (BlacksmithPagePresenter читает request()).
+        $request = Request::create('/blacksmith/8', 'GET', ['section' => $section, 'plain' => 1]);
+        $this->app->instance('request', $request);
+
+        return app(BlacksmithController::class)->index($request, 8)->render();
     }
 }

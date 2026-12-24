@@ -41,8 +41,8 @@ class BackpackController extends Controller
     public function bag(Request $request, BackpackPageData $viewData): View|JsonResponse
     {
         $page = $viewData->make($this->getBackpack->execute(Auth::user(), [
-            'sid' => $request->get('sid'),
-            'group' => $request->get('group', 'main'),
+            'sid' => $request->input('sid'),
+            'group' => $request->input('group', 'main'),
         ]));
 
         return $this->page($request, 'bag', $page);

@@ -7,17 +7,17 @@ namespace App\Modules\ItemAssembly\Application\Services;
 use App\Modules\ItemAssembly\Domain\Enums\AssemblyResultMode;
 use App\Modules\ItemAssembly\Domain\Enums\AssemblyType;
 use App\Modules\ItemAssembly\Infrastructure\Persistence\Models\ItemAssembly;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 final class AssemblyCatalog
 {
     /** @return array{assemblies: array, items: Collection} */
     public function execute(User $user, AssemblyType $type): array
     {
-        if (! Schema::hasTable('item_assemblies')) {
+        if (! app(SchemaTables::class)->has('item_assemblies')) {
             return ['assemblies' => [], 'items' => collect()];
         }
         $models = ItemAssembly::query()->where('is_active', true)->where('type', $type->value)

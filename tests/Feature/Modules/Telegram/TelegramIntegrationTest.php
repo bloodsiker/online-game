@@ -61,6 +61,7 @@ final class TelegramIntegrationTest extends TestCase
             $table->json('settings');
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->text('name');
             $table->text('description')->nullable();
@@ -70,6 +71,8 @@ final class TelegramIntegrationTest extends TestCase
             $table->unsignedInteger('count_use')->default(0);
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->unsignedInteger('upgrade_lvl')->default(0);
@@ -1056,6 +1059,7 @@ final class TelegramIntegrationTest extends TestCase
             $table->unsignedBigInteger('map_id');
         });
         Schema::create('clans', function (Blueprint $table): void {
+            $table->unsignedSmallInteger('warehouse_level')->default(1);
             $table->id();
             $table->string('name');
             $table->string('icon')->nullable();

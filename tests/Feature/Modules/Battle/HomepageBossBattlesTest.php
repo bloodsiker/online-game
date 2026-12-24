@@ -31,8 +31,13 @@ final class HomepageBossBattlesTest extends TestCase
         Schema::create('monster_on_locations', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('monster_id');
+            // Бои с клановыми боссами на главной не показываются.
+            $table->unsignedBigInteger('clan_boss_stage_state_id')->nullable();
         });
         Schema::create('monsters', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_power')->default(0);
+            $table->json('element_resists')->nullable();
             $table->id();
             $table->json('name');
             $table->string('image')->nullable();

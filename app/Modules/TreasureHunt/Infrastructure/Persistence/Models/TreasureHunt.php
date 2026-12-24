@@ -6,10 +6,10 @@ namespace App\Modules\TreasureHunt\Infrastructure\Persistence\Models;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Schema;
 
 class TreasureHunt extends Model
 {
@@ -40,13 +40,13 @@ class TreasureHunt extends Model
 
     public static function isSearching(int $userId): bool
     {
-        return Schema::hasTable('treasure_hunts') && self::query()->where('user_id', $userId)
+        return app(SchemaTables::class)->has('treasure_hunts') && self::query()->where('user_id', $userId)
             ->whereNull('found_at')->whereNotNull('map_item_id')->where('expires_at', '>', now())->exists();
     }
 
     public static function cancelSearchForUser(int $userId): void
     {
-        if (Schema::hasTable('treasure_hunts')) {
+        if (app(SchemaTables::class)->has('treasure_hunts')) {
             self::query()->where('user_id', $userId)->whereNull('found_at')
                 ->update(['search_token' => null, 'started_at' => null, 'completes_at' => null, 'expires_at' => null, 'chance_snapshot' => null]);
         }

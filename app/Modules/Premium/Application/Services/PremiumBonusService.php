@@ -7,7 +7,7 @@ namespace App\Modules\Premium\Application\Services;
 use App\Modules\Premium\Domain\Enums\PremiumBonus;
 use App\Modules\Premium\Infrastructure\Persistence\Models\PremiumLevel;
 use App\Modules\Premium\Infrastructure\Persistence\Models\PremiumPeriod;
-use Illuminate\Support\Facades\Schema;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 
 final class PremiumBonusService
 {
@@ -19,7 +19,7 @@ final class PremiumBonusService
 
     public function ready(): bool
     {
-        return $this->ready ??= Schema::hasTable('premium_levels') && Schema::hasTable('premium_periods');
+        return $this->ready ??= app(SchemaTables::class)->has('premium_levels', 'premium_periods');
     }
 
     public function period(int $userId): ?PremiumPeriod

@@ -26,6 +26,7 @@ class ClanExperienceServiceTest extends TestCase
         DB::purge('sqlite');
 
         Schema::create('clans', function (Blueprint $table): void {
+            $table->unsignedSmallInteger('warehouse_level')->default(1);
             $table->increments('id');
             $table->unsignedInteger('lvl')->default(1);
             $table->decimal('experience', 18, 2)->default(0);

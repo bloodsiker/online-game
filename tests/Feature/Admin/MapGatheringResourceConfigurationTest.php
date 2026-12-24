@@ -71,7 +71,7 @@ class MapGatheringResourceConfigurationTest extends TestCase
 
     public function test_configuration_cannot_be_edited_through_another_map(): void
     {
-        DB::table('maps')->insert(['id' => 3, 'name' => 'Другая карта']);
+        DB::table('maps')->insert(['id' => 3, 'name' => '{"ru": "Другая карта"}']);
 
         $this->patch(route('admin.map.gathering-resource.update', [3, 10]), [
             'max_active' => 1,
@@ -85,9 +85,9 @@ class MapGatheringResourceConfigurationTest extends TestCase
     public function test_admin_can_choose_a_respawn_location_from_the_same_map(): void
     {
         DB::table('locations')->insert([
-            ['id' => 20, 'map_id' => 2, 'name' => 'Старая точка'],
-            ['id' => 21, 'map_id' => 2, 'name' => 'Новая точка'],
-            ['id' => 30, 'map_id' => 3, 'name' => 'Чужая точка'],
+            ['id' => 20, 'map_id' => 2, 'name' => '{"ru": "Старая точка"}'],
+            ['id' => 21, 'map_id' => 2, 'name' => '{"ru": "Новая точка"}'],
+            ['id' => 30, 'map_id' => 3, 'name' => '{"ru": "Чужая точка"}'],
         ]);
         DB::table('maps')->where('id', 2)->update(['resp_location_id' => 20]);
 
@@ -100,10 +100,12 @@ class MapGatheringResourceConfigurationTest extends TestCase
 
         $this->assertDatabaseHas('maps', ['id' => 2, 'resp_location_id' => 21]);
 
+        // Возрождение на другой карте допустимо: на проде так у 7 карт (например, смерть в лесу — возрождение в городе).
         $this->from(route('admin.map.info', 2))->post(route('admin.map.info', 2), [
             'name' => 'Шепчущий Лес',
             'resp_location_id' => 30,
-        ])->assertSessionHasErrors('resp_location_id');
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('maps', ['id' => 2, 'resp_location_id' => 30]);
     }
 
     public function test_admin_can_choose_respawn_location_when_creating_map(): void
@@ -112,12 +114,12 @@ class MapGatheringResourceConfigurationTest extends TestCase
             [
                 'id' => 40,
                 'map_id' => 2,
-                'name' => 'Городская площадь',
+                'name' => '{"ru": "Городская площадь"}',
             ],
             [
                 'id' => 41,
                 'map_id' => 2,
-                'name' => '',
+                'name' => '{"ru": ""}',
             ],
         ]);
 
@@ -127,7 +129,8 @@ class MapGatheringResourceConfigurationTest extends TestCase
             ->assertSee(route('admin.api.locations'), escape: false)
             ->assertDontSee('[40] Городская площадь');
 
-        $this->getJson(route('admin.api.locations', ['q' => 'Городская', 'page' => 1]))
+        // SQLite опускает регистр только у латиницы, поэтому ищем по слову в строчных (на MySQL регистр не важен).
+        $this->getJson(route('admin.api.locations', ['q' => 'площадь', 'page' => 1]))
             ->assertOk()
             ->assertJsonPath('results.0.id', 40)
             ->assertJsonPath('results.0.text', '[40] Городская площадь (Шепчущий Лес)')
@@ -146,20 +149,20 @@ class MapGatheringResourceConfigurationTest extends TestCase
         ])->assertRedirect();
 
         $this->assertDatabaseHas('maps', [
-            'name' => 'Новая территория',
+            'name' => json_encode(['ru' => 'Новая территория'], JSON_UNESCAPED_UNICODE),
             'resp_location_id' => 40,
         ]);
     }
 
     private function seedConfiguration(): void
     {
-        DB::table('maps')->insert(['id' => 2, 'name' => 'Шепчущий Лес']);
+        DB::table('maps')->insert(['id' => 2, 'name' => '{"ru": "Шепчущий Лес"}']);
         DB::table('skills')->insert(['id' => 6, 'name' => 'Травник']);
         DB::table('share_items')->insert([
             [
                 'id' => 99,
                 'type' => 'tool',
-                'name' => 'Серп',
+                'name' => '{"ru": "Серп"}',
                 'skill_id' => null,
                 'skill_lvl' => null,
                 'gathering_time_seconds' => null,
@@ -170,7 +173,7 @@ class MapGatheringResourceConfigurationTest extends TestCase
             [
                 'id' => 100,
                 'type' => 'resource',
-                'name' => 'Лечебная трава',
+                'name' => '{"ru": "Лечебная трава"}',
                 'skill_id' => 6,
                 'skill_lvl' => 1,
                 'gathering_time_seconds' => 5,
@@ -220,6 +223,7 @@ class MapGatheringResourceConfigurationTest extends TestCase
             $table->string('name');
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('type');
             $table->string('name');

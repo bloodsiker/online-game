@@ -24,6 +24,7 @@ class RecipeIngredientOrderTest extends TestCase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
         Schema::create('share_recipes', fn (Blueprint $table) => $table->id());
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->json('name');
         });

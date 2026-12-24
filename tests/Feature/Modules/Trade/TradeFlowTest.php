@@ -422,6 +422,7 @@ class TradeFlowTest extends TestCase
             $t->integer('status');
         });
         Schema::create('share_items', function (Blueprint $t): void {
+            $t->string('element', 16)->nullable();
             $t->id();
             $t->string('name');
             $t->string('type');
@@ -430,6 +431,8 @@ class TradeFlowTest extends TestCase
             $t->integer('count_use')->default(0);
         });
         Schema::create('items', function (Blueprint $t): void {
+            $t->string('element', 16)->nullable();
+            $t->unsignedSmallInteger('element_value')->default(0);
             $t->id();
             $t->integer('share_item_id');
             foreach (['upgrade_lvl', 'upgrade_pity', 'upgrade_fail_streak', 'socket_count', 'rune_slot_count', 'additional_attack', 'count_use', 'is_open', 'quiver_arrow_count'] as $c) {

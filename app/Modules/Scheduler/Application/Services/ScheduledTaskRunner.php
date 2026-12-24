@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Scheduler\Application\Services;
 
 use App\Modules\Scheduler\Infrastructure\Persistence\Models\ScheduledTaskRun;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -108,7 +108,7 @@ class ScheduledTaskRunner
     private function hasTables(): bool
     {
         try {
-            return Schema::hasTable('scheduled_task_settings') && Schema::hasTable('scheduled_task_runs');
+            return app(SchemaTables::class)->has('scheduled_task_settings', 'scheduled_task_runs');
         } catch (Throwable) {
             return false;
         }

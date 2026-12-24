@@ -75,6 +75,8 @@ class SeededBuffSpellScalesMagicTest extends TestCase
             $table->timestamps();
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
         });
@@ -191,6 +193,7 @@ class SeededBuffSpellScalesMagicTest extends TestCase
             $table->timestamps();
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->boolean('is_stackable')->default(false);
             $table->boolean('is_use')->default(false);
             $table->boolean('is_clan_warehouse_allowed')->default(true);

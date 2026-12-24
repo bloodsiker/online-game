@@ -6,7 +6,7 @@ namespace App\Modules\Gift\Application\UseCases;
 
 use App\Modules\Gift\Application\DTOs\PlayerGiftsBlockDTO;
 use App\Modules\Gift\Domain\Contracts\PlayerGiftRepository;
-use Illuminate\Support\Facades\Schema;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 
 /** Блок «Подарки» в публичной информации игрока: последние подарки и ссылка на все. */
 final class GetPlayerGiftsBlock
@@ -17,7 +17,7 @@ final class GetPlayerGiftsBlock
 
     public function execute(int $recipientId): ?PlayerGiftsBlockDTO
     {
-        if (! Schema::hasTable('player_gifts')) {
+        if (! app(SchemaTables::class)->has('player_gifts')) {
             return null;
         }
         $total = $this->gifts->countFor($recipientId);

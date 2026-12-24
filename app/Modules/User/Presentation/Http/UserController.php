@@ -11,6 +11,7 @@ use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Player\Application\ItemTooltip\PlayerInjuryTooltipStrategy;
+use App\Modules\Player\Domain\Services\PlayerEquipmentLoader;
 use App\Modules\Player\Domain\Services\PlayerInjuryService;
 use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
@@ -34,6 +35,7 @@ final class UserController
         private readonly ReputationService $reputationService,
         private readonly GetPlayerGiftsBlock $giftsBlock,
         private readonly PlayerEffectsInfoPresenter $effectsPresenter,
+        private readonly PlayerEquipmentLoader $equipmentLoader,
     ) {}
 
     public function info(int $id): Response
@@ -50,6 +52,8 @@ final class UserController
             'clanMembership.role',
             'currentLocation.map',
         ])->findOrFail($id);
+        // Все надетые вещи одним набором запросов; без этого каждый слот грузился отдельно (~70 запросов на страницу).
+        $this->equipmentLoader->load($user->player);
         $stats = $this->statService->resolve($user->player);
         $injuriesBySlot = $this->injuryService->activeByEquipmentColumn($user->player);
         $playerArtifacts = $user->player->artifactsByRarity();

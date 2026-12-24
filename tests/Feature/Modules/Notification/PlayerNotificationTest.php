@@ -11,8 +11,10 @@ use App\Modules\Chat\Domain\Models\ChatMessage;
 use App\Modules\Notification\Application\Services\PlayerNotificationService;
 use App\Modules\Notification\Domain\Events\PlayerNotificationAvailable;
 use App\Modules\Notification\Infrastructure\Persistence\Models\PlayerNotification;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -54,6 +56,14 @@ final class PlayerNotificationTest extends TestCase
             $table->text('message');
             $table->string('translation_key')->nullable();
             $table->json('translation_params')->nullable();
+            $table->timestamps();
+        });
+        // Сообщение чата показывает клан автора.
+        Schema::create('clan_members', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('clan_id');
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('role_id')->nullable();
             $table->timestamps();
         });
         (require database_path('migrations/2026_10_17_000009_create_player_notifications_table.php'))->up();
@@ -179,6 +189,9 @@ final class PlayerNotificationTest extends TestCase
         ChatMessage::whereKey($messageId)->delete();
         $this->assertNotSame($messageId, $service->pending(user: $user)->sole()->chat_message_id);
         Schema::drop('player_notifications');
+        // На проде таблица не пропадает, поэтому её наличие запоминается; здесь сбрасываем это вручную.
+        app()->forgetInstance(SchemaTables::class);
+        Cache::flush();
         $this->assertCount(0, $service->pending(user: $user));
         $this->assertFalse($service->notify(userId: (int) $user->id, type: 'test', deduplicationKey: 'test', message: new LocalizedChatMessage('chat.reward_money', ['amount' => 1])));
     }

@@ -25,6 +25,7 @@ final class ChatPlayerMessagesTest extends TestCase
             $table->string('name');
         });
         Schema::create('clans', function (Blueprint $table): void {
+            $table->unsignedSmallInteger('warehouse_level')->default(1);
             $table->id();
             $table->string('name');
         });

@@ -8,10 +8,10 @@ use App\Modules\Dungeon\Domain\Events\ClanBossRewardGranted;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\ClanBossRewardReceipt;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\ClanBossRun;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\ClanBossRunStage;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 
 final class ClanBossRewardRecorder
 {
@@ -64,6 +64,6 @@ final class ClanBossRewardRecorder
 
     private function isAvailable(): bool
     {
-        return $this->available ??= Schema::hasTable('clan_boss_reward_receipts');
+        return $this->available ??= app(SchemaTables::class)->has('clan_boss_reward_receipts');
     }
 }

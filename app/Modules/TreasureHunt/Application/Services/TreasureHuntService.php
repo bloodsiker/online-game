@@ -22,12 +22,12 @@ use App\Modules\Player\Infrastructure\Persistence\Models\PlayerSlot;
 use App\Modules\Reputation\Application\Services\ReputationService;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\PlayerReputation;
 use App\Modules\Share\Domain\Enums\ShareItemType;
+use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use App\Modules\TreasureHunt\Infrastructure\Persistence\Models\TreasureHunt;
 use App\Modules\TreasureHunt\Infrastructure\Persistence\Models\TreasureMapConfig;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -196,7 +196,7 @@ final class TreasureHuntService
 
     public function activeAtLocation(User $user): ?array
     {
-        if (! Schema::hasTable('treasure_hunts')) {
+        if (! app(SchemaTables::class)->has('treasure_hunts')) {
             return null;
         }
         $hunt = TreasureHunt::with('config.item')->activeInBackpack($user->id)->where('target_location_id', $user->location_id)->first();

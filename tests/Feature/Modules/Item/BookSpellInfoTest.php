@@ -27,6 +27,7 @@ class BookSpellInfoTest extends TestCase
         DB::purge('sqlite');
 
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('type')->default('resource');
             $table->string('name')->nullable();

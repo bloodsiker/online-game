@@ -215,12 +215,16 @@ final class SecretKnowledgeServiceTest extends TestCase
         });
         Schema::create('players', fn (Blueprint $table) => $table->id());
         Schema::create('monsters', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_power')->default(0);
+            $table->json('element_resists')->nullable();
             $table->id();
             $table->text('name')->nullable();
             $table->integer('lvl')->default(1);
             $table->boolean('is_boss')->default(false);
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('type');
             $table->text('name')->nullable();
@@ -280,6 +284,8 @@ final class SecretKnowledgeServiceTest extends TestCase
             $table->unsignedInteger('damage');
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->integer('count_use')->default(0);

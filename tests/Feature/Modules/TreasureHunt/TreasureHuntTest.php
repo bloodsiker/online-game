@@ -75,6 +75,7 @@ final class TreasureHuntTest extends TestCase
             $table->integer('hp_now')->default(100);
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->json('name');
             $table->string('type');
@@ -101,6 +102,8 @@ final class TreasureHuntTest extends TestCase
             $table->unsignedBigInteger('target_user_id');
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
             $table->timestamp('expires_at')->nullable();

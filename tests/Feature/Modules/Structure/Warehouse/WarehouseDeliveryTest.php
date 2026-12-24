@@ -31,6 +31,7 @@ class WarehouseDeliveryTest extends TestCase
             $table->timestamps();
         });
         Schema::create('clans', function (Blueprint $table): void {
+            $table->unsignedSmallInteger('warehouse_level')->default(1);
             $table->id();
             $table->string('name');
             $table->integer('warehouse_capacity');
@@ -72,12 +73,15 @@ class WarehouseDeliveryTest extends TestCase
             $table->boolean('is_active');
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
             $table->string('type');
             $table->integer('price');
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->integer('share_item_id');
             $table->integer('upgrade_lvl')->default(0);

@@ -66,6 +66,8 @@ class PlayerStatServiceDebuffClampTest extends TestCase
             $table->timestamps();
         });
         Schema::create('items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
+            $table->unsignedSmallInteger('element_value')->default(0);
             $table->id();
             $table->unsignedBigInteger('share_item_id');
         });
@@ -85,6 +87,7 @@ class PlayerStatServiceDebuffClampTest extends TestCase
             $table->unsignedInteger('reroll_count')->default(0);
         });
         Schema::create('share_items', function (Blueprint $table): void {
+            $table->string('element', 16)->nullable();
             $table->id();
             $table->string('name');
         });

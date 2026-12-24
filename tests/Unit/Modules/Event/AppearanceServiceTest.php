@@ -71,6 +71,7 @@ final class AppearanceServiceTest extends TestCase
             $t->integer('lvl');
         });
         Schema::create('clans', function (Blueprint $t): void {
+            $t->unsignedSmallInteger('warehouse_level')->default(1);
             $t->id();
             $t->string('icon')->nullable();
         });
@@ -80,12 +81,15 @@ final class AppearanceServiceTest extends TestCase
             $t->integer('clan_id');
         });
         Schema::create('share_items', function (Blueprint $t): void {
+            $t->string('element', 16)->nullable();
             $t->id();
             $t->text('name');
             $t->string('rarity')->default('uncommon');
             $t->boolean('is_stackable')->default(true);
         });
         Schema::create('items', function (Blueprint $t): void {
+            $t->string('element', 16)->nullable();
+            $t->unsignedSmallInteger('element_value')->default(0);
             $t->id();
             $t->integer('share_item_id');
             foreach (['upgrade_lvl', 'upgrade_pity', 'upgrade_fail_streak', 'socket_count', 'rune_slot_count', 'additional_attack', 'count_use', 'is_open', 'quiver_arrow_count'] as $column) {
