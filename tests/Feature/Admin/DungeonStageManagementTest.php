@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Middleware\AdminMiddleware;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -33,7 +33,7 @@ final class DungeonStageManagementTest extends TestCase
         ]);
 
         $this->withoutMiddleware(AdminMiddleware::class);
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
     }
 
     public function test_admin_saves_multiple_weighted_monsters_for_distributed_floor(): void

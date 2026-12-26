@@ -29,11 +29,12 @@ class RegisterController extends Controller
         private readonly RegisterPlayerProfile $registerPlayerProfile,
         private readonly ApplyReferralCode $applyReferralCode,
         private readonly GameSettingsService $gameSettings,
+        private readonly SchemaTables $schemaTables,
     ) {}
 
     public function index(Request $request): View
     {
-        $avatarCatalogReady = app(SchemaTables::class)->has('race_avatars');
+        $avatarCatalogReady = $this->schemaTables->has('race_avatars');
 
         return view('auth::register', [
             'races' => Race::query()->when($avatarCatalogReady, fn ($query) => $query->with('avatars'))->get(),
@@ -60,7 +61,7 @@ class RegisterController extends Controller
         $this->registerPlayerProfile->execute($user, $request->integer('race'));
         $this->gameSettings->update($user->id, ['character_tutorial_pending' => true]);
 
-        $avatarPath = app(SchemaTables::class)->has('race_avatars')
+        $avatarPath = $this->schemaTables->has('race_avatars')
             ? RaceAvatar::query()
                 ->where('race_id', $request->integer('race'))
                 ->where('sex', $request->string('sex')->toString())

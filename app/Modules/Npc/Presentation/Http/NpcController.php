@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Npc\Presentation\Http;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
+use App\Modules\Influence\Application\Services\MapInfluenceRequirementService;
 use App\Modules\Npc\Application\UseCases\GetNpcInfoPage;
 use App\Modules\Npc\Application\UseCases\GetNpcPage;
 use App\Modules\Npc\Infrastructure\Persistence\Models\Npc;
@@ -21,6 +21,7 @@ class NpcController extends Controller
         private readonly GetNpcPage $getNpcPage,
         private readonly GetNpcInfoPage $getNpcInfoPage,
         private readonly MapInfluenceRequirementService $influenceRequirements,
+        private readonly NpcPagePresenter $pagePresenter,
     ) {}
 
     public function index(Request $request, int $id)
@@ -48,7 +49,7 @@ class NpcController extends Controller
             return view('npc::index', $data);
         }
 
-        $payload = app(NpcPagePresenter::class)->present($page);
+        $payload = $this->pagePresenter->present($page);
         if ($request->expectsJson()) {
             return response()->json($payload);
         }

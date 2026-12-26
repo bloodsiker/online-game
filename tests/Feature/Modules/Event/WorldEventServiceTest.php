@@ -13,10 +13,10 @@ use App\Modules\Event\Domain\Enums\WorldEventObjectiveType;
 use App\Modules\Event\Domain\Events\WorldEventFinished;
 use App\Modules\Event\Domain\Events\WorldEventStarted;
 use App\Modules\Event\Domain\Events\WorldEventStateChanged;
-use App\Modules\Event\Domain\Services\WorldEventCollectionService;
-use App\Modules\Event\Domain\Services\WorldEventFavoriteService;
-use App\Modules\Event\Domain\Services\WorldEventLifecycleService;
-use App\Modules\Event\Domain\Services\WorldEventProgressService;
+use App\Modules\Event\Application\Services\WorldEventCollectionService;
+use App\Modules\Event\Application\Services\WorldEventFavoriteService;
+use App\Modules\Event\Application\Services\WorldEventLifecycleService;
+use App\Modules\Event\Application\Services\WorldEventProgressService;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEvent;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEventRun;
 use App\Modules\Influence\Domain\Events\MapInfluenceAwarded;
@@ -27,7 +27,7 @@ use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use App\Modules\User\Presentation\Http\Middleware\ApplyGameLocale;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
@@ -499,7 +499,7 @@ final class WorldEventServiceTest extends TestCase
         $user = (new User)->forceFill(['id' => 1, 'active_login_token' => 'event-favorites-test', 'email_verified_at' => now()]);
         $user->exists = true;
         $this->actingAs($user)->withSession([ActivateLoginSession::SESSION_KEY => 'event-favorites-test']);
-        $this->withoutMiddleware([ApplyGameLocale::class, ValidateCsrfToken::class]);
+        $this->withoutMiddleware([ApplyGameLocale::class, PreventRequestForgery::class]);
 
         $this->postJson(route('events.favorite', 1), ['favorite' => true])
             ->assertOk()

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Item;
 
-use App\Modules\Item\Domain\Services\ItemService;
+use App\Modules\Item\Application\Services\ItemService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\CreatesInventoryFixture;

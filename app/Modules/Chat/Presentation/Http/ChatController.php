@@ -34,6 +34,9 @@ class ChatController extends Controller
         private readonly FriendRelationshipRepository $friendRelationshipRepository,
         private readonly PartyRepositoryInterface $partyRepository,
         private readonly GetActiveWorldEventWidget $getActiveWorldEventWidget,
+        private readonly ChatAfkService $afk,
+        private readonly ChatSpamGuard $spamGuard,
+        private readonly CommunicationMuteService $mutes,
     ) {}
 
     public function index(GameSettingsService $settings): View
@@ -100,9 +103,9 @@ class ChatController extends Controller
         if ($afkCommand !== null) {
             $user = auth()->user();
             if ($afkCommand === '' && $user->afk_since !== null) {
-                app(ChatAfkService::class)->disable($user);
+                $this->afk->disable($user);
             } else {
-                app(ChatAfkService::class)->enable($user, $this->afkMessageFor($user, $afkCommand));
+                $this->afk->enable($user, $this->afkMessageFor($user, $afkCommand));
             }
 
             return response()->json(['ok' => true, 'afk' => $this->afkState($user)]);
@@ -167,7 +170,7 @@ class ChatController extends Controller
         }
 
         // Антиспам: за флуд или повтор одного текста — молчание на 30 минут (объявление уходит в системный чат).
-        app(ChatSpamGuard::class)->inspect(auth()->user());
+        $this->spamGuard->inspect(auth()->user());
 
         return response()->json(['ok' => true]);
     }
@@ -249,7 +252,7 @@ class ChatController extends Controller
     /** Под проклятием молчания текст автоответа не сохраняется — иначе это обход мута. */
     private function afkMessageFor(User $user, ?string $message): ?string
     {
-        return app(CommunicationMuteService::class)->activeMute($user, CommunicationScope::Chat) === null ? $message : null;
+        return $this->mutes->activeMute($user, CommunicationScope::Chat) === null ? $message : null;
     }
 
     /** @return array{enabled: bool, message: ?string, since: ?string} */

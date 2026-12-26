@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\ItemController;
+use App\Modules\Item\Presentation\Http\Admin\ItemRecipeController;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareRecipe;
 use Illuminate\Database\Schema\Blueprint;
@@ -46,7 +46,7 @@ class RecipeIngredientCountTest extends TestCase
 
     private function update(mixed $count, int $itemId = 1): void
     {
-        (new ItemController)->updateIngredientInRecipe(
+        (new ItemRecipeController)->updateIngredientInRecipe(
             request: Request::create('/admin/item/recipe/1/ingredient/'.$itemId, 'POST', ['count' => $count]),
             recipe: ShareRecipe::findOrFail(1), item: ShareItem::findOrFail($itemId),
         );

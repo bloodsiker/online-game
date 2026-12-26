@@ -9,7 +9,7 @@ use App\Modules\Player\Domain\Events\PlayerLevelChanged;
 use App\Modules\Player\Domain\Events\PlayerLeveledUp;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Quest\Application\UseCases\CompleteQuest;
-use App\Modules\Quest\Domain\Services\QuestDefinitionsCache;
+use App\Modules\Quest\Application\Services\QuestDefinitionsCache;
 use App\Modules\Quest\Infrastructure\Persistence\Models\Quest;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestPlayer;
 use App\Modules\Quest\Presentation\Http\QuestController;

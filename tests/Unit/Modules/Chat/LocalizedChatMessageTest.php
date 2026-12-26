@@ -13,7 +13,7 @@ use App\Modules\Chat\Application\UseCases\SendSystemMessage;
 use App\Modules\Chat\Domain\Enums\ChatChannel;
 use App\Modules\Chat\Domain\Models\ChatMessage;
 use App\Modules\Chat\Domain\Repositories\ChatMessageRepositoryInterface;
-use App\Modules\Chat\Domain\Services\MessageRenderer;
+use App\Modules\Chat\Application\Services\MessageRenderer;
 use App\Modules\Influence\Domain\Events\MapInfluenceAwarded;
 use App\Modules\Quest\Application\Services\QuestRewardService;
 use App\Modules\Quest\Domain\Enums\QuestRewardType;

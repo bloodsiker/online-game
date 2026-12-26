@@ -10,11 +10,11 @@ use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Dungeon\Application\Services\DungeonCoordinator;
 use App\Modules\Effect\Infrastructure\Persistence\Models\Effect;
+use App\Modules\Player\Application\Services\ExperienceService;
+use App\Modules\Player\Application\Services\PlayerInjuryService;
+use App\Modules\Player\Application\Services\PlayerRevivalService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Player\Domain\Events\PlayerDied;
-use App\Modules\Player\Domain\Services\ExperienceService;
-use App\Modules\Player\Domain\Services\PlayerInjuryService;
-use App\Modules\Player\Domain\Services\PlayerRevivalService;
-use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
 

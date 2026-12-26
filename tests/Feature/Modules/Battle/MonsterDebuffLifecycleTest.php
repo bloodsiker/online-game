@@ -181,7 +181,7 @@ class MonsterDebuffLifecycleTest extends TestCase
         $locMonster = $this->spawn(armor: 50);
         $battle = Battle::create();
         $service = app(BattleEffectService::class);
-        $factory = new MonsterCombatantFactory;
+        $factory = app(MonsterCombatantFactory::class);
 
         $service->applyEffectToMonster($this->armorDebuff(), $locMonster, $battle, new AttackResultDTO, durationSeconds: 2);
         $this->assertSame(35, $factory->build($locMonster, $battle->id)->getArmor());
@@ -199,7 +199,7 @@ class MonsterDebuffLifecycleTest extends TestCase
         $locMonster = $this->spawn(armor: 50);
         $battleA = Battle::create();
         $service = app(BattleEffectService::class);
-        $factory = new MonsterCombatantFactory;
+        $factory = app(MonsterCombatantFactory::class);
 
         $service->applyEffectToMonster($this->armorDebuff(), $locMonster, $battleA, new AttackResultDTO, durationSeconds: 10);
         $this->assertSame(35, $factory->build($locMonster, $battleA->id)->getArmor(), 'в своём бою дебафф обязан действовать');
@@ -229,7 +229,7 @@ class MonsterDebuffLifecycleTest extends TestCase
         $locMonster = $this->spawn(armor: 50);
         $battleA = Battle::create();
         $service = app(BattleEffectService::class);
-        $factory = new MonsterCombatantFactory;
+        $factory = app(MonsterCombatantFactory::class);
 
         // Same Effect row cast twice — this is what makes the $existing lookup in
         // applyEffectToMonster() match across battles when it isn't scoped by battle_id.
@@ -259,7 +259,7 @@ class MonsterDebuffLifecycleTest extends TestCase
         $locMonster = $this->spawn(isBoss: true, armor: 60);
         $battle = Battle::create();
         $service = app(BattleEffectService::class);
-        $factory = new MonsterCombatantFactory;
+        $factory = app(MonsterCombatantFactory::class);
 
         // duration 6 → на боссе 3 (BOSS_DEBUFF_DURATION_MULTIPLIER = 0.5)
         $service->applyEffectToMonster($this->armorDebuff(), $locMonster, $battle, new AttackResultDTO, durationSeconds: 6);

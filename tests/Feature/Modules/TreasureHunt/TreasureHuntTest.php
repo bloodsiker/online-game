@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\TreasureHunt;
 
-use App\Http\Controllers\Admin\ItemController;
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Chat\Domain\Models\ChatMessage;
 use App\Modules\Chat\Domain\Repositories\ChatMessageRepositoryInterface;
 use App\Modules\Item\Application\Services\ItemContainerService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
+use App\Modules\Item\Presentation\Http\Admin\ItemFormFiller;
 use App\Modules\ItemAssembly\Application\Requests\SaveItemAssemblyRequest;
 use App\Modules\ItemAssembly\Infrastructure\Persistence\Models\ItemAssembly;
 use App\Modules\Player\Application\Services\HotbarService;
@@ -673,16 +673,16 @@ final class TreasureHuntTest extends TestCase
 
     public function test_admin_must_save_map_as_draft_before_configuration_exists(): void
     {
-        $fill = new \ReflectionMethod(ItemController::class, 'fillItem');
+        $fill = new \ReflectionMethod(ItemFormFiller::class, 'fill');
         $data = ['name' => 'Новая карта', 'type' => 'treasure_map', 'is_active' => '1'];
         $draft = new ShareItem;
         try {
-            $fill->invoke(new ItemController, $draft, Request::create('/', 'POST', $data));
+            $fill->invoke(new ItemFormFiller, $draft, Request::create('/', 'POST', $data));
             $this->fail('An unconfigured map was published.');
         } catch (ValidationException $error) {
             $this->assertArrayHasKey('is_active', $error->errors());
         }
-        $fill->invoke(new ItemController, $draft, Request::create('/', 'POST', [...$data, 'is_active' => '0']));
+        $fill->invoke(new ItemFormFiller, $draft, Request::create('/', 'POST', [...$data, 'is_active' => '0']));
         $this->assertFalse((bool) $draft->is_active);
         $this->assertSame('treasure_map', $draft->type->value);
     }
@@ -690,11 +690,11 @@ final class TreasureHuntTest extends TestCase
     public function test_admin_can_activate_only_a_map_with_existing_configuration(): void
     {
         DB::table('share_items')->insert(['id' => 3, 'name' => '{"ru":"Карта без настроек"}', 'type' => 'treasure_map', 'is_active' => false]);
-        $fill = new \ReflectionMethod(ItemController::class, 'fillItem');
+        $fill = new \ReflectionMethod(ItemFormFiller::class, 'fill');
         $request = Request::create('/', 'POST', ['name' => 'Карта', 'type' => 'treasure_map', 'is_active' => '1']);
-        $this->reject(fn () => $fill->invoke(new ItemController, ShareItem::findOrFail(3), $request));
+        $this->reject(fn () => $fill->invoke(new ItemFormFiller, ShareItem::findOrFail(3), $request));
         $configured = ShareItem::findOrFail(1);
-        $fill->invoke(new ItemController, $configured, $request);
+        $fill->invoke(new ItemFormFiller, $configured, $request);
         $this->assertTrue((bool) $configured->is_active);
     }
 

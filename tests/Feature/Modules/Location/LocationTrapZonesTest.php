@@ -12,7 +12,7 @@ use App\Modules\Location\Application\Services\TrapStuckService;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationTrap;
 use App\Modules\Player\Domain\DTO\StatSheet;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;

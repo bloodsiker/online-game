@@ -6,7 +6,7 @@ namespace App\Modules\Player\Infrastructure\Persistence\Models;
 
 use App\Modules\Battle\Domain\Enums\CombatClass;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Quest\Domain\Enums\QuestPlayerStatus;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestPlayer;
 use App\Modules\Race\Infrastructure\Persistence\Models\Race;

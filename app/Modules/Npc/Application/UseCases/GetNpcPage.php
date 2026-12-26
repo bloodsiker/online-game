@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Npc\Application\UseCases;
 
-use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
+use App\Modules\Influence\Application\Services\MapInfluenceRequirementService;
 use App\Modules\Npc\Application\DTOs\NpcPageDTO;
 use App\Modules\Npc\Domain\Contracts\NpcReadRepository;
+use App\Modules\Quest\Application\Services\QuestProgressService;
 use App\Modules\Quest\Domain\Enums\QuestPlayerStatus;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestClanProgress;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestPlayer;
 use App\Modules\Reputation\Application\Services\ReputationService;

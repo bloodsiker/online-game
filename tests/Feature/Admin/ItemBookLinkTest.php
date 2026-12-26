@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\ItemController;
+use App\Modules\Item\Presentation\Http\Admin\ItemController;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkillBook;
 use App\Modules\Share\Domain\Enums\ShareItemType;

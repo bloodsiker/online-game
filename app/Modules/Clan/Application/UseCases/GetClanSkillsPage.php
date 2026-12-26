@@ -8,7 +8,7 @@ use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Clan\Application\DTOs\ClanSkillsPageDTO;
 use App\Modules\Clan\Domain\Enums\ClanPermission;
 use App\Modules\Clan\Domain\Models\ClanSkillDefinition;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class GetClanSkillsPage

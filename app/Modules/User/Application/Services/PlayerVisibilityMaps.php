@@ -14,10 +14,14 @@ use Illuminate\Support\Facades\View;
  */
 final class PlayerVisibilityMaps
 {
+    public function __construct(
+        private readonly SchemaTables $schemaTables,
+    ) {}
+
     /** @return array<int, string> id карты => название */
     public function options(): array
     {
-        if (! app(SchemaTables::class)->has('maps')) {
+        if (! $this->schemaTables->has('maps')) {
             return [];
         }
 

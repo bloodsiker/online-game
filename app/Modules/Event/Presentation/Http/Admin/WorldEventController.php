@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Event\Presentation\Http\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Event\Application\Services\WorldEventLifecycleService;
 use App\Modules\Event\Domain\Enums\WorldEventObjectiveType;
-use App\Modules\Event\Domain\Services\WorldEventLifecycleService;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEvent;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEventStage;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;

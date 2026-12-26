@@ -22,7 +22,7 @@ use App\Modules\Structure\Shop\Infrastructure\Persistence\Models\ShopItem;
 use Database\Seeders\LibraryClanBossesSeeder;
 use Database\Seeders\LibraryEquipmentSeeder;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\CreatesCatalogFixture;
@@ -129,7 +129,7 @@ class LibraryPublicPageTest extends TestCase
     public function test_admin_can_choose_dynamic_monster_catalog_for_category(): void
     {
         $this->withoutMiddleware(AdminMiddleware::class);
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
 
         $this->post(route('admin.library.categories.store'), [
             'name' => 'Автоматический бестиарий',

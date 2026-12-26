@@ -13,7 +13,6 @@ use App\Modules\Chat\Domain\Enums\ChatChannel;
 use App\Modules\Chat\Domain\Enums\ChatMessageType;
 use App\Modules\Chat\Domain\Events\ChatMessagesInvalidated;
 use App\Modules\Chat\Domain\Models\ChatMessage;
-use App\Modules\Chat\Domain\Services\MessageRenderer;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 

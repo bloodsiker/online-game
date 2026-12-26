@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Structure;
 
-use App\Http\Controllers\Admin\ItemController;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
+use App\Modules\Item\Presentation\Http\Admin\ItemContentsController;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Structure\Blacksmith\Application\UseCases\SharpenArtifact;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -187,7 +187,7 @@ final class ArtifactUpgradeTest extends TestCase
 
     public function test_admin_saves_price_and_materials_separately_from_rarity_upgrade(): void
     {
-        $controller = app(ItemController::class);
+        $controller = app(ItemContentsController::class);
         $item = ShareItem::findOrFail(100);
         $response = $controller->saveArtifactUpgrade(Request::create('/', 'POST', ['is_enabled' => 1, 'gold_cost' => 750]), $item);
         $this->assertSame(route('admin.item.info', 100).'#tab-artifact-upgrade', $response->getTargetUrl());

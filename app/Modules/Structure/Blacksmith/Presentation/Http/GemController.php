@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Structure\Blacksmith\Presentation\Http;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Structure\Blacksmith\Application\DTOs\GemActionDTO;
 use App\Modules\Structure\Blacksmith\Application\UseCases\GetGemsPage;
 use App\Modules\Structure\Blacksmith\Application\UseCases\InsertGem;

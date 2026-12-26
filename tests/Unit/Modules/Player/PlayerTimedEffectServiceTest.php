@@ -6,12 +6,15 @@ namespace Tests\Unit\Modules\Player;
 
 use App\Modules\Battle\Application\DTOs\AttackResultDTO;
 use App\Modules\Battle\Application\Services\Combat\BattleEffectService;
+use App\Modules\Battle\Application\Services\Combat\MonsterDotTicker;
+use App\Modules\Battle\Application\Services\Combat\PlayerCombatPassives;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
+use App\Modules\Effect\Application\Services\DebuffImmunityService;
 use App\Modules\Effect\Domain\Enums\ActiveEffectType;
 use App\Modules\Effect\Infrastructure\Persistence\Models\Effect;
+use App\Modules\Player\Application\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerTimedEffectService;
 use App\Modules\Player\Domain\DTO\StatSheet;
-use App\Modules\Player\Domain\Services\PlayerStatService;
-use App\Modules\Player\Domain\Services\PlayerTimedEffectService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
 use Carbon\CarbonImmutable;
@@ -231,7 +234,13 @@ class PlayerTimedEffectServiceTest extends TestCase
         $stats->shouldReceive('resolve')->andReturn($sheet);
         $stats->shouldReceive('invalidate');
         $timer = new PlayerTimedEffectService;
-        $combat = new BattleEffectService($stats, $timer);
+        $combat = new BattleEffectService(
+            $stats,
+            $timer,
+            app(MonsterDotTicker::class),
+            new PlayerCombatPassives,
+            app(DebuffImmunityService::class),
+        );
         $battle = Battle::create(['status' => 1]);
         $effect = $this->regenerationDefinition($startedAt);
         $combat->applyEffectToPlayer($effect, $player, $battle, new AttackResultDTO, 120);

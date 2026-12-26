@@ -9,7 +9,7 @@ use App\Modules\Backpack\Application\UseCases\GetBackpack;
 use App\Modules\Backpack\Application\UseCases\UpdateOrder;
 use App\Modules\Backpack\Presentation\ViewData\BackpackPageData;
 use App\Modules\Backpack\Presentation\ViewData\EquipmentPageData;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

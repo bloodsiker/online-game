@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Library\Presentation\Http\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Library\Domain\Services\LibraryEntityRegistry;
+use App\Modules\Library\Application\Services\LibraryEntityRegistry;
 use App\Modules\Library\Infrastructure\Persistence\Models\LibraryArticle;
 use App\Modules\Library\Infrastructure\Persistence\Models\LibraryCategory;
 use App\Modules\Share\Application\Services\ContentTranslationEditor;

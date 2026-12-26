@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Location\Application\Services;
 
+use App\Modules\Location\Application\Traps\CrossingTrap;
+use App\Modules\Location\Application\Traps\PoisonWaterTrap;
+use App\Modules\Location\Application\Traps\QuagmireTrap;
+use App\Modules\Location\Application\Traps\TrapOutcome;
+use App\Modules\Location\Application\Traps\TrapText;
+use App\Modules\Location\Application\Traps\TrapType;
+use App\Modules\Location\Application\Traps\VeilTrap;
 use App\Modules\Location\Domain\Enums\TrapPlacementMode;
-use App\Modules\Location\Domain\Traps\CrossingTrap;
-use App\Modules\Location\Domain\Traps\PoisonWaterTrap;
-use App\Modules\Location\Domain\Traps\QuagmireTrap;
-use App\Modules\Location\Domain\Traps\TrapOutcome;
-use App\Modules\Location\Domain\Traps\TrapText;
-use App\Modules\Location\Domain\Traps\TrapType;
-use App\Modules\Location\Domain\Traps\VeilTrap;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationTrap;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationTrapHotspot;

@@ -22,7 +22,7 @@ use App\Modules\User\Infrastructure\Persistence\Models\User;
 use App\Modules\User\Presentation\Http\Middleware\ApplyGameLocale;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -70,7 +70,7 @@ class PlayerHeartbeatTest extends TestCase
             $table->unsignedBigInteger('user_id');
         });
 
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->createSchema();
     }
 

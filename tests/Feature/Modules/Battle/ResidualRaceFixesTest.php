@@ -8,19 +8,20 @@ use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Battle\Application\DTOs\AttackResultDTO;
 use App\Modules\Battle\Application\Services\Combat\AttackService;
+use App\Modules\Battle\Application\Services\Combat\MonsterKillHandler;
 use App\Modules\Battle\Application\Services\DropService;
 use App\Modules\Battle\Application\Services\MonsterLootService;
+use App\Modules\Battle\Application\Services\PartyBossQuestCredit;
 use App\Modules\Battle\Infrastructure\Persistence\BattleRepository;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
-use App\Modules\Clan\Domain\Services\ClanExperienceService;
 use App\Modules\Dungeon\Application\Services\DungeonStageService;
-use App\Modules\Event\Domain\Services\EventActivityProgressService;
-use App\Modules\Event\Domain\Services\WorldEventKillService;
+use App\Modules\Event\Application\Appearances\AppearanceService;
+use App\Modules\Event\Application\Services\EventActivityProgressService;
+use App\Modules\Event\Application\Services\WorldEventKillService;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
-use App\Modules\Player\Domain\Services\ExperienceService;
-use App\Modules\Player\Domain\Services\PlayerSkillService;
+use App\Modules\Player\Application\Services\PlayerSkillService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
+use App\Modules\Quest\Application\Services\QuestProgressService;
 use App\Modules\Skill\Infrastructure\Persistence\Models\Skill;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
@@ -30,6 +31,7 @@ use Illuminate\Support\Facades\Schema;
 use Mockery;
 use ReflectionClass;
 use ReflectionMethod;
+use ReflectionProperty;
 use Tests\Support\CreatesBattleFixture;
 use Tests\TestCase;
 
@@ -101,10 +103,6 @@ class ResidualRaceFixesTest extends TestCase
             ['battle_id' => 1, 'location_monster_id' => 1],
             ['battle_id' => 1, 'location_monster_id' => 2],
         ]);
-        $xp = Mockery::mock(ExperienceService::class);
-        $xp->shouldReceive('calculateGain')->andReturn(5);
-        $clan = Mockery::mock(ClanExperienceService::class);
-        $clan->shouldReceive('awardForMonsterExperience');
         $reflection = new ReflectionClass(AttackService::class);
         $service = $reflection->newInstanceWithoutConstructor();
         $quests = Mockery::mock(QuestProgressService::class);
@@ -112,15 +110,27 @@ class ResidualRaceFixesTest extends TestCase
         // Final-классы: для монстра вне данжа и события оба метода выходят до обращения к зависимостям.
         $dungeon = (new ReflectionClass(DungeonStageService::class))->newInstanceWithoutConstructor();
         $worldEvents = (new ReflectionClass(WorldEventKillService::class))->newInstanceWithoutConstructor();
-        $deps = [
-            'experienceService' => $xp,
-            'clanExperienceService' => $clan,
-            'monsterLootService' => new MonsterLootService,
+        // Обработчик смерти монстра — в обход конструктора, с теми же подменами.
+        $killReflection = new ReflectionClass(MonsterKillHandler::class);
+        $killHandler = $killReflection->newInstanceWithoutConstructor();
+        $killDeps = [
             'questService' => $quests,
             'eventActivityProgressService' => Mockery::mock(EventActivityProgressService::class)->shouldIgnoreMissing(),
             'worldEventKillService' => $worldEvents,
             'dropService' => Mockery::mock(DropService::class)->shouldIgnoreMissing(),
             'dungeonStageService' => $dungeon,
+            'partyBossQuestCredit' => app(PartyBossQuestCredit::class),
+            'appearances' => app(AppearanceService::class),
+        ];
+        foreach ($killDeps as $property => $value) {
+            $killReflection->getProperty($property)->setValue($killHandler, $value);
+        }
+        $deps = [
+            'monsterLootService' => new MonsterLootService,
+            'killHandler' => $killHandler,
+            ...collect(['trainingDummies', 'monsterExperience', 'spellDots', 'restrictions'])
+                ->mapWithKeys(fn (string $property): array => [$property => app((string) (new ReflectionProperty(AttackService::class, $property))->getType()?->getName())])
+                ->all(),
         ];
         foreach ($deps as $property => $value) {
             $reflection->getProperty($property)->setValue($service, $value);

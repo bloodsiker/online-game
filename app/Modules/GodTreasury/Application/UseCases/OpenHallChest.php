@@ -9,7 +9,7 @@ use App\Modules\GodTreasury\Infrastructure\Persistence\Models\GodTreasuryChest;
 use App\Modules\GodTreasury\Infrastructure\Persistence\Models\GodTreasuryRun;
 use App\Modules\GodTreasury\Infrastructure\Persistence\Models\GodTreasurySettings;
 use App\Modules\Item\Domain\Exceptions\ChestUnavailableException;
-use App\Modules\Item\Domain\Services\ItemService;
+use App\Modules\Item\Application\Services\ItemService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Facades\DB;

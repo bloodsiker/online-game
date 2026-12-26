@@ -17,13 +17,14 @@ use App\Modules\Battle\Presentation\ViewData\BattlePageData;
 use App\Modules\Dungeon\Application\Services\ClanBossService;
 use App\Modules\Dungeon\Application\UseCases\ExpireDungeonSession;
 use App\Modules\Player\Application\Services\FatigueService;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\Prison\Application\Services\DetentionService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,9 @@ class FightController extends Controller
         protected readonly LeaveClanBossBattle $leaveClanBossBattle,
         protected readonly ClanBossService $clanBossService,
         private readonly BattlePageData $pageData,
+        private readonly RunAway $runAway,
+        private readonly FatigueService $fatigue,
+        private readonly DetentionService $detention,
     ) {}
 
     public function index($id)
@@ -257,7 +261,7 @@ class FightController extends Controller
             return redirect()->route('location');
         }
         $player = $user->player;
-        if ($sleepMessage = app(FatigueService::class)->sleepMessage($player)) {
+        if ($sleepMessage = $this->fatigue->sleepMessage($player)) {
             return redirect()->route('location')->with('message', $sleepMessage);
         }
 
@@ -288,7 +292,7 @@ class FightController extends Controller
         ));
     }
 
-    public function log(int $id): \Illuminate\Http\Response
+    public function log(int $id): Response
     {
         $battle = Battle::with(['location'])->findOrFail($id);
         $rounds = BattleRound::with(['user.player', 'locationMonster.monster', 'hits'])
@@ -363,7 +367,7 @@ class FightController extends Controller
     private function performRunAway($id): View|RedirectResponse|JsonResponse
     {
         $user = Auth::user();
-        if ($detentionMessage = app(DetentionService::class)->blockLeaving($user)) {
+        if ($detentionMessage = $this->detention->blockLeaving($user)) {
             return redirect()->route('fight', ['id' => $id])->with('message', $detentionMessage);
         }
 
@@ -371,7 +375,7 @@ class FightController extends Controller
             return redirect()->route('fight', ['id' => $id]);
         }
         try {
-            $runAway = app(RunAway::class);
+            $runAway = $this->runAway;
             $fightDTO = $runAway->execute($user, (int) $id);
         } catch (HttpException $exception) {
             return redirect()->route('fight', ['id' => $id])->with('message', $exception->getMessage());

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Post;
 
 use App\Modules\Backpack\Domain\Services\BackpackService;
-use App\Modules\Item\Domain\Services\ItemRequirementService;
 use App\Modules\Post\Application\UseCases\BulkLetters;
 use App\Modules\Post\Application\UseCases\DeleteLetter;
 use App\Modules\Post\Application\UseCases\GetMailbox;
@@ -102,7 +101,7 @@ class PostTransactionsTest extends TestCase
     {
         $first = $this->letter(10, 1);
         $second = $this->letter(20, 1);
-        $backpack = Mockery::mock(BackpackService::class, [app(ItemRequirementService::class)])->makePartial();
+        $backpack = Mockery::mock(BackpackService::class)->makePartial();
         $backpack->shouldReceive('giveItemsByShareItem')->once()->ordered()->passthru();
         $backpack->shouldReceive('giveItemsByShareItem')->once()->ordered()->andThrow(new RuntimeException('delivery unavailable'));
         $this->app->instance(BackpackService::class, $backpack);

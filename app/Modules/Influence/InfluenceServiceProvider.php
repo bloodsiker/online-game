@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Influence;
 
-use App\Modules\Influence\Domain\Services\MapInfluenceBonusService;
-use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
+use App\Modules\Influence\Application\Services\MapInfluenceBonusService;
+use App\Modules\Influence\Application\Services\MapInfluenceRequirementService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 

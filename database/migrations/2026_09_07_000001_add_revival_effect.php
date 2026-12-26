@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Modules\Player\Domain\Services\PlayerRevivalService;
+use App\Modules\Player\Application\Services\PlayerRevivalService;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 

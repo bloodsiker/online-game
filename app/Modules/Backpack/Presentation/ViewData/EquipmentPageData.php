@@ -9,7 +9,7 @@ use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Item\Presentation\Services\ItemUpgradeFrame;
 use App\Modules\Player\Application\ItemTooltip\PlayerInjuryTooltipStrategy;
-use App\Modules\Player\Domain\Services\PlayerInjuryService;
+use App\Modules\Player\Application\Services\PlayerInjuryService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 final class EquipmentPageData

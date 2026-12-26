@@ -17,6 +17,11 @@ use Illuminate\Support\Facades\Auth;
 
 final class WarehousePagePresenter
 {
+    public function __construct(
+        private readonly WarehouseDeliveryService $deliveries,
+        private readonly WarehouseDeliveryRouteDuration $routeDuration,
+    ) {}
+
     public function personal(WarehousePageDTO $page, string $mode): array
     {
         $data = $this->base($page->warehouseId, $mode, false);
@@ -101,7 +106,7 @@ final class WarehousePagePresenter
         }
         $deliveries = [];
         if ($user = Auth::user()) {
-            $orders = app(WarehouseDeliveryService::class)->scopeOwner(WarehouseDelivery::query(), $user)
+            $orders = $this->deliveries->scopeOwner(WarehouseDelivery::query(), $user)
                 ->where(fn ($query) => $query->where('target_structure_id', $id)->orWhere('source_structure_id', $id))
                 ->where(fn ($query) => $query->whereNull('delivered_at')->orWhere('delivered_at', '>=', now()->subMinute()))
                 ->with(['source.location.map', 'target.location.map'])->orderByDesc('id')->limit(20)->get();
@@ -132,7 +137,7 @@ final class WarehousePagePresenter
 
     public function remote(Structure $source, Structure $target, array $content): array
     {
-        $baseDuration = app(WarehouseDeliveryRouteDuration::class)->forStructures($target, $source);
+        $baseDuration = $this->routeDuration->forStructures($target, $source);
 
         return array_replace($content, $this->base((int) $source->id, 'remote', $source->isClanWarehouse()), [
             'actionUrl' => null,

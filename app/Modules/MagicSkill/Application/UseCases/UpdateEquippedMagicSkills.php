@@ -6,7 +6,7 @@ namespace App\Modules\MagicSkill\Application\UseCases;
 
 use App\Modules\MagicSkill\Application\DTOs\MagicSkillActionResultDTO;
 use App\Modules\MagicSkill\Domain\Contracts\MagicSkillWriteRepository;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class UpdateEquippedMagicSkills

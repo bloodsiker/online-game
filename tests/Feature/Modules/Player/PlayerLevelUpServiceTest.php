@@ -10,7 +10,7 @@ use App\Modules\Player\Application\Listeners\RecalculatePlayerStats;
 use App\Modules\Player\Domain\Events\PlayerChangeStat;
 use App\Modules\Player\Domain\Events\PlayerLevelChanged;
 use App\Modules\Player\Domain\Events\PlayerLeveledUp;
-use App\Modules\Player\Domain\Services\PlayerLevelUpService;
+use App\Modules\Player\Application\Services\PlayerLevelUpService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;

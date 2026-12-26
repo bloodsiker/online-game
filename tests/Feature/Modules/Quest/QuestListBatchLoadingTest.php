@@ -7,12 +7,17 @@ namespace Tests\Feature\Modules\Quest;
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Chat\Application\Services\ChatService;
 use App\Modules\Clan\Domain\Services\ClanLogService;
-use App\Modules\Player\Domain\Services\ExperienceService;
+use App\Modules\Player\Application\Services\ExperienceService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
+use App\Modules\Quest\Application\Services\QuestActionTransaction;
+use App\Modules\Quest\Application\Services\QuestProgressService;
 use App\Modules\Quest\Application\Services\QuestTargetInfoService;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
+use App\Modules\Quest\Application\UseCases\CompleteQuest;
 use App\Modules\Quest\Domain\Services\QuestStageRuntimeService;
 use App\Modules\Quest\Presentation\Http\QuestController;
+use App\Modules\Quest\Presentation\Services\QuestDetailPagePresenter;
+use App\Modules\Quest\Presentation\Services\QuestListPagePresenter;
 use App\Modules\Reputation\Application\Services\ReputationService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;
@@ -59,6 +64,11 @@ class QuestListBatchLoadingTest extends TestCase
             questStageRuntimeService: new QuestStageRuntimeService,
             questProgressService: Mockery::mock(QuestProgressService::class),
             questTargetInfoService: new QuestTargetInfoService,
+            listPresenter: app(QuestListPagePresenter::class),
+            detailPresenter: app(QuestDetailPagePresenter::class),
+            actions: app(QuestActionTransaction::class),
+            completeQuest: app(CompleteQuest::class),
+            statService: Mockery::mock(PlayerStatService::class),
         );
 
         $view = $controller->list(Request::create('/quests', 'GET', ['tab' => 'started', 'plain' => 1]));

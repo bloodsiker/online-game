@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Modules\Item\Domain\Services\ItemService;
+use App\Modules\Item\Application\Services\ItemService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Structure\Shop\Application\UseCases\SellItems;
 use App\Modules\User\Infrastructure\Persistence\Models\User;

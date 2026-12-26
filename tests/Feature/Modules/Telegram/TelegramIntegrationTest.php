@@ -17,7 +17,7 @@ use App\Modules\Telegram\Domain\Contracts\BackpackPreviewRenderer;
 use App\Modules\Telegram\Domain\Contracts\TelegramLinkRepository;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +41,7 @@ final class TelegramIntegrationTest extends TestCase
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         app()->setLocale('ru');
         Http::preventStrayRequests();
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         Schema::create('users', function (Blueprint $table): void {
             $table->id();
             $table->string('name');

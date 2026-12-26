@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Item\Application\ItemEffect\Strategies;
 
 use App\Modules\Item\Application\ItemEffect\ValueObjects\ItemEffectValue;
-use App\Modules\Player\Domain\Services\PlayerLevelUpService;
-use App\Modules\Player\Domain\Services\PlayerRevivalService;
+use App\Modules\Player\Application\Services\PlayerLevelUpService;
+use App\Modules\Player\Application\Services\PlayerRevivalService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 
 /**

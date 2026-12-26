@@ -19,7 +19,7 @@ use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonStage;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
-use App\Modules\Player\Domain\Services\ExperienceService;
+use App\Modules\Player\Application\Services\ExperienceService;
 use App\Modules\User\Domain\Events\UserLocationChanged;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;

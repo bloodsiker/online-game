@@ -6,7 +6,7 @@ namespace Tests\Unit\Modules\Player;
 
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
-use App\Modules\Player\Domain\Services\PlayerSkillService;
+use App\Modules\Player\Application\Services\PlayerSkillService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerEquipment;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;

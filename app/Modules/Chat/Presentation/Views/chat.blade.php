@@ -13,7 +13,7 @@
 @php
     $chatFeedData = [
         'channel' => $channel->value,
-        'internalLinkHosts' => \App\Modules\Chat\Domain\Services\MapLinkTitle::hosts(),
+        'internalLinkHosts' => \App\Modules\Chat\Application\Services\MapLinkTitle::hosts(),
         'messages' => $messages,
         'userId' => (int) auth()->id(),
         'csrfToken' => csrf_token(),

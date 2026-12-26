@@ -12,7 +12,7 @@ use App\Modules\Dungeon\Application\UseCases\GrantDungeonWeeklyRewards;
 use App\Modules\Dungeon\Application\UseCases\ProcessExpiredClanBossRuns;
 use App\Modules\Dungeon\Application\UseCases\ProcessExpiredDungeonRuns;
 use App\Modules\Event\Application\Appearances\AppearanceService;
-use App\Modules\Event\Domain\Services\WorldEventLifecycleService;
+use App\Modules\Event\Application\Services\WorldEventLifecycleService;
 use App\Modules\Festival\Application\Services\FestivalLifecycleService;
 use App\Modules\Interface\Application\UseCases\ProcessDuePlayerStates;
 use App\Modules\ItemSpawn\Application\Services\MapItemSpawner;

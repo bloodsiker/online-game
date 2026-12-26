@@ -19,6 +19,7 @@ class CreateLot
 {
     public function __construct(
         private readonly AuctionFeeCalculator $feeCalculator,
+        private readonly PremiumBonusService $premiumBonuses,
     ) {}
 
     public function execute(
@@ -48,7 +49,7 @@ class CreateLot
                 return;
             }
 
-            if ($isAnonymous && app(PremiumBonusService::class)
+            if ($isAnonymous && $this->premiumBonuses
                 ->value($user->id, PremiumBonus::ANONYMOUS_AUCTION) <= 0) {
                 $result = ['ok' => false, 'message' => __('premium.anonymous_unavailable')];
 

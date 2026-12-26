@@ -32,7 +32,10 @@ use Illuminate\View\View;
 
 final class InfluenceController extends Controller
 {
-    public function __construct(private readonly AdminImageStorage $imageStorage) {}
+    public function __construct(
+        private readonly AdminImageStorage $imageStorage,
+        private readonly ContentTranslationEditor $translations,
+    ) {}
 
     public function index(): View
     {
@@ -135,7 +138,7 @@ final class InfluenceController extends Controller
     public function storeMedal(Request $request, GameMap $map): RedirectResponse
     {
         $medal = new InfluenceMedal;
-        app(ContentTranslationEditor::class)->fill(model: $medal, request: $request);
+        $this->translations->fill(model: $medal, request: $request);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -162,7 +165,7 @@ final class InfluenceController extends Controller
     public function updateMedal(Request $request, GameMap $map, InfluenceMedal $medal): RedirectResponse
     {
         abort_unless((int) $medal->map_id === (int) $map->id, 404);
-        app(ContentTranslationEditor::class)->fill(model: $medal, request: $request);
+        $this->translations->fill(model: $medal, request: $request);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],

@@ -11,17 +11,14 @@ use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatMessageTranslator;
 use App\Modules\Chat\Application\Services\ChatService;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
-use App\Modules\Item\Domain\Services\InstantItemRewardService;
-use App\Modules\Item\Domain\Services\ItemActionLogger;
+use App\Modules\Item\Application\Services\ItemEquipService;
 use App\Modules\Item\Domain\Services\ItemRequirementService;
-use App\Modules\Item\Domain\Services\ItemService;
 use App\Modules\Location\Application\Jobs\BroadcastGatheringMapUpdate;
 use App\Modules\Location\Domain\Events\GatheringMapUpdated;
-use App\Modules\Location\Domain\Services\GatheringService;
+use App\Modules\Location\Application\Services\GatheringService;
 use App\Modules\Player\Application\Services\HotbarService;
-use App\Modules\Player\Domain\Services\PeacefulProfessionExperienceService;
-use App\Modules\Player\Domain\Services\PlayerInjuryService;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
+use App\Modules\Player\Application\Services\PeacefulProfessionExperienceService;
+use App\Modules\Player\Application\Services\PlayerInjuryService;
 use App\Modules\Share\Infrastructure\Localization\LocalizedContentSeederQuery;
 use App\Modules\Structure\Blacksmith\Infrastructure\Persistence\EloquentBlacksmithReadRepository;
 use App\Modules\Structure\Workshop\Application\UseCases\CraftProfessionItem;
@@ -70,7 +67,7 @@ class PeacefulProfessionFlowTest extends TestCase
             ->once()
             ->with(Mockery::type(User::class), Mockery::on(fn ($message): bool => $message instanceof LocalizedChatMessage
                 && app(ChatMessageTranslator::class)->render($message, 'ru') === 'Вы получили вещь <b>Лечебная трава</b> 1 шт. (в рюкзаке 5 шт.)'));
-        $service = new GatheringService($backpack, $chat);
+        $service = new GatheringService($backpack, $chat, new \App\Modules\Location\Application\Services\GatheringToolBonuses, new \App\Modules\Location\Application\Services\GatheringProfessionProgress);
         $user = User::query()->findOrFail(1);
 
         $state = $service->state($user);
@@ -234,7 +231,7 @@ class PeacefulProfessionFlowTest extends TestCase
                 Mockery::on(fn ($message): bool => $message instanceof LocalizedChatMessage
                     && app(ChatMessageTranslator::class)->render($message, 'ru') === 'Вы получили вещь <b>Лечебная трава</b> 1 шт. (в рюкзаке 4 шт.) Дополнительно: <b>Смола</b> 2 шт. (в рюкзаке 7 шт.)'),
             );
-        $service = new GatheringService($backpack, $chat);
+        $service = new GatheringService($backpack, $chat, new \App\Modules\Location\Application\Services\GatheringToolBonuses, new \App\Modules\Location\Application\Services\GatheringProfessionProgress);
         $user = User::query()->findOrFail(1);
         $nodeId = $service->state($user)['nodes'][0]['id'];
         $this->assertTrue($service->start($user, $nodeId)->ok);
@@ -320,14 +317,10 @@ class PeacefulProfessionFlowTest extends TestCase
         $requirements->shouldNotReceive('check');
         $injuries = new PlayerInjuryService(Mockery::mock(RandomizerInterface::class));
 
-        $service = new ItemService(
-            Mockery::mock(BackpackService::class),
+        $service = new ItemEquipService(
             Mockery::mock(HotbarService::class),
             $injuries,
             $requirements,
-            Mockery::mock(QuestProgressService::class),
-            Mockery::mock(ItemActionLogger::class),
-            new InstantItemRewardService,
         );
 
         $error = $service->equip(User::query()->findOrFail(1), 201);
@@ -357,14 +350,10 @@ class PeacefulProfessionFlowTest extends TestCase
 
         $requirements = Mockery::mock(ItemRequirementService::class);
         $requirements->shouldReceive('check')->andReturnNull();
-        $service = new ItemService(
-            Mockery::mock(BackpackService::class),
+        $service = new ItemEquipService(
             Mockery::mock(HotbarService::class),
             new PlayerInjuryService(Mockery::mock(RandomizerInterface::class)),
             $requirements,
-            Mockery::mock(QuestProgressService::class),
-            Mockery::mock(ItemActionLogger::class),
-            new InstantItemRewardService,
         );
         $user = fn (): User => User::query()->findOrFail(1);
 
@@ -407,14 +396,10 @@ class PeacefulProfessionFlowTest extends TestCase
 
         $requirements = Mockery::mock(ItemRequirementService::class);
         $requirements->shouldReceive('check')->zeroOrMoreTimes()->andReturnNull(); // травма отсекает надевание до проверки требований
-        $service = new ItemService(
-            Mockery::mock(BackpackService::class),
+        $service = new ItemEquipService(
             Mockery::mock(HotbarService::class),
             new PlayerInjuryService(Mockery::mock(RandomizerInterface::class)),
             $requirements,
-            Mockery::mock(QuestProgressService::class),
-            Mockery::mock(ItemActionLogger::class),
-            new InstantItemRewardService,
         );
 
         $error = $service->equip(User::query()->findOrFail(1), 201);
@@ -551,7 +536,7 @@ class PeacefulProfessionFlowTest extends TestCase
         $chatService = Mockery::mock(ChatService::class);
         $chatService->shouldReceive('sendLootToUser')->zeroOrMoreTimes();
 
-        return new GatheringService($backpackService, $chatService);
+        return new GatheringService($backpackService, $chatService, new \App\Modules\Location\Application\Services\GatheringToolBonuses, new \App\Modules\Location\Application\Services\GatheringProfessionProgress);
     }
 
     private function seedPlayerAndProfession(): void

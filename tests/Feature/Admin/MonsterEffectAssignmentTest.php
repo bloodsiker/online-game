@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Middleware\AdminMiddleware;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -59,7 +59,7 @@ class MonsterEffectAssignmentTest extends TestCase
         ]);
 
         $this->withoutMiddleware(AdminMiddleware::class);
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
     }
 
     public function test_admin_can_assign_and_update_a_signature_effect(): void

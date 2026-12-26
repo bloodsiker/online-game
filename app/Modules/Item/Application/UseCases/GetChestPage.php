@@ -6,8 +6,8 @@ namespace App\Modules\Item\Application\UseCases;
 
 use App\Modules\Item\Application\DTOs\ChestPageDTO;
 use App\Modules\Item\Application\Mappers\ChestPageViewMapper;
+use App\Modules\Item\Application\Services\ItemService;
 use App\Modules\Item\Domain\Contracts\ItemReadRepository;
-use App\Modules\Item\Domain\Services\ItemService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class GetChestPage

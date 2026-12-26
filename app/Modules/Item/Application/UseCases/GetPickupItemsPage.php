@@ -9,8 +9,8 @@ use App\Modules\Item\Application\DTOs\PickupItemsPageDTO;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
 use App\Modules\Item\Application\Mappers\PickupItemsPageViewMapper;
+use App\Modules\Item\Application\Services\ItemService;
 use App\Modules\Item\Domain\Contracts\ItemReadRepository;
-use App\Modules\Item\Domain\Services\ItemService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class GetPickupItemsPage

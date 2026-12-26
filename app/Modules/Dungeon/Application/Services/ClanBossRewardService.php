@@ -19,7 +19,7 @@ use App\Modules\Dungeon\Infrastructure\Persistence\Models\ClanBossRunStage;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\Dungeon;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
-use App\Modules\Player\Domain\Services\ExperienceService;
+use App\Modules\Player\Application\Services\ExperienceService;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\User\Infrastructure\Persistence\Models\User;

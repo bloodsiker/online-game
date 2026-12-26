@@ -7,7 +7,7 @@ namespace App\Modules\MagicSkill\Infrastructure\Persistence;
 use App\Modules\MagicSkill\Domain\Contracts\MagicSkillReadRepository;
 use App\Modules\MagicSkill\Domain\Contracts\MagicSkillWriteRepository;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
-use App\Modules\Player\Domain\Services\PlayerRunePassiveService;
+use App\Modules\Player\Application\Services\PlayerRunePassiveService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;

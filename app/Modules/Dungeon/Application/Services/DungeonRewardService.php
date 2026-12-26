@@ -7,7 +7,7 @@ namespace App\Modules\Dungeon\Application\Services;
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Dungeon\Domain\Enums\DungeonRewardType;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\Dungeon;
-use App\Modules\Player\Domain\Services\ExperienceService;
+use App\Modules\Player\Application\Services\ExperienceService;
 use App\Modules\User\Domain\Services\WalletBalanceLimits;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 

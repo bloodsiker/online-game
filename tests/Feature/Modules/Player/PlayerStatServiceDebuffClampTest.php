@@ -7,7 +7,7 @@ namespace Tests\Feature\Modules\Player;
 use App\Modules\Effect\Infrastructure\Persistence\Models\Effect;
 use App\Modules\Player\Domain\Enums\InjuryBodyPart;
 use App\Modules\Player\Domain\Enums\InjurySeverity;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\InjuryType;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;

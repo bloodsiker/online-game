@@ -22,27 +22,27 @@ final class UpdateGameSettingsRequest extends FormRequest
         return GameSettingsDefinition::rules();
     }
 
-    public function after(): array
+    public function after(PremiumBonusService $premiumBonuses, GameSettingsService $settings): array
     {
-        return [function ($validator): void {
-            $this->validateHotkeyConflicts($validator);
-        }, function ($validator): void {
+        return [function ($validator) use ($settings): void {
+            $this->validateHotkeyConflicts($validator, $settings);
+        }, function ($validator) use ($premiumBonuses): void {
             if ($validator->errors()->isNotEmpty() || ! $this->boolean('auto_loot_enabled')) {
                 return;
             }
-            if (! app(PremiumBonusService::class)->canAutoLoot((int) $this->user()->id)) {
+            if (! $premiumBonuses->canAutoLoot((int) $this->user()->id)) {
                 $validator->errors()->add('auto_loot_enabled', __('ui.auto_loot_requires_premium'));
             }
         }];
     }
 
-    private function validateHotkeyConflicts($validator): void
+    private function validateHotkeyConflicts($validator, GameSettingsService $settings): void
     {
         if ($validator->errors()->isNotEmpty() || (! $this->has('hotkeys') && ! $this->has('magic_hotkeys'))) {
             return;
         }
 
-        $stored = app(GameSettingsService::class)->get((int) $this->user()->id);
+        $stored = $settings->get((int) $this->user()->id);
         $hotkeys = $this->has('hotkeys') ? (array) $this->input('hotkeys') : $stored['hotkeys'];
         $magicHotkeys = $this->has('magic_hotkeys') ? (array) $this->input('magic_hotkeys') : $stored['magic_hotkeys'];
 

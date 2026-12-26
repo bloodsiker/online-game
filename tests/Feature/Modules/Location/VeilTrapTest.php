@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Location;
 
 use App\Modules\Backpack\Domain\Services\BackpackService;
-use App\Modules\Location\Domain\Traps\VeilTrap;
+use App\Modules\Location\Application\Traps\VeilTrap;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationTrap;
 use App\Modules\Player\Domain\DTO\StatSheet;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;

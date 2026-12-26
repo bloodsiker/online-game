@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Item\Application\UseCases;
 
 use App\Modules\Item\Application\DTOs\ItemActionResultDTO;
+use App\Modules\Item\Application\Services\ItemEquipService;
 use App\Modules\Item\Domain\Contracts\ItemReadRepository;
-use App\Modules\Item\Domain\Services\ItemService;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class EquipItem
 {
     public function __construct(
-        private readonly ItemService $itemService,
+        private readonly ItemEquipService $itemService,
         private readonly ItemReadRepository $readRepository,
         private readonly PlayerStatService $statService,
     ) {}

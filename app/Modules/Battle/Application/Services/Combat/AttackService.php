@@ -8,65 +8,43 @@ use App\Modules\Battle\Application\DTOs\AttackResultDTO;
 use App\Modules\Battle\Application\DTOs\FightHitDTO;
 use App\Modules\Battle\Application\Services\BattleLogTranslator;
 use App\Modules\Battle\Application\Services\BattlePhraseBook;
-use App\Modules\Battle\Application\Services\Combat\Boss\BossShieldService;
-use App\Modules\Battle\Application\Services\Combat\Boss\BossSummonBarrierService;
-use App\Modules\Battle\Application\Services\DropService;
 use App\Modules\Battle\Application\Services\ElementalHitText;
 use App\Modules\Battle\Application\Services\MonsterLootService;
-use App\Modules\Battle\Application\Services\PartyBossQuestCredit;
 use App\Modules\Battle\Application\Services\TrainingDummyService;
 use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
-use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
-use App\Modules\Chat\Application\Services\ChatService;
-use App\Modules\Clan\Domain\Services\ClanExperienceService;
-use App\Modules\Dungeon\Application\Services\DungeonStageService;
 use App\Modules\Effect\Domain\Enums\ActiveEffectType;
-use App\Modules\Effect\Infrastructure\Persistence\Models\Effect;
-use App\Modules\Event\Application\Appearances\AppearanceService;
-use App\Modules\Event\Domain\Services\EventActivityProgressService;
-use App\Modules\Event\Domain\Services\WorldEventKillService;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
-use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterActiveEffect;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
-use App\Modules\Player\Domain\Services\ExperienceService;
-use App\Modules\Player\Domain\Services\PlayerLevelUpService;
-use App\Modules\Player\Domain\Services\PlayerRestrictionService;
-use App\Modules\Player\Domain\Services\PlayerRunePassiveService;
-use App\Modules\Player\Domain\Services\PlayerSkillService;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerLevelUpService;
+use App\Modules\Player\Application\Services\PlayerRestrictionService;
+use App\Modules\Player\Application\Services\PlayerRunePassiveService;
+use App\Modules\Player\Application\Services\PlayerSkillService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
-use App\Modules\Reputation\Domain\Enums\DivineFavorType;
-use App\Modules\Reputation\Domain\Services\CityGuardPerksService;
-use App\Modules\Reputation\Domain\Services\DivineFavorService;
-use App\Modules\Reputation\Infrastructure\Persistence\Models\Reputation;
+use App\Modules\Reputation\Application\Services\CityGuardPerksService;
 use App\Modules\Share\Domain\Enums\CombatPassiveType;
-use Illuminate\Support\Facades\Storage;
 
 readonly class AttackService
 {
     public function __construct(
         private AttackStrategyResolver $resolver,
-        private QuestProgressService $questService,
-        private EventActivityProgressService $eventActivityProgressService,
-        private WorldEventKillService $worldEventKillService,
-        private ExperienceService $experienceService,
-        private ClanExperienceService $clanExperienceService,
         private PlayerSkillService $playerSkillService,
-        private DropService $dropService,
-        private BossShieldService $shieldService,
         private BattleEffectService $effectService,
         private PlayerRunePassiveService $runePassiveService,
         private PlayerStatService $statService,
         private RandomizerInterface $random,
-        private DivineFavorService $divineFavorService,
-        private DungeonStageService $dungeonStageService,
-        private ChatService $chatService,
         private PlayerLevelUpService $levelUpService,
         private HitCalculator $hitCalc,
+        private TrainingDummyService $trainingDummies,
+        private MonsterExperienceService $monsterExperience,
+        private SpellDotCalculator $spellDots,
+        private PlayerRestrictionService $restrictions,
+        private BossHitDefenses $bossDefenses,
+        private DivineFavorTriggers $divineFavors,
+        private MonsterKillHandler $killHandler,
         private MonsterLootService $monsterLootService = new MonsterLootService,
         private ?BattlePhraseBook $phraseBook = null,
         private CityGuardPerksService $guardPerks = new CityGuardPerksService,
@@ -83,10 +61,10 @@ readonly class AttackService
 
         $isBoss = $locMonster->monster->isBoss();
         $runePassives = $this->runePassiveService->resolve($player);
-        $divineFavors = $this->divineFavorService->resolve($player);
+        $divineFavors = $this->divineFavors->resolve($player);
         $effectiveHpMax = $this->statService->resolve($player)->getHpMax();
         // Ослепление (например, Пепельная буря): удар и заклинание могут уйти в пустоту.
-        $blindMissChance = app(PlayerRestrictionService::class)->blindMissChance($player);
+        $blindMissChance = $this->restrictions->blindMissChance($player);
 
         /** @var FightHitDTO $hit */
         foreach ($strategy->getHits() as $hit) {
@@ -143,7 +121,7 @@ readonly class AttackService
             $damage = $this->guardPerks->boostOutgoingDamage((int) $player->id, $damage);
 
             if ($isBoss && $battle) {
-                $passed = $this->applyBossDefenses($battle, $locMonster, $player, $hit, $damage, $result);
+                $passed = $this->bossDefenses->apply($battle, $locMonster, $player, $hit, $damage, $result);
 
                 if ($passed === null) {
                     // Урон сконвертовано в лікування — нараховуємо досвід лише за спробу атаки
@@ -180,7 +158,7 @@ readonly class AttackService
                         $result,
                         (int) $applied['effect']->pivot->duration_seconds,
                         // Периодический урон — доля удара или макс. HP цели (см. SpellDotCalculator); остальным эффектам остаётся прежнее значение.
-                        app(SpellDotCalculator::class)->tickValue(
+                        $this->spellDots->tickValue(
                             $applied['effect'],
                             $applied['effect']->pivot->power_percent !== null ? (float) $applied['effect']->pivot->power_percent : null,
                             $applied['effect']->pivot->power_basis,
@@ -201,119 +179,10 @@ readonly class AttackService
             }
 
             $this->applyOffensiveRunePassives($player, $locMonster, $battle, $damage, $hit, $isBoss, $runePassives, $xpMultiplier, $effectiveHpMax, $result);
-            $this->applyDivineFavors($player, $locMonster, $battle, $divineFavors, $effectiveHpMax, $result);
+            $this->divineFavors->apply($player, $locMonster, $battle, $divineFavors, $effectiveHpMax, $result);
         }
 
         return $result;
-    }
-
-    /**
-     * «Милость богов»: независимо от оружия/рун, по репутации с настроенной
-     * божественной милостью — шанс на лечение себя (Богиня жизни), яд на
-     * цель (Бог мёртвых) или временный баф атаки на себя (Бог войны). Все три
-     * эффекта используют одну и ту же величину % — из текущего тира
-     * репутации, либо фиксированную (feat_favor_percent), если подвиг
-     * выполнен и милость стала постоянной.
-     *
-     * @param  list<array{reputation: Reputation, type: DivineFavorType, chance: int, percent: int, durationSeconds: int, permanent: bool}>  $divineFavors
-     */
-    private function applyDivineFavors(
-        Player $player,
-        MonsterOnLocation $locMonster,
-        Battle $battle,
-        array $divineFavors,
-        int $effectiveHpMax,
-        AttackResultDTO $result,
-    ): void {
-        foreach ($divineFavors as $favor) {
-            if (! $this->random->chance($favor['chance'])) {
-                continue;
-            }
-
-            match ($favor['type']) {
-                DivineFavorType::HEAL => $this->applyDivineHeal($player, $battle, $favor, $effectiveHpMax, $result),
-                DivineFavorType::POISON => $this->applyDivinePoison($player, $locMonster, $battle, $favor, $result),
-                DivineFavorType::ATTACK_BUFF => $this->applyDivineAttackBuff($player, $battle, $favor, $result),
-            };
-        }
-    }
-
-    /** @param  array{reputation: Reputation, type: DivineFavorType, chance: int, percent: int, durationSeconds: int, permanent: bool}  $favor */
-    private function applyDivineHeal(Player $player, Battle $battle, array $favor, int $effectiveHpMax, AttackResultDTO $result): void
-    {
-        $effect = Effect::where('slug', 'fiora_blessing_'.$favor['percent'])->first();
-        if ($effect === null) {
-            return;
-        }
-
-        $durationSeconds = $favor['durationSeconds'];
-        $ticks = max(1, intdiv($durationSeconds, max(1, (int) $effect->tick_interval)));
-        $totalHeal = max($ticks, (int) round($effectiveHpMax * $effect->value_per_tick / 100));
-        $tickValue = max(1, (int) round($totalHeal / $ticks));
-
-        $result->log(BattleLogTranslator::format(
-            '<p><b class="color-buff">🙏 Милость «%s» нисходит на вас — тело начинает восстанавливаться!</b></p>',
-            $favor['reputation']->name,
-        ));
-
-        $this->effectService->applyEffectToPlayer(
-            $effect,
-            $player,
-            $battle,
-            $result,
-            $durationSeconds,
-            $tickValue,
-        );
-    }
-
-    /** @param  array{reputation: Reputation, type: DivineFavorType, chance: int, percent: int, durationSeconds: int, permanent: bool}  $favor */
-    private function applyDivinePoison(Player $player, MonsterOnLocation $locMonster, Battle $battle, array $favor, AttackResultDTO $result): void
-    {
-        if ($locMonster->hp_now <= 0) {
-            return;
-        }
-
-        $effect = Effect::where('slug', 'kairell_wrath_'.$favor['percent'])->first();
-        if ($effect === null) {
-            return;
-        }
-
-        $durationSeconds = $favor['durationSeconds'];
-        $ticks = max(1, intdiv($durationSeconds, max(1, (int) $effect->tick_interval)));
-        $totalDamage = max($ticks, (int) round($locMonster->hp_max * $effect->value_per_tick / 100));
-        $tickValue = max(1, (int) round($totalDamage / $ticks));
-
-        $result->log(BattleLogTranslator::format(
-            '<p><b class="color-debuff">☠️ Милость «%s» отравляет %s!</b></p>',
-            $favor['reputation']->name,
-            BattleLogTranslator::contentName($locMonster->monster),
-        ));
-
-        $this->effectService->applyEffectToMonster(
-            $effect,
-            $locMonster,
-            $battle,
-            $result,
-            $durationSeconds,
-            $tickValue,
-            sourceUserId: $player->user_id,
-        );
-    }
-
-    /** @param  array{reputation: Reputation, type: DivineFavorType, chance: int, percent: int, durationSeconds: int, permanent: bool}  $favor */
-    private function applyDivineAttackBuff(Player $player, Battle $battle, array $favor, AttackResultDTO $result): void
-    {
-        $effect = Effect::where('slug', 'divine_attack_buff_'.$favor['percent'])->first();
-        if ($effect === null) {
-            return;
-        }
-
-        $this->effectService->applyEffectToPlayer($effect, $player, $battle, $result, $favor['durationSeconds']);
-
-        $result->log(BattleLogTranslator::format(
-            '<p><b class="color-buff">⚔ Милость «%s» разгорается в вас яростью боя!</b></p>',
-            $favor['reputation']->name,
-        ));
     }
 
     /**
@@ -355,7 +224,7 @@ readonly class AttackService
         $damage = $this->guardPerks->boostOutgoingDamage((int) $player->id, $damage);
 
         if ($locMonster->monster->isBoss()) {
-            $damage = $this->applyBossDefenses($battle, $locMonster, $player, $hit, $damage, $result) ?? 0;
+            $damage = $this->bossDefenses->apply($battle, $locMonster, $player, $hit, $damage, $result) ?? 0;
             if ($damage <= 0) {
                 return;
             }
@@ -415,62 +284,6 @@ readonly class AttackService
             $this->passiveSourceName($runePassives, CombatPassiveType::SECOND_WIND, null),
             $player->hp_now - $before,
         ));
-    }
-
-    /**
-     * Захист боса від одного удару гравця (бойові механіки з battle.boss_metadata), по черзі:
-     * телепорт → імунітет → підвищення захисту → конвертація в лікування → щит → відбиття.
-     * Повертає урон, що дійшов до HP боса (0 — заблоковано), або null — урон сконвертовано в лікування.
-     */
-    private function applyBossDefenses(
-        Battle $battle,
-        MonsterOnLocation $locMonster,
-        Player $player,
-        FightHitDTO $hit,
-        int $damage,
-        AttackResultDTO $result,
-    ): ?int {
-        // Телепортація - удар не долетає взагалі, ще до розрахунку імунітету/щита
-        if ($this->checkTeleportDodge($battle, $locMonster, $result)) {
-            return 0;
-        }
-
-        // Барьер призванных миньонов (Пепельные урны): пока они живы, босс неуязвим
-        if (app(BossSummonBarrierService::class)->isActive($battle)) {
-            $result->log(BattleLogTranslator::format(
-                '<p><b class="color-immunity">🕯️ %s окутан барьером призванных существ — урон не проходит! Уничтожьте их.</b></p>',
-                BattleLogTranslator::contentName($locMonster->monster),
-            ));
-
-            return 0;
-        }
-
-        $damage = $this->checkImmunity($battle, $damage, $hit, $result);
-        if ($damage <= 0) {
-            return 0;
-        }
-
-        // Тимчасове підвищення захисту (BuffSelfMechanic)
-        $damage = $this->applyDefenseBuff($battle, $damage, $result);
-        if ($damage <= 0) {
-            return 0;
-        }
-
-        // Конвертація урону в лікування (ПЕРЕД щитом!)
-        if ($this->checkDamageToHeal($battle, $damage, $locMonster, $result)) {
-            return null;
-        }
-
-        if ($this->shieldService->hasActiveShield($battle)) {
-            $damage = $this->shieldService->damageShield($battle, $damage, $result);
-            if ($damage <= 0) {
-                return 0;
-            }
-        }
-
-        $this->reflectDamage($battle, $damage, $player, $result);
-
-        return $damage;
     }
 
     /**
@@ -582,7 +395,7 @@ readonly class AttackService
         $damage = $this->guardPerks->boostOutgoingDamage((int) $player->id, $damage);
 
         if ($isBoss) {
-            $damage = $this->applyBossDefenses($battle, $locMonster, $player, $second, $damage, $result) ?? 0;
+            $damage = $this->bossDefenses->apply($battle, $locMonster, $player, $second, $damage, $result) ?? 0;
             if ($damage <= 0) {
                 return;
             }
@@ -723,335 +536,9 @@ readonly class AttackService
         return (int) round($damage * (1 + $rage / 100));
     }
 
-    /**
-     * Проверка конвертации урона в лечение
-     * Возвращает true, если урон был преобразован
-     */
-    private function checkDamageToHeal(
-        Battle $battle,
-        int $damage,
-        MonsterOnLocation $locMonster,
-        AttackResultDTO $result
-    ): bool {
-        $metadata = $battle->boss_metadata ?? [];
-        $damageToHeal = $metadata['damage_to_heal'] ?? null;
-
-        if (! $damageToHeal) {
-            return false;
-        }
-
-        // Перевірка чи не закінчилася дія
-        if ($damageToHeal['expires_at_turn'] < $battle->rounds) {
-            unset($metadata['damage_to_heal']);
-            $battle->boss_metadata = $metadata;
-            $battle->save();
-
-            $result->log(BattleLogTranslator::format(
-                '<p class="color-info">💉 Конвертация урона в лечение закончилась!</p>'
-            ));
-
-            return false;
-        }
-
-        // Розраховуємо кількість лікування
-        $conversionPercent = $damageToHeal['conversion_percent'];
-        $healAmount = (int) (($damage * $conversionPercent) / 100);
-
-        // Застосовуємо обмеження максимального лікування за хіт
-        if ($damageToHeal['max_heal_per_hit']) {
-            $healAmount = min($healAmount, $damageToHeal['max_heal_per_hit']);
-        }
-
-        // Лікуємо боса
-        $oldHp = $locMonster->hp_now;
-        $maxHp = $locMonster->monster->hp;
-        $locMonster->hp_now = min($maxHp, $locMonster->hp_now + $healAmount);
-        $actualHeal = $locMonster->hp_now - $oldHp;
-
-        // Оновлюємо статистику
-        $damageToHeal['total_healed'] += $actualHeal;
-        $damageToHeal['hits_converted']++;
-        $metadata['damage_to_heal'] = $damageToHeal;
-        $battle->boss_metadata = $metadata;
-        $battle->save();
-
-        // Логування
-        if ($conversionPercent === 100) {
-            $result->log(BattleLogTranslator::format(
-                '<p><b class="color-damage-to-heal">💉 Ваш урон (%d) превращено в лечение! Босс восстановил %d HP!</b></p>',
-                $damage,
-                $actualHeal
-            ));
-        } else {
-            $convertedDamage = (int) (($damage * $conversionPercent) / 100);
-            $normalDamage = $damage - $convertedDamage;
-
-            $result->log(BattleLogTranslator::format(
-                '<p><b class="color-damage-to-heal">💉 %d%% вашего урона (%d з %d) превращено в лечение! Босс восстановил %d HP!</b></p>',
-                $conversionPercent,
-                $convertedDamage,
-                $damage,
-                $actualHeal
-            ));
-
-            // Якщо конвертація неповна - повертаємо false щоб залишковий урон пройшов
-            if ($conversionPercent < 100) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Перевірка імунітету боса
-     */
-    private function checkImmunity(
-        Battle $battle,
-        int $damage,
-        FightHitDTO $hit,
-        AttackResultDTO $result
-    ): int {
-        $metadata = $battle->boss_metadata ?? [];
-        $immunity = $metadata['immunity'] ?? null;
-
-        if (! $immunity) {
-            return $damage;
-        }
-
-        if ($immunity['expires_at_turn'] < $battle->rounds) {
-            unset($metadata['immunity']);
-            $battle->boss_metadata = $metadata;
-            $battle->save();
-
-            return $damage;
-        }
-
-        $immunityType = $immunity['type'];
-        $attackType = $hit->getWeapon() ? 'physical' : 'magic';
-
-        $isImmune = match ($immunityType) {
-            'all' => true,
-            'physical' => $attackType === 'physical',
-            'magic' => $attackType === 'magic',
-            default => false,
-        };
-
-        if ($isImmune) {
-            $immunity['blocked_damage'] += $damage;
-            $metadata['immunity'] = $immunity;
-            $battle->boss_metadata = $metadata;
-            $battle->save();
-
-            $result->log(BattleLogTranslator::format(
-                '<p><b class="color-immunity">✨ Босс иммунен к этому типу урона! (%d урон заблокирован)</b></p>',
-                $damage
-            ));
-
-            return 0;
-        }
-
-        return $damage;
-    }
-
-    /**
-     * Перевірка телепортації боса (TeleportMechanic) - поки діє, будь-який
-     * удар гравця проходить мимо, ще до розрахунку урону/імунітету/щита.
-     */
-    private function checkTeleportDodge(
-        Battle $battle,
-        MonsterOnLocation $locMonster,
-        AttackResultDTO $result
-    ): bool {
-        $metadata = $battle->boss_metadata ?? [];
-        $teleport = $metadata['teleport_dodge'] ?? null;
-
-        if (! $teleport) {
-            return false;
-        }
-
-        if ($teleport['expires_at_turn'] < $battle->rounds) {
-            unset($metadata['teleport_dodge']);
-            $battle->boss_metadata = $metadata;
-            $battle->save();
-
-            return false;
-        }
-
-        $result->log(BattleLogTranslator::format(
-            '<p>Вы атакуете, но %s уже исчез в вихре — удар проходит мимо!</p>',
-            BattleLogTranslator::contentName($locMonster->monster)
-        ));
-
-        return true;
-    }
-
-    /**
-     * Тимчасовий захист боса (BuffSelfMechanic) - гасить % вхідного урону,
-     * доки не закінчиться duration_turns.
-     */
-    private function applyDefenseBuff(
-        Battle $battle,
-        int $damage,
-        AttackResultDTO $result
-    ): int {
-        $metadata = $battle->boss_metadata ?? [];
-        $buff = $metadata['defense_buff'] ?? null;
-
-        if (! $buff) {
-            return $damage;
-        }
-
-        if ($buff['expires_at_turn'] < $battle->rounds) {
-            unset($metadata['defense_buff']);
-            $battle->boss_metadata = $metadata;
-            $battle->save();
-
-            return $damage;
-        }
-
-        $reduced = (int) round($damage * (1 - $buff['percent'] / 100));
-        $blocked = $damage - $reduced;
-
-        if ($blocked > 0) {
-            $result->log(BattleLogTranslator::format(
-                '<p><b class="color-buff">⬆️ Усиленная защита блокирует %d урона!</b></p>',
-                $blocked
-            ));
-        }
-
-        return max(0, $reduced);
-    }
-
-    /**
-     * Відбиття урону назад гравцю
-     */
-    private function reflectDamage(
-        Battle $battle,
-        int $damage,
-        Player $player,
-        AttackResultDTO $result
-    ): void {
-        $metadata = $battle->boss_metadata ?? [];
-        $reflect = $metadata['reflect_damage'] ?? null;
-
-        if (! $reflect) {
-            return;
-        }
-
-        if ($reflect['expires_at_turn'] < $battle->rounds) {
-            unset($metadata['reflect_damage']);
-            $battle->boss_metadata = $metadata;
-            $battle->save();
-
-            return;
-        }
-
-        $reflectedDamage = (int) (($damage * $reflect['percent']) / 100);
-        $actualReflected = max(1, $reflectedDamage);
-
-        $player->hp_now = max(0, $player->hp_now - $actualReflected);
-
-        $reflect['total_reflected'] += $actualReflected;
-        $metadata['reflect_damage'] = $reflect;
-        $battle->boss_metadata = $metadata;
-        $battle->save();
-
-        $result->log(BattleLogTranslator::format(
-            '<p><b class="color-reflect">🔁 %d%% урон отбит назад! Вы получили %d урона!</b></p>',
-            $reflect['percent'],
-            $actualReflected
-        ));
-    }
-
     public function handleMonsterDeath(Player $player, MonsterOnLocation $locationMonster, BattleDetail $attackedMonster, AttackResultDTO $result)
     {
-        // Юзер потрібен свіжим (нагороди пишуть гроші), але без глобального
-        // каскаду player+race — ці сутності в бою вже завантажені.
-        $player->loadMissing(['user' => static fn ($query) => $query->without('player')->with(['clanMembership.clan', 'profile'])]);
-
-        $locationMonster->active = 0;
-        $locationMonster->save();
-
-        $attackedMonster->status = 0;
-        $attackedMonster->save();
-
-        app(AppearanceService::class)->killed($locationMonster, (int) $attackedMonster->battle_id);
-
-        if ($locationMonster->monster->isBoss() && $locationMonster->appearance_run_id === null) {
-            $locationMonster->monster->scheduleRespawn();
-
-            if (! $locationMonster->monster->mute_defeat_announcement) {
-                // 10 вариантов объявления (chat.world_boss_defeated, _2 … _10); ключ сохраняется в сообщении,
-                // поэтому все видят один и тот же вариант, каждый на своём языке.
-                $variant = $this->random->between(1, 10);
-                // Для героини — женские формы (chat.world_boss_defeated_f, _f_2 … _f_10).
-                $prefix = $player->user->profile?->sex === 'female' ? 'chat.world_boss_defeated_f' : 'chat.world_boss_defeated';
-                $announcement = new LocalizedChatMessage($variant === 1 ? $prefix : $prefix.'_'.$variant, [
-                    'member' => $this->bossDefeatMemberLabel($player),
-                    'boss' => new LocalizedChatMessage('chat.boss_link', [
-                        'url' => route('info.monster.catalog', ['id' => (int) $locationMonster->monster_id]),
-                        'name' => LocalizedChatMessage::contentName($locationMonster->monster),
-                    ]),
-                ]);
-                $this->chatService->sendWorldBossDefeated(new LocalizedChatMessage('chat.world_boss_defeated_with_log', [
-                    'announcement' => $announcement,
-                    'url' => route('fight.log', ['id' => (int) $attackedMonster->battle_id], absolute: false),
-                ]));
-            }
-        }
-
-        MonsterActiveEffect::where('location_monster_id', $locationMonster->id)->delete();
-
-        $this->dropService->dropMoney($player->user, $locationMonster, $result, (int) $attackedMonster->battle_id);
-        $isBoss = $locationMonster->monster->isBoss();
-        $questMessages = $this->questService->progressKillAndCollect($player, $locationMonster, includeClanKills: ! $isBoss);
-        if ($isBoss) {
-            array_push($questMessages, ...app(PartyBossQuestCredit::class)->award(
-                $player->user,
-                $locationMonster,
-                (int) $attackedMonster->battle_id,
-            ));
-        }
-        foreach ($questMessages as $message) {
-            $result->logSide($message);
-        }
-        $this->eventActivityProgressService->progressKill($player, $locationMonster);
-        $eventProgress = $this->worldEventKillService->progressKill($player, $locationMonster);
-        if ($eventProgress?->allowed) {
-            $nextStageMessage = $eventProgress->stageAdvanced
-                ? BattleLogTranslator::format(' Начался следующий этап: <b>«%s»</b>.', e($eventProgress->nextStageTitle ?? ''))
-                : '';
-            $result->logSide(BattleLogTranslator::format(
-                '<p class="message-event"><b>Событие:</b> +%d влияния. Ваш прогресс: %d/%d.%s</p>',
-                $eventProgress->influenceAwarded,
-                $eventProgress->playerProgress,
-                $eventProgress->playerLimit,
-                $nextStageMessage,
-            ));
-        }
-
-        $stageMessage = $this->dungeonStageService->handleMonsterKilled($locationMonster);
-        if ($stageMessage !== null) {
-            $result->logSide(sprintf('<p><b>%s</b></p>', e($stageMessage)));
-        }
-    }
-
-    /** Ник + уровень + значок клана + иконка инфо - как в PlayerTradeService::memberLabel() */
-    private function bossDefeatMemberLabel(Player $player): LocalizedChatMessage
-    {
-        $user = $player->user;
-        $clan = $user->clanMembership?->clan;
-
-        return new LocalizedChatMessage('chat.boss_defeat_member', [
-            'name' => $user->name,
-            'level' => $player->lvl,
-            'user_id' => (int) $user->id,
-            'icon' => asset('main/images/player_info.gif'),
-            'clan_icon' => $clan?->icon
-                ? new LocalizedChatMessage('chat.clan_icon', ['url' => Storage::disk('public')->url($clan->icon)])
-                : '',
-        ]);
+        $this->killHandler->handle($player, $locationMonster, $attackedMonster, $result);
     }
 
     public function checkLevelUp(Player $player, AttackResultDTO $result)
@@ -1065,25 +552,25 @@ readonly class AttackService
     private function trackDummyHit(MonsterOnLocation $locMonster, Battle $battle, Player $player, int $damage, bool $critical): void
     {
         if ($locMonster->monster->isTrainingDummy()) {
-            app(TrainingDummyService::class)->recordHit($battle, $player, $damage, $critical);
+            $this->trainingDummies->recordHit($battle, $player, $damage, $critical);
         }
     }
 
     private function trackDummyMiss(MonsterOnLocation $locMonster, Battle $battle, Player $player): void
     {
         if ($locMonster->monster->isTrainingDummy()) {
-            app(TrainingDummyService::class)->recordMiss($battle, $player);
+            $this->trainingDummies->recordMiss($battle, $player);
         }
     }
 
     private function calculateExperience(Player $player, Monster $monster, int $damage, int $monsterMaxHp, float $xpMultiplier = 1.0): int
     {
-        return app(MonsterExperienceService::class)->calculate($player, $monster, $damage, $monsterMaxHp, $xpMultiplier);
+        return $this->monsterExperience->calculate($player, $monster, $damage, $monsterMaxHp, $xpMultiplier);
     }
 
     private function awardMonsterExperience(Player $player, Monster $monster, int $experience): void
     {
-        app(MonsterExperienceService::class)->award($player, $monster, $experience);
+        $this->monsterExperience->award($player, $monster, $experience);
     }
 
     /**

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Location;
 
 use App\Modules\Location\Application\UseCases\GetGatheringPage;
-use App\Modules\Location\Domain\Services\GatheringService;
+use App\Modules\Location\Application\Services\GatheringService;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Mockery;
 use Tests\TestCase;
 
@@ -66,7 +66,7 @@ class GatheringPageTest extends TestCase
             $route = app('router')->getRoutes()->getByName($routeName);
 
             $this->assertNotNull($route);
-            $this->assertNotContains(ValidateCsrfToken::class, $route->excludedMiddleware());
+            $this->assertNotContains(PreventRequestForgery::class, $route->excludedMiddleware());
         }
     }
 

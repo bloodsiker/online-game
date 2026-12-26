@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Middleware\AdminMiddleware;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -103,7 +103,7 @@ final class WorldEventEditorTest extends TestCase
         Carbon::setTestNow('2026-09-22 12:00:00');
         Storage::fake('public');
         $this->withoutMiddleware(AdminMiddleware::class);
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
     }
 
     protected function tearDown(): void

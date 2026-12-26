@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\SkillController;
 use App\Modules\Share\Application\UseCases\Admin\ManageProfessionRecipes;
 use App\Modules\Skill\Infrastructure\Persistence\Models\Skill;
+use App\Modules\Skill\Presentation\Http\Admin\SkillController;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

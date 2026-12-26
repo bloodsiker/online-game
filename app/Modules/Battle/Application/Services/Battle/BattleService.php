@@ -11,7 +11,7 @@ use App\Modules\Dungeon\Application\Services\ClanBossService;
 use App\Modules\Dungeon\Application\UseCases\AdvanceSurvivalWave;
 use App\Modules\Dungeon\Application\UseCases\GetActiveDungeonSession;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
-use App\Modules\Effect\Domain\Services\EffectBonusService;
+use App\Modules\Effect\Application\Services\EffectBonusService;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
@@ -30,6 +30,10 @@ class BattleService
         private readonly GetActiveDungeonSession $getActiveDungeonSession,
         private readonly AdvanceSurvivalWave $advanceSurvivalWave,
         private readonly BossRespawnService $bossRespawnService,
+        private readonly BattleActionLocks $actionLocks,
+        private readonly LevelAggressionScaler $aggressionScaler,
+        private readonly EffectBonusService $effectBonus,
+        private readonly ClanBossService $clanBossService,
     ) {}
 
     public function battleOnLocation(Location $location): ?Battle
@@ -104,10 +108,10 @@ class BattleService
 
             // Эликсиры Тихой тропы снижают шанс нападения (на боссов не действуют).
             $playerId = $user->player?->id;
-            $aggressionFactor = $playerId !== null ? app(EffectBonusService::class)->aggressionFactor((int) $playerId) : 1.0;
+            $aggressionFactor = $playerId !== null ? $this->effectBonus->aggressionFactor((int) $playerId) : 1.0;
 
             $playerLevel = (int) ($user->player?->lvl ?? 1);
-            $scaler = app(LevelAggressionScaler::class);
+            $scaler = $this->aggressionScaler;
 
             $monsterOnLocation = $monsterQuery->orderBy('id')->lockForUpdate()->get()->filter(function ($monster) use ($aggressionFactor, $playerLevel, $scaler) {
                 if ($monster->monster?->isBoss()) {
@@ -227,10 +231,10 @@ class BattleService
         $actor = Auth::user();
         $active = ($clanBossInstanceId === null ? $this->battleRepository->findLivingBattleForUser($location, (int) $actor->id) : null)
             ?? $this->battleRepository->findActiveBattleOnLocation($location, excludeClanBoss: true, clanBossInstanceId: $clanBossInstanceId, viewerUserId: (int) $actor->id);
-        $ids = $active === null ? [$actor->id] : app(BattleActionLocks::class)->userIds($active->id, $actor->id);
+        $ids = $active === null ? [$actor->id] : $this->actionLocks->userIds($active->id, $actor->id);
 
         return DB::transaction(function () use ($location, $actor, $ids, $enter): ?Battle {
-            $users = app(BattleActionLocks::class)->users($ids);
+            $users = $this->actionLocks->users($ids);
             if ((int) $users->get($actor->id)->location_id !== (int) $location->id) {
                 return null;
             }
@@ -289,7 +293,7 @@ class BattleService
             }
 
             try {
-                app(ClanBossService::class)->assertCanHit($user, $monsterAttacked);
+                $this->clanBossService->assertCanHit($user, $monsterAttacked);
             } catch (RuntimeException $exception) {
                 // Database errors must reach the transaction retry handler.
                 if ($exception instanceof \PDOException) {

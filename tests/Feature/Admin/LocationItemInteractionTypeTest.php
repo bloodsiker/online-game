@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\LocationController;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
+use App\Modules\Location\Presentation\Http\Admin\LocationController;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

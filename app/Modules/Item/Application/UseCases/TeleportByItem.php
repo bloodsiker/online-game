@@ -6,8 +6,8 @@ namespace App\Modules\Item\Application\UseCases;
 
 use App\Modules\Battle\Infrastructure\Persistence\BattleRepository;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
+use App\Modules\Item\Application\Services\ItemUsagePolicyService;
 use App\Modules\Item\Domain\Exceptions\ItemUseBlockedException;
-use App\Modules\Item\Domain\Services\ItemUsagePolicyService;
 use App\Modules\Item\Infrastructure\Persistence\Models\LockpickingAttempt;
 use App\Modules\Location\Infrastructure\Persistence\Models\GatheringAttempt;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;

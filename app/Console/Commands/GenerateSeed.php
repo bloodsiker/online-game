@@ -610,7 +610,7 @@ class GenerateSeed extends Command
         );
 
         // Тир2 (20-50) — чекпоинты совпадают со StarterEquipmentSeeder::TIER2_LEVEL_CHECKPOINTS.
-        // Параметры зеркалят App\Console\Commands\RecalibrateLeveling::MONSTERS (единый источник
+        // Параметры зеркалят App\Modules\Player\Presentation\Console\RecalibrateLeveling::MONSTERS (единый источник
         // правды) — все 7 прошли battle:simulate-pve с первого раза (95-100% на всех архетипах).
         $this->monster9 = $this->createBalancedMonster(
             name: 'Циклоп',

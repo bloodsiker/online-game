@@ -12,6 +12,11 @@ use Illuminate\Http\Request;
 
 final class WarehouseMutation
 {
+    public function __construct(
+        private readonly WarehouseMutex $mutex,
+        private readonly WarehouseDeliveryService $deliveries,
+    ) {}
+
     public function handle(Request $request, Closure $next): mixed
     {
         $user = $request->user();
@@ -20,9 +25,9 @@ final class WarehouseMutation
             $structure = Structure::findOrFail($id);
             $clanId = $structure->isClanWarehouse() ? $user->clanMembership?->clan_id : null;
 
-            return app(WarehouseMutex::class)->run($user, [$id], $clanId, fn () => $next($request));
+            return $this->mutex->run($user, [$id], $clanId, fn () => $next($request));
         }
-        app(WarehouseDeliveryService::class)->completeDue($user, $id);
+        $this->deliveries->completeDue($user, $id);
 
         return $next($request);
     }

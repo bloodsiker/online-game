@@ -21,6 +21,12 @@ use Illuminate\Validation\ValidationException;
 
 final class AppearanceService
 {
+    public function __construct(
+        private readonly AppearanceSchedule $schedule,
+        private readonly AppearanceAnnouncement $announcement,
+        private readonly ChatService $chat,
+    ) {}
+
     public function start(int $eventId): AppearanceRun
     {
         return DB::transaction(function () use ($eventId): AppearanceRun {
@@ -94,7 +100,7 @@ final class AppearanceService
         $run->snapshot = $snapshot;
         $run->save();
         $user->loadMissing('profile');
-        $this->announce($run, 'success', $user->name, [app(AppearanceAnnouncement::class)->member($user)], $user->profile?->sex);
+        $this->announce($run, 'success', $user->name, [$this->announcement->member($user)], $user->profile?->sex);
         $this->scheduleAfterCompletion($run);
     }
 
@@ -118,7 +124,7 @@ final class AppearanceService
             if ($members !== []) {
                 $members[] = ', ';
             }
-            $members[] = app(AppearanceAnnouncement::class)->member($participant);
+            $members[] = $this->announcement->member($participant);
         }
         $snapshot = $run->snapshot;
         $snapshot['battle_id'] = $battleId;
@@ -176,7 +182,7 @@ final class AppearanceService
     private function scheduleAfterCompletion(AppearanceRun $run): void
     {
         $event = AppearanceEvent::whereKey($run->appearance_event_id)->lockForUpdate()->firstOrFail();
-        app(AppearanceSchedule::class)->plan($event, $run->finished_at);
+        $this->schedule->plan($event, $run->finished_at);
     }
 
     public function startDue(): int
@@ -250,7 +256,7 @@ final class AppearanceService
         $announcements[$phase] = ['variant' => $index, 'text' => $translations];
         $run->announcements = $announcements;
         $run->save();
-        app(ChatService::class)->sendSystem(app(AppearanceAnnouncement::class)->build($run, $variant, $player, $members, $playerSex), type: ChatMessageType::Appearance);
+        $this->chat->sendSystem($this->announcement->build($run, $variant, $player, $members, $playerSex), type: ChatMessageType::Appearance);
     }
 
     private function require(bool $condition, string $message): void

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Quest\Infrastructure\Persistence\Observers;
 
-use App\Modules\Quest\Domain\Services\QuestDefinitionsCache;
+use App\Modules\Quest\Application\Services\QuestDefinitionsCache;
 
 /**
  * Любое изменение статичного контента квестов (моделью или сидером)

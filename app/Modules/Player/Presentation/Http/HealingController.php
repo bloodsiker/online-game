@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Player\Presentation\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Player\Application\UseCases\HealAtStructure;
-use App\Modules\Player\Domain\Services\PlayerStatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;

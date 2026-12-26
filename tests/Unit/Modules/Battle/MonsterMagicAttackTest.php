@@ -15,9 +15,9 @@ use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Monster\Domain\Enums\MonsterAttackType;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
 use App\Modules\Player\Domain\DTO\StatSheet;
-use App\Modules\Player\Domain\Services\PlayerRunePassiveService;
-use App\Modules\Player\Domain\Services\PlayerSkillService;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerRunePassiveService;
+use App\Modules\Player\Application\Services\PlayerSkillService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 

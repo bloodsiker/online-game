@@ -8,7 +8,7 @@ use App\Modules\Item\Application\DTOs\FillQuiverResultDTO;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipRenderer;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
-use App\Modules\Item\Domain\Services\QuiverService;
+use App\Modules\Item\Application\Services\QuiverService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 

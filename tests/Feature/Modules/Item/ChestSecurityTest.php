@@ -5,20 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Item;
 
 use App\Modules\Backpack\Domain\Services\BackpackService;
-use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Item\Application\Mappers\PickupItemsPageViewMapper;
+use App\Modules\Item\Application\Services\ItemService;
 use App\Modules\Item\Domain\Exceptions\ChestUnavailableException;
 use App\Modules\Item\Domain\Services\InstantItemRewardService;
 use App\Modules\Item\Domain\Services\ItemActionLogger;
-use App\Modules\Item\Domain\Services\ItemRequirementService;
-use App\Modules\Item\Domain\Services\ItemService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Item\Infrastructure\Persistence\Models\ItemOnLocation;
 use App\Modules\Location\Application\Mappers\TakeItemsPageViewMapper;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
-use App\Modules\Player\Application\Services\HotbarService;
-use App\Modules\Player\Domain\Services\PlayerInjuryService;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
+use App\Modules\Quest\Application\Services\QuestProgressService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -327,9 +323,6 @@ class ChestSecurityTest extends TestCase
     {
         return new ItemService(
             $this->createMock(BackpackService::class),
-            $this->createMock(HotbarService::class),
-            new PlayerInjuryService($this->createMock(RandomizerInterface::class)),
-            $this->createMock(ItemRequirementService::class),
             $this->createMock(QuestProgressService::class),
             $this->createMock(ItemActionLogger::class),
             new InstantItemRewardService,

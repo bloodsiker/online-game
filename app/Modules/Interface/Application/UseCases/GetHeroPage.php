@@ -7,7 +7,7 @@ namespace App\Modules\Interface\Application\UseCases;
 use App\Modules\Interface\Application\DTOs\HeroPageDTO;
 use App\Modules\Interface\Application\Mappers\HeroPageViewMapper;
 use App\Modules\Interface\Domain\Contracts\InterfaceReadRepository;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class GetHeroPage

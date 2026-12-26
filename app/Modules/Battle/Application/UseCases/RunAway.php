@@ -42,6 +42,7 @@ class RunAway
         private readonly BattleActionLocks $locks,
         private readonly RandomizerInterface $random,
         private readonly FightOrchestrator $fightOrchestrator,
+        private readonly FatigueService $fatigue,
     ) {}
 
     /** Null is a successful escape; a failed attempt returns its committed round. */
@@ -58,7 +59,7 @@ class RunAway
                 || (int) $user->location_id !== (int) $battle->location_id || $player->hp_now <= 0, 409, __('Вы уже покинули этот бой.'));
             abort_if(BattleDetail::where('battle_id', $battleId)->whereHas('locationMonster', fn ($query) => $query->whereNotNull('clan_boss_stage_state_id'))->exists(),
                 409, __('Из боя с клановым боссом можно выйти безопасно через кнопку «Выйти из боя».'));
-            app(FatigueService::class)->assertAwake($player);
+            $this->fatigue->assertAwake($player);
             // Тренировочное чучело не бьёт в ответ: «побег» — просто конец тренировки, всегда успешный, без перемещения.
             $isDummyBattle = BattleDetail::where('battle_id', $battleId)->whereHas('locationMonster.monster', fn ($query) => $query->where('is_training_dummy', true))->exists();
             $success = $isDummyBattle || $this->random->between(0, 100) > 50;

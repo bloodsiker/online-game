@@ -192,6 +192,7 @@ final class PlayerNotificationTest extends TestCase
         // На проде таблица не пропадает, поэтому её наличие запоминается; здесь сбрасываем это вручную.
         app()->forgetInstance(SchemaTables::class);
         Cache::flush();
+        $service = app(PlayerNotificationService::class); // помощник внедряется в репозиторий — пересобрать после сброса
         $this->assertCount(0, $service->pending(user: $user));
         $this->assertFalse($service->notify(userId: (int) $user->id, type: 'test', deduplicationKey: 'test', message: new LocalizedChatMessage('chat.reward_money', ['amount' => 1])));
     }

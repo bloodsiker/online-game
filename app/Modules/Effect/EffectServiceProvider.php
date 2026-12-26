@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Effect;
 
-use App\Modules\Effect\Domain\Services\EffectBonusService;
+use App\Modules\Effect\Application\Services\EffectBonusService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 

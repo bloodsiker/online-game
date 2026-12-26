@@ -116,6 +116,9 @@ class LocalizedGameplayTest extends TestCase
             'app/Modules/Location/Presentation/Views', 'app/Modules/Item/Presentation/Views',
         ];
         $paths = [resource_path('views/components/game/loot-panel.blade.php'), base_path('app/Modules/Interface/Presentation/Views/index.blade.php')];
+        foreach (['hotbar', 'realtime-and-actions', 'admin-tools', 'certificate-modals', 'stat-points-modal'] as $partial) {
+            $paths[] = base_path('app/Modules/Interface/Presentation/Views/partials/'.$partial.'.blade.php');
+        }
         foreach ($roots as $root) {
             foreach (File::allFiles(base_path($root)) as $file) {
                 if (str_ends_with($file->getFilename(), '.blade.php')) {

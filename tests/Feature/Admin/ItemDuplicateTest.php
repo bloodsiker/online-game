@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\ItemController;
 use App\Modules\Item\Infrastructure\Persistence\Models\ShareItemLockConfig;
+use App\Modules\Item\Presentation\Http\Admin\ItemContentsController;
+use App\Modules\Item\Presentation\Http\Admin\ItemController;
+use App\Modules\Item\Presentation\Http\Admin\ItemFormFiller;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItemBuff;
@@ -283,8 +285,8 @@ class ItemDuplicateTest extends TestCase
             'trap_damage_percent' => 11,
         ]);
 
-        $method = new \ReflectionMethod(ItemController::class, 'syncLockConfig');
-        $method->invoke(new ItemController, $item, $request);
+        $method = new \ReflectionMethod(ItemFormFiller::class, 'syncLockConfig');
+        $method->invoke(new ItemFormFiller, $item, $request);
 
         $this->assertDatabaseHas('share_item_lock_configs', [
             'share_item_id' => $item->id,
@@ -303,7 +305,7 @@ class ItemDuplicateTest extends TestCase
     {
         $chest = ShareItem::create(['name' => 'Сундук', 'type' => ShareItemType::CHEST]);
         $reward = ShareItem::create(['name' => 'Награда', 'type' => ShareItemType::RESOURCE]);
-        $controller = new ItemController;
+        $controller = new ItemContentsController;
 
         $controller->addChestContent(Request::create('/', 'POST', [
             'share_item_id' => $reward->id,
@@ -347,7 +349,7 @@ class ItemDuplicateTest extends TestCase
         $resource = ShareItem::create(['name' => 'Сосновое бревно', 'type' => ShareItemType::RESOURCE]);
         $resin = ShareItem::create(['name' => 'Смола', 'type' => ShareItemType::RESOURCE]);
 
-        (new ItemController)->addChestContent(Request::create('/', 'POST', [
+        (new ItemContentsController)->addChestContent(Request::create('/', 'POST', [
             'share_item_id' => $resin->id,
             'drop_chance' => 20,
             'min_count' => 1,

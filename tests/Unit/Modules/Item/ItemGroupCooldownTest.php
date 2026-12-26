@@ -6,7 +6,7 @@ namespace Tests\Unit\Modules\Item;
 
 use App\Modules\Item\Domain\Contracts\PlayerBattleStatus;
 use App\Modules\Item\Domain\Exceptions\ItemUseBlockedException;
-use App\Modules\Item\Domain\Services\ItemUsagePolicyService;
+use App\Modules\Item\Application\Services\ItemUsagePolicyService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Share\Domain\Enums\ItemEffectGroup;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;

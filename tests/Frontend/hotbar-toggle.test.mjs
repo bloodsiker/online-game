@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-const view = readFileSync(new URL('../../app/Modules/Interface/Presentation/Views/index.blade.php', import.meta.url), 'utf8');
+const view = readFileSync(new URL('../../app/Modules/Interface/Presentation/Views/partials/hotbar.blade.php', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../../public/css/main.css', import.meta.url), 'utf8');
 const start = view.indexOf('// Позиция панели задаётся относительно всего окна');
 const script = view.slice(start, view.indexOf('</script>', start));

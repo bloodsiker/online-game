@@ -11,16 +11,16 @@ use App\Modules\Chat\Application\Services\ChatService;
 use App\Modules\Clan\Domain\Enums\ClanLogAction;
 use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Services\ClanLogService;
-use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
+use App\Modules\Influence\Application\Services\MapInfluenceRequirementService;
 use App\Modules\Npc\Infrastructure\Persistence\Models\Npc;
-use App\Modules\Player\Domain\Services\ExperienceService;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\ExperienceService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Quest\Application\Services\QuestActionTransaction;
+use App\Modules\Quest\Application\Services\QuestProgressService;
 use App\Modules\Quest\Application\Services\QuestTargetInfoService;
 use App\Modules\Quest\Application\UseCases\CompleteQuest;
 use App\Modules\Quest\Domain\Enums\QuestPlayerStatus;
 use App\Modules\Quest\Domain\Enums\QuestType;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
 use App\Modules\Quest\Domain\Services\QuestStageRuntimeService;
 use App\Modules\Quest\Infrastructure\Persistence\Models\Quest;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestClanObjective;
@@ -51,6 +51,11 @@ class QuestController extends Controller
         private readonly QuestStageRuntimeService $questStageRuntimeService,
         private readonly QuestProgressService $questProgressService,
         private readonly QuestTargetInfoService $questTargetInfoService,
+        private readonly QuestListPagePresenter $listPresenter,
+        private readonly QuestDetailPagePresenter $detailPresenter,
+        private readonly QuestActionTransaction $actions,
+        private readonly CompleteQuest $completeQuest,
+        private readonly PlayerStatService $statService,
         private readonly ?MapInfluenceRequirementService $influenceRequirements = null,
     ) {}
 
@@ -114,7 +119,7 @@ class QuestController extends Controller
         if ($request->boolean('plain') && ! $request->expectsJson()) {
             return view('quest::list', $data);
         }
-        $page = app(QuestListPagePresenter::class)->present($data);
+        $page = $this->listPresenter->present($data);
 
         return $request->expectsJson() ? response()->json($page) : view('quest::vue-list', compact('page'));
     }
@@ -125,6 +130,8 @@ class QuestController extends Controller
         // работают по уже загруженным связям без лишних exists()/lazy-запросов.
         $quest = Quest::with('rewards.itemInfo', 'rewards.location', 'rewards.reputation', 'dialogues', 'stages', 'objectives.map')->find($id);
         $npc = Npc::find($request->integer('npc'));
+        // Квест открывается только у NPC (ссылка ?npc=); без него — 404, а не 500 на $npc->id ниже.
+        abort_if($npc === null, 404);
         $user = Auth::user();
         $player = $user->player;
 
@@ -242,7 +249,7 @@ class QuestController extends Controller
             return view('quest::quest', $data);
         }
 
-        $page = app(QuestDetailPagePresenter::class)->present($data);
+        $page = $this->detailPresenter->present($data);
         if ($request->expectsJson()) {
             return response()->json($page);
         }
@@ -394,7 +401,7 @@ class QuestController extends Controller
     {
         $progress = QuestPlayer::whereKey($id)->where('player_id', Auth::user()->player_id)->firstOrFail();
 
-        return app(QuestActionTransaction::class)->run(Auth::user(), $progress->quest,
+        return $this->actions->run(Auth::user(), $progress->quest,
             fn (User $user) => $this->cancelQuestLocked($id, $user));
     }
 
@@ -446,7 +453,7 @@ class QuestController extends Controller
     {
         $progress = QuestClanProgress::findOrFail($id);
 
-        return app(QuestActionTransaction::class)->run(Auth::user(), $progress->quest,
+        return $this->actions->run(Auth::user(), $progress->quest,
             fn (User $user) => $this->cancelClanQuestLocked($id, $request, $user));
     }
 
@@ -512,7 +519,7 @@ class QuestController extends Controller
     {
         $quest = Quest::findOrFail($id);
 
-        $result = app(QuestActionTransaction::class)->run(Auth::user(), $quest,
+        $result = $this->actions->run(Auth::user(), $quest,
             fn (User $user) => $this->takeLocked($id, $request, $user));
 
         if ($request->expectsJson()) {
@@ -673,7 +680,7 @@ class QuestController extends Controller
         $data = $request->validate(['progress_id' => 'required|integer|min:1', 'revision' => 'required|integer|min:0']);
         $quest = Quest::findOrFail($id);
         try {
-            $advanced = app(CompleteQuest::class)->execute(
+            $advanced = $this->completeQuest->execute(
                 user: Auth::user(), quest: $quest,
                 progressId: (int) $data['progress_id'], revision: (int) $data['revision'],
             );
@@ -695,7 +702,7 @@ class QuestController extends Controller
         if ($request->expectsJson()) {
             $player = Auth::user()->player->fresh();
             $user = $player->user;
-            $sheet = app(PlayerStatService::class)->resolve($player);
+            $sheet = $this->statService->resolve($player);
 
             return response()->json([
                 'completed' => true,

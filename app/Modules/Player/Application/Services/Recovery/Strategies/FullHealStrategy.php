@@ -2,8 +2,8 @@
 
 namespace App\Modules\Player\Application\Services\Recovery\Strategies;
 
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Player\Application\Services\Recovery\Dto\RecoveryResultDto;
-use App\Modules\Player\Domain\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 

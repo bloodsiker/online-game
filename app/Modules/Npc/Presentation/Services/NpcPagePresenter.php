@@ -12,11 +12,16 @@ use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 
 final class NpcPagePresenter
 {
+    public function __construct(
+        private readonly FestivalService $festivals,
+        private readonly SecretKnowledgeService $secretKnowledge,
+    ) {}
+
     public function present(NpcPageDTO $page): array
     {
         $npc = $page->npc;
-        $secretSettings = app(SecretKnowledgeService::class)->settings();
-        $festivalSettings = app(FestivalService::class)->settings();
+        $secretSettings = $this->secretKnowledge->settings();
+        $festivalSettings = $this->festivals->settings();
         $canSecretKnowledge = $secretSettings !== null
             && (int) $secretSettings->npc?->location_id === (int) $page->player->user->location_id
             && (int) $secretSettings->npc_id === (int) $npc->id;

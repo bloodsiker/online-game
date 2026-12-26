@@ -9,8 +9,8 @@ use App\Modules\Interface\Application\DTOs\PlayerHeartbeatDTO;
 use App\Modules\Interface\Application\Mappers\HeroPageViewMapper;
 use App\Modules\Interface\Application\Services\PlayerOnlinePresenceService;
 use App\Modules\Interface\Domain\Contracts\InterfaceReadRepository;
-use App\Modules\Player\Domain\Services\PlayerStatService;
-use App\Modules\Player\Domain\Services\PlayerTimedEffectService;
+use App\Modules\Player\Application\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerTimedEffectService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use App\Modules\Weather\Application\Services\WeatherService;
@@ -25,6 +25,7 @@ final readonly class HeartbeatPlayer
         private InterfaceReadRepository $readRepository,
         private HeroPageViewMapper $heroMapper,
         private PlayerOnlinePresenceService $onlinePresenceService,
+        private readonly WeatherService $weather,
     ) {}
 
     public function execute(User $user, bool $touchOnline = true): PlayerHeartbeatDTO
@@ -48,7 +49,7 @@ final readonly class HeartbeatPlayer
                 $player->regenerate(
                     $sheet->getHpMax(),
                     $sheet->getMpMax(),
-                    app(WeatherService::class)->regenSpeed((int) $user->id),
+                    $this->weather->regenSpeed((int) $user->id),
                 );
             }
 

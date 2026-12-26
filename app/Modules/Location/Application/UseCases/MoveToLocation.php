@@ -6,7 +6,7 @@ namespace App\Modules\Location\Application\UseCases;
 
 use App\Modules\Dungeon\Application\UseCases\ExpireDungeonSession;
 use App\Modules\Location\Application\DTOs\MoveResultDTO;
-use App\Modules\Location\Domain\Services\PlayerMovementService;
+use App\Modules\Location\Application\Services\PlayerMovementService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use App\Modules\Weather\Application\Services\WeatherService;
 

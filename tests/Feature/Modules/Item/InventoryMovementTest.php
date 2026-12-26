@@ -6,9 +6,9 @@ namespace Tests\Feature\Modules\Item;
 
 use App\Modules\Item\Application\Mappers\HandOverPageViewMapper;
 use App\Modules\Item\Domain\Services\ItemActionLogger;
-use App\Modules\Item\Domain\Services\ItemService;
+use App\Modules\Item\Application\Services\ItemService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
+use App\Modules\Quest\Application\Services\QuestProgressService;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;

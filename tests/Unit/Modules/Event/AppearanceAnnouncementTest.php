@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Modules\Event;
 
 use App\Modules\Chat\Application\Services\ChatMessageTranslator;
-use App\Modules\Chat\Domain\Services\MessageRenderer;
+use App\Modules\Chat\Application\Services\MessageRenderer;
 use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Models\ClanMember;
 use App\Modules\Event\Application\Appearances\AppearanceAnnouncement;

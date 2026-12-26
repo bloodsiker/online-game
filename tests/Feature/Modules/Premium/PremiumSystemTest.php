@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Premium;
 
-use App\Modules\Player\Domain\Services\ExperienceService;
+use App\Modules\Player\Application\Services\ExperienceService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Premium\Application\Requests\SavePremiumRequest;
 use App\Modules\Premium\Application\Services\ExchangeDiamonds;

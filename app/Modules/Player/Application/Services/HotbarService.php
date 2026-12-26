@@ -3,7 +3,7 @@
 namespace App\Modules\Player\Application\Services;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
-use App\Modules\Item\Domain\Services\ItemUsagePolicyService;
+use App\Modules\Item\Application\Services\ItemUsagePolicyService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerSlot;

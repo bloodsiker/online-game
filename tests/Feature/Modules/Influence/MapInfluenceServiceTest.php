@@ -6,10 +6,10 @@ namespace Tests\Feature\Modules\Influence;
 
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Influence\Domain\Events\MapInfluenceAwarded;
-use App\Modules\Influence\Domain\Services\MapInfluenceBonusService;
-use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
-use App\Modules\Influence\Domain\Services\MapInfluenceService;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Influence\Application\Services\MapInfluenceBonusService;
+use App\Modules\Influence\Application\Services\MapInfluenceRequirementService;
+use App\Modules\Influence\Application\Services\MapInfluenceService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;

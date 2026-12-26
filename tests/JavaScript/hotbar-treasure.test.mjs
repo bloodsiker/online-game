@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const source = fs.readFileSync(new URL('../../app/Modules/Interface/Presentation/Views/index.blade.php', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../../app/Modules/Interface/Presentation/Views/partials/hotbar.blade.php', import.meta.url), 'utf8');
 const start = source.indexOf('function useAbility(slotNumber)');
 const end = source.indexOf('// Загрузка хотбара', start);
 assert.ok(start >= 0 && end > start);

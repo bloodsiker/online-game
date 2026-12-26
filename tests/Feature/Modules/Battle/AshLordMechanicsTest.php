@@ -8,7 +8,7 @@ use App\Modules\Battle\Application\Services\Combat\Boss\BossSummonBarrierService
 use App\Modules\Battle\Domain\Enums\BossMechanicType;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Effect\Domain\Enums\ActiveEffectType;
-use App\Modules\Player\Domain\Services\PlayerRestrictionService;
+use App\Modules\Player\Application\Services\PlayerRestrictionService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
 use Illuminate\Database\Schema\Blueprint;

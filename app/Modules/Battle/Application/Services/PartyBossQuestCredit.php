@@ -7,8 +7,8 @@ namespace App\Modules\Battle\Application\Services;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Party\Domain\Enums\PartyStatus;
 use App\Modules\Party\Infrastructure\Persistence\Models\PartyMember;
+use App\Modules\Quest\Application\Services\QuestProgressService;
 use App\Modules\Quest\Application\UseCases\AutoCompleteClanQuest;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Facades\DB;
 

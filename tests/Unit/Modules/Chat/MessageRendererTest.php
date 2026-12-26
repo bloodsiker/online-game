@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Modules\Chat;
 
-use App\Modules\Chat\Domain\Services\MessageRenderer;
+use App\Modules\Chat\Application\Services\MessageRenderer;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;

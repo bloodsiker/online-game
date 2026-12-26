@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\StructureController;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\PremiumShop\Application\UseCases\GetShopItems;
+use App\Modules\Structure\Presentation\Http\Admin\StructureController;
 use App\Modules\Structure\Shop\Application\UseCases\ReorderShopItems;
 use App\Modules\Structure\Shop\Infrastructure\Persistence\EloquentShopReadRepository;
 use Illuminate\Database\QueryException;

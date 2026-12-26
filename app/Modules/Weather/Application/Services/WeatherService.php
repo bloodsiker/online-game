@@ -6,7 +6,7 @@ namespace App\Modules\Weather\Application\Services;
 
 use App\Modules\Effect\Infrastructure\Persistence\Models\Effect;
 use App\Modules\Interface\Application\Services\PlayerEffectStateBroadcaster;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
 use App\Modules\User\Infrastructure\Persistence\Models\User;

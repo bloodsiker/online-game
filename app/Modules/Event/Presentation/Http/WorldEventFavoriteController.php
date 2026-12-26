@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Event\Presentation\Http;
 
-use App\Modules\Event\Domain\Services\WorldEventFavoriteService;
+use App\Modules\Event\Application\Services\WorldEventFavoriteService;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEvent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

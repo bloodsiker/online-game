@@ -8,8 +8,8 @@ use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatService;
-use App\Modules\Effect\Domain\Services\EffectBonusService;
-use App\Modules\Influence\Domain\Services\MapInfluenceBonusService;
+use App\Modules\Effect\Application\Services\EffectBonusService;
+use App\Modules\Influence\Application\Services\MapInfluenceBonusService;
 use App\Modules\Item\Domain\Enums\LocationItemInteractionType;
 use App\Modules\Item\Domain\Services\InstantItemRewardService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
@@ -35,6 +35,7 @@ class DropService
         private readonly InstantItemRewardService $instantRewardService,
         private readonly GameSettingsService $gameSettingsService,
         private readonly SecretKnowledgeService $secretKnowledge,
+        private readonly EffectBonusService $effectBonus,
         private readonly MonsterLootService $monsterLootService = new MonsterLootService,
         private readonly ?BattlePhraseBook $phraseBook = null,
     ) {}
@@ -139,7 +140,7 @@ class DropService
         // «Эликсир удачи охотника»: +% к шансу дропа (кроме сундуков и предметов под эффект).
         $recipientPlayerId = $dropRecipient->player?->id;
         $luckPercent = $recipientPlayerId !== null
-            ? app(EffectBonusService::class)->percent((int) $recipientPlayerId, EffectBonusService::DROP_CHANCE)
+            ? $this->effectBonus->percent((int) $recipientPlayerId, EffectBonusService::DROP_CHANCE)
             : 0.0;
         foreach ($monsters as $monster) {
             foreach ($monster->monster->items as $item) {

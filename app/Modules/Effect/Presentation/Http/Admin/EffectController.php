@@ -16,8 +16,10 @@ class EffectController extends Controller
 {
     private readonly AdminImageStorage $imageStorage;
 
-    public function __construct(?AdminImageStorage $imageStorage = null)
-    {
+    public function __construct(
+        private readonly ContentTranslationEditor $translations,
+        ?AdminImageStorage $imageStorage = null,
+    ) {
         $this->imageStorage = $imageStorage ?? new AdminImageStorage;
     }
 
@@ -83,7 +85,7 @@ class EffectController extends Controller
 
     private function fillEffect(Effect $effect, Request $request): void
     {
-        app(ContentTranslationEditor::class)->fill(model: $effect, request: $request);
+        $this->translations->fill(model: $effect, request: $request);
         $effect->slug = $request->input('slug');
         $effect->type = $request->input('type');
         $effect->active_type = $request->filled('active_type')

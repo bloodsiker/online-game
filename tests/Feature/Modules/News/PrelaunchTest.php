@@ -7,7 +7,7 @@ namespace Tests\Feature\Modules\News;
 use App\Modules\News\Application\Mail\LaunchAnnouncement;
 use App\Modules\News\Application\UseCases\SendLaunchAnnouncements;
 use App\Modules\News\Infrastructure\Persistence\Models\LaunchSubscriber;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ViewErrorBag;
@@ -22,7 +22,7 @@ final class PrelaunchTest extends TestCase
             'session.driver' => 'array', 'cache.default' => 'array', 'game.prelaunch' => true]);
         DB::purge('sqlite');
         app()->setLocale('ru');
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->withoutVite();
         (require database_path('migrations/2026_11_06_000001_create_game_launch_subscribers_table.php'))->up();
         Mail::fake();

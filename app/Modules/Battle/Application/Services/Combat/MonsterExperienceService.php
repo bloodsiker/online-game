@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Battle\Application\Services\Combat;
 
 use App\Modules\Clan\Domain\Services\ClanExperienceService;
-use App\Modules\Effect\Domain\Services\EffectBonusService;
+use App\Modules\Effect\Application\Services\EffectBonusService;
 use App\Modules\Monster\Infrastructure\Persistence\Models\Monster;
-use App\Modules\Player\Domain\Services\ExperienceService;
-use App\Modules\Player\Domain\Services\PlayerLevelUpService;
+use App\Modules\Player\Application\Services\ExperienceService;
+use App\Modules\Player\Application\Services\PlayerLevelUpService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 
 /**

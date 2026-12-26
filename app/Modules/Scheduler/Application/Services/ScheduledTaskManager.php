@@ -17,7 +17,8 @@ class ScheduledTaskManager
 {
     private const CACHE_SECONDS = 15;
 
-    public function __construct(private readonly ScheduledTaskRegistry $registry) {}
+    public function __construct(private readonly ScheduledTaskRegistry $registry,
+    ) {}
 
     /** @return array<string, ScheduledTaskDefinition> */
     public function definitions(): array

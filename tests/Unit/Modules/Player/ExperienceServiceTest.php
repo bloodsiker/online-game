@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Modules\Player;
 
-use App\Modules\Player\Domain\Services\ExperienceService;
+use App\Modules\Player\Application\Services\ExperienceService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;

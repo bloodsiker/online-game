@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Battle\Application\UseCases;
 
 use App\Modules\Battle\Application\Services\Battle\BattleActionLocks;
-use App\Modules\Battle\Application\Services\Combat\BattleEffectService;
+use App\Modules\Battle\Application\Services\Combat\MonsterDotTicker;
 use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
 use App\Modules\Battle\Domain\Enums\BattleStatus;
 use App\Modules\Battle\Domain\Events\BattleUpdated;
@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 final class TickMonsterDots
 {
     public function __construct(
-        private readonly BattleEffectService $effectService,
+        private readonly MonsterDotTicker $dotTicker,
         private readonly BattleActionLocks $locks,
     ) {}
 
@@ -121,7 +121,7 @@ final class TickMonsterDots
                 $sources,
             );
 
-            $tick = $this->effectService->tickMonsterDots($monster, $battle, $now, $logEverySeconds, $sources, $xpMultipliers);
+            $tick = $this->dotTicker->tick($monster, $battle, $now, $logEverySeconds, $sources, $xpMultipliers);
             if (! $tick['changed'] && $tick['log'] === '') {
                 return null;
             }

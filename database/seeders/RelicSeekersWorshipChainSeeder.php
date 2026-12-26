@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Modules\Quest\Domain\Services\QuestDefinitionsCache;
+use App\Modules\Quest\Application\Services\QuestDefinitionsCache;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;

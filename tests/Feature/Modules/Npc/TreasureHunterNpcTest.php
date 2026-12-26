@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Npc;
 
-use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
+use App\Modules\Influence\Application\Services\MapInfluenceRequirementService;
 use App\Modules\Npc\Application\UseCases\GetNpcPage;
 use App\Modules\Npc\Domain\Contracts\NpcReadRepository;
 use App\Modules\Npc\Infrastructure\Persistence\Models\Npc;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
+use App\Modules\Quest\Application\Services\QuestProgressService;
 use App\Modules\Reputation\Application\Services\ReputationService;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\PlayerReputation;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\Reputation;

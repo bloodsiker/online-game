@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Reputation\Presentation\Services;
 
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Reputation\Application\DTOs\ReputationListPageDTO;
 use App\Modules\Reputation\Application\DTOs\ReputationPageDTO;
 
 final class ReputationPagePresenter
 {
+    public function __construct(private readonly PlayerStatService $stats) {}
+
     public function listing(ReputationListPageDTO $page): array
     {
         return [
@@ -104,14 +106,22 @@ final class ReputationPagePresenter
             'cooldown' => $page->cooldownDiff,
             'message' => $page->message,
             'messageType' => $page->messageType,
-            'stats' => $page->message && $page->messageType === 'success' ? [
-                'experience' => $page->player->getPercentExp(),
-                'lvl' => $page->player->lvl,
-                'hp' => ['current' => $page->player->hp_now, 'max' => app(PlayerStatService::class)->resolve($page->player)->getHpMax()],
-                'mp' => ['current' => $page->player->mp_now, 'max' => app(PlayerStatService::class)->resolve($page->player)->getMpMax()],
-                'money' => $page->player->user->money,
-                'diamond' => $page->player->user->diamond,
-            ] : null,
+            'stats' => $page->message && $page->messageType === 'success' ? $this->stats($page) : null,
+        ];
+    }
+
+    /** Полоски героя после успешного действия; лист характеристик считается один раз. */
+    private function stats(ReputationPageDTO $page): array
+    {
+        $sheet = $this->stats->resolve($page->player);
+
+        return [
+            'experience' => $page->player->getPercentExp(),
+            'lvl' => $page->player->lvl,
+            'hp' => ['current' => $page->player->hp_now, 'max' => $sheet->getHpMax()],
+            'mp' => ['current' => $page->player->mp_now, 'max' => $sheet->getMpMax()],
+            'money' => $page->player->user->money,
+            'diamond' => $page->player->user->diamond,
         ];
     }
 

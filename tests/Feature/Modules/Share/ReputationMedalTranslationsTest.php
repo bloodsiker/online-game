@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Share;
 
-use App\Http\Controllers\Admin\ReputationController;
 use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatMessageTranslator;
 use App\Modules\Influence\Infrastructure\Persistence\Models\InfluenceMedal;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\Reputation;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\ReputationTier;
+use App\Modules\Reputation\Presentation\Http\Admin\ReputationController;
 use App\Modules\Share\Infrastructure\Localization\LocalizedContentSeederQuery;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;

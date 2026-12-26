@@ -10,7 +10,7 @@ use App\Modules\Commerce\Application\Services\PurchaseLogger;
 use App\Modules\Commerce\Application\Services\ShopPurchaseLimitService;
 use App\Modules\Commerce\Domain\Enums\PurchaseSourceType;
 use App\Modules\Commerce\Domain\Exceptions\PurchaseLimitExceeded;
-use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
+use App\Modules\Influence\Application\Services\MapInfluenceRequirementService;
 use App\Modules\Influence\Infrastructure\Persistence\Models\InfluenceShopItem;
 use App\Modules\Influence\Infrastructure\Persistence\Models\InfluenceShopSection;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;

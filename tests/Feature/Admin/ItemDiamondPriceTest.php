@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\ItemController;
+use App\Modules\Item\Presentation\Http\Admin\ItemFormFiller;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -40,15 +40,15 @@ final class ItemDiamondPriceTest extends TestCase
     public function test_admin_accepts_diamond_price_and_preserves_it_if_field_is_absent(): void
     {
         $item = new ShareItem;
-        $method = new \ReflectionMethod(ItemController::class, 'fillItem');
+        $method = new \ReflectionMethod(ItemFormFiller::class, 'fill');
         $data = ['name' => 'Предмет', 'type' => 'misc', 'diamond_price' => '12.50'];
-        $method->invoke(new ItemController, $item, Request::create('/admin/item', 'POST', $data));
+        $method->invoke(new ItemFormFiller, $item, Request::create('/admin/item', 'POST', $data));
         $this->assertSame('12.50', $item->diamond_price);
         unset($data['diamond_price']);
-        $method->invoke(new ItemController, $item, Request::create('/admin/item', 'POST', $data));
+        $method->invoke(new ItemFormFiller, $item, Request::create('/admin/item', 'POST', $data));
         $this->assertSame('12.50', $item->diamond_price);
         $data['diamond_price'] = '0';
-        $method->invoke(new ItemController, $item, Request::create('/admin/item', 'POST', $data));
+        $method->invoke(new ItemFormFiller, $item, Request::create('/admin/item', 'POST', $data));
         $this->assertSame('0.00', $item->diamond_price);
     }
 
@@ -56,8 +56,8 @@ final class ItemDiamondPriceTest extends TestCase
     {
         foreach (['-1', '1.234', '10000000000', 'abc'] as $value) {
             try {
-                (new \ReflectionMethod(ItemController::class, 'fillItem'))->invoke(
-                    new ItemController, new ShareItem,
+                (new \ReflectionMethod(ItemFormFiller::class, 'fill'))->invoke(
+                    new ItemFormFiller, new ShareItem,
                     Request::create('/admin/item', 'POST', ['name' => 'Предмет', 'type' => 'misc', 'diamond_price' => $value]),
                 );
                 $this->fail('Invalid diamond price accepted: '.$value);

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Item\Application\ItemEffect\Strategies;
 
-use App\Modules\Effect\Domain\Services\DebuffImmunityService;
+use App\Modules\Effect\Application\Services\DebuffImmunityService;
 use App\Modules\Item\Application\ItemEffect\ValueObjects\ItemEffectValue;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 
 /**

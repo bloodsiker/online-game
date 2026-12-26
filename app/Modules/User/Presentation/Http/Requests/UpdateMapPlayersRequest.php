@@ -16,10 +16,10 @@ final class UpdateMapPlayersRequest extends FormRequest
     }
 
     /** @return array<string, list<mixed>> */
-    public function rules(): array
+    public function rules(PlayerVisibilityMaps $maps): array
     {
         return [
-            'map_id' => ['required', 'integer', Rule::in(array_keys(app(PlayerVisibilityMaps::class)->options()))],
+            'map_id' => ['required', 'integer', Rule::in(array_keys($maps->options()))],
             'hidden' => ['required', 'boolean'],
         ];
     }

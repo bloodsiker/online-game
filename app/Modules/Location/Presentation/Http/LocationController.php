@@ -6,13 +6,13 @@ namespace App\Modules\Location\Presentation\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Location\Application\DTOs\LocationResultDTO;
+use App\Modules\Location\Application\Services\GatheringService;
 use App\Modules\Location\Application\UseCases\GetGatheringPage;
 use App\Modules\Location\Application\UseCases\GetLocationPage;
 use App\Modules\Location\Application\UseCases\GetMapsPage;
 use App\Modules\Location\Application\UseCases\GetTakeItemsPage;
 use App\Modules\Location\Application\UseCases\MoveToLocation;
 use App\Modules\Location\Application\UseCases\PassThroughGate;
-use App\Modules\Location\Domain\Services\GatheringService;
 use App\Modules\Location\Presentation\ViewData\LocationLoot;
 use App\Modules\Location\Presentation\ViewData\LocationScene;
 use App\Modules\Location\Presentation\ViewData\MapsOverview;

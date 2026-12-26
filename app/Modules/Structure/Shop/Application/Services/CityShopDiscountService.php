@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Structure\Shop\Application\Services;
 
-use App\Modules\Reputation\Domain\Services\CityGuardPerksService;
+use App\Modules\Reputation\Application\Services\CityGuardPerksService;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Facades\DB;

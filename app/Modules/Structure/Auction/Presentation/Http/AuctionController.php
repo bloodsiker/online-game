@@ -56,6 +56,7 @@ class AuctionController extends Controller
         private readonly ItemTooltipCollector $tooltipCollector,
         private readonly AuctionItemSelectionFilter $itemSelectionFilter,
         private readonly AuctionPagePresenter $pages,
+        private readonly UpdateLot $updateLot,
     ) {}
 
     public function index(int $id): mixed
@@ -96,7 +97,7 @@ class AuctionController extends Controller
     {
         if (request()->isMethod('POST')) {
             $data = request()->validate(['form.price' => ['required', 'integer', 'min:1'], 'form.amount' => ['required', 'integer', 'min:1'], 'form.is_anonymous' => ['nullable', 'boolean']]);
-            $result = app(UpdateLot::class)->execute(Auth::user(), Structure::findOrFail($id), $slotId, (int) $data['form']['amount'], (int) $data['form']['price'], (bool) ($data['form']['is_anonymous'] ?? false));
+            $result = $this->updateLot->execute(Auth::user(), Structure::findOrFail($id), $slotId, (int) $data['form']['amount'], (int) $data['form']['price'], (bool) ($data['form']['is_anonymous'] ?? false));
             if (request()->expectsJson()) {
                 return response()->json(['success' => $result->ok, 'message' => __($result->message), 'nextUrl' => $result->ok ? route('auction.my_lot', ['id' => $id]) : null]);
             }

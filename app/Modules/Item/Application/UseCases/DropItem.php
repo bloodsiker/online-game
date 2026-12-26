@@ -6,7 +6,7 @@ namespace App\Modules\Item\Application\UseCases;
 
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Item\Application\DTOs\ItemActionResultDTO;
-use App\Modules\Item\Domain\Services\ItemService;
+use App\Modules\Item\Application\Services\ItemService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class DropItem

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Modules\Event\Domain\Enums\WorldEventObjectiveType;
-use App\Modules\Event\Domain\Services\WorldEventLifecycleService;
+use App\Modules\Event\Application\Services\WorldEventLifecycleService;
 use App\Modules\Event\Infrastructure\Persistence\Models\WorldEvent;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;

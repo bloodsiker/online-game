@@ -6,9 +6,9 @@ namespace Tests\Unit\Modules\Item;
 
 use App\Modules\Battle\Application\Services\Combat\BattleEffectService;
 use App\Modules\Item\Application\Services\LockpickingService;
-use App\Modules\Item\Domain\Services\ItemService;
-use App\Modules\Player\Domain\Services\PeacefulProfessionExperienceService;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Item\Application\Services\ItemService;
+use App\Modules\Player\Application\Services\PeacefulProfessionExperienceService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

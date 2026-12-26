@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\Storage;
 
 final readonly class AuctionPagePresenter
 {
-    public function __construct(private PremiumBonusService $premium) {}
+    public function __construct(private PremiumBonusService $premium,
+        private readonly BackpackService $backpack,
+    ) {}
 
     public function respond(string $view, array $data, ItemTooltipCollector $tooltips): mixed
     {
@@ -77,7 +79,7 @@ final readonly class AuctionPagePresenter
         $paginator = $data['shareItems'] ?? null;
         $page = [
             'kind' => $kind, 'rows' => $rows, 'tabs' => $tabs, 'url' => request()->url(), 'money' => (int) $user->money, 'diamonds' => (int) $user->diamond,
-            'bag' => ['used' => app(BackpackService::class)->getCountableItemsCount($user), 'max' => $user->getBagCount()],
+            'bag' => ['used' => $this->backpack->getCountableItemsCount($user), 'max' => $user->getBagCount()],
             'canAnonymous' => $this->premium->value((int) $user->id, $commission ? PremiumBonus::ANONYMOUS_AUCTION : PremiumBonus::ANONYMOUS_EXCHANGE) > 0,
             'exit' => ['label' => __('Выход'), 'url' => route('location')],
             'buildings' => [['label' => __('Комиссионный магазин'), 'url' => route('auction', ['id' => $data['commissionShop']->id])], ['label' => __('Биржа'), 'url' => route('auction.exchange', ['id' => $data['exchange']->id])]],

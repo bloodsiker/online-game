@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Chat\Domain\Events;
 
+use App\Modules\Chat\Domain\Contracts\ChatParticipantReader;
 use App\Modules\Chat\Domain\Enums\ChatChannel;
 use App\Modules\Chat\Domain\Enums\ChatMessageType;
 use App\Modules\Chat\Domain\Models\ChatMessage;
-use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -45,7 +45,8 @@ final class ChatMessageCreated implements ShouldBroadcast, ShouldDispatchAfterCo
         $this->type = $message->type?->value ?? 'message';
         $targetId = $message->target_user_id;
         if ($this->type === 'mention' && $targetId === null && preg_match('/^to\[([^\]]+)\]/i', (string) $message->message, $matches)) {
-            $targetId = User::query()->without('player')->where('name', trim($matches[1]))->value('id');
+            // Событие создаётся моделью, внедрить зависимость нельзя — берём контракт из контейнера.
+            $targetId = app(ChatParticipantReader::class)->byNickname(trim($matches[1]))?->id;
         }
         $this->targetUserId = $targetId === null ? null : (int) $targetId;
         $this->mapId = $message->map_id === null ? null : (int) $message->map_id;

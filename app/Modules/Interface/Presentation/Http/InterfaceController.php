@@ -37,6 +37,9 @@ class InterfaceController extends Controller
         private readonly GetMailbox $mailbox,
         private readonly GameSettingsService $gameSettings,
         private readonly PlayerOnlinePresenceService $onlinePresence,
+        private readonly SchemaTables $schemaTables,
+        private readonly PremiumBonusService $premiumBonuses,
+        private readonly DetentionService $detention,
     ) {}
 
     public function index()
@@ -134,7 +137,7 @@ class InterfaceController extends Controller
 
         $page = $this->getHeroPage->execute($user);
         $player = $page->player;
-        $premiumService = app(PremiumBonusService::class);
+        $premiumService = $this->premiumBonuses;
         $premiumPeriod = $premiumService->period((int) $player->user_id);
         $premiumLevel = $premiumPeriod ? ($premiumService->level((int) $player->user_id)?->level ?? 0) : null;
 
@@ -164,7 +167,7 @@ class InterfaceController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $detentionService = app(DetentionService::class);
+        $detentionService = $this->detention;
         $released = $detentionService->releaseIfExpired($user);
         $heartbeat = $this->heartbeatPlayer->execute($user);
         $payload = $heartbeat->toArray();
@@ -225,7 +228,7 @@ class InterfaceController extends Controller
 
         $races = Race::query()->select(['id', 'name'])->orderBy('name')->get();
 
-        $myAvatars = app(SchemaTables::class)->has('race_avatars') && $user->player !== null
+        $myAvatars = $this->schemaTables->has('race_avatars') && $user->player !== null
             ? RaceAvatar::query()
                 ->where('race_id', $user->player->race_id)
                 ->where('sex', (string) $user->profile?->sex)

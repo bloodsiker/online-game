@@ -58,18 +58,18 @@ enum ClanPermission: string
     public function columnTitle(): string
     {
         return match ($this) {
-            self::INVITE => __('Принимать') . ' <br>' . __('в клан'),
-            self::KICK => __('Исключать') . ' <br>' . __('из клана'),
-            self::CHAT => __('Писать в') . ' <br>' . __('клан чат'),
-            self::CHANGE_PERMS => __('Менять') . ' <br>' . __('полномочия'),
-            self::CHANGE_RANKS => __('Изменение') . '<br>' . __('званий'),
-            self::CHANGE_NEWS => __('Изменение') . '<br>' . __('новостей'),
-            self::DEPOSIT => __('Добавление') . '<br>' . __('в ячейку'),
-            self::WITHDRAW_MONEY => __('Забирать') . '<br>' . __('деньги'),
-            self::WITHDRAW_ITEMS => __('Забирать') . '<br>' . __('вещи'),
-            self::LEARN_SKILL => __('Изучать') . '<br>' . __('навыки'),
-            self::PAY_TAX => __('Платить') . '<br>' . __('налог'),
-            self::START_CLAN_BOSS => __('Начинать бой') . '<br>' . __('с клан-боссом'),
+            self::INVITE => __('Принимать').' <br>'.__('в клан'),
+            self::KICK => __('Исключать').' <br>'.__('из клана'),
+            self::CHAT => __('Писать в').' <br>'.__('клан чат'),
+            self::CHANGE_PERMS => __('Менять').' <br>'.__('полномочия'),
+            self::CHANGE_RANKS => __('Изменение').'<br>'.__('званий'),
+            self::CHANGE_NEWS => __('Изменение').'<br>'.__('новостей'),
+            self::DEPOSIT => __('Добавление').'<br>'.__('в ячейку'),
+            self::WITHDRAW_MONEY => __('Забирать').'<br>'.__('деньги'),
+            self::WITHDRAW_ITEMS => __('Забирать').'<br>'.__('вещи'),
+            self::LEARN_SKILL => __('Изучать').'<br>'.__('навыки'),
+            self::PAY_TAX => __('Платить').'<br>'.__('налог'),
+            self::START_CLAN_BOSS => __('Начинать бой').'<br>'.__('с клан-боссом'),
         };
     }
 

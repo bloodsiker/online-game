@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Storage;
+use App\Services\Media\AdminImageStorage;
 
 abstract class Controller
 {
@@ -15,14 +15,6 @@ abstract class Controller
      */
     protected function deleteStorageImage(?string $path): void
     {
-        if ($path === null || $path === '') {
-            return;
-        }
-
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
-            return;
-        }
-
-        Storage::disk('public')->delete($path);
+        (new AdminImageStorage)->deleteFromPublicDisk($path);
     }
 }

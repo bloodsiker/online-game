@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Modules\Item;
 
 use App\Modules\Effect\Domain\Enums\ActiveEffectType;
-use App\Modules\Effect\Domain\Services\DebuffImmunityService;
+use App\Modules\Effect\Application\Services\DebuffImmunityService;
 use App\Modules\Share\Domain\Enums\ItemEffectType;
 use PHPUnit\Framework\TestCase;
 

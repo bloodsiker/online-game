@@ -6,8 +6,8 @@ namespace App\Modules\Trade\Application\Services;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\BackpackService;
-use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
-use App\Modules\Player\Domain\Services\PeacefulProfessionExperienceService;
+use App\Modules\Influence\Application\Services\MapInfluenceRequirementService;
+use App\Modules\Player\Application\Services\PeacefulProfessionExperienceService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerSkill;
 use App\Modules\Share\Domain\Enums\ShareItemType;

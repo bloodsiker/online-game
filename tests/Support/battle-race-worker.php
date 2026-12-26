@@ -7,7 +7,7 @@ use App\Modules\Battle\Application\Services\Combat\FightOrchestrator;
 use App\Modules\Battle\Application\UseCases\RunAway;
 use App\Modules\Dungeon\Application\Services\DungeonCoordinator;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
-use App\Modules\Location\Domain\Services\PlayerMovementService;
+use App\Modules\Location\Application\Services\PlayerMovementService;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\User\Infrastructure\Persistence\Models\User;

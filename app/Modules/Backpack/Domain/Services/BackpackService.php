@@ -6,19 +6,15 @@ namespace App\Modules\Backpack\Domain\Services;
 
 use App\Modules\Backpack\Domain\DTO\BackpackDTO;
 use App\Modules\Backpack\Domain\Models\Backpack;
-use App\Modules\Item\Domain\Services\ItemRequirementService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class BackpackService
 {
-    public function __construct(
-        private readonly ItemRequirementService $requirementService,
-    ) {}
-
     public function getBaseQuery(User $user)
     {
         return Backpack::select('backpacks.*')
@@ -78,16 +74,6 @@ class BackpackService
             countItems: $countItems,
             group: $group,
         );
-    }
-
-    public function hasItem(User $user, int $itemId, int $quantity = 1): bool
-    {
-        $count = Backpack::where('user_id', $user->id)
-            ->where('item_id', $itemId)
-            ->where('equipped', 0)
-            ->sum('quantity');
-
-        return $count >= $quantity;
     }
 
     public function getItem(User $user, ShareItem $shareItem): ?Backpack
@@ -254,7 +240,7 @@ class BackpackService
             return false;
         }
 
-        return \DB::transaction(function () use ($backpackItem, $quantity): bool {
+        return DB::transaction(function () use ($backpackItem, $quantity): bool {
             $backpackItem = Backpack::query()->whereKey($backpackItem->id)
                 ->where('user_id', $backpackItem->user_id)->where('equipped', 0)->lockForUpdate()->first();
             if ($backpackItem === null || $backpackItem->count < $quantity) {
@@ -276,57 +262,5 @@ class BackpackService
 
             return true;
         });
-    }
-
-    public function useItem(User $user, int $backpackId, array $params = []): bool
-    {
-        $backpackItem = Backpack::with('item.itemInfo')
-            ->where('id', $backpackId)
-            ->where('user_id', $user->id)
-            ->where('equipped', 0)
-            ->first();
-
-        if (! $backpackItem || $backpackItem->quantity < 1) {
-            return false;
-        }
-
-        $error = $this->requirementService->check($user->player, $backpackItem->item->itemInfo);
-        if ($error) {
-            return false;
-        }
-
-        $this->applyItemEffect($user, $backpackItem, $params);
-
-        if ($backpackItem->quantity == 1) {
-            $backpackItem->delete();
-        } else {
-            $backpackItem->decrement('quantity');
-        }
-
-        return true;
-    }
-
-    /**
-     * Применить эффект использования предмета
-     */
-    protected function applyItemEffect(User $user, Backpack $backpackItem, array $params = []): void
-    {
-        $itemInfo = $backpackItem->item->itemInfo;
-        $itemType = $itemInfo->type;
-
-        switch ($itemType) {
-            case ShareItemType::POTION:
-                if ($itemInfo->heal_hp) {
-                    $user->player->changeHp($itemInfo->heal_hp);
-                }
-
-                if ($itemInfo->heal_mp) {
-                    $user->player->changeMp($itemInfo->heal_mp);
-                }
-                break;
-
-            case ShareItemType::SCROLL:
-                break;
-        }
     }
 }

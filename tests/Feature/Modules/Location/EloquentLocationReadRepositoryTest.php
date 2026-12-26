@@ -59,7 +59,7 @@ class EloquentLocationReadRepositoryTest extends TestCase
 
         $this->assertSame(2, $count);
         $this->assertCount(1, $queries);
-        $this->assertStringContainsString('count(*) as aggregate', strtolower($queries[0]['query']));
+        $this->assertStringContainsString('count(*) as aggregate', str_replace(['"', '`'], '', strtolower($queries[0]['query'])));
     }
 
     public function test_location_presence_excludes_users_after_ten_days_even_with_a_warm_cache(): void

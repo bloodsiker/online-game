@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Share;
 
-use App\Http\Controllers\Admin\ItemController;
+use App\Modules\Item\Presentation\Http\Admin\ItemFormFiller;
 use App\Modules\Share\Infrastructure\Localization\LocalizedItemSeederQuery;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use Illuminate\Database\Eloquent\Collection;
@@ -94,13 +94,13 @@ class ShareItemTranslationsTest extends TestCase
             'name' => 'Русский текст', 'type' => 'resource', 'description' => 'Описание',
             'translations' => ['uk' => ['name' => 'Український текст', 'description' => 'Опис']],
         ]);
-        $method = new \ReflectionMethod(ItemController::class, 'fillItem');
-        $method->invoke(app(ItemController::class), $item, $request);
+        $method = new \ReflectionMethod(ItemFormFiller::class, 'fill');
+        $method->invoke(app(ItemFormFiller::class), $item, $request);
         $this->assertSame('Русский текст', $item->getTranslation('name', 'ru'));
         $this->assertSame('Український текст', $item->name);
         $this->assertSame('Опис', $item->description);
         $request->merge(['translations' => ['uk' => ['name' => '', 'description' => '']]]);
-        $method->invoke(app(ItemController::class), $item, $request);
+        $method->invoke(app(ItemFormFiller::class), $item, $request);
         $this->assertSame('Русский текст', $item->name);
         $this->assertSame('Описание', $item->description);
     }

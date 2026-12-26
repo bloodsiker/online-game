@@ -7,6 +7,7 @@ use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Models\ClanJoinRequest;
 use App\Modules\Clan\Domain\Models\ClanRole;
 use App\Modules\Clan\Domain\Models\ClanSkillDefinition;
+use App\Modules\Clan\Domain\Services\ClanManagementService;
 use App\Modules\Clan\Domain\Services\ClanService;
 use App\Modules\Clan\Domain\Services\ClanSkillService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -38,6 +39,7 @@ while (! is_file($barrier.'/start')) {
 }
 try {
     $service = app(ClanService::class);
+    $management = app(ClanManagementService::class);
     config(['game.clan_monthly_tax' => 50]);
     $error = null;
     match ($operation) {
@@ -50,10 +52,10 @@ try {
         'invite' => $service->invite($user, $argument),
         'leave' => $service->leaveClan($user),
         'tax' => app(PayClanTax::class)->execute($user, 1),
-        'transfer' => $service->saveMemberRoles($user, [(int) $userId => ['grade' => 2], (int) $argument => ['grade' => 1]]),
-        'assign' => $service->saveMemberRoles($user, [(int) $argument => ['grade' => (int) $extra]]),
-        'delete_role' => $service->deleteRole($user, ClanRole::findOrFail((int) $argument)),
-        'revoke' => $service->saveRoles($user, [(int) $argument => ['flags' => []]]),
+        'transfer' => $management->saveMemberRoles($user, [(int) $userId => ['grade' => 2], (int) $argument => ['grade' => 1]]),
+        'assign' => $management->saveMemberRoles($user, [(int) $argument => ['grade' => (int) $extra]]),
+        'delete_role' => $management->deleteRole($user, ClanRole::findOrFail((int) $argument)),
+        'revoke' => $management->saveRoles($user, [(int) $argument => ['flags' => []]]),
         'learn' => $error = app(ClanSkillService::class)->learn($user->clanMembership->clan, ClanSkillDefinition::findOrFail((int) $argument), $user->player, $user, (int) $extra),
         default => throw new LogicException('Unknown clan race operation.'),
     };

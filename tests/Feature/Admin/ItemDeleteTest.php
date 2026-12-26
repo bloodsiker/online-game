@@ -7,14 +7,15 @@ namespace Tests\Feature\Admin;
 use App\Http\Middleware\AdminMiddleware;
 use App\Modules\Share\Domain\Enums\ShareItemType;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\CreatesCatalogFixture;
 use Tests\TestCase;
 
 class ItemDeleteTest extends TestCase
 {
-    use \Tests\Support\CreatesCatalogFixture;
+    use CreatesCatalogFixture;
 
     protected function setUp(): void
     {
@@ -24,7 +25,7 @@ class ItemDeleteTest extends TestCase
         (require database_path('migrations/2026_07_09_000001_create_event_activities_table.php'))->up();
 
         $this->withoutMiddleware(AdminMiddleware::class);
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         Storage::fake('public');
     }
 

@@ -2,9 +2,9 @@
 
 namespace App\Modules\Player\Application\Listeners;
 
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Player\Domain\Events\PlayerChangeStat;
 use App\Modules\Player\Domain\Services\PlayerStatFormulas;
-use App\Modules\Player\Domain\Services\PlayerStatService;
 
 class RecalculatePlayerModification
 {

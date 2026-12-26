@@ -1,22 +1,22 @@
 <?php
 
-use App\Http\Controllers\Admin\PlayerController;
-use App\Http\Controllers\HomeController;
 use App\Modules\HolidayGift\Presentation\HolidayGiftController;
+use App\Modules\Location\Presentation\Http\PublicMapController;
+use App\Modules\Player\Presentation\Http\Admin\PlayerController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/map', [HomeController::class, 'map'])->name('map');
-Route::get('/map/{map}/monsters', [HomeController::class, 'publicMapMonsters'])->name('map.monsters');
-Route::get('/map/{map}/resources', [HomeController::class, 'publicMapResources'])->name('map.resources');
-Route::get('/map/{slug}', [HomeController::class, 'publicMap'])->name('map.public');
-Route::get('/map2', [HomeController::class, 'map2'])->name('map2');
-Route::get('/map3', [HomeController::class, 'map3'])->name('map3');
-Route::get('/map4', [HomeController::class, 'map4'])->name('map4');
-Route::get('/map5', [HomeController::class, 'map5'])->name('map5');
-Route::get('/map6', [HomeController::class, 'map6'])->name('map6');
-Route::get('/map7', [HomeController::class, 'map7'])->name('map7');
-Route::get('/map8', [HomeController::class, 'map8'])->name('map8');
+Route::get('/map', [PublicMapController::class, 'map'])->name('map');
+Route::get('/map/{map}/monsters', [PublicMapController::class, 'publicMapMonsters'])->name('map.monsters');
+Route::get('/map/{map}/resources', [PublicMapController::class, 'publicMapResources'])->name('map.resources');
+Route::get('/map/{slug}', [PublicMapController::class, 'publicMap'])->name('map.public');
+Route::get('/map2', [PublicMapController::class, 'map2'])->name('map2');
+Route::get('/map3', [PublicMapController::class, 'map3'])->name('map3');
+Route::get('/map4', [PublicMapController::class, 'map4'])->name('map4');
+Route::get('/map5', [PublicMapController::class, 'map5'])->name('map5');
+Route::get('/map6', [PublicMapController::class, 'map6'])->name('map6');
+Route::get('/map7', [PublicMapController::class, 'map7'])->name('map7');
+Route::get('/map8', [PublicMapController::class, 'map8'])->name('map8');
 
 // // ======== Ручная настройка верификации ======== //
 //

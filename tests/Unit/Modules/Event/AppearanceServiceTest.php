@@ -126,7 +126,7 @@ final class AppearanceServiceTest extends TestCase
         $chat = Mockery::mock(ChatService::class);
         $chat->shouldReceive('sendSystem')->andReturn(new ChatMessage);
         $this->app->instance(ChatService::class, $chat);
-        $this->service = new AppearanceService;
+        $this->service = app(AppearanceService::class);
         DB::table('maps')->insert(['id' => 1, 'name' => json_encode(['ru' => 'Нейрин', 'uk' => 'Нейрін'])]);
         DB::table('locations')->insert([['id' => 10, 'name' => 'SECRET LOCATION', 'map_id' => 1, 'dungeon_id' => null, 'is_locked' => false], ['id' => 11, 'name' => 'LOCKED', 'map_id' => 1, 'dungeon_id' => null, 'is_locked' => true]]);
         DB::table('share_items')->insert(['id' => 7, 'name' => json_encode(['ru' => 'Дар', 'uk' => 'Дар'])]);
@@ -391,6 +391,7 @@ final class AppearanceServiceTest extends TestCase
         $chat = Mockery::mock(ChatService::class);
         $chat->shouldNotReceive('sendSystem');
         $this->app->instance(ChatService::class, $chat);
+        $this->service = app(AppearanceService::class); // чат внедряется в конструктор — пересобрать после подмены
 
         DB::transaction(fn () => $this->service->killed(MonsterOnLocation::firstOrFail(), 42));
 

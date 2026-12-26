@@ -11,7 +11,7 @@ use App\Modules\Player\Application\ItemTooltip\PlayerInjuryTooltipStrategy;
 use App\Modules\Player\Domain\Enums\InjuryBodyPart;
 use App\Modules\Player\Domain\Enums\InjurySeverity;
 use App\Modules\Player\Domain\Events\PlayerInjured;
-use App\Modules\Player\Domain\Services\PlayerInjuryService;
+use App\Modules\Player\Application\Services\PlayerInjuryService;
 use App\Modules\Player\Infrastructure\Persistence\Models\InjuryType;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use Carbon\Carbon;

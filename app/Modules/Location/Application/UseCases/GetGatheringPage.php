@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Location\Application\UseCases;
 
 use App\Modules\Location\Application\DTOs\GatheringPageDTO;
-use App\Modules\Location\Domain\Services\GatheringService;
+use App\Modules\Location\Application\Services\GatheringService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class GetGatheringPage

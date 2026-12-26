@@ -6,9 +6,9 @@ namespace App\Modules\Library\Presentation\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Library\Application\Services\BestiaryCatalogService;
+use App\Modules\Library\Application\Services\LibraryEntityRegistry;
 use App\Modules\Library\Application\UseCases\GetPublicLibraryArticle;
 use App\Modules\Library\Domain\Enums\LibraryCategoryContentType;
-use App\Modules\Library\Domain\Services\LibraryEntityRegistry;
 use App\Modules\Library\Infrastructure\Persistence\Models\LibraryArticle;
 use App\Modules\Library\Infrastructure\Persistence\Models\LibraryCategory;
 use App\Modules\Library\Presentation\Services\LibrarySeo;

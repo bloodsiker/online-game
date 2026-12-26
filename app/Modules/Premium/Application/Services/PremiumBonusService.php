@@ -11,6 +11,10 @@ use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 
 final class PremiumBonusService
 {
+    public function __construct(
+        private readonly SchemaTables $schemaTables,
+    ) {}
+
     private array $periods = [];
 
     private ?bool $ready = null;
@@ -19,7 +23,7 @@ final class PremiumBonusService
 
     public function ready(): bool
     {
-        return $this->ready ??= app(SchemaTables::class)->has('premium_levels', 'premium_periods');
+        return $this->ready ??= $this->schemaTables->has('premium_levels', 'premium_periods');
     }
 
     public function period(int $userId): ?PremiumPeriod

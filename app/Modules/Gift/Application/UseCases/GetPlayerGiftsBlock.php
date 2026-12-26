@@ -13,11 +13,13 @@ final class GetPlayerGiftsBlock
 {
     public const LIMIT = 12;
 
-    public function __construct(private readonly PlayerGiftRepository $gifts) {}
+    public function __construct(private readonly PlayerGiftRepository $gifts,
+        private readonly SchemaTables $schemaTables,
+    ) {}
 
     public function execute(int $recipientId): ?PlayerGiftsBlockDTO
     {
-        if (! app(SchemaTables::class)->has('player_gifts')) {
+        if (! $this->schemaTables->has('player_gifts')) {
             return null;
         }
         $total = $this->gifts->countFor($recipientId);

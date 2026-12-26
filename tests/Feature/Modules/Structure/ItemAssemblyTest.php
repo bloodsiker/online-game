@@ -9,7 +9,6 @@ use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Chat\Presentation\Http\Middleware\ClearChatAfkOnActivity;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
-use App\Modules\Item\Domain\Services\ItemRequirementService;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\ItemAssembly\Application\Requests\SaveItemAssemblyRequest;
 use App\Modules\ItemAssembly\Application\Services\AssembleItem;
@@ -291,7 +290,7 @@ final class ItemAssemblyTest extends TestCase
     public function test_reward_failure_rolls_back_consumed_components(): void
     {
         $assembly = $this->createAssembly();
-        $backpack = \Mockery::mock(BackpackService::class, [app(ItemRequirementService::class)])->makePartial();
+        $backpack = \Mockery::mock(BackpackService::class)->makePartial();
         $backpack->shouldReceive('giveItemsByShareItem')->once()->andThrow(new \RuntimeException('Reward failed'));
         try {
             (new AssembleItem($backpack))->execute(auth()->user(), $assembly->id);

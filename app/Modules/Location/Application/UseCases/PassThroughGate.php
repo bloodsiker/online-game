@@ -7,7 +7,7 @@ namespace App\Modules\Location\Application\UseCases;
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Battle\Infrastructure\Persistence\BattleRepository;
 use App\Modules\Dungeon\Application\UseCases\ExpireDungeonSession;
-use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
+use App\Modules\Influence\Application\Services\MapInfluenceRequirementService;
 use App\Modules\Location\Infrastructure\Persistence\Models\LocationGate;
 use App\Modules\Structure\Prison\Application\Services\DetentionService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;

@@ -40,15 +40,20 @@ readonly class FightOrchestrator
         private BossShieldService $shieldService,
         private BattleEffectService $effectService,
         private ClanBossService $clanBossService,
+        private readonly BattleActionLocks $actionLocks,
+        private readonly TrainingDummyService $trainingDummies,
+        private readonly FatigueService $fatigue,
+        private readonly BossRevivalService $bossRevival,
+        private readonly AutoCompleteClanQuest $autoCompleteClanQuest,
     ) {}
 
     public function attack(int $id, int $monsterId, int $action): FightDTO
     {
-        $userIds = app(BattleActionLocks::class)->userIds($id, Auth::id());
+        $userIds = $this->actionLocks->userIds($id, Auth::id());
 
         // При дедлоке внутри начисления кланового опыта MySQL откатывает весь раунд.
         return DB::transaction(function () use ($id, $monsterId, $action, $userIds) {
-            $user = app(BattleActionLocks::class)->users($userIds)->get(Auth::id());
+            $user = $this->actionLocks->users($userIds)->get(Auth::id());
             $player = Player::query()
                 ->whereKey($user->player->id)
                 ->lockForUpdate()
@@ -77,7 +82,7 @@ readonly class FightOrchestrator
                 __('Вы уже покинули этот бой.'),
             );
 
-            app(FatigueService::class)->assertAwake($player);
+            $this->fatigue->assertAwake($player);
             $attackedMonster = BattleDetail::query()
                 ->where(['battle_id' => $battle->id, 'location_monster_id' => $monsterId])
                 ->lockForUpdate()
@@ -171,7 +176,7 @@ readonly class FightOrchestrator
 
         if ($isDummy && $locationMonster->hp_now > 0 && ! $monsterIsStunned
             && $this->monsterAttackService->executeTrainingDummy($player, $locationMonster, $monsterLog)) {
-            app(TrainingDummyService::class)->recordDodge($battle, $player);
+            $this->trainingDummies->recordDodge($battle, $player);
         }
 
         if ($locationMonster->hp_now > 0 && ! $monsterIsStunned && ! $isDummy) {
@@ -192,7 +197,7 @@ readonly class FightOrchestrator
 
         // Воскрешение босса: сразу в момент смерти, даже если урн, миньонов и соратников в бою уже нет.
         if ($isBoss && $locationMonster->hp_now <= 0) {
-            app(BossRevivalService::class)->tryRevive($locationMonster, $battle, $playerLog);
+            $this->bossRevival->tryRevive($locationMonster, $battle, $playerLog);
         }
 
         if ($locationMonster->hp_now <= 0) {
@@ -252,7 +257,7 @@ readonly class FightOrchestrator
         $this->attackService->checkLevelUp($player, $playerLog);
 
         // Клановый квест сдаётся сам, как только добит последний монстр (после всех сохранений игрока).
-        if ($locationMonster->hp_now <= 0 && ($completedQuest = app(AutoCompleteClanQuest::class)->execute($user)) !== null) {
+        if ($locationMonster->hp_now <= 0 && ($completedQuest = $this->autoCompleteClanQuest->execute($user)) !== null) {
             $playerLog->logSide(BattleLogTranslator::format(
                 "<p style='margin:2px 0;'><span style='background:#d4edda; border-left:3px solid #28a745; padding:2px 6px; display:inline-block;'>✅ 🏰 Клановый квест <b>«%s»</b> выполнен — награда получена!</span></p>",
                 e($completedQuest),

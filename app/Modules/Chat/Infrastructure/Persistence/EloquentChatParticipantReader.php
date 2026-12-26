@@ -23,4 +23,9 @@ final class EloquentChatParticipantReader implements ChatParticipantReader
     {
         return User::query()->without('player')->where('name', $nickname)->first();
     }
+
+    public function mentionCard(string $nickname): ?User
+    {
+        return User::query()->with(['player', 'clanMembership.clan'])->where('name', $nickname)->first();
+    }
 }

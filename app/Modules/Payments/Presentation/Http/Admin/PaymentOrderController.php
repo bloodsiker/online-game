@@ -19,6 +19,11 @@ use Throwable;
 
 final class PaymentOrderController extends Controller
 {
+    public function __construct(
+        private readonly ManagePaymentSettings $paymentSettings,
+        private readonly NbuExchangeRate $exchangeRate,
+    ) {}
+
     public function index(Request $request): View
     {
         $filter = $request->validate([
@@ -34,8 +39,8 @@ final class PaymentOrderController extends Controller
         return view('payments::admin.index', [
             'orders' => $orders, 'statuses' => PaymentOrderStatus::cases(),
             'settings' => DB::table('payment_settings')->find(1),
-            'currentRate' => app(NbuExchangeRate::class)->current(),
-            'rateHistory' => app(NbuExchangeRate::class)->history(30),
+            'currentRate' => $this->exchangeRate->current(),
+            'rateHistory' => $this->exchangeRate->history(30),
         ]);
     }
 
@@ -71,7 +76,7 @@ final class PaymentOrderController extends Controller
             'minimum_amount' => ['required', 'regex:/^\d{1,7}(?:\.\d{1,2})?$/D'],
             'is_enabled' => ['required', 'boolean'],
         ]);
-        app(ManagePaymentSettings::class)->execute($data);
+        $this->paymentSettings->execute($data);
 
         return redirect()->route('admin.payment_orders.index')->with('message', 'Настройки покупки сохранены.');
     }

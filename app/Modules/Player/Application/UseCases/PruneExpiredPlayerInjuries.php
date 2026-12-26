@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Player\Application\UseCases;
 
-use App\Modules\Player\Domain\Services\PlayerInjuryService;
+use App\Modules\Player\Application\Services\PlayerInjuryService;
 
 final readonly class PruneExpiredPlayerInjuries
 {

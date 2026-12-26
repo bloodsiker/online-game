@@ -11,6 +11,7 @@ use App\Modules\Interface\Application\Listeners\UpdatePlayerPresenceFromSocket;
 use App\Modules\Interface\Domain\Contracts\InterfaceReadRepository;
 use App\Modules\Interface\Domain\Events\OnlinePlayerStatusChanged;
 use App\Modules\Interface\Infrastructure\Persistence\EloquentInterfaceReadRepository;
+use App\Modules\Interface\Presentation\Console\ProcessPlayerStates;
 use App\Modules\Interface\Presentation\Http\GameTranslationsController;
 use App\Modules\Interface\Presentation\Services\GameClientTranslations;
 use App\Modules\Player\Domain\Events\PlayerInjured;
@@ -32,6 +33,10 @@ class InterfaceServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([ProcessPlayerStates::class]);
+        }
+
         Event::listen(MessageReceived::class, UpdatePlayerPresenceFromSocket::class);
         Event::listen(MessageReceived::class, BroadcastOnlineCountFromSocket::class);
         Event::listen(MessageReceived::class, SendOnlineLocationsFromSocket::class);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\ItemController;
+use App\Modules\Item\Presentation\Http\Admin\ItemRecipeController;
 use App\Modules\Share\Application\UseCases\Admin\ReorderRecipeIngredients;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareRecipe;
 use Illuminate\Database\Schema\Blueprint;
@@ -46,7 +46,7 @@ class RecipeIngredientOrderTest extends TestCase
 
     public function test_saving_order_preserves_quantities_and_other_recipes(): void
     {
-        (new ItemController)->updateIngredientOrder(
+        (new ItemRecipeController)->updateIngredientOrder(
             request: Request::create('/admin/item/recipe/1/ingredient-order', 'POST', ['ingredient_ids' => ['12', '11']]),
             recipe: ShareRecipe::findOrFail(1), reorder: app(ReorderRecipeIngredients::class),
         );
@@ -61,7 +61,7 @@ class RecipeIngredientOrderTest extends TestCase
     {
         app(ReorderRecipeIngredients::class)->execute(ShareRecipe::findOrFail(1), collect([12, 11]));
         DB::table('share_items')->insert(['id' => 3, 'name' => '{"ru":"Кожа"}']);
-        (new ItemController)->addItemToRecipe(
+        (new ItemRecipeController)->addItemToRecipe(
             request: Request::create('/admin/item/recipe/1', 'POST', ['share_item_id' => 3, 'count' => 2]),
             recipe: ShareRecipe::findOrFail(1),
         );

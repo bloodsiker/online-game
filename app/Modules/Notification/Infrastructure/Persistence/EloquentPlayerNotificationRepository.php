@@ -16,11 +16,13 @@ use Illuminate\Support\Facades\DB;
 
 final readonly class EloquentPlayerNotificationRepository implements PlayerNotificationRepository
 {
-    public function __construct(private SendSystemMessage $chat) {}
+    public function __construct(private SendSystemMessage $chat,
+        private readonly SchemaTables $schemaTables,
+    ) {}
 
     public function available(): bool
     {
-        return app(SchemaTables::class)->has('player_notifications');
+        return $this->schemaTables->has('player_notifications');
     }
 
     public function create(int $userId, string $type, string $deduplicationKey, LocalizedChatMessage $message): PlayerNotification

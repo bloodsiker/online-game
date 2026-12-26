@@ -507,7 +507,7 @@
         try {
             let experience = parseFloat('{{ $page->player->getPercentExp() }}');
             let lvl = parseInt('{{ $page->player->lvl }}');
-            @php $statSheet = app(\App\Modules\Player\Domain\Services\PlayerStatService::class)->resolve($page->player); @endphp
+            @php $statSheet = app(\App\Modules\Player\Application\Services\PlayerStatService::class)->resolve($page->player); @endphp
             let hp = { current: parseInt('{{ $page->player->hp_now }}'), max: parseInt('{{ $statSheet->getHpMax() }}') };
             let mp = { current: parseInt('{{ $page->player->mp_now }}'), max: parseInt('{{ $statSheet->getMpMax() }}') };
             let money = parseInt('{{ $page->player->user->money }}');

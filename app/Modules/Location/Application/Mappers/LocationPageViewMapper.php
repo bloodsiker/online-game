@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Location\Application\Mappers;
 
 use App\Modules\Dungeon\Domain\Enums\DungeonRunStatus;
-use App\Modules\Influence\Domain\Services\MapInfluenceRequirementService;
+use App\Modules\Influence\Application\Services\MapInfluenceRequirementService;
 use App\Modules\Location\Application\DTOs\LocationDungeonSessionDTO;
 use App\Modules\Location\Application\DTOs\LocationMonsterDTO;
 use App\Modules\Location\Application\DTOs\LocationMoveDirectionDTO;

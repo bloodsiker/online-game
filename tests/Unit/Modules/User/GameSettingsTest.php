@@ -237,7 +237,7 @@ final class GameSettingsTest extends TestCase
 
     public function test_disabled_hotbar_has_no_markup_or_loading_scripts(): void
     {
-        $source = file_get_contents(app_path('Modules/Interface/Presentation/Views/index.blade.php'));
+        $source = file_get_contents(app_path('Modules/Interface/Presentation/Views/partials/hotbar.blade.php'));
         $start = strpos($source, '{{-- Optional hotbar --}}');
         $end = strpos($source, '{{-- End hotbar --}}', $start);
         $template = substr($source, $start, $end - $start);

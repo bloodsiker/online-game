@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Structure;
 
-use App\Http\Controllers\Admin\StructureController;
 use App\Modules\Location\Application\Mappers\LocationPageViewMapper;
 use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareAction;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
+use App\Modules\Structure\Presentation\Http\Admin\StructureController;
 use App\Modules\Structure\Presentation\Http\Middleware\EnsureStructureActionIsActive;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Eloquent\Collection;

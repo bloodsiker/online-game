@@ -6,7 +6,7 @@ namespace App\Modules\Structure\Blacksmith\Application\Mappers;
 
 use App\Modules\Backpack\Domain\Services\ItemTooltip\BackpackItemTooltipStrategy;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Structure\Blacksmith\Application\DTOs\UpgradePageDTO;
 use App\Modules\Structure\Blacksmith\Domain\Services\UpgradeScrollGrade;
 use App\Modules\Structure\Blacksmith\Domain\Services\UpgradeService;

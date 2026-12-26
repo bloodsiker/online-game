@@ -15,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 final class AppearanceConfiguration
 {
+    public function __construct(private readonly AppearanceSchedule $schedule) {}
+
     public function save(array $input, ?AppearanceEvent $appearance): AppearanceEvent
     {
         $type = $appearance?->type ?? $input['type'] ?? null;
@@ -41,7 +43,7 @@ final class AppearanceConfiguration
                 $event->auto_start_error = null;
                 $event->save();
             } elseif ($reschedule || $event->next_start_at === null) {
-                app(AppearanceSchedule::class)->plan($event, now());
+                $this->schedule->plan($event, now());
             }
             if ($creating) {
                 foreach (AppearanceTexts::defaults($event->type) as $phase => $variants) {

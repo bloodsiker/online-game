@@ -49,7 +49,7 @@ use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Notification\Application\Services\PlayerNotificationService;
 use App\Modules\Notification\Domain\Events\PlayerNotificationAvailable;
 use App\Modules\Notification\Infrastructure\Persistence\Models\PlayerNotification;
-use App\Modules\Player\Domain\Services\ExperienceService;
+use App\Modules\Player\Application\Services\ExperienceService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Structure\ClanBoss\Presentation\Http\ClanBossController;

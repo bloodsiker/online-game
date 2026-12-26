@@ -6,7 +6,7 @@ use App\Modules\Battle\Application\Services\Combat\Boss\BossFightContext;
 use App\Modules\Battle\Application\Services\Combat\Boss\BossMechanicInterface;
 use App\Modules\Battle\Application\Services\Combat\HitCalculator;
 use App\Modules\Monster\Infrastructure\Persistence\Models\BossMechanic;
-use App\Modules\Player\Domain\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatService;
 
 abstract class BaseBossMechanic implements BossMechanicInterface
 {

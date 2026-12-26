@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Chat\Application\UseCases;
 
 use App\Modules\Chat\Application\Services\ChatAfkService;
+use App\Modules\Chat\Domain\Contracts\ChatParticipantReader;
 use App\Modules\Chat\Domain\Enums\ChatChannel;
 use App\Modules\Chat\Domain\Enums\ChatMessageType;
 use App\Modules\Chat\Domain\Models\ChatMessage;
@@ -33,6 +34,7 @@ class SendMessage
         private readonly PartyRepositoryInterface $partyRepository,
         private readonly CommunicationMuteService $communicationMuteService,
         private readonly ?ChatAfkService $afkService = null,
+        private readonly ?ChatParticipantReader $participants = null,
     ) {}
 
     private function afk(): ChatAfkService
@@ -77,7 +79,7 @@ class SendMessage
         if (preg_match('/^prv\[([^\]]+)\]\s*-?\s*(.*)/is', $raw, $matches)) {
             $targetName = trim($matches[1]);
             $text = trim($matches[2]);
-            $target = User::where('name', $targetName)->first();
+            $target = ($this->participants ?? app(ChatParticipantReader::class))->byNickname($targetName);
 
             $message = $this->repository->create([
                 'user_id' => $sender->id,

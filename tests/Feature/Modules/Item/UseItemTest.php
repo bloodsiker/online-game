@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Item;
 
 use App\Modules\Player\Domain\DTO\StatSheet;
-use App\Modules\Player\Domain\Services\PlayerStatService;
-use App\Modules\Quest\Domain\Services\QuestDefinitionsCache;
-use App\Modules\Quest\Domain\Services\QuestProgressService;
+use App\Modules\Player\Application\Services\PlayerStatService;
+use App\Modules\Quest\Application\Services\QuestDefinitionsCache;
+use App\Modules\Quest\Application\Services\QuestProgressService;
 use App\Modules\User\Domain\Events\UserLocationChanged;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Schema\Blueprint;

@@ -15,6 +15,10 @@ use Illuminate\Support\Facades\DB;
 
 class CreateOrder
 {
+    public function __construct(
+        private readonly PremiumBonusService $premiumBonuses,
+    ) {}
+
     public function execute(
         User $user,
         Structure $auction,
@@ -43,7 +47,7 @@ class CreateOrder
                 return;
             }
 
-            if ($isAnonymous && app(PremiumBonusService::class)
+            if ($isAnonymous && $this->premiumBonuses
                 ->value($user->id, PremiumBonus::ANONYMOUS_EXCHANGE) <= 0) {
                 $result = ['ok' => false, 'message' => __('premium.anonymous_unavailable')];
 

@@ -10,6 +10,7 @@ use App\Modules\Clan\Domain\Enums\ClanPermission;
 use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Models\ClanSkillDefinition;
 use App\Modules\Clan\Domain\Services\ClanLogService;
+use App\Modules\Clan\Domain\Services\ClanManagementService;
 use App\Modules\Clan\Domain\Services\ClanService;
 use App\Modules\Clan\Domain\Services\ClanSkillService;
 use Illuminate\Http\UploadedFile;
@@ -188,19 +189,19 @@ class ClanTransactionsTest extends TestCase
     {
         $user = $this->economyUser(1);
         $user->load('clanMembership.role');
-        app(ClanService::class)->saveMemberRoles($user, [1 => ['grade' => 2], 2 => ['grade' => 1]]);
+        app(ClanManagementService::class)->saveMemberRoles($user, [1 => ['grade' => 2], 2 => ['grade' => 1]]);
         $this->assertDatabaseHas('clans', ['id' => 1, 'owner_id' => 2]);
         $this->assertDatabaseHas('clan_members', ['user_id' => 1, 'role_id' => 2]);
         $this->assertDatabaseHas('clan_members', ['user_id' => 2, 'role_id' => 1]);
-        $this->rejected(fn () => app(ClanService::class)->saveMemberRoles($user, [1 => ['grade' => 1], 2 => ['grade' => 2]]));
+        $this->rejected(fn () => app(ClanManagementService::class)->saveMemberRoles($user, [1 => ['grade' => 1], 2 => ['grade' => 2]]));
         $this->rejected(fn () => app(ClanService::class)->leaveClan($this->economyUser(2)));
     }
 
     public function test_officer_cannot_transfer_leadership_and_missing_target_cannot_remove_leader(): void
     {
         DB::table('clan_roles')->where('id', 2)->update(['permissions' => ClanPermission::CHANGE_RANKS->bit()]);
-        $this->rejected(fn () => app(ClanService::class)->saveMemberRoles($this->economyUser(2), [1 => ['grade' => 2], 2 => ['grade' => 1]]));
-        $this->rejected(fn () => app(ClanService::class)->saveMemberRoles($this->economyUser(1), [1 => ['grade' => 2], 3 => ['grade' => 1]]));
+        $this->rejected(fn () => app(ClanManagementService::class)->saveMemberRoles($this->economyUser(2), [1 => ['grade' => 2], 2 => ['grade' => 1]]));
+        $this->rejected(fn () => app(ClanManagementService::class)->saveMemberRoles($this->economyUser(1), [1 => ['grade' => 2], 3 => ['grade' => 1]]));
         $this->assertDatabaseHas('clans', ['id' => 1, 'owner_id' => 1]);
         $this->assertDatabaseHas('clan_members', ['user_id' => 1, 'role_id' => 1]);
     }
@@ -210,7 +211,7 @@ class ClanTransactionsTest extends TestCase
         $log = Mockery::mock(ClanLogService::class);
         $log->shouldReceive('write')->andThrow(new RuntimeException('Log unavailable'));
         app()->instance(ClanLogService::class, $log);
-        $this->rejected(fn () => app(ClanService::class)->saveMemberRoles($this->economyUser(1), [1 => ['grade' => 2], 2 => ['grade' => 1]]));
+        $this->rejected(fn () => app(ClanManagementService::class)->saveMemberRoles($this->economyUser(1), [1 => ['grade' => 2], 2 => ['grade' => 1]]));
         $this->assertDatabaseHas('clans', ['id' => 1, 'owner_id' => 1]);
         $this->assertDatabaseHas('clan_members', ['user_id' => 1, 'role_id' => 1]);
         $this->assertDatabaseHas('clan_members', ['user_id' => 2, 'role_id' => 2]);

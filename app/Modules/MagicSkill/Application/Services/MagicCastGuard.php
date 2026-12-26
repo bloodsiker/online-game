@@ -8,7 +8,7 @@ use App\Modules\Battle\Application\Services\Combat\HitCalculator;
 use App\Modules\MagicSkill\Application\DTOs\CastAttemptResult;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
 use App\Modules\Player\Application\Services\FatigueService;
-use App\Modules\Player\Domain\Services\PlayerRestrictionService;
+use App\Modules\Player\Application\Services\PlayerRestrictionService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use Illuminate\Support\Facades\DB;
 

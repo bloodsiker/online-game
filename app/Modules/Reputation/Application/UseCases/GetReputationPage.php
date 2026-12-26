@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Reputation\Application\UseCases;
 
 use App\Modules\Reputation\Application\DTOs\ReputationPageDTO;
+use App\Modules\Reputation\Application\Services\CityGuardPerksService;
 use App\Modules\Reputation\Application\Services\ReputationService;
 use App\Modules\Reputation\Domain\Contracts\ReputationReadRepository;
-use App\Modules\Reputation\Domain\Services\CityGuardPerksService;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\PlayerReputationMedal;
 use App\Modules\Reputation\Infrastructure\Persistence\Models\Reputation;
 use App\Modules\User\Infrastructure\Persistence\Models\User;

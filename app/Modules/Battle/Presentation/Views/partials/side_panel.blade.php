@@ -61,7 +61,7 @@
                         @php
                             $isCurrentPlayer = $details->user->id === auth()->id();
                             $allyPlayer = $isCurrentPlayer ? $player : $details->user->player;
-                            $allySheet = $isCurrentPlayer ? $playerDecorator : app(\App\Modules\Player\Domain\Services\PlayerStatService::class)->resolve($allyPlayer);
+                            $allySheet = $isCurrentPlayer ? $playerDecorator : app(\App\Modules\Player\Application\Services\PlayerStatService::class)->resolve($allyPlayer);
                             $allyHpMax = $allySheet->getHpMax();
                             $allyMpMax = $allySheet->getMpMax();
                             $allyHpPct = $allyHpMax > 0

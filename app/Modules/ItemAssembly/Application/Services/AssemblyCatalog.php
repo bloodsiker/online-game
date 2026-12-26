@@ -14,10 +14,14 @@ use Illuminate\Support\Facades\DB;
 
 final class AssemblyCatalog
 {
+    public function __construct(
+        private readonly SchemaTables $schemaTables,
+    ) {}
+
     /** @return array{assemblies: array, items: Collection} */
     public function execute(User $user, AssemblyType $type): array
     {
-        if (! app(SchemaTables::class)->has('item_assemblies')) {
+        if (! $this->schemaTables->has('item_assemblies')) {
             return ['assemblies' => [], 'items' => collect()];
         }
         $models = ItemAssembly::query()->where('is_active', true)->where('type', $type->value)

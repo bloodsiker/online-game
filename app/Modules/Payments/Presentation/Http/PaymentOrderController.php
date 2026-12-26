@@ -17,6 +17,10 @@ use Illuminate\View\View;
 
 final class PaymentOrderController extends Controller
 {
+    public function __construct(
+        private readonly PaymentOrderService $orders,
+    ) {}
+
     public function store(Request $request, PaymentOrderService $service): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
@@ -37,7 +41,7 @@ final class PaymentOrderController extends Controller
         $order = $this->ownedOrder($request, $publicId);
         $providers = $order->payment_url || $order->checkout_started_at || $order->provider_payment_id
             ? [$order->provider]
-            : app(PaymentOrderService::class)->onlineProviders();
+            : $this->orders->onlineProviders();
 
         $providers = $order->isOnline() ? $providers : [];
         $cardCharge = $order->formattedCharge();

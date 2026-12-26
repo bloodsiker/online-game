@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Item\Application\UseCases;
 
+use App\Modules\Item\Application\Services\ItemService;
 use App\Modules\Item\Domain\Exceptions\ChestUnavailableException;
-use App\Modules\Item\Domain\Services\ItemService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 
 class OpenChest

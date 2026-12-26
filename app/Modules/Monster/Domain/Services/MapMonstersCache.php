@@ -7,7 +7,7 @@ namespace App\Modules\Monster\Domain\Services;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Кэш публичного каталога монстров карты (HomeController::publicMapMonsters).
+ * Кэш публичного каталога монстров карты (PublicMapController::publicMapMonsters).
  *
  * Данные почти статичны, поэтому TTL длинный (сутки), а актуальность
  * обеспечивается принудительной инвалидацией при изменении монстров,
