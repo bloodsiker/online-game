@@ -20,7 +20,7 @@ function setup(responses, initialState = {}) {
     const openedChests = [];
     const window = { top: { openLockpickingModal: url => openedChests.push(url) }, parent: {}, addEventListener() {} };
     vm.runInNewContext(source, {
-        document: { querySelectorAll: () => [root] }, window, clearInterval: () => { interval = null; },
+        document: { querySelectorAll: () => [root] }, window, AbortController, clearInterval: () => { interval = null; },
         setInterval: fn => { interval = fn; return 1; },
         Date: class extends Date { static now() { return now; } },
         fetch: async (url, options) => {
@@ -31,6 +31,8 @@ function setup(responses, initialState = {}) {
             return { ok: (response.status || 200) < 400, status: response.status || 200, json: async () => JSON.parse(JSON.stringify(response.data)) };
         }
     });
+    // Поиск запускает экран локации (location-context.js), когда на нём есть блок клада.
+    window.initTreasureSearch(root);
     return { node, calls, openedChests, click: async name => { node(name).handlers.click(); await flush(); }, advance: async ms => { now += ms; interval?.(); await flush(); } };
 }
 

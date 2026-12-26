@@ -98,7 +98,9 @@
 
         const hotbarSlot = /^hotbar_(\d+)$/.exec(action)?.[1];
         if (hotbarSlot !== undefined) {
-            if (onButton || (numpadDigit !== undefined && !numericNumpad) || event.shiftKey || event.repeat || !useHotbarSlot) return;
+            // Фокус на кнопке не мешает: после клика «Атаковать» или заклинания кнопка остаётся в фокусе,
+            // а цифры кнопку не нажимают (это делают только Enter и пробел — их пропускаем выше).
+            if ((numpadDigit !== undefined && !numericNumpad) || event.shiftKey || event.repeat || !useHotbarSlot) return;
             if (useHotbarSlot(Number(hotbarSlot)) === false) return;
             event.preventDefault();
             event.stopImmediatePropagation();

@@ -34,6 +34,7 @@ class GatheringService
         private readonly ChatService $chatService,
         private readonly GatheringToolBonuses $tools,
         private readonly GatheringProfessionProgress $professions,
+        private readonly GatheringNodePlacement $placement,
     ) {}
 
     public function state(User $user): array
@@ -307,7 +308,7 @@ class GatheringService
             $profession = $this->professions->award($player, $resource->skill, max(1, (int) $resource->skill_exp));
             $this->professions->incrementGathered($player, (int) $resource->id, $count);
 
-            [$x, $y] = $this->randomPosition($node->mapResource, (float) $node->x_percent, (float) $node->y_percent);
+            [$x, $y] = $this->placement->choose($node->mapResource, $node);
             $node->x_percent = $x;
             $node->y_percent = $y;
             $node->respawn_at = now()->addSeconds(max(1, (int) $resource->gathering_respawn_seconds));
@@ -395,7 +396,7 @@ class GatheringService
 
                 $missing = max(0, $locked->max_active - $locked->nodes()->count());
                 for ($index = 0; $index < $missing; $index++) {
-                    [$x, $y] = $this->randomPosition($locked);
+                    [$x, $y] = $this->placement->choose($locked);
                     $locked->nodes()->create([
                         'x_percent' => $x,
                         'y_percent' => $y,
@@ -552,20 +553,6 @@ class GatheringService
                 ->where('status', BattleStatus::ACTIVE->value)
                 ->where('location_id', $locationId))
             ->exists();
-    }
-
-    private function randomPosition(MapGatheringResource $config, ?float $previousX = null, ?float $previousY = null): array
-    {
-        for ($attempt = 0; $attempt < 24; $attempt++) {
-            $x = random_int($config->min_x * 100, $config->max_x * 100) / 100;
-            $y = random_int($config->min_y * 100, $config->max_y * 100) / 100;
-
-            if ($previousX === null || $previousY === null || hypot($x - $previousX, $y - $previousY) >= 18) {
-                return [$x, $y];
-            }
-        }
-
-        return [$x, $y];
     }
 
     private function deleteExpiredAttempts(): void

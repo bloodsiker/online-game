@@ -91,20 +91,21 @@ test('form controls and their children, including editable regions, never activa
     assert.deepEqual(ui.calls, []);
 });
 
-test('button focus blocks slots and preserves native activation and repeated Q attacks', () => {
+test('slots work while a clicked button keeps focus; Enter, Space and repeated Q stay native', () => {
     const ui = setup();
     const button = { closest: selector => selector === 'button' ? button : null };
     const child = { closest: selector => button.closest(selector) };
     for (const target of [button, child]) {
-        assert.equal(ui.press(ui.game, { target }).prevented, false);
-        assert.equal(ui.press(ui.game, { code: 'Numpad1', key: '1', target }).prevented, false);
+        // После клика «Атаковать» или заклинания фокус остаётся на кнопке — цифры всё равно берут слот.
+        assert.equal(ui.press(ui.game, { target }).prevented, true);
+        assert.equal(ui.press(ui.game, { code: 'Numpad1', key: '1', target }).prevented, true);
         assert.equal(ui.press(ui.game, { code: 'Enter', key: 'Enter', target }).prevented, false);
         assert.equal(ui.press(ui.game, { code: 'Space', key: ' ', target }).prevented, false);
     }
     ui.press(ui.game, { key: 'q', code: 'KeyQ', target: button });
     ui.press(ui.game, { key: 'q', code: 'KeyQ', target: button, repeat: true });
     assert.equal(ui.attacks, 2);
-    assert.deepEqual(ui.calls, []);
+    assert.deepEqual(ui.calls, [1, 1, 1, 1]);
     assert.deepEqual(ui.navigations, []);
 });
 

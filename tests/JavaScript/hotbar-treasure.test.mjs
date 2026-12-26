@@ -30,6 +30,9 @@ async function click(payload) {
         setTimeout: callback => callback(),
         refreshHotbar: () => { calls.refreshes++; },
         startHotbarCooldown: (_slot, until) => calls.cooldowns.push(until),
+        // Часы хотбара сверяются с сервером (server_time_ms); в тесте серверное время совпадает с локальным.
+        syncHotbarClock: () => {},
+        hotbarServerNow: () => Date.now(),
         showHotbarMessage: message => calls.messages.push(message),
         gameFrame: {
             set src(url) { calls.navigations.push(url); },

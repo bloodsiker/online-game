@@ -10,14 +10,13 @@ use App\Modules\Item\Application\ItemTooltip\ItemTooltipStatsBuilder;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ItemModelTooltipStrategy;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
-use App\Modules\Player\Application\Services\PlayerStatService;
+use App\Modules\Player\Application\Services\PlayerStatModifierSources;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerArtifact;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\Share\Infrastructure\Persistence\Models\ShareItemStat;
 use App\Modules\Structure\Blacksmith\Domain\Services\ArtifactUpgradeRules;
 use Illuminate\Database\Eloquent\Collection;
-use ReflectionMethod;
 use Tests\TestCase;
 
 final class ArtifactUpgradeStatsTest extends TestCase
@@ -35,7 +34,7 @@ final class ArtifactUpgradeStatsTest extends TestCase
         $player = (new Player)->setRelation('artifacts', new Collection([
             (new PlayerArtifact)->setRelation('item', $item),
         ]));
-        $modifiers = (new ReflectionMethod(PlayerStatService::class, 'fromArtifacts'))->invoke(app(PlayerStatService::class), $player);
+        $modifiers = (new PlayerStatModifierSources)->fromArtifacts($player);
         $armor = collect($modifiers)->where('stat', 'armor');
         $crit = collect($modifiers)->where('stat', 'critical');
         $this->assertEquals(90, $armor->sum('value'));

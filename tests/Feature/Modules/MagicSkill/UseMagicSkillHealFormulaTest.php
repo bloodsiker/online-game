@@ -12,7 +12,9 @@ use App\Modules\MagicSkill\Application\UseCases\UseMagicSkill;
 use App\Modules\MagicSkill\Infrastructure\Persistence\EloquentMagicSkillRepository;
 use App\Modules\MagicSkill\Infrastructure\Persistence\Models\MagicSkill;
 use App\Modules\Player\Application\Services\PlayerEquipmentLoader;
+use App\Modules\Player\Application\Services\PlayerEquipmentStatModifiers;
 use App\Modules\Player\Application\Services\PlayerRunePassiveService;
+use App\Modules\Player\Application\Services\PlayerStatModifierSources;
 use App\Modules\Player\Application\Services\PlayerStatService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -109,7 +111,7 @@ class UseMagicSkillHealFormulaTest extends TestCase
         $equipmentLoader = new PlayerEquipmentLoader;
         $runePassiveService = new PlayerRunePassiveService($equipmentLoader);
         $repository = new EloquentMagicSkillRepository($runePassiveService);
-        $statService = new PlayerStatService($equipmentLoader);
+        $statService = new PlayerStatService($equipmentLoader, new PlayerEquipmentStatModifiers($equipmentLoader), new PlayerStatModifierSources);
         $magicHitCalc = new MagicHitCalculator;
         $effectService = $this->createMock(BattleEffectService::class);
         $castGuard = app(MagicCastGuard::class);
