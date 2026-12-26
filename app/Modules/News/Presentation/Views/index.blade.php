@@ -47,7 +47,7 @@
     @include('partials.favicons')
     <script type="application/ld+json">
         {!! json_encode([
-            '@context' => 'https://schema.org',
+            '@@context' => 'https://schema.org',
             '@type' => 'VideoGame',
             'name' => __('homepage.game_name').' (Eternum)',
             'alternateName' => 'Eternum',
