@@ -39,6 +39,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->redirectGuestsTo(fn () => route('index'));
 
+        // Octane стоит за nginx контейнера: IP игрока и схема приходят в X-Forwarded-*.
+        // Доверяем только внутренним сетям Docker; при PHP-FPM REMOTE_ADDR уже публичный IP игрока, и это правило не срабатывает.
+        $middleware->trustProxies(at: ['127.0.0.1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
+
         $middleware->group('web', [
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
