@@ -6,14 +6,14 @@ return [
     'rows' => 29,
     'columns' => 36,
     'default_area' => 'main',
-    'entries' => [[1761, 'south', '6BJcCXXPZR', 1699], [2072, 'north', 'ThRift3062', 3062]],
+    'entries' => [[1761, 'south', '6BJcCXXPZR', 1699]],
     'areas' => [
         'main' => ['label' => 'Пепельные Глубины', 'color' => 'rgba(255,205,205,0.6)'],
         'well' => ['label' => 'Вход в Бездонный Колодец', 'color' => 'rgba(200,180,255,0.6)'],
     ],
     'cells' => [
         1 => [
-            11 => [2072, 'br bl'],
+            11 => [2072, 'bt br bl', 'main', ['level' => ['up', 'ThRift3062', 3062]]],
             23 => [2073, 'bt br bl', 'main', ['level' => ['down', 'i6PxvtbuoD', 2083]]],
         ],
         2 => [

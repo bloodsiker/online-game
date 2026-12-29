@@ -6,11 +6,10 @@ return [
     'rows' => 22,
     'columns' => 17,
     'default_area' => 'main',
-    'entries' => [[3062, 'south', 'gB2ZCmgTJl', 2072]],
     'areas' => ['main' => ['label' => 'Сквозной Разлом', 'color' => 'rgba(255, 190, 150, 0.6)']],
     'cells' => [
         1 => [
-            8 => [3171, 'bt br bl', 'main', ['label' => 'Выход наверх']],
+            8 => [3171, 'bt br bl'],
         ],
         2 => [
             2 => [3179, 'bt bb bl'],
@@ -51,7 +50,7 @@ return [
         6 => [
             2 => [3132, 'bt bl'],
             3 => [3134, 'bt bb'],
-            4 => [3136, 'bt br bb', 'main', ['label' => 'Тупик']],
+            4 => [3136, 'bt br bb'],
             7 => [3151, 'br bl'],
             14 => [3150, 'br bl'],
         ],
@@ -162,11 +161,11 @@ return [
             2 => [3095, 'bb bl'],
             3 => [3100, 'bt bb'],
             4 => [3106, 'bt bb'],
-            5 => [3113, 'bt br bb', 'main', ['label' => 'Тайник']],
+            5 => [3113, 'bt br bb'],
             8 => [3063, 'br bl'],
         ],
         20 => [
-            8 => [3062, 'br bb bl', 'main', ['label' => 'Вход']],
+            8 => [3062, 'br bb bl', 'main', ['level' => ['down', 'gB2ZCmgTJl', 2072]]],
         ],
     ],
 ];
