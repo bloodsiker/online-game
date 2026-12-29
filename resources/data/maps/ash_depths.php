@@ -6,7 +6,7 @@ return [
     'rows' => 29,
     'columns' => 36,
     'default_area' => 'main',
-    'entries' => [[1761, 'south', '6BJcCXXPZR', 1699]],
+    'entries' => [[1761, 'south', '6BJcCXXPZR', 1699], [2072, 'north', 'ThRift3062', 3062]],
     'areas' => [
         'main' => ['label' => 'Пепельные Глубины', 'color' => 'rgba(255,205,205,0.6)'],
         'well' => ['label' => 'Вход в Бездонный Колодец', 'color' => 'rgba(200,180,255,0.6)'],
