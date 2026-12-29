@@ -15,6 +15,13 @@ const error = ref(order.error);
 const busy = ref(false);
 const cancelling = ref(false);
 const canChange = computed(() => status.value === 'pending' && !pending.value);
+// Провайдер закрепляется первым нажатием «Оплатить» — остальные кнопки больше не показываем.
+const lockedMethod = ref(order.lockedMethod || null);
+const providers = computed(() => order.providers.filter((provider) => !lockedMethod.value || provider.method === lockedMethod.value));
+function choose(method) {
+    lockedMethod.value ??= method;
+    schedule(2000);
+}
 let timer;
 let mounted = false;
 
@@ -25,12 +32,13 @@ function apply(data) {
     pending.value = data.checkout_pending;
     credited.value = Boolean(data.credited_at);
     note.value = data.note || '';
+    if (data.locked_method) lockedMethod.value = data.locked_method;
     if (credited.value) window.parent.sendToFrame?.('character-frame', { money: data.money, diamond: data.diamond }, window.location.origin);
 }
 
-function schedule() {
+function schedule(delay = 10000) {
     window.clearTimeout(timer);
-    if (mounted && status.value === 'pending') timer = window.setTimeout(check, 10000);
+    if (mounted && status.value === 'pending') timer = window.setTimeout(check, delay);
 }
 
 async function check() {
@@ -90,7 +98,7 @@ onBeforeUnmount(() => { mounted = false; window.clearTimeout(timer); });
             <p data-order-note>{{ note }}</p>
             <p class="premium-error" data-order-error role="status">{{ error }}</p>
             <div class="payment-actions">
-                <form v-for="provider in order.providers" :key="provider.method" method="post" :action="order.payUrl" target="_blank" data-order-pay :hidden="!canChange">
+                <form v-for="provider in providers" :key="provider.method" method="post" :action="order.payUrl" target="_blank" data-order-pay :hidden="!canChange" @submit="choose(provider.method)">
                     <input type="hidden" name="_token" :value="csrf">
                     <input type="hidden" name="method" :value="provider.method">
                     <span class="butt1 pointer"><span><button class="butt1" type="submit">{{ provider.label }}</button></span></span>

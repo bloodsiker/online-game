@@ -25,6 +25,12 @@ final class PaymentOrder extends Model
         return $this->provider->isOnline();
     }
 
+    /** Счёт у провайдера уже запрашивался — сменить способ оплаты нельзя. */
+    public function isProviderLocked(): bool
+    {
+        return $this->payment_url !== null || $this->checkout_started_at !== null || $this->provider_payment_id !== null;
+    }
+
     public function isCheckoutPending(): bool
     {
         return $this->status === PaymentOrderStatus::PENDING

@@ -43,9 +43,7 @@ final class PaymentOrderController extends Controller
     public function show(Request $request, string $publicId): View
     {
         $order = $this->ownedOrder($request, $publicId);
-        $providers = $order->payment_url || $order->checkout_started_at || $order->provider_payment_id
-            ? [$order->provider]
-            : $this->orders->onlineProviders();
+        $providers = $order->isProviderLocked() ? [$order->provider] : $this->orders->onlineProviders();
 
         $providers = $order->isOnline() ? $providers : [];
         // Способ, выбранный вкладкой на странице пополнения, показываем первым.
@@ -75,6 +73,7 @@ final class PaymentOrderController extends Controller
             'note' => $order->review_note,
             'error' => session('errors')?->first(),
             'isOnline' => $order->isOnline(),
+            'lockedMethod' => $order->isProviderLocked() ? $order->provider->value : null,
             'providers' => array_map(fn (PaymentProvider $provider) => [
                 'method' => $provider->value,
                 'label' => match ($provider) {
@@ -101,6 +100,7 @@ final class PaymentOrderController extends Controller
             'status' => $order->status->value, 'status_label' => $order->status->label(),
             'checkout_pending' => $order->isCheckoutPending(),
             'credited_at' => $order->credited_at?->toIso8601String(), 'note' => $order->review_note,
+            'locked_method' => $order->isProviderLocked() ? $order->provider->value : null,
             'money' => $request->user()->money, 'diamond' => $request->user()->diamond,
         ])->header('Cache-Control', 'no-store, private');
     }

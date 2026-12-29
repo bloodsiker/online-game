@@ -801,4 +801,21 @@ final class PaymentOrderTest extends TestCase
             && str_contains($job->text, 'PaymentUser1') && str_contains($job->text, '100 бриллиантов — 650.00 USD')
             && str_contains($job->text, 'Heleket') && str_contains($job->text, $order->public_id));
     }
+
+    public function test_provider_is_locked_after_first_pay_click(): void
+    {
+        $this->enableHeleket();
+        $this->enableLuko();
+        $this->fakeLuko();
+        $order = $this->createLukoOrder();
+        $this->loginAs(1)->getJson(route('payments.orders.status', $order->public_id))->assertJsonPath('locked_method', null);
+
+        $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id), ['method' => 'luko'])->assertRedirect('https://pay.luko.cash/?paymentId=LK-1001');
+        $this->loginAs(1)->getJson(route('payments.orders.status', $order->public_id))->assertJsonPath('locked_method', 'luko');
+        $this->loginAs(1)->get(route('payments.orders.show', $order->public_id))
+            ->assertViewHas('payload', fn (array $payload): bool => $payload['lockedMethod'] === 'luko' && array_column($payload['providers'], 'method') === ['luko']);
+
+        $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id), ['method' => 'heleket'])->assertSessionHasErrors('order');
+        $this->assertSame(PaymentProvider::LUKO, $order->fresh()->provider);
+    }
 }
