@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Payments\Application\Services;
 
 use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
+use App\Modules\Payments\Domain\Enums\PaymentProvider;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
 use App\Modules\Payments\Infrastructure\Trybit\TrybitClient;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +23,7 @@ final class TrybitCheckout
 
     public function paymentUrl(PaymentOrder $order): string
     {
-        $order = $this->orders->reserveCheckout($order, 'trybit');
+        $order = $this->orders->reserveCheckout($order, PaymentProvider::TRYBIT);
         if ($order->payment_url !== null) {
             return $order->payment_url;
         }
@@ -56,7 +57,7 @@ final class TrybitCheckout
             return;
         }
         $uuid = 'INV-'.TrybitClient::normalizeUuid($invoiceId);
-        $order = PaymentOrder::query()->where('provider', 'trybit')->whereIn('provider_payment_id', [$uuid, TrybitClient::normalizeUuid($invoiceId)])->first();
+        $order = PaymentOrder::query()->where('provider', PaymentProvider::TRYBIT->value)->whereIn('provider_payment_id', [$uuid, TrybitClient::normalizeUuid($invoiceId)])->first();
         $info = $this->client->invoiceInfo($uuid);
         if ($info === null) {
             Log::warning('Trybit: счёт не найден в API', ['invoice' => $uuid]);
@@ -64,7 +65,7 @@ final class TrybitCheckout
             return;
         }
         if (! $order && is_string($info['order_id'] ?? null)) {
-            $order = $this->orders->recoverCheckout('trybit', $info['order_id'], $uuid);
+            $order = $this->orders->recoverCheckout(PaymentProvider::TRYBIT, $info['order_id'], $uuid);
         }
         if (! $order) {
             Log::warning('Trybit: POSTBACK для неизвестного счёта', ['invoice_id' => $invoiceId]);

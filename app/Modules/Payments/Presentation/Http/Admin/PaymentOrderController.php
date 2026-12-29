@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Payments\Application\Services\ManagePaymentSettings;
 use App\Modules\Payments\Application\Services\PaymentOrderService;
 use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
+use App\Modules\Payments\Domain\Enums\PaymentProvider;
+use App\Modules\Payments\Infrastructure\Luko\LukoClient;
 use App\Modules\Payments\Infrastructure\Nbu\NbuExchangeRate;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +26,7 @@ final class PaymentOrderController extends Controller
         private readonly NbuExchangeRate $exchangeRate,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, PaymentOrderService $service, LukoClient $luko): View
     {
         $filter = $request->validate([
             'status' => ['nullable', Rule::enum(PaymentOrderStatus::class)],
@@ -41,6 +43,7 @@ final class PaymentOrderController extends Controller
             'settings' => DB::table('payment_settings')->find(1),
             'currentRate' => $this->exchangeRate->current(),
             'rateHistory' => $this->exchangeRate->history(30),
+            'providers' => $this->providerRows($service, $luko),
         ]);
     }
 
@@ -81,6 +84,19 @@ final class PaymentOrderController extends Controller
         return redirect()->route('admin.payment_orders.index')->with('message', 'Настройки покупки сохранены.');
     }
 
+    /** Включение/выключение провайдеров; ключи остаются в env. */
+    public function providers(Request $request, PaymentOrderService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['nullable', 'array'],
+            'enabled.*' => ['string', Rule::enum(PaymentProvider::class)],
+        ]);
+        $enabled = array_map(fn (string $code): PaymentProvider => PaymentProvider::from($code), $data['enabled'] ?? []);
+        $service->setDisabledProviders(array_values(array_filter(PaymentProvider::online(), fn (PaymentProvider $provider): bool => ! in_array($provider, $enabled, true))));
+
+        return redirect()->route('admin.payment_orders.index')->with('message', 'Платёжные провайдеры сохранены.');
+    }
+
     /** Ручной запрос курса НБУ на сегодня (помимо ночной задачи планировщика). */
     public function syncRate(NbuExchangeRate $rates): RedirectResponse
     {
@@ -94,5 +110,22 @@ final class PaymentOrderController extends Controller
 
         return redirect()->route('admin.payment_orders.index')
             ->with('message', 'Курс НБУ обновлён: '.number_format($rate, 4, '.', ' ').' грн за 1 USD.');
+    }
+
+    /** @return list<array{code: string, title: string, method: string, keys: string, configured: bool, enabled: bool, webhook: string, rate: ?string}> */
+    private function providerRows(PaymentOrderService $service, LukoClient $luko): array
+    {
+        $disabled = $service->disabledProviders();
+
+        return array_map(fn (PaymentProvider $provider): array => [
+            'code' => $provider->value,
+            'title' => $provider->title(),
+            'method' => $provider->method(),
+            'keys' => $provider->envKeys(),
+            'configured' => $service->isConfigured($provider),
+            'enabled' => ! in_array($provider, $disabled, true),
+            'webhook' => url('/payments/'.$provider->value.'/webhook'),
+            'rate' => $provider === PaymentProvider::LUKO && $luko->isConfigured() ? number_format($luko->usdToRub(), 2, '.', ' ').' ₽ за 1 USD' : null,
+        ], [PaymentProvider::HELEKET, PaymentProvider::TRYBIT, PaymentProvider::MONOBANK, PaymentProvider::LUKO]);
     }
 }

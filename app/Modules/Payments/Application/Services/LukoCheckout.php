@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Payments\Application\Services;
 
 use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
+use App\Modules\Payments\Domain\Enums\PaymentProvider;
 use App\Modules\Payments\Infrastructure\Luko\LukoClient;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
 use Illuminate\Support\Facades\DB;
@@ -29,13 +30,13 @@ final class LukoCheckout
     {
         if ($order->payment_url === null) {
             $rate = $this->client->usdToRub();
-            $order = $this->orders->reserveCheckout($order, 'luko', [
+            $order = $this->orders->reserveCheckout($order, PaymentProvider::LUKO, [
                 'charge_amount_minor' => self::chargeMinor($order, $rate),
                 'charge_currency' => 'RUB',
                 'charge_rate' => $rate,
             ]);
         } else {
-            $order = $this->orders->reserveCheckout($order, 'luko');
+            $order = $this->orders->reserveCheckout($order, PaymentProvider::LUKO);
         }
         if ($order->payment_url !== null) {
             return $order->payment_url;
@@ -81,9 +82,9 @@ final class LukoCheckout
 
             return;
         }
-        $order = PaymentOrder::query()->where('provider', 'luko')->where('provider_payment_id', $paymentId)->first();
+        $order = PaymentOrder::query()->where('provider', PaymentProvider::LUKO->value)->where('provider_payment_id', $paymentId)->first();
         if (! $order && is_string($info['order_id'] ?? null)) {
-            $order = $this->orders->recoverCheckout('luko', $info['order_id'], $paymentId);
+            $order = $this->orders->recoverCheckout(PaymentProvider::LUKO, $info['order_id'], $paymentId);
         }
         if (! $order) {
             Log::warning('LUKO: вебхук для неизвестного счёта', ['payment_id' => $paymentId]);

@@ -204,7 +204,7 @@ class PremiumShopController extends Controller
         return [
             'usdt' => ['enabled' => $orders->providersFor('usdt') !== [], 'fx' => 1.0, 'symbol' => '$', 'requestId' => (string) Str::uuid()],
             'uah' => ['enabled' => $orders->providersFor('uah') !== [], 'fx' => app(NbuExchangeRate::class)->usdToUah(), 'symbol' => '₴', 'requestId' => (string) Str::uuid()],
-            'rub' => ['enabled' => $luko->isConfigured(), 'fx' => $luko->usdToRub(), 'symbol' => '₽', 'requestId' => (string) Str::uuid()],
+            'rub' => ['enabled' => $orders->providersFor('rub') !== [], 'fx' => $luko->usdToRub(), 'symbol' => '₽', 'requestId' => (string) Str::uuid()],
         ];
     }
 

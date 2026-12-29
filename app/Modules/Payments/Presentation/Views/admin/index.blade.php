@@ -12,6 +12,27 @@
         <div class="col-md-3"><input type="hidden" name="is_enabled" value="0"><label><input type="checkbox" name="is_enabled" value="1" @checked(old('is_enabled', $settings->is_enabled))> Создание ордеров включено</label></div>
         <div class="col-md-3"><button class="btn btn-primary" type="submit">Сохранить настройки</button></div>
     </form>
+    <h4>Платёжные провайдеры</h4>
+    <p>Ключи задаются в <code>.env.production</code>. Выключенный провайдер не используется для новых ордеров и счетов; уже выставленные счета и их уведомления обрабатываются как обычно.</p>
+    <form action="{{ route('admin.payment_orders.providers') }}" method="post" class="mb-4">@csrf
+        <table class="table table-bordered table-sm"><thead><tr><th>Вкл.</th><th>Провайдер</th><th>Способ</th><th>Ключи</th><th>Статус</th><th>Адрес уведомлений (webhook)</th></tr></thead><tbody>
+        @foreach($providers as $provider)
+            <tr>
+                <td><input type="checkbox" name="enabled[]" value="{{ $provider['code'] }}" @checked($provider['enabled'])></td>
+                <td><b>{{ $provider['title'] }}</b>@if($provider['rate'])<br><small>Курс: {{ $provider['rate'] }}</small>@endif</td>
+                <td>{{ $provider['method'] }}</td>
+                <td><small><code>{{ $provider['keys'] }}</code></small></td>
+                <td>
+                    @if(! $provider['configured'])<span style="color:#c0392b">Ключи не заданы</span>
+                    @elseif($provider['enabled'])<span style="color:#247327">Работает</span>
+                    @else<span style="color:#777">Выключен</span>@endif
+                </td>
+                <td><small><code>{{ $provider['webhook'] }}</code></small></td>
+            </tr>
+        @endforeach
+        </tbody></table>
+        <button class="btn btn-primary btn-sm" type="submit">Сохранить провайдеров</button>
+    </form>
     <h4>Курс НБУ (USD → UAH) для оплаты картой</h4>
     <p>
         @if($currentRate)

@@ -8,14 +8,17 @@ use App\Modules\Notification\Domain\Events\PlayerNotificationAvailable;
 use App\Modules\Payments\Application\Services\ManagePaymentSettings;
 use App\Modules\Payments\Application\Services\PaymentOrderService;
 use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
+use App\Modules\Payments\Domain\Enums\PaymentProvider;
 use App\Modules\Payments\Infrastructure\Nbu\NbuExchangeRate;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
+use App\Modules\Telegram\Application\Jobs\SendAdminTelegramMessage;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -62,6 +65,7 @@ final class PaymentOrderTest extends TestCase
         (require database_path('migrations/2026_11_22_000001_add_charge_amount_to_payment_orders.php'))->up();
         (require database_path('migrations/2026_11_22_000002_create_exchange_rates.php'))->up();
         (require database_path('migrations/2026_11_28_120000_reserve_payment_checkout_attempts.php'))->up();
+        (require database_path('migrations/2026_12_29_210000_add_disabled_providers_to_payment_settings.php'))->up();
         config(['services.monobank.token' => null, 'services.trybit.api_key' => null, 'services.luko.public_key' => null]);
         app(ManagePaymentSettings::class)->execute(['diamond_price' => '6.50', 'minimum_amount' => '500.00', 'is_enabled' => 1]);
     }
@@ -319,7 +323,7 @@ final class PaymentOrderTest extends TestCase
         $this->enableHeleket();
         Http::fake(['api.heleket.test/*' => Http::response(['state' => 0, 'result' => ['uuid' => 'inv-1', 'url' => 'https://pay.heleket.test/inv-1']])]);
         $order = $this->createOrder();
-        $this->assertSame('heleket', $order->provider);
+        $this->assertSame(PaymentProvider::HELEKET, $order->provider);
 
         $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id))->assertRedirect('https://pay.heleket.test/inv-1');
         $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id))->assertRedirect('https://pay.heleket.test/inv-1');
@@ -407,7 +411,7 @@ final class PaymentOrderTest extends TestCase
     {
         $this->enableMonobank();
         $order = $this->createOrder();
-        $this->assertSame('monobank', $order->provider);
+        $this->assertSame(PaymentProvider::MONOBANK, $order->provider);
 
         $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id), ['method' => 'monobank'])->assertRedirect('https://pay.mbnk.test/mono-inv-1');
         $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id))->assertRedirect('https://pay.mbnk.test/mono-inv-1');
@@ -433,7 +437,7 @@ final class PaymentOrderTest extends TestCase
         $this->enableMonobank();
         $this->enableHeleket();
         $order = $this->createOrder();
-        $this->assertSame('heleket', $order->provider);
+        $this->assertSame(PaymentProvider::HELEKET, $order->provider);
         // Страница ордера на Vue: способы оплаты приходят в payload (в HTML они экранированы JSON-ом).
         $this->loginAs(1)->get(route('payments.orders.show', $order->public_id))->assertOk()
             ->assertSee('21 021.00 UAH')
@@ -441,10 +445,10 @@ final class PaymentOrderTest extends TestCase
                 && count(array_filter(array_column($payload['providers'], 'label'), fn (string $label): bool => str_starts_with($label, __('payments.pay_crypto')))) === 1);
 
         $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id), ['method' => 'monobank'])->assertRedirect('https://pay.mbnk.test/mono-inv-1');
-        $this->assertSame('monobank', $order->fresh()->provider);
+        $this->assertSame(PaymentProvider::MONOBANK, $order->fresh()->provider);
 
         $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id), ['method' => 'heleket'])->assertSessionHasErrors('order');
-        $this->assertSame('monobank', $order->fresh()->provider);
+        $this->assertSame(PaymentProvider::MONOBANK, $order->fresh()->provider);
         $this->loginAs(1)->get(route('payments.orders.show', $order->public_id))->assertOk()
             ->assertViewHas('payload', fn (array $payload): bool => array_column($payload['providers'], 'label') === [__('payments.pay_card')]);
     }
@@ -476,8 +480,8 @@ final class PaymentOrderTest extends TestCase
         $this->enableMonobank();
         $this->enableHeleket();
         $service = app(PaymentOrderService::class);
-        $order = $service->switchProvider($this->createOrder(), 'monobank');
-        $service->reserveCheckout($order, 'monobank', [
+        $order = $service->switchProvider($this->createOrder(), PaymentProvider::MONOBANK);
+        $service->reserveCheckout($order, PaymentProvider::MONOBANK, [
             'charge_amount_minor' => 2102100,
             'charge_currency' => 'UAH',
             'charge_rate' => 42,
@@ -580,7 +584,7 @@ final class PaymentOrderTest extends TestCase
     {
         $this->enableTrybit();
         $order = $this->createOrder();
-        $this->assertSame('trybit', $order->provider);
+        $this->assertSame(PaymentProvider::TRYBIT, $order->provider);
         $this->fakeTrybit(['status' => 'paid', 'invoice_status' => 'success', 'amount_in_fiat' => 500.5, 'fiat_currency' => 'USD', 'order_id' => $order->public_id]);
 
         $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id))->assertRedirect('https://pay.trybit.com/89UX09KA');
@@ -682,7 +686,7 @@ final class PaymentOrderTest extends TestCase
         $this->enableLuko();
         $this->fakeLuko();
         $order = $this->createLukoOrder();
-        $this->assertSame('luko', $order->provider);
+        $this->assertSame(PaymentProvider::LUKO, $order->provider);
 
         $this->loginAs(1)->get(route('payments.orders.show', $order->public_id))->assertOk()
             ->assertViewHas('payload', fn (array $payload): bool => $payload['providers'][0]['method'] === 'luko' && $payload['rubCharge'] === '45 045.00 RUB');
@@ -757,5 +761,44 @@ final class PaymentOrderTest extends TestCase
             ->assertSee('data-currency="usdt"', false)->assertSee('data-currency="rub"', false)
             ->assertViewHas('payload', fn (array $payload): bool => $payload['currencies']['rub']['fx'] === 90.0 && $payload['currencies']['rub']['enabled']
                 && ! $payload['currencies']['uah']['enabled'] && $payload['currencies']['usdt']['enabled']);
+    }
+
+    public function test_admin_can_disable_provider_and_tab_becomes_unavailable(): void
+    {
+        $this->enableHeleket();
+        $this->enableLuko();
+        $this->fakeLuko();
+        $this->loginAs(3)->get(route('admin.payment_orders.index'))->assertOk()
+            ->assertSee('Платёжные провайдеры')->assertSee('LUKO.cash')->assertSee('/payments/luko/webhook')->assertSee('Ключи не заданы');
+
+        $this->loginAs(1)->post(route('admin.payment_orders.providers'), ['enabled' => ['heleket']])->assertRedirect();
+        $this->assertSame([], app(PaymentOrderService::class)->disabledProviders());
+
+        $this->loginAs(3)->post(route('admin.payment_orders.providers'), ['enabled' => ['heleket', 'trybit', 'monobank']])
+            ->assertRedirect(route('admin.payment_orders.index'));
+        $service = app(PaymentOrderService::class);
+        $this->assertSame([PaymentProvider::LUKO], $service->disabledProviders());
+        $this->assertSame([], $service->providersFor('rub'));
+        $this->assertSame([PaymentProvider::HELEKET], $service->providersFor('usdt'));
+
+        $this->loginAs(1)->postJson(route('payments.orders.store'), ['diamonds' => 77, 'request_id' => (string) Str::uuid(), 'agree' => 1, 'currency' => 'rub'])
+            ->assertStatus(422);
+        $this->loginAs(1)->get(route('premium.topup'))->assertOk()
+            ->assertViewHas('payload', fn (array $payload): bool => ! $payload['currencies']['rub']['enabled'] && $payload['currencies']['usdt']['enabled']);
+    }
+
+    public function test_new_order_sends_admin_telegram_message_once(): void
+    {
+        config(['telegram.bot_token' => 'bot-test', 'telegram.admin_chat_id' => '42']);
+        Queue::fake([SendAdminTelegramMessage::class]);
+        $this->enableHeleket();
+        $requestId = (string) Str::uuid();
+        $order = $this->createOrder(diamonds: 100, requestId: $requestId);
+        $this->createOrder(diamonds: 100, requestId: $requestId);
+
+        Queue::assertPushed(SendAdminTelegramMessage::class, 1);
+        Queue::assertPushed(SendAdminTelegramMessage::class, fn (SendAdminTelegramMessage $job): bool => str_contains($job->text, 'Новый ордер')
+            && str_contains($job->text, 'PaymentUser1') && str_contains($job->text, '100 бриллиантов — 650.00 USD')
+            && str_contains($job->text, 'Heleket') && str_contains($job->text, $order->public_id));
     }
 }

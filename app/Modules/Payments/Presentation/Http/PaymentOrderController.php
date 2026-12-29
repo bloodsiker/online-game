@@ -10,10 +10,12 @@ use App\Modules\Payments\Application\Services\LukoCheckout;
 use App\Modules\Payments\Application\Services\MonobankCheckout;
 use App\Modules\Payments\Application\Services\PaymentOrderService;
 use App\Modules\Payments\Application\Services\TrybitCheckout;
+use App\Modules\Payments\Domain\Enums\PaymentProvider;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 final class PaymentOrderController extends Controller
@@ -47,13 +49,13 @@ final class PaymentOrderController extends Controller
 
         $providers = $order->isOnline() ? $providers : [];
         // Способ, выбранный вкладкой на странице пополнения, показываем первым.
-        usort($providers, fn (string $a, string $b): int => ($b === $order->provider) <=> ($a === $order->provider));
+        usort($providers, fn (PaymentProvider $a, PaymentProvider $b): int => ($b === $order->provider) <=> ($a === $order->provider));
         $cardCharge = $order->charge_currency === 'UAH' ? $order->formattedCharge() : null;
-        if ($cardCharge === null && $order->charge_currency === null && in_array('monobank', $providers, true)) {
+        if ($cardCharge === null && $order->charge_currency === null && in_array(PaymentProvider::MONOBANK, $providers, true)) {
             $cardCharge = number_format(MonobankCheckout::chargeMinor($order) / 100, 2, '.', ' ').' UAH';
         }
         $rubCharge = $order->charge_currency === 'RUB' ? $order->formattedCharge() : null;
-        if ($rubCharge === null && $order->charge_currency === null && in_array('luko', $providers, true)) {
+        if ($rubCharge === null && $order->charge_currency === null && in_array(PaymentProvider::LUKO, $providers, true)) {
             $rubCharge = number_format(LukoCheckout::chargeMinor($order) / 100, 2, '.', ' ').' RUB';
         }
 
@@ -73,12 +75,12 @@ final class PaymentOrderController extends Controller
             'note' => $order->review_note,
             'error' => session('errors')?->first(),
             'isOnline' => $order->isOnline(),
-            'providers' => array_map(fn (string $provider) => [
-                'method' => $provider,
+            'providers' => array_map(fn (PaymentProvider $provider) => [
+                'method' => $provider->value,
                 'label' => match ($provider) {
-                    'monobank' => __('payments.pay_card'),
-                    'luko' => __('payments.pay_rub'),
-                    default => __('payments.pay_crypto').(count(array_diff($providers, ['monobank', 'luko'])) > 1 ? ' ('.ucfirst($provider).')' : ''),
+                    PaymentProvider::MONOBANK => __('payments.pay_card'),
+                    PaymentProvider::LUKO => __('payments.pay_rub'),
+                    default => __('payments.pay_crypto').(count(array_filter($providers, fn (PaymentProvider $item): bool => $item->isCrypto())) > 1 ? ' ('.$provider->title().')' : ''),
                 },
             ], array_values($providers)),
             'payUrl' => route('payments.orders.pay', $order->public_id),
@@ -108,13 +110,17 @@ final class PaymentOrderController extends Controller
         $order = $this->ownedOrder($request, $publicId);
         $method = $request->input('method');
         if (is_string($method) && $method !== '') {
-            $order = $service->switchProvider($order, $method);
+            $provider = PaymentProvider::tryFrom($method);
+            if ($provider === null) {
+                throw ValidationException::withMessages(['order' => __('payments.provider_error')]);
+            }
+            $order = $service->switchProvider($order, $provider);
         }
 
         $url = match ($order->provider) {
-            'monobank' => $monobank->paymentUrl($order),
-            'trybit' => $trybit->paymentUrl($order),
-            'luko' => $luko->paymentUrl($order),
+            PaymentProvider::MONOBANK => $monobank->paymentUrl($order),
+            PaymentProvider::TRYBIT => $trybit->paymentUrl($order),
+            PaymentProvider::LUKO => $luko->paymentUrl($order),
             default => $heleket->paymentUrl($order),
         };
 

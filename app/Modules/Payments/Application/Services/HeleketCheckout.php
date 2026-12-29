@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Payments\Application\Services;
 
+use App\Modules\Payments\Domain\Enums\PaymentProvider;
 use App\Modules\Payments\Infrastructure\Heleket\HeleketClient;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
 use Illuminate\Support\Facades\Log;
@@ -23,7 +24,7 @@ final class HeleketCheckout
 
     public function paymentUrl(PaymentOrder $order): string
     {
-        $order = $this->orders->reserveCheckout($order, 'heleket');
+        $order = $this->orders->reserveCheckout($order, PaymentProvider::HELEKET);
         if ($order->payment_url !== null) {
             return $order->payment_url;
         }
@@ -54,7 +55,7 @@ final class HeleketCheckout
         if (($data['type'] ?? null) !== 'payment' || ! is_string($data['order_id'] ?? null)) {
             return;
         }
-        $order = PaymentOrder::query()->where('public_id', $data['order_id'])->where('provider', 'heleket')->first();
+        $order = PaymentOrder::query()->where('public_id', $data['order_id'])->where('provider', PaymentProvider::HELEKET->value)->first();
         if (! $order) {
             Log::warning('Heleket: вебхук для неизвестного ордера', ['order_id' => $data['order_id']]);
 
@@ -67,7 +68,7 @@ final class HeleketCheckout
         }
 
         if ($order->provider_payment_id === null && $order->checkout_started_at !== null && is_string($data['uuid'] ?? null)) {
-            $order = $this->orders->recoverCheckout('heleket', $order->public_id, $data['uuid']);
+            $order = $this->orders->recoverCheckout(PaymentProvider::HELEKET, $order->public_id, $data['uuid']);
             if ($order === null) {
                 return;
             }

@@ -57,6 +57,7 @@ Route::get('/payment-orders/{publicId}', [PaymentOrderController::class, 'show']
 Route::post('/payment-orders/{publicId}/confirm', [PaymentOrderController::class, 'confirm'])->name('payment_orders.confirm');
 Route::post('/payment-orders/{publicId}/reject', [PaymentOrderController::class, 'reject'])->name('payment_orders.reject');
 Route::post('/payment-settings', [PaymentOrderController::class, 'settings'])->name('payment_orders.settings');
+Route::post('/payment-providers', [PaymentOrderController::class, 'providers'])->name('payment_orders.providers');
 Route::post('/payment-settings/sync-rate', [PaymentOrderController::class, 'syncRate'])->middleware('throttle:6,1')->name('payment_orders.sync_rate');
 Route::post('/premium', [PremiumController::class, 'save'])->name('premium.save');
 Route::get('/secret-knowledge', [SecretKnowledgeAdminController::class, 'index'])->name('secret_knowledge');
@@ -337,7 +338,6 @@ Route::post('/reputation/{reputation}/gamble', [ReputationController::class, 'ad
 Route::get('/reputation/{reputation}/gamble/{gambleOption}/delete', [ReputationController::class, 'deleteGambleOption'])->name('reputation.gamble.delete');
 Route::post('/reputation/{reputation}/exchange', [ReputationController::class, 'addExchangeItem'])->name('reputation.exchange.add');
 Route::get('/reputation/{reputation}/exchange/{exchangeItem}/delete', [ReputationController::class, 'deleteExchangeItem'])->name('reputation.exchange.delete');
-
 
 Route::get('/bank/stocks', [BankStockController::class, 'list'])->name('bank.stocks');
 Route::get('/bank/stock/create', [BankStockController::class, 'create'])->name('bank.stock.create');

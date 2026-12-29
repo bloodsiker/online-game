@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Payments\Application\Services;
 
 use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
+use App\Modules\Payments\Domain\Enums\PaymentProvider;
 use App\Modules\Payments\Infrastructure\Monobank\MonobankClient;
 use App\Modules\Payments\Infrastructure\Nbu\NbuExchangeRate;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
@@ -33,13 +34,13 @@ final class MonobankCheckout
     {
         if ($order->payment_url === null) {
             $rate = app(NbuExchangeRate::class)->usdToUah();
-            $order = $this->orders->reserveCheckout($order, 'monobank', [
+            $order = $this->orders->reserveCheckout($order, PaymentProvider::MONOBANK, [
                 'charge_amount_minor' => self::chargeMinor($order, $rate),
                 'charge_currency' => 'UAH',
                 'charge_rate' => $rate,
             ]);
         } else {
-            $order = $this->orders->reserveCheckout($order, 'monobank');
+            $order = $this->orders->reserveCheckout($order, PaymentProvider::MONOBANK);
         }
         if ($order->payment_url !== null) {
             return $order->payment_url;
@@ -80,9 +81,9 @@ final class MonobankCheckout
         if (! is_string($invoiceId) || $invoiceId === '') {
             return;
         }
-        $order = PaymentOrder::query()->where('provider', 'monobank')->where('provider_payment_id', $invoiceId)->first();
+        $order = PaymentOrder::query()->where('provider', PaymentProvider::MONOBANK->value)->where('provider_payment_id', $invoiceId)->first();
         if (! $order && is_string($data['reference'] ?? null)) {
-            $order = $this->orders->recoverCheckout('monobank', $data['reference'], $invoiceId);
+            $order = $this->orders->recoverCheckout(PaymentProvider::MONOBANK, $data['reference'], $invoiceId);
         }
         if (! $order) {
             Log::warning('Monobank: вебхук для неизвестного счёта', ['invoiceId' => $invoiceId]);

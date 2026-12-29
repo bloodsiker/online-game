@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Payments\Infrastructure\Persistence\Models;
 
 use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
+use App\Modules\Payments\Domain\Enums\PaymentProvider;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,14 +15,14 @@ final class PaymentOrder extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'status' => PaymentOrderStatus::class,
+        'status' => PaymentOrderStatus::class, 'provider' => PaymentProvider::class,
         'amount_minor' => 'integer', 'charge_amount_minor' => 'integer', 'charge_rate' => 'float', 'diamonds' => 'integer', 'diamond_price_minor' => 'integer',
         'checkout_started_at' => 'datetime', 'paid_at' => 'datetime', 'credited_at' => 'datetime', 'reviewed_at' => 'datetime',
     ];
 
     public function isOnline(): bool
     {
-        return in_array($this->provider, ['heleket', 'monobank', 'trybit', 'luko'], true);
+        return $this->provider->isOnline();
     }
 
     public function isCheckoutPending(): bool

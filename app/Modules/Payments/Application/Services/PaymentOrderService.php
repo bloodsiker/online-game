@@ -7,6 +7,8 @@ namespace App\Modules\Payments\Application\Services;
 use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Notification\Application\Services\PlayerNotificationService;
 use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
+use App\Modules\Payments\Domain\Enums\PaymentProvider;
+use App\Modules\Payments\Domain\Events\PaymentOrderCreated;
 use App\Modules\Payments\Infrastructure\Heleket\HeleketClient;
 use App\Modules\Payments\Infrastructure\Luko\LukoClient;
 use App\Modules\Payments\Infrastructure\Monobank\MonobankClient;
@@ -27,47 +29,70 @@ final class PaymentOrderService
     ) {}
 
     /** Онлайн-провайдер по умолчанию; игрок может сменить его на странице ордера до создания счёта. */
-    public function defaultProvider(): string
+    public function defaultProvider(): PaymentProvider
     {
-        return match (true) {
-            $this->heleket->isConfigured() => 'heleket',
-            $this->monobank->isConfigured() => 'monobank',
-            $this->trybit->isConfigured() => 'trybit',
-            $this->luko->isConfigured() => 'luko',
-            default => 'manual',
-        };
+        $online = $this->onlineProviders();
+        foreach ([PaymentProvider::HELEKET, PaymentProvider::MONOBANK, PaymentProvider::TRYBIT, PaymentProvider::LUKO] as $provider) {
+            if (in_array($provider, $online, true)) {
+                return $provider;
+            }
+        }
+
+        return PaymentProvider::MANUAL;
     }
 
-    /** @return list<string> */
+    /** Подключён (есть ключи в env) и не выключен в админке. @return list<PaymentProvider> */
     public function onlineProviders(): array
     {
-        return array_values(array_filter([
-            $this->monobank->isConfigured() ? 'monobank' : null,
-            $this->heleket->isConfigured() ? 'heleket' : null,
-            $this->trybit->isConfigured() ? 'trybit' : null,
-            $this->luko->isConfigured() ? 'luko' : null,
-        ]));
+        $disabled = $this->disabledProviders();
+
+        return array_values(array_filter(
+            PaymentProvider::online(),
+            fn (PaymentProvider $provider): bool => $this->isConfigured($provider) && ! in_array($provider, $disabled, true),
+        ));
     }
 
-    /**
-     * Провайдер для вкладки страницы пополнения: usdt — криптовалюта, uah — карта в гривне, rub — LUKO.
-     *
-     * @return list<string>
-     */
+    public function isConfigured(PaymentProvider $provider): bool
+    {
+        return match ($provider) {
+            PaymentProvider::HELEKET => $this->heleket->isConfigured(),
+            PaymentProvider::TRYBIT => $this->trybit->isConfigured(),
+            PaymentProvider::MONOBANK => $this->monobank->isConfigured(),
+            PaymentProvider::LUKO => $this->luko->isConfigured(),
+            PaymentProvider::MANUAL => false,
+        };
+    }
+
+    /** Провайдеры, выключенные в админке. @return list<PaymentProvider> */
+    public function disabledProviders(): array
+    {
+        $raw = DB::table('payment_settings')->where('id', 1)->value('disabled_providers');
+        $list = is_string($raw) ? json_decode($raw, true) : null;
+
+        return is_array($list)
+            ? array_values(array_filter(array_map(fn (mixed $code): ?PaymentProvider => is_string($code) ? PaymentProvider::tryFrom($code) : null, $list), fn (?PaymentProvider $provider): bool => $provider?->isOnline() ?? false))
+            : [];
+    }
+
+    /** @param  list<PaymentProvider>  $disabled */
+    public function setDisabledProviders(array $disabled): void
+    {
+        DB::table('payment_settings')->where('id', 1)->update([
+            'disabled_providers' => json_encode(array_values(array_unique(array_map(fn (PaymentProvider $provider): string => $provider->value, $disabled)))),
+            'updated_at' => now(),
+        ]);
+    }
+
+    /** Провайдеры вкладки страницы пополнения (usdt|uah|rub), доступные сейчас. @return list<PaymentProvider> */
     public function providersFor(string $currency): array
     {
-        $group = match ($currency) {
-            'usdt' => ['heleket', 'trybit'],
-            'uah' => ['monobank'],
-            'rub' => ['luko'],
-            default => [],
-        };
+        $online = $this->onlineProviders();
 
-        return array_values(array_intersect($group, $this->onlineProviders()));
+        return array_values(array_filter(PaymentProvider::forCurrency($currency), fn (PaymentProvider $provider): bool => in_array($provider, $online, true)));
     }
 
     /** Сменить способ оплаты можно, пока счёт у провайдера ещё не выставлен. */
-    public function switchProvider(PaymentOrder $order, string $provider): PaymentOrder
+    public function switchProvider(PaymentOrder $order, PaymentProvider $provider): PaymentOrder
     {
         if ($order->provider === $provider) {
             return $order;
@@ -76,7 +101,7 @@ final class PaymentOrderService
             throw ValidationException::withMessages(['order' => __('payments.provider_error')]);
         }
         $switched = PaymentOrder::query()->whereKey($order->id)->where('status', PaymentOrderStatus::PENDING)
-            ->whereNull('payment_url')->whereNull('provider_payment_id')->whereNull('checkout_started_at')->update(['provider' => $provider, 'updated_at' => now()]);
+            ->whereNull('payment_url')->whereNull('provider_payment_id')->whereNull('checkout_started_at')->update(['provider' => $provider->value, 'updated_at' => now()]);
         if ($switched === 0) {
             throw ValidationException::withMessages(['order' => __('payments.provider_locked')]);
         }
@@ -84,7 +109,7 @@ final class PaymentOrderService
         return $order->refresh();
     }
 
-    public function reserveCheckout(PaymentOrder $order, string $provider, array $charge = []): PaymentOrder
+    public function reserveCheckout(PaymentOrder $order, PaymentProvider $provider, array $charge = []): PaymentOrder
     {
         return DB::transaction(function () use ($order, $provider, $charge): PaymentOrder {
             $current = PaymentOrder::query()->lockForUpdate()->findOrFail($order->id);
@@ -134,14 +159,14 @@ final class PaymentOrderService
         return $url;
     }
 
-    public function recoverCheckout(string $provider, string $reference, string $invoiceId): ?PaymentOrder
+    public function recoverCheckout(PaymentProvider $provider, string $reference, string $invoiceId): ?PaymentOrder
     {
         if (! Str::isUuid($reference)) {
             return null;
         }
 
         return DB::transaction(function () use ($provider, $reference, $invoiceId): ?PaymentOrder {
-            $order = PaymentOrder::query()->where('provider', $provider)->where('public_id', $reference)
+            $order = PaymentOrder::query()->where('provider', $provider->value)->where('public_id', $reference)
                 ->whereNotNull('checkout_started_at')->lockForUpdate()->first();
             if ($order === null || ($order->provider_payment_id !== null && $order->provider_payment_id !== $invoiceId)) {
                 return null;
@@ -187,6 +212,7 @@ final class PaymentOrderService
                 'amount_minor' => $amount, 'diamond_price_minor' => $settings->diamond_price_minor, 'diamonds' => $diamonds,
             ]);
             $this->event($order, $userId, null, PaymentOrderStatus::PENDING);
+            PaymentOrderCreated::dispatch($order);
 
             return $order;
         });
