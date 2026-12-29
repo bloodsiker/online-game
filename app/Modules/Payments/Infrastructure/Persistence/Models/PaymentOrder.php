@@ -21,7 +21,7 @@ final class PaymentOrder extends Model
 
     public function isOnline(): bool
     {
-        return in_array($this->provider, ['heleket', 'monobank', 'trybit'], true);
+        return in_array($this->provider, ['heleket', 'monobank', 'trybit', 'luko'], true);
     }
 
     public function isCheckoutPending(): bool
@@ -46,7 +46,7 @@ final class PaymentOrder extends Model
         return number_format($this->amount_minor / 100, 2, '.', ' ').' '.$this->currency;
     }
 
-    /** Сумма списания в валюте провайдера (гривна для monobank), если отличается от суммы ордера. */
+    /** Сумма списания в валюте провайдера (гривна для monobank, рубль для luko), если отличается от суммы ордера. */
     public function formattedCharge(): ?string
     {
         return $this->charge_amount_minor !== null && $this->charge_currency

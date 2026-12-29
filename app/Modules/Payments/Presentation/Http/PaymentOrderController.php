@@ -6,6 +6,7 @@ namespace App\Modules\Payments\Presentation\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Payments\Application\Services\HeleketCheckout;
+use App\Modules\Payments\Application\Services\LukoCheckout;
 use App\Modules\Payments\Application\Services\MonobankCheckout;
 use App\Modules\Payments\Application\Services\PaymentOrderService;
 use App\Modules\Payments\Application\Services\TrybitCheckout;
@@ -26,8 +27,9 @@ final class PaymentOrderController extends Controller
         $data = $request->validate([
             'diamonds' => ['required', 'integer', 'min:1', 'max:30000'],
             'request_id' => ['required', 'uuid'], 'agree' => ['accepted'],
+            'currency' => ['nullable', 'string', 'in:usdt,uah,rub'],
         ]);
-        $order = $service->create($request->user()->id, (int) $data['diamonds'], $data['request_id']);
+        $order = $service->create($request->user()->id, (int) $data['diamonds'], $data['request_id'], $data['currency'] ?? null);
 
         $nextUrl = route('payments.orders.show', $order->public_id);
 
@@ -44,9 +46,15 @@ final class PaymentOrderController extends Controller
             : $this->orders->onlineProviders();
 
         $providers = $order->isOnline() ? $providers : [];
-        $cardCharge = $order->formattedCharge();
-        if ($cardCharge === null && in_array('monobank', $providers, true)) {
+        // Способ, выбранный вкладкой на странице пополнения, показываем первым.
+        usort($providers, fn (string $a, string $b): int => ($b === $order->provider) <=> ($a === $order->provider));
+        $cardCharge = $order->charge_currency === 'UAH' ? $order->formattedCharge() : null;
+        if ($cardCharge === null && $order->charge_currency === null && in_array('monobank', $providers, true)) {
             $cardCharge = number_format(MonobankCheckout::chargeMinor($order) / 100, 2, '.', ' ').' UAH';
+        }
+        $rubCharge = $order->charge_currency === 'RUB' ? $order->formattedCharge() : null;
+        if ($rubCharge === null && $order->charge_currency === null && in_array('luko', $providers, true)) {
+            $rubCharge = number_format(LukoCheckout::chargeMinor($order) / 100, 2, '.', ' ').' RUB';
         }
 
         $payload = [
@@ -56,6 +64,7 @@ final class PaymentOrderController extends Controller
             'created' => $order->created_at->format('d.m.Y H:i'),
             'amount' => $order->formattedAmount(),
             'cardCharge' => $cardCharge,
+            'rubCharge' => $rubCharge,
             'diamonds' => format_money($order->diamonds),
             'status' => $order->status->value,
             'statusLabel' => $order->status->label(),
@@ -66,8 +75,11 @@ final class PaymentOrderController extends Controller
             'isOnline' => $order->isOnline(),
             'providers' => array_map(fn (string $provider) => [
                 'method' => $provider,
-                'label' => $provider === 'monobank' ? __('payments.pay_card')
-                    : __('payments.pay_crypto').(count(array_diff($providers, ['monobank'])) > 1 ? ' ('.ucfirst($provider).')' : ''),
+                'label' => match ($provider) {
+                    'monobank' => __('payments.pay_card'),
+                    'luko' => __('payments.pay_rub'),
+                    default => __('payments.pay_crypto').(count(array_diff($providers, ['monobank', 'luko'])) > 1 ? ' ('.ucfirst($provider).')' : ''),
+                },
             ], array_values($providers)),
             'payUrl' => route('payments.orders.pay', $order->public_id),
             'cancelUrl' => route('payments.orders.cancel', $order->public_id),
@@ -91,7 +103,7 @@ final class PaymentOrderController extends Controller
         ])->header('Cache-Control', 'no-store, private');
     }
 
-    public function pay(Request $request, string $publicId, PaymentOrderService $service, HeleketCheckout $heleket, MonobankCheckout $monobank, TrybitCheckout $trybit): RedirectResponse
+    public function pay(Request $request, string $publicId, PaymentOrderService $service, HeleketCheckout $heleket, MonobankCheckout $monobank, TrybitCheckout $trybit, LukoCheckout $luko): RedirectResponse
     {
         $order = $this->ownedOrder($request, $publicId);
         $method = $request->input('method');
@@ -102,6 +114,7 @@ final class PaymentOrderController extends Controller
         $url = match ($order->provider) {
             'monobank' => $monobank->paymentUrl($order),
             'trybit' => $trybit->paymentUrl($order),
+            'luko' => $luko->paymentUrl($order),
             default => $heleket->paymentUrl($order),
         };
 

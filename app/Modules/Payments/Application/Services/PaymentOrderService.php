@@ -8,6 +8,7 @@ use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Notification\Application\Services\PlayerNotificationService;
 use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
 use App\Modules\Payments\Infrastructure\Heleket\HeleketClient;
+use App\Modules\Payments\Infrastructure\Luko\LukoClient;
 use App\Modules\Payments\Infrastructure\Monobank\MonobankClient;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
 use App\Modules\Payments\Infrastructure\Trybit\TrybitClient;
@@ -22,6 +23,7 @@ final class PaymentOrderService
         private readonly HeleketClient $heleket,
         private readonly MonobankClient $monobank,
         private readonly TrybitClient $trybit,
+        private readonly LukoClient $luko,
     ) {}
 
     /** Онлайн-провайдер по умолчанию; игрок может сменить его на странице ордера до создания счёта. */
@@ -31,6 +33,7 @@ final class PaymentOrderService
             $this->heleket->isConfigured() => 'heleket',
             $this->monobank->isConfigured() => 'monobank',
             $this->trybit->isConfigured() => 'trybit',
+            $this->luko->isConfigured() => 'luko',
             default => 'manual',
         };
     }
@@ -42,7 +45,25 @@ final class PaymentOrderService
             $this->monobank->isConfigured() ? 'monobank' : null,
             $this->heleket->isConfigured() ? 'heleket' : null,
             $this->trybit->isConfigured() ? 'trybit' : null,
+            $this->luko->isConfigured() ? 'luko' : null,
         ]));
+    }
+
+    /**
+     * Провайдер для вкладки страницы пополнения: usdt — криптовалюта, uah — карта в гривне, rub — LUKO.
+     *
+     * @return list<string>
+     */
+    public function providersFor(string $currency): array
+    {
+        $group = match ($currency) {
+            'usdt' => ['heleket', 'trybit'],
+            'uah' => ['monobank'],
+            'rub' => ['luko'],
+            default => [],
+        };
+
+        return array_values(array_intersect($group, $this->onlineProviders()));
     }
 
     /** Сменить способ оплаты можно, пока счёт у провайдера ещё не выставлен. */
@@ -133,13 +154,17 @@ final class PaymentOrderService
         }, attempts: 3);
     }
 
-    public function create(int $userId, int $diamonds, string $requestId): PaymentOrder
+    public function create(int $userId, int $diamonds, string $requestId, ?string $currency = null): PaymentOrder
     {
         if ($diamonds < 1 || $diamonds > 30000 || ! Str::isUuid($requestId)) {
             throw ValidationException::withMessages(['diamonds' => __('payments.invalid_quantity')]);
         }
+        $provider = $currency === null ? $this->defaultProvider() : ($this->providersFor($currency)[0] ?? null);
+        if ($provider === null) {
+            throw ValidationException::withMessages(['diamonds' => __('payments.provider_unavailable')]);
+        }
 
-        return DB::transaction(function () use ($userId, $diamonds, $requestId): PaymentOrder {
+        return DB::transaction(function () use ($userId, $diamonds, $requestId, $provider): PaymentOrder {
             abort_unless(DB::table('users')->where('id', $userId)->lockForUpdate()->first(), 404);
             $existing = PaymentOrder::query()->where('user_id', $userId)->where('request_id', $requestId)->first();
             if ($existing) {
@@ -158,7 +183,7 @@ final class PaymentOrderService
             }
             $order = PaymentOrder::create([
                 'public_id' => (string) Str::uuid(), 'user_id' => $userId, 'request_id' => $requestId,
-                'status' => PaymentOrderStatus::PENDING, 'provider' => $this->defaultProvider(), 'currency' => $settings->currency,
+                'status' => PaymentOrderStatus::PENDING, 'provider' => $provider, 'currency' => $settings->currency,
                 'amount_minor' => $amount, 'diamond_price_minor' => $settings->diamond_price_minor, 'diamonds' => $diamonds,
             ]);
             $this->event($order, $userId, null, PaymentOrderStatus::PENDING);

@@ -80,6 +80,7 @@ onBeforeUnmount(() => { mounted = false; window.clearTimeout(timer); });
                 <dt>{{ labels.created }}</dt><dd>{{ order.created }}</dd>
                 <dt>{{ labels.amount }}</dt><dd><b>{{ order.amount }}</b></dd>
                 <template v-if="order.cardCharge"><dt>{{ labels.card_amount }}</dt><dd><b>{{ order.cardCharge }}</b></dd></template>
+                <template v-if="order.rubCharge"><dt>{{ labels.rub_amount }}</dt><dd><b>{{ order.rubCharge }}</b></dd></template>
                 <dt>{{ labels.diamonds }}</dt><dd><img src="/img/icon/m_dmd.gif" width="11" height="11" alt=""> <b>{{ order.diamonds }}</b></dd>
                 <dt>{{ labels.state }}</dt><dd><b data-order-status>{{ statusLabel }}</b></dd>
             </dl>

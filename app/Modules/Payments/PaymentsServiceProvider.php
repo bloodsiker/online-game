@@ -6,6 +6,7 @@ namespace App\Modules\Payments;
 
 use App\Modules\Payments\Presentation\Console\SyncNbuRate;
 use App\Modules\Payments\Presentation\Http\HeleketWebhookController;
+use App\Modules\Payments\Presentation\Http\LukoWebhookController;
 use App\Modules\Payments\Presentation\Http\MonobankWebhookController;
 use App\Modules\Payments\Presentation\Http\PaymentOrderController;
 use App\Modules\Payments\Presentation\Http\TrybitWebhookController;
@@ -36,5 +37,8 @@ final class PaymentsServiceProvider extends ServiceProvider
         // POSTBACK Trybit: доверие — по JWT (SECRET KEY) и перепроверке счёта через API.
         Route::post('/payments/trybit/webhook', TrybitWebhookController::class)
             ->middleware('throttle:120,1')->name('payments.trybit.webhook');
+        // Вебхук LUKO.cash: доверие — по подписи X-Luko-Signature и перепроверке счёта через API.
+        Route::post('/payments/luko/webhook', LukoWebhookController::class)
+            ->middleware('throttle:120,1')->name('payments.luko.webhook');
     }
 }

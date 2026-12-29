@@ -54,6 +54,16 @@ return [
         'lifetime_minutes' => (int) env('TRYBIT_INVOICE_LIFETIME_MINUTES', 60),
     ],
 
+    // LUKO.cash (https://docs.luko.cash) — оплата в рублях (СБП, SberPay, карты МИР). URL вебхука в кабинете: /payments/luko/webhook
+    'luko' => [
+        'public_key' => env('LUKO_PUBLIC_KEY'),
+        'secret_key' => env('LUKO_SECRET_KEY'),
+        'base_url' => env('LUKO_BASE_URL', 'https://api.luko.cash/api/v1'),
+        'lifetime' => (int) env('LUKO_INVOICE_LIFETIME', 3600),
+        // Курс USD/RUB берётся из /limits LUKO; rub_per_usd — запасной, если API недоступен.
+        'rub_per_usd' => (float) env('LUKO_RUB_PER_USD', 95),
+    ],
+
     // plata by mono (https://monobank.ua/api-docs/acquiring). Оплата картой в гривне.
     'monobank' => [
         'token' => env('MONOBANK_TOKEN'),

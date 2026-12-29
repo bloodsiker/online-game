@@ -8,7 +8,10 @@ use App\Http\Controllers\Controller;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipCollector;
 use App\Modules\Item\Application\ItemTooltip\Strategy\PremiumShopItemTooltipStrategy;
 use App\Modules\Item\Application\ItemTooltip\Strategy\ShareItemTooltipStrategy;
+use App\Modules\Payments\Application\Services\PaymentOrderService;
 use App\Modules\Payments\Domain\Enums\PaymentOrderStatus;
+use App\Modules\Payments\Infrastructure\Luko\LukoClient;
+use App\Modules\Payments\Infrastructure\Nbu\NbuExchangeRate;
 use App\Modules\Payments\Infrastructure\Persistence\Models\PaymentOrder;
 use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
 use App\Modules\Structure\Bank\Infrastructure\Persistence\Models\BankStock;
@@ -179,10 +182,30 @@ class PremiumShopController extends Controller
             'minimum' => $paymentDefaultDiamonds,
             'diamonds' => old('diamonds', $paymentDefaultDiamonds),
             'error' => session('errors')?->first(),
+            'errorCurrency' => old('currency'),
             'orders' => $orders,
+            'currencies' => $this->topupCurrencies(),
         ];
 
         return view('premium_shop::topup', compact('user', 'paymentSettings', 'paymentRate', 'paymentAdministrator', 'payload'));
+    }
+
+    /**
+     * Вкладки страницы пополнения: курс к USD, символ и свой request_id (ордер одной вкладки
+     * не должен переиспользоваться другой).
+     *
+     * @return array<string, array{enabled: bool, fx: float, symbol: string, requestId: string}>
+     */
+    private function topupCurrencies(): array
+    {
+        $orders = app(PaymentOrderService::class);
+        $luko = app(LukoClient::class);
+
+        return [
+            'usdt' => ['enabled' => $orders->providersFor('usdt') !== [], 'fx' => 1.0, 'symbol' => '$', 'requestId' => (string) Str::uuid()],
+            'uah' => ['enabled' => $orders->providersFor('uah') !== [], 'fx' => app(NbuExchangeRate::class)->usdToUah(), 'symbol' => '₴', 'requestId' => (string) Str::uuid()],
+            'rub' => ['enabled' => $luko->isConfigured(), 'fx' => $luko->usdToRub(), 'symbol' => '₽', 'requestId' => (string) Str::uuid()],
+        ];
     }
 
     public function stock(Request $request, ItemTooltipCollector $tooltipCollector): mixed

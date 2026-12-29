@@ -83,15 +83,19 @@
         .set-tabs .tab { position: relative; z-index: 1; width: 88px; height: 58px; padding: 10px 2px; text-align: center; cursor: pointer; background: url('/main/images/set-tabs.png') 0 100% no-repeat; }
         .set-tabs .tab-active { z-index: 3; cursor: default; background-position: 0 0; }
         .set-tabs-content { position: relative; z-index: 2; overflow: hidden; }
+        .set-tabs .topup-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: content-box; color: #49382d; }
+        .set-tabs .topup-tab b { font-size: 15px; }
+        .set-tabs .topup-tab small { font-size: 9px; margin-top: 3px; }
+        .set-tabs .topup-tab.tab-active { color: #911600; }
 
         /* Buy button + tooltip (prod inline styles) */
-        #submit-button { display: block; width: 100%; padding: 10px; margin-top: -9px; font-size: 16px; }
-        #submit-button:disabled { opacity: 0.7; cursor: not-allowed; }
+        .topup-submit { display: block; width: 100%; padding: 10px; margin-top: -9px; font-size: 16px; }
+        .topup-submit:disabled { opacity: 0.7; cursor: not-allowed; }
         input[type="checkbox"] { margin-right: 10px; }
         .tooltip-container { position: relative; display: inline-block; }
         .tooltip-text { visibility: visible; width: 200px; background-color: black; color: #fff; text-align: center; border-radius: 5px; padding: 5px; position: absolute; z-index: 1; bottom: 30%; left: 50%; margin-left: -100px; opacity: 0; transition: opacity 0.3s; }
         .tooltip-container:hover .tooltip-text { opacity: 1; position: relative; top: 0; left: 68px; }
-        #submit-button:disabled:hover + .tooltip-text { opacity: 1; }
+        .topup-submit:disabled:hover + .tooltip-text { opacity: 1; }
 
         /* Step wizards (prod inline styles) */
         #dwar-usdt-box, #dwar-volet-box {
@@ -182,86 +186,19 @@
                         <table width="100%" border="0" cellspacing="0" cellpadding="0"><tbody><tr>
                         <td valign="top" align="left" style="padding:6px 4px; width:650px;">
 
-                            {{-- Tabs --}}
+                            {{-- Tabs: вкладка i показывает i-й блок .jqSet --}}
                             <div class="set-tabs bank-premium">
-                                <div class="tab tab-active">
-                                    <img src="{{ asset('main/images/pay/visa1.png') }}" width="85%">
-                                </div>
+                                <div class="tab tab-active topup-tab"><b>USDT</b><small>Криптовалюта</small></div>
+                                <div class="tab topup-tab"><b>UAH</b><small>Карта в гривне</small></div>
+                                <div class="tab topup-tab"><b>RUB</b><small>СБП, карта МИР</small></div>
                             </div>
                             {{-- //Tabs --}}
 
                             <div class="set-tabs-content" style="width:600px;">
 
-                            {{-- === BLOCK 1: USD === --}}
-                            <table border="0" cellpadding="0" cellspacing="0" class="w100 jqSet">
-                            <tr>
-                                <td width="10" height="10" class="common-inner-block-tl"></td>
-                                <td height="10" class="common-inner-block-t"></td>
-                                <td width="10" height="10" class="common-inner-block-tr"></td>
-                            </tr>
-                            <tr>
-                                <td class="common-inner-block-l"><img src="{{ asset('main/images/blank.gif') }}" width="10" alt=""></td>
-                                <td class="common-inner-block-bg">
-                                <div class="common-inner-block__mh">
-                                    <table class="w100" border="0" cellpadding="0" cellspacing="0">
-                                    <tr>
-                                        <td width="12" height="12" class="common-inset-tl"></td>
-                                        <td height="12" class="common-inset-t"></td>
-                                        <td width="12" height="12" class="common-inset-tr"></td>
-                                    </tr>
-                                    <tr>
-                                        <td width="12" class="common-inset-l"><img src="{{ asset('main/images/blank.gif') }}" width="12" alt=""></td>
-                                        <td height="12" class="common-inset-bg">
-                                            <center>
-                                            <table class="premium-features">
-                                            <tr><td width="50%">
-                                            <div class="clearfix">
-                                            <div class="premium-features-text" style="text-align:center">
-                                                <span style="font-size:12px;"><b style="color:darkred;">{{ $paymentRate > 0 ? __('payments.rate', ['rate' => number_format($paymentRate, 2, '.', ' ')]) : __('payments.setup_required') }}</b><br>
-
-                                                <p><b style="color:#B22222;font-size:15px;">Ваш ID: </b><b style="color:#FF0000;font-size:15px;">{{ $user->id }}</b></p>
-
-                                                <div id="payment-calculator" class="bank-bundles" style="position: relative; top: 0px; left: 0px;"></div>
-
-                                                <br>
-                                                - Средства возврату не подлежат<br>
-                                                - Оплата картой Visa / Mastercard, Apple Pay, Google Pay (списание в гривне по курсу НБУ на день оплаты, сегодня {{ number_format(app(\App\Modules\Payments\Infrastructure\Nbu\NbuExchangeRate::class)->usdToUah(), 2, '.', '') }} грн за 1 USD)<br>
-                                                - Оплата криптовалютой (USDT, BTC, ETH, TON и др.) — сумма в USD конвертируется по курсу на момент оплаты<br>
-                                                - Начисление автоматическое, круглосуточно — сразу после подтверждения оплаты<br>
-                                                @if($paymentSettings?->minimum_amount_minor > 0)<b style="color:#c0392b;">{{ __('payments.minimum', ['amount' => number_format($paymentSettings->minimum_amount_minor / 100, 2, '.', ' ')]) }}</b><br>@endif
-                                                <br><br>
-                                                <b style="color:green;">Бриллианты начисляются на ваш аккаунт автоматически, обычно в течение нескольких минут.</b><br>
-                                                Счёт действует 1 час. При оплате криптовалютой отправляйте точную сумму в выбранной сети — иначе ордер уйдёт на ручную проверку.<br>
-                                                Если бриллианты не пришли — напишите администратору и укажите номер ордера.<br>
-                                                Администратор: @include('premium_shop::_administrator')
-                                                @if(!$paymentSettings?->is_enabled)<p>{{ __('payments.disabled') }}</p>@endif
-                                                <div id="payment-calculator-error" style="display:contents"></div>
-                                                </span>
-                                            </div>
-                                            </div>
-                                            </td></tr>
-                                            </table>
-                                            </center>
-                                        </td>
-                                        <td width="12" class="common-inset-r"><img src="{{ asset('main/images/blank.gif') }}" width="12" alt=""></td>
-                                    </tr>
-                                    <tr>
-                                        <td width="12" height="12" class="common-inset-bl"></td>
-                                        <td height="12" class="common-inset-b"></td>
-                                        <td width="12" height="12" class="common-inset-br"></td>
-                                    </tr>
-                                    </table>
-                                </div>
-                                </td>
-                                <td class="common-inner-block-r"><img src="{{ asset('main/images/blank.gif') }}" width="10" alt=""></td>
-                            </tr>
-                            <tr>
-                                <td width="10" height="10" class="common-inner-block-bl"></td>
-                                <td height="10" class="common-inner-block-b"></td>
-                                <td width="10" height="10" class="common-inner-block-br"></td>
-                            </tr>
-                            </table>
-                            {{-- === /BLOCK 1 === --}}
+                            @include('premium_shop::_topup_currency', ['currency' => 'usdt', 'info' => 'Оплата криптовалютой (USDT, BTC, ETH, TON и др.) — сумма в USD конвертируется по курсу на момент оплаты'])
+                            @include('premium_shop::_topup_currency', ['currency' => 'uah', 'info' => 'Оплата картой Visa / Mastercard, Apple Pay, Google Pay — списание в гривне по курсу НБУ на день оплаты, сегодня '.number_format($payload['currencies']['uah']['fx'], 2, '.', '').' грн за 1 USD'])
+                            @include('premium_shop::_topup_currency', ['currency' => 'rub', 'info' => 'Оплата в рублях: СБП, SberPay, карта МИР — сумма в рублях по курсу на момент создания счёта, сейчас '.number_format($payload['currencies']['rub']['fx'], 2, '.', '').' ₽ за 1 USD'])
 
                             {{-- === BLOCK 2: USDT TRC20 === --}}
                             <table border="0" cellpadding="0" cellspacing="0" class="w100 jqSet">

@@ -3,10 +3,13 @@ import { computed, ref } from 'vue';
 import { paymentRequest } from './paymentRequest.js';
 import { t } from '../shop/display.js';
 
-const { initialPage: page } = defineProps({ initialPage: { type: Object, required: true } });
+const { initialPage: page, currency } = defineProps({ initialPage: { type: Object, required: true }, currency: { type: String, default: 'usdt' } });
+const tab = page.currencies?.[currency] ?? { fx: 1, symbol: '$', requestId: page.requestId };
 const maximum = 30000;
 const minimum = page.minimum;
-const rate = page.rateMinor;
+// Цена бриллианта в центах USD, пересчитанная в валюту вкладки (копейки).
+const rate = page.rateMinor * tab.fx;
+const formId = `top-up-form-${currency}`;
 const normalized = (amount) => Math.min(maximum, Math.max(minimum, amount));
 const toNumber = (value) => Math.max(0, Number(String(value).replace(',', '.')) || 0);
 const initial = normalized(Math.floor(toNumber(page.diamonds)));
@@ -14,7 +17,8 @@ const diamonds = ref(String(initial));
 const dollars = ref((initial * rate / 100).toFixed(2));
 const agreed = ref(false);
 const busy = ref(false);
-const error = ref(page.error);
+// Серверная ошибка (без JS) показывается на вкладке, с которой отправили форму.
+const error = ref(currency === (page.errorCurrency || 'usdt') ? page.error : '');
 const csrf = document.querySelector('meta[name="csrf-token"]').content;
 const atMinimum = computed(() => toNumber(diamonds.value) <= minimum);
 
@@ -70,32 +74,33 @@ async function submit(event) {
             <div class="bank-bundles__item-controls">
                 <div class="bank-bundles__item-controls-type">
                     <img src="/main/images/bank/bundle/money-gold.png" alt="" style="width:22px">
-                    <i class="bank-bundles__item-controls-arrow arrow-left" :class="{ 'payment-counter-disabled': atMinimum }" :aria-disabled="atMinimum" @mousedown="adjust('diamonds', diamonds, -1)"></i><input id="bank-bundle-x0-1" type="text" name="diamonds" form="top-up-form" inputmode="numeric" size="5" maxlength="5"
+                    <i class="bank-bundles__item-controls-arrow arrow-left" :class="{ 'payment-counter-disabled': atMinimum }" :aria-disabled="atMinimum" @mousedown="adjust('diamonds', diamonds, -1)"></i><input :id="`bank-bundle-x0-${currency}`" type="text" name="diamonds" :form="formId" inputmode="numeric" size="5" maxlength="5"
                         :value="diamonds" :aria-label="page.labels.diamonds" @input="edit('diamonds', $event)" @change="commit('diamonds', $event)" @focus="$event.target.select()"><i class="bank-bundles__item-controls-arrow arrow-right" @mousedown="adjust('diamonds', diamonds, 1)"></i>
                 </div>
                 <span class="bank-bundles__item-exchange"><img src="/img/icon/premium-exchange-arrow.gif" width="18" height="10" alt=""></span>
                 <div class="bank-bundles__item-controls-type">
-                    <span class="bank-bundles__item-controls-label" data-title="$">$</span>
-                    <i class="bank-bundles__item-controls-arrow arrow-left" :class="{ 'payment-counter-disabled': atMinimum }" :aria-disabled="atMinimum" @mousedown="adjust('dollars', dollars, -1)"></i><input id="bank-bundle-x1-1" type="text" inputmode="decimal" size="5" maxlength="10"
+                    <span class="bank-bundles__item-controls-label" :data-title="tab.symbol">{{ tab.symbol }}</span>
+                    <i class="bank-bundles__item-controls-arrow arrow-left" :class="{ 'payment-counter-disabled': atMinimum }" :aria-disabled="atMinimum" @mousedown="adjust('dollars', dollars, -1)"></i><input :id="`bank-bundle-x1-${currency}`" type="text" inputmode="decimal" size="5" maxlength="10"
                         :value="dollars" :aria-label="page.labels.amount" @input="edit('dollars', $event)" @change="commit('dollars', $event)" @focus="$event.target.select()"><i class="bank-bundles__item-controls-arrow arrow-right" @mousedown="adjust('dollars', dollars, 1)"></i>
                 </div>
             </div>
             <div class="bank-bundles__item-bar">
-                <form id="top-up-form" method="post" :action="page.action" @submit.prevent="submit">
+                <form :id="formId" method="post" :action="page.action" @submit.prevent="submit">
                     <input type="hidden" name="_token" :value="csrf">
-                    <input type="hidden" name="request_id" :value="page.requestId">
+                    <input type="hidden" name="request_id" :value="tab.requestId">
+                    <input type="hidden" name="currency" :value="currency">
                     <label style="position:relative;top:-7px;">
-                        <input id="agree-checkbox" v-model="agreed" type="checkbox" name="agree" value="1" required style="position:relative;top:2px;"> <b style="color:#fffc00;">{{ page.labels.agree }}</b>
+                        <input :id="`agree-checkbox-${currency}`" v-model="agreed" type="checkbox" name="agree" value="1" required style="position:relative;top:2px;"> <b style="color:#fffc00;">{{ page.labels.agree }}</b>
                     </label>
                     <div class="tooltip-container">
-                        <button id="submit-button" type="submit" class="bank-bundles__item-button" :disabled="busy || !agreed || !page.enabled || minimum > maximum">
+                        <button type="submit" class="bank-bundles__item-button topup-submit" :disabled="busy || !agreed || !page.enabled || minimum > maximum">
                             <span data-title="Купить" style="position:relative;top:-9px;">Купить</span>
                         </button>
-                        <span id="tooltip-text" class="tooltip-text" :style="{ visibility: agreed ? 'hidden' : undefined }">Сначала согласитесь с правилами</span>
+                        <span class="tooltip-text" :style="{ visibility: agreed ? 'hidden' : undefined }">Сначала согласитесь с правилами</span>
                     </div>
                 </form>
             </div>
         </div>
     </div>
-    <Teleport to="#payment-calculator-error"><p v-if="error" style="color:#fffc00" role="status">{{ error }}</p></Teleport>
+    <Teleport :to="`#payment-calculator-error-${currency}`"><p v-if="error" style="color:#fffc00" role="status">{{ error }}</p></Teleport>
 </template>

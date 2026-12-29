@@ -62,7 +62,7 @@ final class PaymentOrderTest extends TestCase
         (require database_path('migrations/2026_11_22_000001_add_charge_amount_to_payment_orders.php'))->up();
         (require database_path('migrations/2026_11_22_000002_create_exchange_rates.php'))->up();
         (require database_path('migrations/2026_11_28_120000_reserve_payment_checkout_attempts.php'))->up();
-        config(['services.monobank.token' => null, 'services.trybit.api_key' => null]);
+        config(['services.monobank.token' => null, 'services.trybit.api_key' => null, 'services.luko.public_key' => null]);
         app(ManagePaymentSettings::class)->execute(['diamond_price' => '6.50', 'minimum_amount' => '500.00', 'is_enabled' => 1]);
     }
 
@@ -630,5 +630,132 @@ final class PaymentOrderTest extends TestCase
     {
         $this->loginAs(1)->get(route('premium.topup', ['payment' => 'success']))->assertOk()->assertSee(__('payments.return_success'));
         $this->loginAs(1)->get(route('premium.topup', ['payment' => 'fail']))->assertOk()->assertSee(__('payments.return_fail'));
+    }
+
+    private function enableLuko(): void
+    {
+        config(['services.luko' => ['public_key' => 'pk_live_luko_test', 'secret_key' => 'sk_live_luko_test', 'base_url' => 'https://api.luko.test/api/v1', 'lifetime' => 3600, 'rub_per_usd' => 95]]);
+    }
+
+    private bool $lukoFaked = false;
+
+    /** @var array<string, mixed> Ответ LUKO на запрос статуса счёта LK-1001 */
+    private array $lukoInvoice = [];
+
+    /** @param  array<string, mixed>  $invoice */
+    private function fakeLuko(array $invoice = []): void
+    {
+        $this->lukoInvoice = $invoice;
+        if ($this->lukoFaked) {
+            return;
+        }
+        $this->lukoFaked = true;
+        Http::fake([
+            'api.luko.test/api/v1/limits' => Http::response(['ok' => true, 'usd_rub_rate' => 90.0]),
+            'api.luko.test/api/v1/invoices/LK-1001' => fn () => Http::response($this->lukoInvoice + ['payment_id' => 'LK-1001', 'status' => 'pending', 'amount' => 45045.00]),
+            'api.luko.test/api/v1/invoices' => Http::response(['ok' => true, 'payment_id' => 'LK-1001', 'status' => 'pending', 'amount' => 45045.00, 'pay_url' => 'https://pay.luko.cash/?paymentId=LK-1001']),
+        ]);
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function sendLukoWebhook(array $payload, ?string $signature = null): TestResponse
+    {
+        $body = (string) json_encode($payload);
+
+        return $this->call('POST', route('payments.luko.webhook'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_LUKO_SIGNATURE' => $signature ?? hash_hmac('sha256', $body, 'sk_live_luko_test'),
+            'HTTP_X_LUKO_TIMESTAMP' => (string) time(),
+        ], $body);
+    }
+
+    private function createLukoOrder(): PaymentOrder
+    {
+        $this->loginAs(1)->postJson(route('payments.orders.store'), ['diamonds' => 77, 'request_id' => (string) Str::uuid(), 'agree' => 1, 'currency' => 'rub'])->assertOk();
+
+        return PaymentOrder::query()->latest('id')->firstOrFail();
+    }
+
+    public function test_rub_tab_creates_luko_order_and_signed_invoice_in_rub(): void
+    {
+        $this->enableHeleket();
+        $this->enableLuko();
+        $this->fakeLuko();
+        $order = $this->createLukoOrder();
+        $this->assertSame('luko', $order->provider);
+
+        $this->loginAs(1)->get(route('payments.orders.show', $order->public_id))->assertOk()
+            ->assertViewHas('payload', fn (array $payload): bool => $payload['providers'][0]['method'] === 'luko' && $payload['rubCharge'] === '45 045.00 RUB');
+        $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id))->assertRedirect('https://pay.luko.cash/?paymentId=LK-1001');
+        $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id))->assertRedirect('https://pay.luko.cash/?paymentId=LK-1001');
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://api.luko.test/api/v1/invoices' && $request->method() === 'POST'
+            && $request->header('X-Luko-Key')[0] === 'pk_live_luko_test'
+            && $request->header('X-Luko-Signature')[0] === hash_hmac('sha256', $request->body(), 'sk_live_luko_test')
+            && $request->header('Idempotency-Key')[0] === $order->public_id
+            && $request['order_id'] === $order->public_id && $request['amount'] === 45045.0 && $request['currency'] === 'RUB'
+            && strlen($request['buyer_contact']) >= 5);
+        Http::assertSentCount(2); // курс + один счёт
+        $fresh = $order->fresh();
+        $this->assertSame('LK-1001', $fresh->provider_payment_id);
+        $this->assertSame(4504500, $fresh->charge_amount_minor);
+        $this->assertSame('RUB', $fresh->charge_currency);
+    }
+
+    public function test_luko_webhook_credits_once_after_api_check_and_rejects_forgery(): void
+    {
+        $this->enableLuko();
+        $this->fakeLuko(['status' => 'paid', 'order_id' => null]);
+        $order = $this->createLukoOrder();
+        $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id));
+        $this->fakeLuko(['status' => 'paid', 'order_id' => $order->public_id, 'method' => 'sbp']);
+        $payload = ['event' => 'order.paid', 'payment_id' => 'LK-1001', 'order_id' => $order->public_id, 'status' => 'PAID', 'amount' => 45045.00];
+
+        $this->sendLukoWebhook($payload, hash_hmac('sha256', 'other', 'sk_live_luko_test'))->assertStatus(401);
+        $this->assertSame(PaymentOrderStatus::PENDING, $order->fresh()->status);
+
+        $this->sendLukoWebhook($payload)->assertOk();
+        $this->sendLukoWebhook($payload)->assertOk();
+        $fresh = $order->fresh();
+        $this->assertSame(PaymentOrderStatus::PAID, $fresh->status);
+        $this->assertSame(10 + 77, (int) DB::table('users')->where('id', 1)->value('diamond'));
+    }
+
+    public function test_luko_webhook_does_not_credit_lower_amount_and_closes_failed(): void
+    {
+        $this->enableLuko();
+        $this->fakeLuko();
+        $order = $this->createLukoOrder();
+        $this->loginAs(1)->post(route('payments.orders.pay', $order->public_id));
+
+        $this->fakeLuko(['status' => 'paid', 'order_id' => $order->public_id, 'amount' => 100.00]);
+        $this->sendLukoWebhook(['event' => 'order.paid', 'payment_id' => 'LK-1001'])->assertOk();
+        $this->assertSame(PaymentOrderStatus::PENDING, $order->fresh()->status);
+        $this->assertSame('amount_mismatch', $order->fresh()->provider_status);
+
+        $this->fakeLuko(['status' => 'failed', 'order_id' => $order->public_id]);
+        $this->sendLukoWebhook(['event' => 'order.failed', 'payment_id' => 'LK-1001'])->assertOk();
+        $this->assertSame(PaymentOrderStatus::CANCELLED, $order->fresh()->status);
+        $this->assertSame(10, (int) DB::table('users')->where('id', 1)->value('diamond'));
+    }
+
+    public function test_unavailable_tab_does_not_create_order(): void
+    {
+        $this->enableHeleket();
+        $this->loginAs(1)->postJson(route('payments.orders.store'), ['diamonds' => 77, 'request_id' => (string) Str::uuid(), 'agree' => 1, 'currency' => 'rub'])
+            ->assertStatus(422)->assertJsonValidationErrors('diamonds');
+        $this->assertSame(0, PaymentOrder::query()->count());
+    }
+
+    public function test_topup_page_has_three_currency_tabs(): void
+    {
+        $this->enableHeleket();
+        $this->enableLuko();
+        $this->fakeLuko();
+        $this->loginAs(1)->get(route('premium.topup'))->assertOk()
+            ->assertSeeInOrder(['USDT', 'UAH', 'RUB'])
+            ->assertSee('data-currency="usdt"', false)->assertSee('data-currency="rub"', false)
+            ->assertViewHas('payload', fn (array $payload): bool => $payload['currencies']['rub']['fx'] === 90.0 && $payload['currencies']['rub']['enabled']
+                && ! $payload['currencies']['uah']['enabled'] && $payload['currencies']['usdt']['enabled']);
     }
 }
