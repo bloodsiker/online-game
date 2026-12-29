@@ -9026,7 +9026,7 @@ hr {
     text-align: left;
     background-position: -16px -20px;
     padding-top: 2px;
-    white-space: nowrap
+    white-space: nowrap;
 }
 
 .b-rate__td--clanname a {
@@ -9063,7 +9063,7 @@ hr {
 }
 
 .b-rate__tr--even .b-rate__td--clanname {
-    background-position: -56px -40px
+    background-position: -16px -40px;
 }
 
 .b-rate__tr--even .b-rate__td--points {
