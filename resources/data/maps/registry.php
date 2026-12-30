@@ -27,6 +27,7 @@ return [
     'subcity/granite_pass' => 'granite_pass.php',
     'subcity/main' => 'subcity/main.php',
     'subcity/overgrown_road' => 'overgrown_road.php',
+    'subcity/frozen_fires' => 'frozen_fires.php',
     'subcity/watch_hills' => 'watch_hills.php',
     'subcity/zarechye' => 'zarechye.php',
     'subcity/zabytiy_kurgan' => 'subcity/zabytiy_kurgan.php',

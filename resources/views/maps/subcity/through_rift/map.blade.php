@@ -4,9 +4,8 @@
     'mapDataFile' => 'through_rift.php',
     'mapAreaId' => 3062,
     'mapAreaLabel' => 'Сквозной Разлом',
-    'mapPassageFromId' => 3062,
-    'mapPassageDirection' => '↓',
-    'mapPassageTargetSlug' => 'gB2ZCmgTJl',
-    'mapPassageTargetLocationId' => 2072,
-    'mapPassageTargetLabel' => 'Пепельные Глубины',
+    'mapPassages' => [
+        ['from' => 3062, 'direction' => '↓', 'slug' => 'gB2ZCmgTJl', 'location' => 2072, 'label' => 'Пепельные Глубины'],
+        ['from' => 3171, 'direction' => '↑', 'slug' => 'FrzVal3181', 'location' => 3181, 'label' => 'Долина Застывших Огней'],
+    ],
 ])

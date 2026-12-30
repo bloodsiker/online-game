@@ -9,7 +9,7 @@ return [
     'areas' => ['main' => ['label' => 'Сквозной Разлом', 'color' => 'rgba(255, 190, 150, 0.6)']],
     'cells' => [
         1 => [
-            8 => [3171, 'bt br bl'],
+            8 => [3171, 'bt br bl', 'main', ['level' => ['up', 'FrzVal3181', 3181]]],
         ],
         2 => [
             2 => [3179, 'bt bb bl'],
