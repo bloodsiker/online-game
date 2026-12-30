@@ -23,11 +23,17 @@ class MonsterDropLog extends Model
         'drop_chance' => 'float',
         'delivery' => MonsterDropDelivery::class,
         'created_at' => 'datetime',
+        'picked_up_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function pickedUpBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'picked_up_by_user_id');
     }
 
     public function monster(): BelongsTo

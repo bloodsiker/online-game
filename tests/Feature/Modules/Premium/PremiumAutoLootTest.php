@@ -131,6 +131,7 @@ final class PremiumAutoLootTest extends TestCase
             $table->timestamp('expires_at')->nullable();
         });
         (require database_path('migrations/2026_12_30_180000_create_monster_drop_logs_table.php'))->up();
+        (require database_path('migrations/2026_12_30_200000_add_pickup_tracking_to_monster_drop_logs.php'))->up();
         (require database_path('migrations/2026_10_21_000002_create_premium_system.php'))->up();
         foreach (PremiumLevel::all() as $level) {
             $level->update(['required_diamond_cents' => $level->level * 1000]);
@@ -198,6 +199,16 @@ final class PremiumAutoLootTest extends TestCase
             $this->assertSame(0, (int) $log->is_boss);
             $this->assertNotNull($log->created_at);
         }
+
+        $groundItemId = (int) DB::table('item_on_locations')->value('item_id');
+        $this->assertSame($groundItemId, (int) $logs[0]->item_id);
+        $this->assertNull($logs[1]->item_id);
+
+        app(\App\Modules\Battle\Domain\Contracts\MonsterDropLogWriter::class)->markPickedUp(itemId: $groundItemId, userId: 1);
+        $picked = DB::table('monster_drop_logs')->where('id', $logs[0]->id)->first();
+        $this->assertSame(1, (int) $picked->picked_up_by_user_id);
+        $this->assertNotNull($picked->picked_up_at);
+        $this->assertNull(DB::table('monster_drop_logs')->where('id', $logs[1]->id)->value('picked_up_at'));
     }
 
     public function test_lower_levels_and_expired_or_disabled_premium_keep_loot_on_ground(): void

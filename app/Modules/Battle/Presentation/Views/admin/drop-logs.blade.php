@@ -104,7 +104,7 @@
                         <th class="text-end">Кол-во</th>
                         <th>Монстр</th>
                         <th>Игрок</th>
-                        <th>Куда</th>
+                        <th>Куда / судьба</th>
                         <th class="text-end">Шанс</th>
                     </tr>
                     </thead>
@@ -140,7 +140,20 @@
                                     {{ $log->user?->name ?? '—' }}
                                 @endif
                             </td>
-                            <td><span class="badge bg-secondary">{{ $log->delivery->label() }}</span></td>
+                            <td>
+                                <span class="badge bg-secondary">{{ $log->delivery->label() }}</span>
+                                @if($log->picked_up_at)
+                                    <div class="small text-muted mt-1" title="{{ $log->picked_up_at->format('d.m.Y H:i:s') }}">
+                                        <i class="bx bx-check" aria-hidden="true"></i>
+                                        Поднял {{ $log->pickedUpBy?->name ?? '—' }}, {{ $log->picked_up_at->format('H:i') }}
+                                        @if($log->picked_up_by_user_id !== $log->user_id)
+                                            <span class="badge bg-warning ms-1" title="Поднял не тот, кому выпало">другой игрок</span>
+                                        @endif
+                                    </div>
+                                @elseif($fates->has($log->id))
+                                    <div class="small text-muted mt-1">{{ $fates[$log->id] }}</div>
+                                @endif
+                            </td>
                             <td class="text-end text-muted">{{ $log->drop_chance !== null ? rtrim(rtrim(number_format($log->drop_chance, 3, ',', ''), '0'), ',') . '%' : '—' }}</td>
                         </tr>
                     @empty

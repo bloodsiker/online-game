@@ -6,9 +6,12 @@ namespace App\Modules\Battle\Application\UseCases;
 
 use App\Modules\Battle\Application\DTOs\MonsterDropLogFilters;
 use App\Modules\Battle\Application\DTOs\MonsterDropLogSummary;
+use App\Modules\Battle\Domain\Enums\MonsterDropDelivery;
 use App\Modules\Battle\Infrastructure\Persistence\Models\MonsterDropLog;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 final class GetMonsterDropLogs
 {
@@ -20,10 +23,44 @@ final class GetMonsterDropLogs
     public function execute(MonsterDropLogFilters $filters): LengthAwarePaginator
     {
         return $this->query(filters: $filters)
-            ->with(['user:id,name,player_id', 'shareItem:id,rarity,image'])
+            ->with(['user:id,name,player_id', 'pickedUpBy:id,name,player_id', 'shareItem:id,rarity,image'])
             ->orderByDesc('id')
             ->paginate(perPage: self::PER_PAGE)
             ->withQueryString();
+    }
+
+    /**
+     * Что стало с предметом, выпавшим на землю: поднят / лежит / в чьём-то рюкзаке / исчез.
+     *
+     * @param  LengthAwarePaginator<int, MonsterDropLog>  $logs
+     * @return Collection<int, string> ключ — id строки лога
+     */
+    public function groundFates(LengthAwarePaginator $logs): Collection
+    {
+        $pending = collect($logs->items())
+            ->filter(fn (MonsterDropLog $log): bool => $log->delivery === MonsterDropDelivery::GROUND
+                && $log->picked_up_at === null
+                && $log->item_id !== null);
+
+        $itemIds = $pending->pluck('item_id')->unique()->values();
+
+        if ($itemIds->isEmpty()) {
+            return collect();
+        }
+
+        $onGround = DB::table('item_on_locations')->whereIn('item_id', $itemIds)->pluck('item_id')->flip();
+        $holders = DB::table('backpacks')
+            ->join('users', 'users.id', '=', 'backpacks.user_id')
+            ->whereIn('backpacks.item_id', $itemIds)
+            ->pluck('users.name', 'backpacks.item_id');
+
+        return $pending->mapWithKeys(fn (MonsterDropLog $log): array => [
+            $log->id => match (true) {
+                $onGround->has($log->item_id) => 'Лежит на земле',
+                $holders->has($log->item_id) => 'В рюкзаке: '.$holders[$log->item_id],
+                default => 'Поднят или исчез',
+            },
+        ]);
     }
 
     public function summary(MonsterDropLogFilters $filters): MonsterDropLogSummary

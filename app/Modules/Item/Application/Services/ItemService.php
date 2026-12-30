@@ -6,6 +6,7 @@ namespace App\Modules\Item\Application\Services;
 
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\BackpackService;
+use App\Modules\Battle\Domain\Contracts\MonsterDropLogWriter;
 use App\Modules\Dungeon\Infrastructure\Persistence\Models\DungeonSession;
 use App\Modules\Event\Application\Appearances\AppearanceService;
 use App\Modules\Event\Application\DTOs\WorldEventCollectionResult;
@@ -94,6 +95,7 @@ class ItemService
             app(AppearanceService::class)->found($slot, $user);
             $count = $slot->count;
             $slot->delete();
+            app(MonsterDropLogWriter::class)->markPickedUp(itemId: (int) $item->id, userId: (int) $user->id);
 
             $instantReward = $this->deliverPickedItem($user, $item, $count);
 

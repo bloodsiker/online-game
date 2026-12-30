@@ -27,6 +27,7 @@ final class EloquentMonsterDropLogWriter implements MonsterDropLogWriter
             'monster_name' => $record->monsterName !== null ? mb_substr($record->monsterName, 0, 255) : null,
             'is_boss' => $record->isBoss,
             'share_item_id' => $record->shareItemId,
+            'item_id' => $record->itemId,
             'item_name' => $record->itemName !== null ? mb_substr($record->itemName, 0, 255) : null,
             'count' => max(1, $record->count),
             'delivery' => $record->delivery->value,
@@ -40,6 +41,18 @@ final class EloquentMonsterDropLogWriter implements MonsterDropLogWriter
 
         try {
             MonsterDropLog::query()->insert($rows);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
+
+    public function markPickedUp(int $itemId, int $userId): void
+    {
+        try {
+            MonsterDropLog::query()
+                ->where('item_id', $itemId)
+                ->whereNull('picked_up_at')
+                ->update(['picked_up_by_user_id' => $userId, 'picked_up_at' => now()]);
         } catch (Throwable $exception) {
             report($exception);
         }

@@ -187,21 +187,17 @@ class DropService
         $dropLog = [];
         foreach ($droppedItems as $dropItem) {
             $isChest = $dropItem['item']->type === ShareItemType::CHEST;
-            $dropLog[] = $this->dropRecord(
-                dropItem: $dropItem,
-                delivery: match (true) {
-                    $autoLoot => MonsterDropDelivery::AUTO_LOOT,
-                    $dropItem['item']->drop_direct_to_backpack && ! $isChest => MonsterDropDelivery::BACKPACK,
-                    default => MonsterDropDelivery::GROUND,
-                },
-                recipient: $dropRecipient,
-                location: $location,
-                battleId: $battleId,
-                dungeonSessionId: $dungeonSessionId,
-                partyId: $lootPartyId,
-            );
+            $logContext = [
+                'dropItem' => $dropItem,
+                'recipient' => $dropRecipient,
+                'location' => $location,
+                'battleId' => $battleId,
+                'dungeonSessionId' => $dungeonSessionId,
+                'partyId' => $lootPartyId,
+            ];
 
             if ($autoLoot) {
+                $dropLog[] = $this->dropRecord(...$logContext, delivery: MonsterDropDelivery::AUTO_LOOT);
                 $reward = $this->instantRewardService->grant($dropRecipient, $dropItem['item'], $dropItem['count']);
                 if ($reward !== null) {
                     $autoLootedMoney += $reward->amount;
@@ -214,6 +210,7 @@ class DropService
             }
 
             if ($dropItem['item']->drop_direct_to_backpack && ! $isChest) {
+                $dropLog[] = $this->dropRecord(...$logContext, delivery: MonsterDropDelivery::BACKPACK);
                 $this->backpackService->addItemByShareItem($dropRecipient, $dropItem['item'], $dropItem['count']);
 
                 continue;
@@ -223,6 +220,7 @@ class DropService
             $item->share_item_id = $dropItem['item']->id;
             $item->count_use = $dropItem['item']->count_use;
             $item->save();
+            $dropLog[] = $this->dropRecord(...$logContext, delivery: MonsterDropDelivery::GROUND, itemId: (int) $item->id);
 
             $pivotData = [
                 'count' => $dropItem['count'],
@@ -265,6 +263,7 @@ class DropService
         int $battleId,
         ?int $dungeonSessionId,
         ?int $partyId,
+        ?int $itemId = null,
     ): MonsterDropRecord {
         $monster = $dropItem['monster']->monster;
 
@@ -283,6 +282,7 @@ class DropService
             mapId: $location->map_id !== null ? (int) $location->map_id : null,
             dungeonSessionId: $dungeonSessionId,
             partyId: $partyId,
+            itemId: $itemId,
         );
     }
 

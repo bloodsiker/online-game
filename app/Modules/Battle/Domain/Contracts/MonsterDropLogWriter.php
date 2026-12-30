@@ -14,4 +14,9 @@ interface MonsterDropLogWriter
      * @param  list<MonsterDropRecord>  $records
      */
     public function write(array $records): void;
+
+    /**
+     * Отмечает, что выпавший на землю предмет поднял игрок.
+     */
+    public function markPickedUp(int $itemId, int $userId): void;
 }

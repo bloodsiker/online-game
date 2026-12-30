@@ -18,8 +18,11 @@ final class MonsterDropLogController extends Controller
     {
         $filters = MonsterDropLogFilters::fromRequest(request: $request);
 
+        $logs = $getLogs->execute(filters: $filters);
+
         return view('battle::admin.drop-logs', [
-            'logs' => $getLogs->execute(filters: $filters),
+            'logs' => $logs,
+            'fates' => $getLogs->groundFates(logs: $logs),
             'summary' => $getLogs->summary(filters: $filters),
             'filters' => $filters,
             'rarities' => ItemRarity::cases(),

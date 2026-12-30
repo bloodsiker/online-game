@@ -24,5 +24,6 @@ final readonly class MonsterDropRecord
         public ?int $dungeonSessionId = null,
         public ?int $partyId = null,
         public ?int $clanId = null,
+        public ?int $itemId = null,
     ) {}
 }
