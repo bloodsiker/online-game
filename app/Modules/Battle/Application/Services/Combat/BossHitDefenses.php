@@ -132,7 +132,7 @@ class BossHitDefenses
         // Логування
         if ($conversionPercent === 100) {
             $result->log(BattleLogTranslator::format(
-                '<p><b class="color-damage-to-heal">💉 Ваш урон (%d) превращено в лечение! Босс восстановил %d HP!</b></p>',
+                '<p><b class="color-damage-to-heal">💉 Ваш урон (%d) превращён в лечение! Босс восстановил %d HP!</b></p>',
                 $damage,
                 $actualHeal
             ));
@@ -141,7 +141,7 @@ class BossHitDefenses
             $normalDamage = $damage - $convertedDamage;
 
             $result->log(BattleLogTranslator::format(
-                '<p><b class="color-damage-to-heal">💉 %d%% вашего урона (%d з %d) превращено в лечение! Босс восстановил %d HP!</b></p>',
+                '<p><b class="color-damage-to-heal">💉 %d%% вашего урона (%d из %d) превращено в лечение! Босс восстановил %d HP!</b></p>',
                 $conversionPercent,
                 $convertedDamage,
                 $damage,
@@ -312,7 +312,7 @@ class BossHitDefenses
         $battle->save();
 
         $result->log(BattleLogTranslator::format(
-            '<p><b class="color-reflect">🔁 %d%% урон отбит назад! Вы получили %d урона!</b></p>',
+            '<p><b class="color-reflect">🔁 %d%% урона отражено назад! Вы получили %d урона!</b></p>',
             $reflect['percent'],
             $actualReflected
         ));

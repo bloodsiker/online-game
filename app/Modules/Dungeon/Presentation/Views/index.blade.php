@@ -202,7 +202,7 @@
                                     @endif
                                 </td>
                                 <td class="brd2-top brd2-bt" align="center">
-                                    <div class="b">{{ $dungeon->maxPlayers === 1 ? __('Соло') : __('До') . ' ' . $dungeon->maxPlayers . ' ' . __('игроков') }}</div>
+                                    <div class="b">{{ $dungeon->isClanBoss ? __('Весь клан') : ($dungeon->maxPlayers === 1 ? __('Соло') : __('До') . ' ' . $dungeon->maxPlayers . ' ' . __('игроков')) }}</div>
                                     <div>{{ __('Мин. уровень:') }} <b class="redd">{{ $dungeon->minLevel }}</b></div>
                                 </td>
                                 <td class="brd2-top brd2-bt" align="center">

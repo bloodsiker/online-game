@@ -24,5 +24,6 @@ final readonly class DungeonViewDTO
         public ?int $deathReturnLocationId,
         public bool $monsterRespawn,
         public bool $entryReady = true,
+        public bool $isClanBoss = false,
     ) {}
 }

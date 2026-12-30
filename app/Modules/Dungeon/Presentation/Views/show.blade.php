@@ -209,7 +209,7 @@
                     </tr>
                     <tr class="brd2-top">
                         <td class="b" align="right" nowrap>{{ __('Игроков:') }}</td>
-                        <td class="black">{{ $page->dungeon->maxPlayers === 1 ? __('Соло') : __('до') . ' ' . $page->dungeon->maxPlayers }}</td>
+                        <td class="black">{{ $page->dungeon->isClanBoss ? __('весь клан') : ($page->dungeon->maxPlayers === 1 ? __('Соло') : __('до') . ' ' . $page->dungeon->maxPlayers) }}</td>
                     </tr>
                     <tr class="bg_l brd2-top">
                         <td class="b" align="right" nowrap>{{ __('Минимальный уровень:') }}</td>

@@ -116,6 +116,7 @@ class DungeonViewMapper
             deathReturnLocationId: $dungeon->death_return_location_id,
             monsterRespawn: (bool) $dungeon->monster_respawn,
             entryReady: $dungeon->isEntryReady(),
+            isClanBoss: $dungeon->isClanBoss(),
         );
     }
 }
