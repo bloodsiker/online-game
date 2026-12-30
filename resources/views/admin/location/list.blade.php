@@ -49,6 +49,7 @@
                             </tbody>
                         </table>
                     </div>
+                    <div class="mt-3">{{ $listLocations->onEachSide(2)->links('admin.pagination') }}</div>
                 </div>
             </section>
         </div>

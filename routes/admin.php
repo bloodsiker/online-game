@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DocsController;
+use App\Modules\Battle\Presentation\Http\Admin\MonsterDropLogController;
 use App\Modules\Clan\Presentation\Http\Admin\ClanController;
 use App\Modules\Clan\Presentation\Http\Admin\ClanLevelController;
 use App\Modules\Clan\Presentation\Http\Admin\ClanSkillController;
@@ -132,6 +133,7 @@ Route::get('/api/quests', [ApiController::class, 'quests'])->name('api.quests');
 Route::get('/api/maps', [ApiController::class, 'maps'])->name('api.maps');
 
 Route::get('/item-logs', [ItemActionLogController::class, 'list'])->name('item_logs');
+Route::get('/drop-logs', [MonsterDropLogController::class, 'index'])->name('drop_logs.index');
 Route::get('/purchase-logs', [ShopPurchaseLogController::class, 'index'])->name('purchase_logs.index');
 Route::get('/login-history', [LoginHistoryController::class, 'index'])->name('login_history.index');
 

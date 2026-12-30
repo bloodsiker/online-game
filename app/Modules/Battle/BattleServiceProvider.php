@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Battle;
 
 use App\Modules\Battle\Domain\Contracts\HomepageBossBattlesReader;
+use App\Modules\Battle\Domain\Contracts\MonsterDropLogWriter;
 use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Battle\Infrastructure\MtRandomizer;
 use App\Modules\Battle\Infrastructure\Persistence\EloquentHomepageBossBattlesReader;
+use App\Modules\Battle\Infrastructure\Persistence\EloquentMonsterDropLogWriter;
 use App\Modules\Battle\Presentation\Console\SimulateBattleTriangle;
 use App\Modules\Battle\Presentation\Console\SimulateGearTiers;
 use App\Modules\Battle\Presentation\Console\SimulateLevelingEconomy;
@@ -24,6 +26,7 @@ class BattleServiceProvider extends ServiceProvider
     {
         $this->app->bind(HomepageBossBattlesReader::class, EloquentHomepageBossBattlesReader::class);
         $this->app->bind(RandomizerInterface::class, MtRandomizer::class);
+        $this->app->bind(MonsterDropLogWriter::class, EloquentMonsterDropLogWriter::class);
     }
 
     public function boot(): void

@@ -26,14 +26,23 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class PlayerController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        $players = Player::with('user', 'race')->orderByDesc('id')->get();
+        $search = trim((string) $request->query('q', ''));
 
-        return view('admin.player.list', compact('players'));
+        $players = Player::with('user', 'race')
+            ->when($search !== '', fn ($query) => $query->whereHas(
+                'user',
+                fn ($user) => $user->where('name', 'like', '%'.$search.'%')->orWhere('email', 'like', '%'.$search.'%'),
+            ))
+            ->orderByDesc('id')
+            ->get();
+
+        return view('admin.player.list', compact('players', 'search'));
     }
 
     public function info(

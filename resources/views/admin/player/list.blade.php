@@ -10,6 +10,13 @@
         <div class="col-md-12">
             <section class="card">
                 <div class="card-body">
+                    <form method="get" action="{{ route('admin.players') }}" class="d-flex gap-2 mb-3" style="max-width: 480px">
+                        <input type="search" name="q" class="form-control" value="{{ $search ?? '' }}" placeholder="Ник или email" autofocus>
+                        <button type="submit" class="btn btn-primary">Найти</button>
+                        @if(($search ?? '') !== '')
+                            <a href="{{ route('admin.players') }}" class="btn btn-default">Сбросить</a>
+                        @endif
+                    </form>
                     <div class="table-responsive">
                         <table class="table table-hover mb-none">
                             <thead>

@@ -1,14 +1,22 @@
 <!doctype html>
-<html class="fixed">
+<html class="fixed" lang="ru">
 <head>
     <meta charset="UTF-8">
+    @php
+        $pageTitle = preg_replace(
+            '/\s+/u',
+            ' ',
+            trim(html_entity_decode(strip_tags($__env->yieldContent('title')), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+        ) ?? '';
+        $adminNavigation = app(\App\Support\AdminNavigation::class);
+    @endphp
 
-    <title>Admin</title>
-    <meta name="keywords" content="HTML5 Admin Template" />
-    <meta name="description" content="Porto Admin - Responsive HTML5 Template">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <link href="http://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700,800|Shadows+Into+Light" rel="stylesheet" type="text/css">
+    <title>{{ $pageTitle !== '' ? $pageTitle . ' · ' : '' }}Админка</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{{ asset('admin/vendor/bootstrap/css/bootstrap.css') }}" />
     <link rel="stylesheet" href="{{ asset('admin/vendor/animate/animate.compat.css') }}" />
@@ -23,6 +31,7 @@
     <link rel="stylesheet" href="{{ asset('admin/css/theme.css') }}" />
     <link rel="stylesheet" href="{{ asset('admin/css/skins/default.css') }}" />
     <link rel="stylesheet" href="{{ asset('admin/css/custom.css') }}" />
+    <link rel="stylesheet" href="{{ asset('admin/css/admin-ui.css') }}?v={{ @filemtime(public_path('admin/css/admin-ui.css')) }}" />
     <style>
         .admin-floating-save {
             position: fixed;
@@ -63,13 +72,6 @@
         @include('admin.layout.menu')
 
         <section role="main" class="content-body">
-            @php
-                $pageTitle = preg_replace(
-                    '/\s+/u',
-                    ' ',
-                    trim(html_entity_decode(strip_tags($__env->yieldContent('title')), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
-                ) ?? '';
-            @endphp
             <header class="page-header">
                 <h2>{{ $pageTitle }}</h2>
                 @include('admin.layout.breadcrumbs', ['pageTitle' => $pageTitle])
@@ -80,6 +82,31 @@
         </section>
     </div>
 </section>
+
+<div class="adm-palette" id="adm-palette" hidden>
+    <div class="adm-palette__backdrop" data-adm-palette-close></div>
+    <div class="adm-palette__dialog" role="dialog" aria-modal="true" aria-label="Быстрый переход">
+        <label class="adm-palette__search">
+            <i class="bx bx-search" aria-hidden="true"></i>
+            <input type="text" id="adm-palette-input" placeholder="Раздел или действие: «монстры», «создать предмет»…" autocomplete="off" spellcheck="false">
+            <kbd class="adm-kbd">Esc</kbd>
+        </label>
+        <ul class="adm-palette__list" id="adm-palette-list" role="listbox"></ul>
+        <div class="adm-palette__footer">
+            <span><kbd class="adm-kbd">↑</kbd><kbd class="adm-kbd">↓</kbd> выбор</span>
+            <span><kbd class="adm-kbd">Enter</kbd> открыть</span>
+            <span><kbd class="adm-kbd">Ctrl</kbd>+<kbd class="adm-kbd">Enter</kbd> в новой вкладке</span>
+        </div>
+    </div>
+</div>
+@if(Route::has('logout'))
+    <form method="POST" action="{{ route('logout') }}" id="adm-logout-form" hidden>@csrf</form>
+@endif
+<script type="application/json" id="adm-palette-data">@json($adminNavigation->searchEntries(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG)</script>
+
+<button type="button" class="adm-to-top" id="adm-to-top" aria-label="Наверх" title="Наверх" hidden>
+    <i class="bx bx-up-arrow-alt" aria-hidden="true"></i>
+</button>
 
 <button id="admin-floating-save" type="button" class="btn btn-success admin-floating-save" aria-label="Сохранить" title="Сохранить" hidden>
     <i class="fas fa-save" aria-hidden="true"></i>
@@ -101,6 +128,7 @@
 <script src="{{ asset('admin/js/custom.js') }}"></script>
 <script src="{{ asset('admin/js/theme.init.js') }}"></script>
 <script src="{{ asset('admin/js/modals.js') }}"></script>
+<script src="{{ asset('admin/js/admin-ui.js') }}?v={{ @filemtime(public_path('admin/js/admin-ui.js')) }}"></script>
 
 <script>
     function initializeFloatingSave() {

@@ -36,7 +36,10 @@ class LocationController extends Controller
 
     public function list(): View
     {
-        $listLocations = Location::with('map')->orderByDesc('id')->get();
+        $listLocations = Location::with('map')
+            ->orderByDesc('id')
+            ->paginate(perPage: 50)
+            ->withQueryString();
 
         return view('admin.location.list', compact('listLocations'));
     }

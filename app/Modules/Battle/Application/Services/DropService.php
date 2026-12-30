@@ -4,6 +4,9 @@ namespace App\Modules\Battle\Application\Services;
 
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Battle\Application\DTOs\AttackResultDTO;
+use App\Modules\Battle\Domain\Contracts\MonsterDropLogWriter;
+use App\Modules\Battle\Domain\Enums\MonsterDropDelivery;
+use App\Modules\Battle\Domain\Models\MonsterDropRecord;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
 use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
@@ -21,6 +24,7 @@ use App\Modules\Premium\Application\Services\PremiumBonusService;
 use App\Modules\Premium\Domain\Enums\PremiumBonus;
 use App\Modules\SecretKnowledge\Application\Services\SecretKnowledgeService;
 use App\Modules\Share\Domain\Enums\ShareItemType;
+use App\Modules\Share\Infrastructure\Persistence\Models\ShareItem;
 use App\Modules\User\Application\Services\GameSettingsService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Carbon;
@@ -38,6 +42,7 @@ class DropService
         private readonly EffectBonusService $effectBonus,
         private readonly MonsterLootService $monsterLootService = new MonsterLootService,
         private readonly ?BattlePhraseBook $phraseBook = null,
+        private readonly ?MonsterDropLogWriter $dropLogWriter = null,
     ) {}
 
     /**
@@ -155,7 +160,12 @@ class DropService
                     $chance *= 1 + $luckPercent / 100;
                 }
                 if (random_int(1, 100000) / 1000 <= $chance) {
-                    $droppedItems[] = ['item' => $item, 'count' => mt_rand($item->pivot->min_count, $item->pivot->max_count)];
+                    $droppedItems[] = [
+                        'item' => $item,
+                        'count' => mt_rand($item->pivot->min_count, $item->pivot->max_count),
+                        'monster' => $monster,
+                        'chance' => $chance,
+                    ];
                 }
             }
 
@@ -174,8 +184,22 @@ class DropService
             && $this->gameSettingsService->get($dropRecipient->id)['auto_loot_enabled'];
         $autoLooted = [];
         $autoLootedMoney = 0;
+        $dropLog = [];
         foreach ($droppedItems as $dropItem) {
             $isChest = $dropItem['item']->type === ShareItemType::CHEST;
+            $dropLog[] = $this->dropRecord(
+                dropItem: $dropItem,
+                delivery: match (true) {
+                    $autoLoot => MonsterDropDelivery::AUTO_LOOT,
+                    $dropItem['item']->drop_direct_to_backpack && ! $isChest => MonsterDropDelivery::BACKPACK,
+                    default => MonsterDropDelivery::GROUND,
+                },
+                recipient: $dropRecipient,
+                location: $location,
+                battleId: $battleId,
+                dungeonSessionId: $dungeonSessionId,
+                partyId: $lootPartyId,
+            );
 
             if ($autoLoot) {
                 $reward = $this->instantRewardService->grant($dropRecipient, $dropItem['item'], $dropItem['count']);
@@ -215,6 +239,8 @@ class DropService
             $location->itemsOnLocation()->attach($item->id, $pivotData);
         }
 
+        ($this->dropLogWriter ?? app(MonsterDropLogWriter::class))->write($dropLog);
+
         foreach ($autoLooted as $shareItemId => $count) {
             $this->chatService->sendLootToUser($dropRecipient, new LocalizedChatMessage('chat.monster_auto_loot', [
                 'item_id' => $shareItemId,
@@ -226,6 +252,38 @@ class DropService
                 'amount' => format_money($autoLootedMoney),
             ]));
         }
+    }
+
+    /**
+     * @param  array{item: ShareItem, count: int, monster: MonsterOnLocation, chance: float}  $dropItem
+     */
+    private function dropRecord(
+        array $dropItem,
+        MonsterDropDelivery $delivery,
+        User $recipient,
+        Location $location,
+        int $battleId,
+        ?int $dungeonSessionId,
+        ?int $partyId,
+    ): MonsterDropRecord {
+        $monster = $dropItem['monster']->monster;
+
+        return new MonsterDropRecord(
+            userId: (int) $recipient->id,
+            monsterId: (int) $monster->id,
+            monsterName: (string) $monster->name,
+            isBoss: $monster->isBoss(),
+            shareItemId: (int) $dropItem['item']->id,
+            itemName: (string) $dropItem['item']->name,
+            count: (int) $dropItem['count'],
+            delivery: $delivery,
+            dropChance: round((float) $dropItem['chance'], 3),
+            battleId: $battleId > 0 ? $battleId : null,
+            locationId: (int) $location->id,
+            mapId: $location->map_id !== null ? (int) $location->map_id : null,
+            dungeonSessionId: $dungeonSessionId,
+            partyId: $partyId,
+        );
     }
 
     private function hasActiveEffect(User $user, int $effectId): bool

@@ -130,6 +130,7 @@ final class PremiumAutoLootTest extends TestCase
             $table->unsignedBigInteger('dungeon_session_id')->nullable();
             $table->timestamp('expires_at')->nullable();
         });
+        (require database_path('migrations/2026_12_30_180000_create_monster_drop_logs_table.php'))->up();
         (require database_path('migrations/2026_10_21_000002_create_premium_system.php'))->up();
         foreach (PremiumLevel::all() as $level) {
             $level->update(['required_diamond_cents' => $level->level * 1000]);
@@ -175,6 +176,28 @@ final class PremiumAutoLootTest extends TestCase
         }
         $this->assertSame(['item_id' => 1, 'count' => 6], $this->messages[0]['translation_params']);
         $this->assertSame('chat.monster_auto_loot_money', $this->messages[2]['translation_key']);
+    }
+
+    public function test_dropped_items_are_written_to_monster_drop_log_with_delivery(): void
+    {
+        $this->dropDefinition(1, 'resource', 3);
+        $this->drop();
+
+        $this->premium(3);
+        app(PremiumBonusService::class)->forget(1);
+        $this->drop();
+
+        $logs = DB::table('monster_drop_logs')->orderBy('id')->get();
+        $this->assertCount(2, $logs);
+        $this->assertSame(['ground', 'auto_loot'], $logs->pluck('delivery')->all());
+        foreach ($logs as $log) {
+            $this->assertSame(1, (int) $log->user_id);
+            $this->assertSame(1, (int) $log->monster_id);
+            $this->assertSame(1, (int) $log->share_item_id);
+            $this->assertSame(3, (int) $log->count);
+            $this->assertSame(0, (int) $log->is_boss);
+            $this->assertNotNull($log->created_at);
+        }
     }
 
     public function test_lower_levels_and_expired_or_disabled_premium_keep_loot_on_ground(): void

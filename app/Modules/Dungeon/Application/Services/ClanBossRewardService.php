@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Dungeon\Application\Services;
 
 use App\Modules\Backpack\Domain\Services\BackpackService;
+use App\Modules\Battle\Domain\Contracts\MonsterDropLogWriter;
+use App\Modules\Battle\Domain\Enums\MonsterDropDelivery;
+use App\Modules\Battle\Domain\Models\MonsterDropRecord;
 use App\Modules\Clan\Domain\Enums\ClanLogAction;
 use App\Modules\Clan\Domain\Enums\ClanWarehouseAction;
 use App\Modules\Clan\Domain\Models\Clan;
@@ -39,6 +42,7 @@ final class ClanBossRewardService
         private readonly ClanExperienceService $clanExperienceService,
         private readonly ClanLogService $clanLogService,
         private readonly ClanBossRewardRecorder $rewardRecorder,
+        private readonly ?MonsterDropLogWriter $dropLogWriter = null,
     ) {}
 
     /**
@@ -249,6 +253,7 @@ final class ClanBossRewardService
     {
         $dropped = [];
         $rewards = [];
+        $dropLog = [];
         $monster->loadMissing('items');
 
         foreach ($monster->items as $shareItem) {
@@ -263,8 +268,22 @@ final class ClanBossRewardService
             if ($this->putItemToClanWarehouse($run, $shareItem, $count, $killer->id)) {
                 $dropped[] = (string) $shareItem->name;
                 $rewards[] = $this->rewardEntry('item', $count, $shareItem);
+                $dropLog[] = new MonsterDropRecord(
+                    userId: (int) $killer->id,
+                    monsterId: (int) $monster->id,
+                    monsterName: (string) $monster->name,
+                    isBoss: true,
+                    shareItemId: (int) $shareItem->id,
+                    itemName: (string) $shareItem->name,
+                    count: $count,
+                    delivery: MonsterDropDelivery::CLAN_WAREHOUSE,
+                    dropChance: round((float) $shareItem->pivot->drop_chance, 3),
+                    clanId: (int) $run->clan_id,
+                );
             }
         }
+
+        ($this->dropLogWriter ?? app(MonsterDropLogWriter::class))->write($dropLog);
 
         return ['names' => $dropped, 'rewards' => $rewards];
     }
