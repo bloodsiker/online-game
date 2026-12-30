@@ -80,7 +80,7 @@ async function submit(event) {
                 <span class="bank-bundles__item-exchange"><img src="/img/icon/premium-exchange-arrow.gif" width="18" height="10" alt=""></span>
                 <div class="bank-bundles__item-controls-type">
                     <span class="bank-bundles__item-controls-label" :data-title="tab.symbol">{{ tab.symbol }}</span>
-                    <i class="bank-bundles__item-controls-arrow arrow-left" :class="{ 'payment-counter-disabled': atMinimum }" :aria-disabled="atMinimum" @mousedown="adjust('dollars', dollars, -1)"></i><input :id="`bank-bundle-x1-${currency}`" type="text" inputmode="decimal" size="5" maxlength="10"
+                    <i class="bank-bundles__item-controls-arrow arrow-left" :class="{ 'payment-counter-disabled': atMinimum }" :aria-disabled="atMinimum" @mousedown="adjust('dollars', dollars, -1)"></i><input :id="`bank-bundle-x1-${currency}`" type="text" inputmode="decimal" size="9" maxlength="10"
                         :value="dollars" :aria-label="page.labels.amount" @input="edit('dollars', $event)" @change="commit('dollars', $event)" @focus="$event.target.select()"><i class="bank-bundles__item-controls-arrow arrow-right" @mousedown="adjust('dollars', dollars, 1)"></i>
                 </div>
             </div>

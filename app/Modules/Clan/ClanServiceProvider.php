@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Clan;
 
+use App\Modules\Clan\Application\Listeners\BroadcastClanMembershipToOnline;
 use App\Modules\Clan\Domain\Contracts\TransactionManager;
+use App\Modules\Clan\Domain\Models\ClanMember;
 use App\Modules\Clan\Domain\Repositories\ClanRepositoryInterface;
 use App\Modules\Clan\Infrastructure\Persistence\EloquentClanRepository;
 use App\Modules\Clan\Infrastructure\Persistence\LaravelTransactionManager;
@@ -23,6 +25,9 @@ class ClanServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/Presentation/Views', 'clan');
+
+        ClanMember::created(fn (ClanMember $member) => app(BroadcastClanMembershipToOnline::class)->joined($member));
+        ClanMember::deleted(fn (ClanMember $member) => app(BroadcastClanMembershipToOnline::class)->left($member));
 
         Route::middleware(['web'])
             ->group(__DIR__.'/Presentation/Http/Route/web.php');

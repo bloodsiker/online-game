@@ -20,6 +20,8 @@ use App\Modules\Clan\Domain\Enums\ClanJoinRequestStatus;
 use App\Modules\Clan\Domain\Enums\ClanPermission;
 use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Models\ClanJoinRequest;
+use App\Modules\Clan\Domain\Models\ClanMember;
+use App\Modules\Interface\Domain\Events\OnlinePlayerStatusChanged;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use App\Modules\User\Presentation\Http\Middleware\ApplyGameLocale;
 use Illuminate\Database\Schema\Blueprint;
@@ -129,6 +131,24 @@ class ClanInviteTest extends TestCase
         $third = User::query()->create(['name' => 'Третий']);
         $this->expectException(RuntimeException::class);
         app(AcceptClanInvite::class)->execute($third, $joinRequest->uuid);
+    }
+
+    public function test_joining_and_leaving_clan_updates_online_list_clan(): void
+    {
+        Event::fake([OnlinePlayerStatusChanged::class]);
+        app(InviteToClan::class)->execute($this->leader, $this->candidate->name);
+        app(AcceptClanInvite::class)->execute($this->candidate, ClanJoinRequest::query()->sole()->uuid);
+
+        Event::assertDispatched(OnlinePlayerStatusChanged::class, function (OnlinePlayerStatusChanged $event): bool {
+            $data = $event->broadcastWith();
+
+            return $data['user_id'] === $this->candidate->id && $data['clan_id'] === $this->clanId && is_string($data['clan_name']);
+        });
+
+        ClanMember::query()->where('user_id', $this->candidate->id)->sole()->delete();
+        Event::assertDispatched(OnlinePlayerStatusChanged::class, fn (OnlinePlayerStatusChanged $event): bool => $event->broadcastWith() === [
+            'user_id' => $this->candidate->id, 'clan_id' => null, 'clan_name' => null, 'clan_icon' => null,
+        ]);
     }
 
     public function test_decline_removes_invite_message_and_notifies_clan_channel(): void

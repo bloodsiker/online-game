@@ -359,6 +359,11 @@
                 if (!onlineUser) return;
 
                 if (Number(event.lvl) > 0) onlineUser.lvl = Number(event.lvl);
+                if ('clan_id' in event) {
+                    onlineUser.clan_id = event.clan_id ? Number(event.clan_id) : null;
+                    onlineUser.clan_name = event.clan_name || null;
+                    onlineUser.clan_icon = event.clan_icon || null;
+                }
                 if (typeof event.is_detained === 'boolean') {
                     onlineUser.is_detained = event.is_detained;
                     onlineUser.detention_release_at = event.detention_release_at || null;
