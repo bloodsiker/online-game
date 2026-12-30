@@ -69,6 +69,8 @@
         .hit-action { color: #201610; }
         .hit-action p { margin: 1px 0; }
         .damage-summary { margin-bottom: 8px; }
+        .battle-duration { margin: 0 0 6px; padding: 4px 8px; color: #5a3a1e; }
+        .battle-duration b { color: #8b2f16; }
         .damage-summary th, .damage-summary td { padding: 4px 8px; border-bottom: 1px solid #e8d4bc; text-align: left; }
         .damage-summary th { color: #8b2f16; background: url({{ asset('main/images/tbl-usi_bg-light.gif') }}) repeat; }
         .damage-summary .damage-value { text-align: right; white-space: nowrap; font-weight: bold; }
@@ -134,6 +136,12 @@
             <td class="tbl-usi_left">&nbsp;</td>
             <td class="tbl-usi_bg" valign="top" align="left">
                 <img src="{{ asset('main/images/d.gif') }}" width="1" height="7" alt=""><br>
+
+                @if($duration !== null)
+                    <div class="battle-duration">
+                        ⏱ {{ $battle->status->isActive() ? __('Бой идёт:') : __('Длительность боя:') }} <b>{{ $duration }}</b>
+                    </div>
+                @endif
 
                 @if($participants->isNotEmpty())
                     <table width="100%" border="0" cellspacing="0" cellpadding="0" class="tbl-ati_brd-all damage-summary" style="border-collapse:collapse" aria-label="{{ __('Урон персонажей за бой') }}">

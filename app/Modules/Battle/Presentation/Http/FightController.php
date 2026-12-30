@@ -25,6 +25,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -336,9 +337,38 @@ class FightController extends Controller
             ->mapWithKeys(fn (User $user): array => [$user->id => $this->statService->resolve($user->player)->getHpMax()])
             ->all();
 
+        $duration = $this->battleDuration(battle: $battle, rounds: $rounds);
+
         return response()
-            ->view('battle::log', compact('battle', 'rounds', 'participants', 'hpMaxByUser'))
+            ->view('battle::log', compact('battle', 'rounds', 'participants', 'hpMaxByUser', 'duration'))
             ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    /**
+     * Длительность боя: от создания до последнего раунда (для идущего боя — до текущего момента).
+     *
+     * @param  Collection<int, BattleRound>  $rounds
+     */
+    private function battleDuration(Battle $battle, Collection $rounds): ?string
+    {
+        $start = $battle->created_at;
+        if ($start === null) {
+            return null;
+        }
+
+        $end = $battle->status->isActive()
+            ? now()
+            : ($rounds->max('created_at') ?? $battle->updated_at);
+        if ($end === null) {
+            return null;
+        }
+
+        $seconds = max(0, (int) $start->diffInSeconds($end, absolute: true));
+        $minutes = intdiv($seconds, 60);
+
+        return $minutes > 0
+            ? __(':min мин :sec сек', ['min' => $minutes, 'sec' => $seconds % 60])
+            : __(':sec сек', ['sec' => $seconds]);
     }
 
     public function leaveClanBoss(int $id): RedirectResponse|JsonResponse
