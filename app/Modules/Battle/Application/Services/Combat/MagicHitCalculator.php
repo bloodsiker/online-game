@@ -65,7 +65,10 @@ readonly class MagicHitCalculator
         $critSoftcap = self::MAGIC_CRIT_RESIST_K * $this->levelScale($attacker, $defender);
         $resist = max(0, $defender->getMagicResistance());
         $critCut = self::MAGIC_CRIT_RESIST_MAX_CUT * $resist / ($resist + $critSoftcap);
-        $magicCritChance = PlayerStatFormulas::effectiveMagicCriticalChance($attacker->getMagicCriticalChance()) * (1 - $critCut);
+        $magicCritChance = PlayerStatFormulas::effectiveMagicCriticalChance(
+            rawChance: $attacker->getMagicCriticalChance(),
+            levelScale: $this->levelScale($attacker, $defender),
+        ) * (1 - $critCut);
         $baseRawDamage = $rawDamage;
         $isCrit = $magicCritChance > 0
             && random_int(1, 10000) <= (int) round($magicCritChance * 100);

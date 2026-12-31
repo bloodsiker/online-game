@@ -22,4 +22,16 @@ class PlayerStatFormulasTest extends TestCase
         // Regression guard: Step 1 must not touch strengthDamagePercent().
         $this->assertGreaterThan(0.0, PlayerStatFormulas::strengthDamagePercent(50.0, 12));
     }
+
+    public function test_magic_crit_chance_above_base_grows_slower_at_higher_levels(): void
+    {
+        // До базы 30% — 1:1 на любом уровне.
+        $this->assertSame(30.0, PlayerStatFormulas::effectiveMagicCriticalChance(rawChance: 30, levelScale: 6.0));
+        // Уровень 12 и ниже (масштаб 1) — прежняя кривая.
+        $this->assertEqualsWithDelta(56.25, PlayerStatFormulas::effectiveMagicCriticalChance(rawChance: 93), 0.01);
+        // ~67 уровень боя: те же 93 маг-крита дают ~39%, а не 56%.
+        $this->assertEqualsWithDelta(39.0, PlayerStatFormulas::effectiveMagicCriticalChance(rawChance: 93, levelScale: 67.5 / 12), 0.1);
+        // Потолок 75% не превышается даже при огромной стате.
+        $this->assertLessThan(75.0, PlayerStatFormulas::effectiveMagicCriticalChance(rawChance: 100000, levelScale: 6.0));
+    }
 }

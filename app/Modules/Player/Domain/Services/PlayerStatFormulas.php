@@ -158,7 +158,12 @@ final class PlayerStatFormulas
      * (в отличие от физического HitCalculator::statChance()), поэтому кап
      * применяется прямо к сырому значению атакующего, без противостояния.
      */
-    public static function effectiveMagicCriticalChance(int $rawChance): float
+    /**
+     * Рост выше MAGIC_CRIT_CHANCE_BASE растягивается уровневым масштабом — как у физического крита
+     * (HitCalculator::statChance(), K = SOFTCAP_K × levelScale): иначе одни и те же ~90 маг-крита
+     * с экипировки давали бы ~56% на любом уровне, тогда как физику для того же нужно сотни интуиции.
+     */
+    public static function effectiveMagicCriticalChance(int $rawChance, float $levelScale = 1.0): float
     {
         $raw = (float) $rawChance;
 
@@ -169,6 +174,6 @@ final class PlayerStatFormulas
         $growth = $raw - self::MAGIC_CRIT_CHANCE_BASE;
         $span = self::MAGIC_CRIT_CHANCE_CAP - self::MAGIC_CRIT_CHANCE_BASE;
 
-        return self::MAGIC_CRIT_CHANCE_BASE + $span * $growth / ($growth + $span);
+        return self::MAGIC_CRIT_CHANCE_BASE + $span * $growth / ($growth + $span * max(1.0, $levelScale));
     }
 }
