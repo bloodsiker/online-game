@@ -65,7 +65,15 @@
         .hit-who { white-space: nowrap; min-width: 130px; }
         .hit-who-player { color: #114d01; font-weight: bold; }
         .hit-who-monster { color: #BA0000; font-weight: bold; }
-        .hit-hp { color: #555; font-weight: normal; }
+        /* Полосы здоровья/маны под ником: сколько осталось после хода, цифры справа */
+        .stat-line { display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+        .stat-bar { width: 100px; height: 5px; flex: none; background: #e3cfb4; border: 1px solid #c09070; border-radius: 3px; overflow: hidden; }
+        .stat-bar__fill { height: 100%; border-radius: 2px; }
+        .stat-bar--high .stat-bar__fill { background: #3e9a2a; }
+        .stat-bar--mid .stat-bar__fill { background: #d98a1c; }
+        .stat-bar--low .stat-bar__fill { background: #c62a1a; }
+        .stat-bar--mp .stat-bar__fill { background: #2f6fc4; }
+        .stat-num { color: #555; font-size: 10px; font-weight: normal; }
         .hit-action { color: #201610; }
         .hit-action p { margin: 1px 0; }
         .damage-summary { margin-bottom: 8px; }
@@ -197,8 +205,10 @@
                                     <td class="hit-who">
                                         <span class="hit-who-player">{{ $round->user?->name ?? '—' }}@if($round->user?->player?->lvl !== null) [{{ $round->user->player->lvl }}]@endif</span>
                                         @if($userHit->hp_after !== null)
-                                            @php $playerHpMax = $hpMaxByUser[$round->user_id] ?? $round->user?->player?->hp_max; @endphp
-                                            <span class="hit-hp">({{ $userHit->hp_after }}{{ $playerHpMax ? '/'.$playerHpMax : '' }})</span>
+                                            @include('battle::partials.log-hp-bar', ['kind' => 'hp', 'value' => (int) $userHit->hp_after, 'max' => $hpMaxByUser[$round->user_id] ?? $round->user?->player?->hp_max])
+                                        @endif
+                                        @if($userHit->mp_after !== null)
+                                            @include('battle::partials.log-hp-bar', ['kind' => 'mp', 'value' => (int) $userHit->mp_after, 'max' => $mpMaxByUser[$round->user_id] ?? $round->user?->player?->mp_max])
                                         @endif
                                     </td>
                                     <td class="hit-action">{!! \App\Modules\Battle\Application\Services\BattleLogTranslator::render($userHit->action) !!}</td>
@@ -214,8 +224,8 @@
                                 <tr class="hit-row">
                                     <td class="hit-who">
                                         <span class="hit-who-monster">{{ $mName }}@if($round->locationMonster?->monster?->lvl !== null) [{{ $round->locationMonster->monster->lvl }}]@endif</span>
-                                        @if($monsterHit->hp_after !== null && $mHpMax !== null)
-                                            <span class="hit-hp">({{ $monsterHit->hp_after }}/{{ $mHpMax }})</span>
+                                        @if($monsterHit->hp_after !== null)
+                                            @include('battle::partials.log-hp-bar', ['kind' => 'hp', 'value' => (int) $monsterHit->hp_after, 'max' => $mHpMax])
                                         @endif
                                     </td>
                                     <td class="hit-action">{!! \App\Modules\Battle\Application\Services\BattleLogTranslator::render($monsterHit->action) !!}</td>

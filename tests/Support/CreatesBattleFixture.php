@@ -63,6 +63,7 @@ trait CreatesBattleFixture
             $table->string('participant_type');
             $table->unsignedBigInteger('participant_id');
             $table->integer('hp_after');
+            $table->integer('mp_after')->nullable();
             $table->text('action');
             $table->timestamps();
         });

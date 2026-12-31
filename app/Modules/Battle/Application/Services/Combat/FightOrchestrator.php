@@ -245,7 +245,7 @@ readonly class FightOrchestrator
                 $fullLog,
             );
 
-            $this->saveHits($battleRound, $user->id, $attackedMonster->location_monster_id, $playerHpAfterRound, $monsterHpAfterPlayerAttack, $playerLog, $monsterLog);
+            $this->saveHits($battleRound, $user->id, $attackedMonster->location_monster_id, $playerHpAfterRound, $monsterHpAfterPlayerAttack, $playerLog, $monsterLog, (int) $player->mp_now);
             $this->finishService->checkAndFinish($battle, $battleLocation, $user);
 
             return $fightDTO;
@@ -276,7 +276,7 @@ readonly class FightOrchestrator
         $battleRound->action = $hasHits ? '' : $fullText;
         $battleRound->save();
 
-        $this->saveHits($battleRound, $user->id, $attackedMonster->location_monster_id, $playerHpAfterRound, $monsterHpAfterPlayerAttack, $playerLog, $monsterLog);
+        $this->saveHits($battleRound, $user->id, $attackedMonster->location_monster_id, $playerHpAfterRound, $monsterHpAfterPlayerAttack, $playerLog, $monsterLog, (int) $player->mp_now);
 
         // В ответе игроку текст нужен сразу: оставляем его в объекте, но не пишем в базу.
         $battleRound->setAttribute('action', $fullText);
@@ -316,6 +316,7 @@ readonly class FightOrchestrator
         int $monsterHpAfter,
         AttackResultDTO $playerLog,
         AttackResultDTO $monsterLog,
+        ?int $playerMpAfter = null,
     ): void {
         if ($playerLog->getLog() !== '') {
             BattleRoundHit::create([
@@ -323,6 +324,7 @@ readonly class FightOrchestrator
                 'participant_type' => 'user',
                 'participant_id' => $userId,
                 'hp_after' => $playerHpAfter,
+                'mp_after' => $playerMpAfter,
                 'action' => $playerLog->getLog(),
             ]);
         }

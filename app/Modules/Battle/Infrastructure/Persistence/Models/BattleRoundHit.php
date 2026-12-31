@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $participant_type user|monster
  * @property int $participant_id user_id или location_monster_id
  * @property int|null $hp_after
+ * @property int|null $mp_after мана игрока после хода (у монстра NULL)
  * @property string $action
  */
 class BattleRoundHit extends Model
@@ -21,6 +22,7 @@ class BattleRoundHit extends Model
         'participant_type',
         'participant_id',
         'hp_after',
+        'mp_after',
         'action',
     ];
 

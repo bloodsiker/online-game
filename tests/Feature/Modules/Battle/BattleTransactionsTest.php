@@ -267,6 +267,9 @@ class BattleTransactionsTest extends TestCase
         $this->assertDatabaseHas('players', ['id' => 1, 'hp_now' => 93]);
         $this->assertDatabaseHas('monster_on_locations', ['id' => 1, 'hp_now' => 20]);
         $this->assertDatabaseHas('battle_round_hits', ['battle_round_id' => $round->id, 'participant_type' => 'monster', 'participant_id' => 1]);
+        // Мана игрока после хода пишется только в его строку — для полосы маны в логе.
+        $this->assertNotNull(DB::table('battle_round_hits')->where(['battle_round_id' => $round->id, 'participant_type' => 'user'])->value('mp_after'));
+        $this->assertNull(DB::table('battle_round_hits')->where(['battle_round_id' => $round->id, 'participant_type' => 'monster'])->value('mp_after'));
         $this->assertDatabaseHas('users', ['id' => 1, 'location_id' => 1]);
         $this->assertDatabaseHas('battle_details', ['battle_id' => $id, 'user_id' => 1, 'status' => 1]);
     }

@@ -18,6 +18,7 @@ use App\Modules\Dungeon\Application\Services\ClanBossService;
 use App\Modules\Dungeon\Application\UseCases\ExpireDungeonSession;
 use App\Modules\Player\Application\Services\FatigueService;
 use App\Modules\Player\Application\Services\PlayerStatService;
+use App\Modules\Player\Domain\DTO\StatSheet;
 use App\Modules\Structure\Infrastructure\Persistence\Models\Structure;
 use App\Modules\Structure\Prison\Application\Services\DetentionService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
@@ -331,16 +332,17 @@ class FightController extends Controller
             ->sortByDesc('damage')
             ->values();
 
-        // Максимум HP — из полного листа статов (вещи, бафы), а не базовое players.hp_max.
-        $hpMaxByUser = $rounds->pluck('user')->filter(fn (?User $user): bool => $user?->player !== null)
+        // Максимум HP/MP — из полного листа статов (вещи, бафы), а не базовые players.hp_max/mp_max.
+        $statsByUser = $rounds->pluck('user')->filter(fn (?User $user): bool => $user?->player !== null)
             ->unique('id')
-            ->mapWithKeys(fn (User $user): array => [$user->id => $this->statService->resolve($user->player)->getHpMax()])
-            ->all();
+            ->mapWithKeys(fn (User $user): array => [$user->id => $this->statService->resolve($user->player)]);
+        $hpMaxByUser = $statsByUser->map(fn (StatSheet $stats): int => $stats->getHpMax())->all();
+        $mpMaxByUser = $statsByUser->map(fn (StatSheet $stats): int => $stats->getMpMax())->all();
 
         $duration = $this->battleDuration(battle: $battle, rounds: $rounds);
 
         return response()
-            ->view('battle::log', compact('battle', 'rounds', 'participants', 'hpMaxByUser', 'duration'))
+            ->view('battle::log', compact('battle', 'rounds', 'participants', 'hpMaxByUser', 'mpMaxByUser', 'duration'))
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
