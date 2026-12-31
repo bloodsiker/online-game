@@ -6,7 +6,7 @@ namespace App\Modules\Clan\Application\UseCases;
 
 use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatService;
-use App\Modules\Clan\Domain\Services\ClanService;
+use App\Modules\Clan\Domain\Services\ClanJoinRequestService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +15,7 @@ use RuntimeException;
 class InviteToClan
 {
     public function __construct(
-        private readonly ClanService $clanService,
+        private readonly ClanJoinRequestService $joinRequests,
         private readonly ChatService $chatService,
     ) {}
 
@@ -32,7 +32,7 @@ class InviteToClan
             throw new RuntimeException('Введите ник игрока.');
         }
 
-        $joinRequest = $this->clanService->invite($user, $nickname);
+        $joinRequest = $this->joinRequests->invite($user, $nickname);
         $joinRequest->loadMissing('user', 'clan');
         $clan = $joinRequest->clan;
 

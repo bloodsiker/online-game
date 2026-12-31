@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { everySecond, visiblePoll } from '../shared/timers.js';
 
 const props = defineProps({
     initialEvents: { type: Array, required: true },
@@ -112,14 +113,14 @@ onMounted(() => {
     try { window.top.addEventListener('world-event-state-changed', schedule, { signal }); } catch { /* другой origin */ }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', markItems, { once: true, signal });
     else markItems();
-    clock = window.setInterval(() => { now.value = Date.now(); }, 1000);
-    fallback = window.setInterval(refresh, 30000);
+    clock = everySecond(() => { now.value = Date.now(); });
+    fallback = visiblePoll(refresh, 30000);
 });
 
 onBeforeUnmount(() => {
     controller.abort();
-    window.clearInterval(clock);
-    window.clearInterval(fallback);
+    clock?.();
+    fallback?.();
     window.clearTimeout(debounce);
 });
 </script>

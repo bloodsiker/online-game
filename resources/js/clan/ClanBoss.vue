@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { everySecond } from '../shared/timers.js';
 import { money, t } from '../shop/display.js';
 import { openInfo } from './actions.js';
 import ClanBossDamage from './ClanBossDamage.vue';
@@ -19,14 +20,15 @@ const percent = computed(() => {
 
 watch(() => props.page.run, run => {
     slide.value = run?.activeIndex ?? 0;
-    clearInterval(timer);
+    timer?.();
+    timer = null;
     if (run && (run.expiresAt || run.batchAt)) {
         now.value = Date.now();
-        timer = setInterval(() => { now.value = Date.now(); }, 1000);
+        timer = everySecond(() => { now.value = Date.now(); });
     }
 }, { immediate: true });
 
-onBeforeUnmount(() => clearInterval(timer));
+onBeforeUnmount(() => timer?.());
 
 function position(index) {
     return ({ '-1': 'left', 0: 'center', 1: 'right' })[index - slide.value] ?? 'hidden';

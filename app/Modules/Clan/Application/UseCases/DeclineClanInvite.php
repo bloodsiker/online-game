@@ -6,14 +6,14 @@ namespace App\Modules\Clan\Application\UseCases;
 
 use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatService;
-use App\Modules\Clan\Domain\Services\ClanService;
+use App\Modules\Clan\Domain\Services\ClanJoinRequestService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class DeclineClanInvite
 {
     public function __construct(
-        private readonly ClanService $clanService,
+        private readonly ClanJoinRequestService $joinRequests,
         private readonly ChatService $chatService,
     ) {}
 
@@ -26,7 +26,7 @@ class DeclineClanInvite
 
     private function executeLocked(User $user, string $inviteUuid): void
     {
-        $joinRequest = $this->clanService->declineInvite($user, $inviteUuid);
+        $joinRequest = $this->joinRequests->declineInvite($user, $inviteUuid);
 
         $this->chatService->removeSystemMessageForUser($user, $joinRequest->chat_message_id);
         $joinRequest->update(['chat_message_id' => null]);

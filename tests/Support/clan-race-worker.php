@@ -7,6 +7,7 @@ use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Models\ClanJoinRequest;
 use App\Modules\Clan\Domain\Models\ClanRole;
 use App\Modules\Clan\Domain\Models\ClanSkillDefinition;
+use App\Modules\Clan\Domain\Services\ClanJoinRequestService;
 use App\Modules\Clan\Domain\Services\ClanManagementService;
 use App\Modules\Clan\Domain\Services\ClanService;
 use App\Modules\Clan\Domain\Services\ClanSkillService;
@@ -39,17 +40,18 @@ while (! is_file($barrier.'/start')) {
 }
 try {
     $service = app(ClanService::class);
+    $joinRequests = app(ClanJoinRequestService::class);
     $management = app(ClanManagementService::class);
     config(['game.clan_monthly_tax' => 50]);
     $error = null;
     match ($operation) {
-        'accept_invite' => $service->acceptInvite($user, $argument),
-        'decline_invite' => $service->declineInvite($user, $argument),
-        'accept' => $service->acceptApplication($user, $request),
-        'withdraw' => $service->withdrawApplication($user, $request),
-        'cancel' => $service->inviteCancel($user, $request),
-        'apply' => $service->applyToClan($user, Clan::findOrFail((int) $argument)),
-        'invite' => $service->invite($user, $argument),
+        'accept_invite' => $joinRequests->acceptInvite($user, $argument),
+        'decline_invite' => $joinRequests->declineInvite($user, $argument),
+        'accept' => $joinRequests->acceptApplication($user, $request),
+        'withdraw' => $joinRequests->withdrawApplication($user, $request),
+        'cancel' => $joinRequests->inviteCancel($user, $request),
+        'apply' => $joinRequests->applyToClan($user, Clan::findOrFail((int) $argument)),
+        'invite' => $joinRequests->invite($user, $argument),
         'leave' => $service->leaveClan($user),
         'tax' => app(PayClanTax::class)->execute($user, 1),
         'transfer' => $management->saveMemberRoles($user, [(int) $userId => ['grade' => 2], (int) $argument => ['grade' => 1]]),

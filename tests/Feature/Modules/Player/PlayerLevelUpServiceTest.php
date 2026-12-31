@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Player;
 
 use App\Modules\Battle\Application\DTOs\AttackResultDTO;
+use App\Modules\Battle\Application\Services\BattleLogTranslator;
 use App\Modules\Battle\Application\Services\Combat\AttackService;
 use App\Modules\Player\Application\Listeners\RecalculatePlayerStats;
+use App\Modules\Player\Application\Services\PlayerLevelUpService;
 use App\Modules\Player\Domain\Events\PlayerChangeStat;
 use App\Modules\Player\Domain\Events\PlayerLevelChanged;
 use App\Modules\Player\Domain\Events\PlayerLeveledUp;
-use App\Modules\Player\Application\Services\PlayerLevelUpService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -153,8 +154,8 @@ class PlayerLevelUpServiceTest extends TestCase
         $this->assertSame(350, (int) $player->exp);
         $this->assertSame(16, (int) $player->free_stats);
         $this->assertSame([], $notifications);
-        $this->assertStringContainsString('<b>2</b>', $result->getSideLog());
-        $this->assertStringContainsString('<b>3</b>', $result->getSideLog());
+        $this->assertStringContainsString('<b>2</b>', BattleLogTranslator::render($result->getSideLog()));
+        $this->assertStringContainsString('<b>3</b>', BattleLogTranslator::render($result->getSideLog()));
         DB::commit();
 
         $this->assertSame([['level' => 2, 'threshold' => 300], ['level' => 3, 'threshold' => 600]], $notifications);

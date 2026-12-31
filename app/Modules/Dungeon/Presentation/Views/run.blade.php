@@ -95,19 +95,20 @@
 </form>
 
 @if ($run->expires_at)
+@include('partials.game-timers')
 <script>
 (function () {
     var endTime = {{ $run->expires_at->timestamp }};
     var el = document.getElementById('timer');
     if (!el) return;
-    setInterval(function () {
+    window.gameEverySecond(function () {
         var left = Math.max(0, endTime - Math.floor(Date.now() / 1000));
         var m = Math.floor(left / 60);
         var s = left % 60;
         el.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
         el.style.color = left < 60 ? 'red' : '#333';
         if (left <= 0) location.reload();
-    }, 1000);
+    });
 })();
 </script>
 @endif

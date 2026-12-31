@@ -118,6 +118,7 @@
     </div>
 @endforelse
 </div>
+@include('partials.game-timers')
 <script>
 (function () {
     var favoriteCsrf = document.querySelector('meta[name="csrf-token"]').content;
@@ -181,7 +182,7 @@
         });
     }
     updateCountdowns();
-    window.setInterval(updateCountdowns, 1000);
+    window.gameEverySecond(updateCountdowns);
 
     function updateStartCountdowns() {
         document.querySelectorAll('[data-event-start-countdown]').forEach(function (node) {
@@ -202,11 +203,11 @@
         });
     }
     updateStartCountdowns();
-    window.setInterval(updateStartCountdowns, 30000);
+    window.gameVisiblePoll(updateStartCountdowns, 30000);
 
     @if($mode === 'events')
     var initialIds = Array.from(document.querySelectorAll('[data-event-run]')).map(function (node) { return Number(node.dataset.eventRun); });
-    window.setInterval(function () {
+    window.gameVisiblePoll(function () {
         fetch(@json(route('events.state')), {headers: {'Accept': 'application/json'}})
             .then(function (response) { return response.ok ? response.json() : Promise.reject(); })
             .then(function (payload) {

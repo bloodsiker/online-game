@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { everySecond } from '../shared/timers.js';
 import GodTreasurySeal from './GodTreasurySeal.vue';
 
 // Панель Сокровищницы богов сбоку локации. Начальное состояние приходит с сервера (GodTreasuryPanelProps),
@@ -81,16 +82,16 @@ function confirmExit() {
 }
 
 onMounted(() => {
-    ticker = setInterval(() => {
+    ticker = everySecond(() => {
         now.value = Math.floor(Date.now() / 1000);
         if (secondsLeft.value === 0) {
-            clearInterval(ticker);
+            ticker?.();
             reloadLocation();
         }
-    }, 1000);
+    });
 });
 
-onBeforeUnmount(() => clearInterval(ticker));
+onBeforeUnmount(() => ticker?.());
 </script>
 
 <template>

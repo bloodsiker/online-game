@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { everySecond, visiblePoll } from '../shared/timers.js';
 import GameFrame from '../shared/GameFrame.vue';
 import GameTabs from '../shared/GameTabs.vue';
 import ItemIcon from '../shared/ItemIcon.vue';
@@ -112,14 +113,14 @@ async function poll() {
 onMounted(() => {
     highlight();
     window.addEventListener('hashchange', highlight);
-    countdownTimer = window.setInterval(tick, 1000);
-    pollingTimer = window.setInterval(poll, 10000);
+    countdownTimer = everySecond(tick);
+    pollingTimer = visiblePoll(poll, 10000);
 });
 onBeforeUnmount(() => {
     mounted = false;
     window.removeEventListener('hashchange', highlight);
-    window.clearInterval(countdownTimer);
-    window.clearInterval(pollingTimer);
+    countdownTimer?.();
+    pollingTimer?.();
     window.clearTimeout(highlightTimer);
 });
 </script>

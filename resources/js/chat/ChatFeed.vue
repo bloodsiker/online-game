@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue';
+import { everySecond, visiblePoll } from '../shared/timers.js';
 import ChatMessage from './ChatMessage.vue';
 import { createChatRealtime } from './chatRealtime.js';
 
@@ -224,8 +225,8 @@ function onFrameMessage(event) {
 function stopAll() {
     notificationDelivery.stop();
     chatRealtime.stop();
-    window.clearInterval(notificationTimer);
-    window.clearInterval(expirationTimer);
+    notificationTimer?.();
+    expirationTimer?.();
     window.clearTimeout(worldEventTimer);
 }
 
@@ -233,10 +234,10 @@ onMounted(() => {
     window.addEventListener('message', onFrameMessage);
     window.addEventListener('beforeunload', stopAll);
     notificationDelivery.sync();
-    notificationTimer = window.setInterval(notificationDelivery.sync, 30000);
+    notificationTimer = visiblePoll(notificationDelivery.sync, 30000);
     chatRealtime.start();
     removeExpired();
-    expirationTimer = window.setInterval(removeExpired, 1000);
+    expirationTimer = everySecond(removeExpired);
     if (document.readyState === 'complete') scrollToBottom();
     else window.addEventListener('load', scrollToBottom, { once: true });
 });

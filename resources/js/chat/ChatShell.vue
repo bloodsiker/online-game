@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { visiblePoll } from '../shared/timers.js';
 import { CHANNELS } from './channels.js';
 
 const props = defineProps({ page: { type: Object, required: true } });
@@ -120,11 +121,11 @@ onMounted(() => {
     window.chatFrameSelect = selectWho;
     window.chatToggleFightlog = () => { fightlogOpen.value = !fightlogOpen.value; };
     window.addEventListener('message', onFrameMessage);
-    availabilityTimer = window.setInterval(refreshAvailability, 10000);
+    availabilityTimer = visiblePoll(refreshAvailability, 10000);
 });
 
 onBeforeUnmount(() => {
-    window.clearInterval(availabilityTimer);
+    availabilityTimer?.();
     window.removeEventListener('message', onFrameMessage);
 });
 </script>

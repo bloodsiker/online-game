@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import { everySecond } from '../shared/timers.js';
 import EquippedItem from './EquippedItem.vue';
 import GameHeading from './GameHeading.vue';
 import { changeEquipment, hideTooltip, readBackpackPage, showError, translate as t } from './request';
@@ -76,12 +77,12 @@ onMounted(() => {
     if (flash?.hotbar_refresh) window.top.refreshHotbar?.();
     if (flash?.equip_changed) void window.parent.reloadBag?.();
     window.refreshEquipment = refresh;
-    timer = window.setInterval(tick, 1000);
+    timer = everySecond(tick);
 });
 onUnmounted(() => {
     read?.abort();
     delete window.refreshEquipment;
-    window.clearInterval(timer);
+    timer?.();
 });
 </script>
 

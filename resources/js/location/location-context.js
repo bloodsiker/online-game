@@ -1,4 +1,5 @@
 import { createApp } from 'vue';
+import { everySecond } from '../shared/timers.js';
 import GodTreasuryPanel from '../god-treasury/GodTreasuryPanel.vue';
 
 const context = document.getElementById('location-context');
@@ -45,11 +46,11 @@ export function updateContext(html, arrivalUrl) {
             const left = Math.max(0, Number(dungeon.dataset.expiresAt) - Math.floor(Date.now() / 1000));
             dungeon.textContent = [Math.floor(left / 60), left % 60].map(n => String(n).padStart(2, '0')).join(':');
             if (!left) {
-                clearInterval(dungeonTimer);
+                dungeonTimer?.();
                 window.location.replace(arrivalUrl);
             }
         };
-        dungeonTimer = setInterval(tick, 1000);
+        dungeonTimer = everySecond(tick);
         tick();
     }
 
@@ -58,7 +59,7 @@ export function updateContext(html, arrivalUrl) {
     const godTreasury = mountGodTreasury();
     disposeWidgets = () => {
         clearTimeout(tradeTimer);
-        clearInterval(dungeonTimer);
+        dungeonTimer?.();
         disposeTreasure?.();
         godTreasury?.unmount();
     };

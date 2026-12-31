@@ -10,6 +10,7 @@ use App\Modules\Battle\Domain\Contracts\RandomizerInterface;
 use App\Modules\Battle\Infrastructure\MtRandomizer;
 use App\Modules\Battle\Infrastructure\Persistence\EloquentHomepageBossBattlesReader;
 use App\Modules\Battle\Infrastructure\Persistence\EloquentMonsterDropLogWriter;
+use App\Modules\Battle\Presentation\Console\CompactBattleLogsCommand;
 use App\Modules\Battle\Presentation\Console\SimulateBattleTriangle;
 use App\Modules\Battle\Presentation\Console\SimulateGearTiers;
 use App\Modules\Battle\Presentation\Console\SimulateLevelingEconomy;
@@ -37,7 +38,7 @@ class BattleServiceProvider extends ServiceProvider
             ->group(__DIR__.'/Presentation/Http/Route/web.php');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SimulateBattleTriangle::class, SimulatePveEncounter::class, SimulatePveRoster::class, SimulateLevelingEconomy::class, SimulateGearTiers::class, SimulateRealPlayers::class, TickMonsterDotsCommand::class]);
+            $this->commands([CompactBattleLogsCommand::class, SimulateBattleTriangle::class, SimulatePveEncounter::class, SimulatePveRoster::class, SimulateLevelingEconomy::class, SimulateGearTiers::class, SimulateRealPlayers::class, TickMonsterDotsCommand::class]);
         }
     }
 }

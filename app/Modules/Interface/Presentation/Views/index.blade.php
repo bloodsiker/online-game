@@ -641,61 +641,6 @@
         </table>
     </div>
 </div>
-<script>
-    var smilesCurrentPage = 0;
-    var smilesPagesTotal = {{ count($smilePages) }};
-
-    function toggleSmiles() {
-        var panel = document.getElementById('smiles_panel');
-        panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
-    }
-
-    function hideSmiles() {
-        document.getElementById('smiles_panel').style.display = 'none';
-        // отжать кнопку смайлов в нижней панели чата
-        try {
-            var chatFrame = document.getElementById('chat-frame');
-            var bottomFrame = chatFrame.contentDocument.getElementById('bottom-frame');
-            bottomFrame.contentWindow.chatResetSmileBtn();
-        } catch (e) {}
-    }
-
-    function pickSmile(code) {
-        try {
-            var chatFrame = document.getElementById('chat-frame');
-            var bottomFrame = chatFrame.contentDocument.getElementById('bottom-frame');
-            bottomFrame.contentWindow.postMessage({ type: 'insertItem', code: code + ' ' }, '*');
-        } catch (e) {}
-    }
-
-    function smilesPage(n) {
-        if (n < 0 || n >= smilesPagesTotal) return;
-        smilesCurrentPage = n;
-        document.querySelectorAll('.smiles-page').forEach(function (p) {
-            p.classList.toggle('active', parseInt(p.dataset.page) === n);
-        });
-        document.querySelectorAll('.pg-num').forEach(function (p) {
-            p.classList.toggle('active', parseInt(p.dataset.page) === n);
-        });
-        document.getElementById('smiles-prev').src = n > 0
-            ? '{{ asset('data/img/p-left-red.gif') }}'
-            : '{{ asset('data/img/p-left-gray.gif') }}';
-        document.getElementById('smiles-next').src = n < smilesPagesTotal - 1
-            ? '{{ asset('data/img/p-right-red.gif') }}'
-            : '{{ asset('data/img/p-right-gray.gif') }}';
-    }
-
-    function smilesPageShift(d) {
-        smilesPage(smilesCurrentPage + d);
-    }
-
-    document.addEventListener('click', function (e) {
-        var panel = document.getElementById('smiles_panel');
-        if (panel.style.display === 'block' && !panel.contains(e.target)) {
-            hideSmiles();
-        }
-    });
-</script>
 
 @include('interface::partials.map-settings-modal')
 @include('interface::partials.chat-time-settings-modal')
@@ -781,51 +726,6 @@
     </div>
 </div>
 
-<script>
-    function showLogoutConfirm() {
-        document.getElementById('logout_confirm_overlay').style.display = 'block';
-        document.getElementById('logout_confirm').style.display = 'block';
-    }
-
-    function hideLogoutConfirm() {
-        document.getElementById('logout_confirm_overlay').style.display = 'none';
-        document.getElementById('logout_confirm').style.display = 'none';
-    }
-
-    function confirmLogout() {
-        GameActionRequest.submit(@js(route('logout')));
-    }
-
-    function confirmDungeonExit(form, message, title) {
-        openGameMessageModal({
-            title: title || @js(__('Выход из данжа')),
-            message: message,
-            actions: [
-                { label: @js(__('ui.exit')), onClick: function () {
-                    closeGameMessageModal();
-                    if (form.isConnected) HTMLFormElement.prototype.submit.call(form);
-                } },
-                { label: @js(__('ui.cancel')), onClick: closeGameMessageModal },
-            ],
-        });
-        return false;
-    }
-
-    function toggleFullscreen() {
-        if (document.fullscreenElement) {
-            document.exitFullscreen();
-        } else {
-            document.documentElement.requestFullscreen();
-        }
-    }
-
-    // Иконка меняется и при выходе по Esc
-    document.addEventListener('fullscreenchange', function () {
-        document.getElementById('fsc_img').src = document.fullscreenElement
-            ? '{{ asset('data/img/fscreen2.png') }}'
-            : '{{ asset('data/img/fscreen.png') }}';
-    });
-</script>
 
 @include('interface::partials.error-modal')
 
@@ -838,90 +738,27 @@
     }
 </script>
 <script>
-    GameShortcuts.init({
-        frameId: 'game-frame',
-        hotkeys: (window.gameSettings || {}).hotkeys,
-        magicHotkeys: (window.gameSettings || {}).magic_hotkeys,
-        handleModalKey: function (event) { return handleGameModalKey(event); },
-        routes: {
-            backpack: '{{ route('backpack') }}',
-            magicSkill: '{{ url('/magic-skill?group=magic_skill') }}',
-            character: '{{ route('character') }}',
-            location: '{{ route('location') }}',
-        },
-        navigate: toLocation,
-        useHotbarSlot: function (slotNumber) {
-            if (typeof useAbility !== 'function') return false;
-            const slot = document.querySelector('#hotbar-slots [data-slot="' + slotNumber + '"]');
-            if (!slot || slot.classList.contains('empty')) return false;
-            useAbility(slotNumber);
-            return true;
-        },
-        openMap: function () {
-            toggleMap(false);
-            toLocation('{{ route('maps') }}');
-        },
-    });
-
-    // Обработка сообщений от игрового iframe
-    window.addEventListener('message', function (event) {
-        const gameWindow = document.getElementById('game-frame')?.contentWindow;
-        if (event.origin !== window.location.origin || (event.source !== window && event.source !== gameWindow)) return;
-        if (typeof event.data?.url === 'string') toLocation(event.data.url);
-    });
-
-    function sendDataToGame(url) {
-        return toLocation(url);
-    }
-
-    function toLocation(url) {
-        const destination = GameActionRequest.sameOriginUrl(url);
-        if (!destination) return false;
-
-        const isAction = GameActionRequest.isAction(destination);
-        if (isAction) {
-            const now = Date.now();
-            if (parent.actionRequestLockedUntil > now) {
-                return false;
-            }
-
-            // Серверный cooldown — 1 секунда. Запас учитывает доставку
-            // запроса, поэтому повторный клик не превращается в HTTP 429.
-            // Переход в погоду (метель/попутный ветер) блокируется на свою длительность.
-            const isMove = destination.pathname.startsWith('/location/move/');
-            parent.actionRequestLockedUntil = now + (isMove && parent.moveCooldownDuration > 0 ? parent.moveCooldownDuration : 1200);
-        }
-
-        const gameFrame = document.getElementById('game-frame');
-        gameFrame.contentWindow.hideItemTooltip?.();
-        const tooltip = document.getElementById('artifact_alt');
-        if (tooltip) {
-            tooltip.style.display = 'none';
-            tooltip.removeAttribute('data-id');
-        }
-        if (isAction) {
-            const travel = gameFrame.contentWindow.travelToLocation;
-            if (destination.pathname.startsWith('/location/') && typeof travel === 'function') {
-                return travel(destination.href);
-            }
-            return GameActionRequest.submit(destination, gameFrame.name);
-        }
-
-        gameFrame.contentWindow.location.href = destination.href;
-
-        return true;
-    }
-
-    function updateIframeWho() {
-        const iframeWho = document.getElementById('who-frame');
-        iframeWho.src = iframeWho.src;
-    }
-
-    function refreshChatChannels() {
-        const chatFrame = document.getElementById('chat-frame');
-        if (chatFrame) chatFrame.src = chatFrame.src;
-    }
+    window.gameShellConfig = @js([
+        'smilesPagesTotal' => count($smilePages),
+        'routes' => ['logout' => route('logout'), 'maps' => route('maps')],
+        'shortcutRoutes' => [
+            'backpack' => route('backpack'),
+            'magicSkill' => url('/magic-skill?group=magic_skill'),
+            'character' => route('character'),
+            'location' => route('location'),
+        ],
+        'text' => ['dungeonExitTitle' => __('Выход из данжа'), 'exit' => __('ui.exit'), 'cancel' => __('ui.cancel')],
+        'images' => [
+            'smilesPrevActive' => asset('data/img/p-left-red.gif'),
+            'smilesPrevInactive' => asset('data/img/p-left-gray.gif'),
+            'smilesNextActive' => asset('data/img/p-right-red.gif'),
+            'smilesNextInactive' => asset('data/img/p-right-gray.gif'),
+            'fullscreenExit' => asset('data/img/fscreen2.png'),
+            'fullscreenEnter' => asset('data/img/fscreen.png'),
+        ],
+    ]);
 </script>
+<script src="{{ asset('js/game-shell.js') }}?v={{ filemtime(public_path('js/game-shell.js')) }}"></script>
 
 @include('interface::partials.realtime-and-actions')
 

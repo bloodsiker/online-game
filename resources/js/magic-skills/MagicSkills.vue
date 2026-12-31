@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { everySecond } from '../shared/timers.js';
 import SkillCard from './SkillCard.vue';
 import { reorderSkills } from './skill-order.js';
 
@@ -90,10 +91,10 @@ async function drop(target) {
 }
 let timer;
 onMounted(() => {
-    timer = setInterval(() => { now.value = props.page.now + (Date.now() - started) / 1000; }, 1000);
+    timer = everySecond(() => { now.value = props.page.now + (Date.now() - started) / 1000; });
     if (props.page.message) notify(props.page.message);
 });
-onUnmounted(() => clearInterval(timer));
+onUnmounted(() => timer?.());
 </script>
 
 <template>

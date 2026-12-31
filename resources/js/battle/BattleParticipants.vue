@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { everySecond } from '../shared/timers.js';
 import BattleFrame from './BattleFrame.vue';
 import { openFightInfo, statPercent, translate as t } from './battle-ui';
 
@@ -16,8 +17,8 @@ const receivedAt = ref(Date.now());
 const now = ref(Date.now());
 let timer = null;
 watch(() => props.battle, () => { receivedAt.value = Date.now(); now.value = receivedAt.value; });
-onMounted(() => { timer = window.setInterval(() => { now.value = Date.now(); }, 1000); });
-onBeforeUnmount(() => window.clearInterval(timer));
+onMounted(() => { timer = everySecond(() => { now.value = Date.now(); }); });
+onBeforeUnmount(() => timer?.());
 
 function remaining(effect) {
     if (effect.remaining === null || effect.remaining === undefined) return null;

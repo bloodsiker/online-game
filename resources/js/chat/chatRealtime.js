@@ -1,3 +1,4 @@
+import { visiblePoll } from '../shared/timers.js';
 // Подписки ленты чата на Reverb (Echo живёт в главном окне) с откатом на опрос раз в 5 секунд.
 const CREATED = '.chat.message.created';
 const EXPIRED = '.chat.message.expired';
@@ -57,11 +58,11 @@ export function createChatRealtime({ realtime, ignoredUserIds, getChannel, handl
 
     function startFallback() {
         if (fallbackTimer || stopped) return;
-        fallbackTimer = window.setInterval(handlers.poll, 5000);
+        fallbackTimer = visiblePoll(handlers.poll, 5000);
     }
 
     function stopFallback() {
-        window.clearInterval(fallbackTimer);
+        fallbackTimer?.();
         fallbackTimer = null;
     }
 

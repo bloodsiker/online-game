@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DocsController;
+use App\Modules\AdminDashboard\Presentation\Http\Admin\DashboardController;
 use App\Modules\Battle\Presentation\Http\Admin\MonsterDropLogController;
 use App\Modules\Clan\Presentation\Http\Admin\ClanController;
 use App\Modules\Clan\Presentation\Http\Admin\ClanLevelController;

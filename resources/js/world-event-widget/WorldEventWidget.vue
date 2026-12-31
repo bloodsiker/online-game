@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { everySecond } from '../shared/timers.js';
 
 const { widget } = defineProps({ widget: { type: Object, required: true } });
 const translate = window.gameTranslate;
@@ -37,7 +38,7 @@ function setEvents(events) {
     }));
 
     if (activeEvents.value.length > 0) {
-        clock ??= window.setInterval(tick, 1000);
+        clock ??= everySecond(tick);
     } else {
         stopClock();
     }
@@ -45,7 +46,7 @@ function setEvents(events) {
 
 function stopClock() {
     if (clock === null) return;
-    window.clearInterval(clock);
+    clock();
     clock = null;
 }
 

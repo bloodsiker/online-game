@@ -9,7 +9,7 @@ use App\Modules\Chat\Application\Services\ChatService;
 use App\Modules\Clan\Application\Notifications\ClanApplicationReceivedNotification;
 use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Models\ClanJoinRequest;
-use App\Modules\Clan\Domain\Services\ClanService;
+use App\Modules\Clan\Domain\Services\ClanJoinRequestService;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,7 +19,7 @@ use Throwable;
 final readonly class ClanApplicationService
 {
     public function __construct(
-        private ClanService $clanService,
+        private ClanJoinRequestService $joinRequests,
         private ChatService $chatService,
     ) {}
 
@@ -30,7 +30,7 @@ final readonly class ClanApplicationService
 
     private function applyLocked(User $applicant, Clan $clan): ClanJoinRequest
     {
-        $application = $this->clanService->applyToClan($applicant, $clan);
+        $application = $this->joinRequests->applyToClan($applicant, $clan);
         $applicant->loadMissing('player');
 
         $this->chatService->sendClanNotice(
@@ -76,7 +76,7 @@ final readonly class ClanApplicationService
 
     private function acceptLocked(User $actor, ClanJoinRequest $application): void
     {
-        $application = $this->clanService->acceptApplication($actor, $application);
+        $application = $this->joinRequests->acceptApplication($actor, $application);
         $member = $application->user;
         $clan = $application->clan;
 
@@ -88,12 +88,12 @@ final readonly class ClanApplicationService
 
     public function decline(User $actor, ClanJoinRequest $application): void
     {
-        $this->clanService->declineApplication($actor, $application);
+        $this->joinRequests->declineApplication($actor, $application);
     }
 
     public function withdraw(User $applicant, ClanJoinRequest $application): void
     {
-        $this->clanService->withdrawApplication($applicant, $application);
+        $this->joinRequests->withdrawApplication($applicant, $application);
     }
 
     private function memberLabel(User $user): LocalizedChatMessage

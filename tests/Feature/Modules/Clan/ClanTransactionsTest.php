@@ -9,6 +9,7 @@ use App\Modules\Clan\Domain\Enums\ClanJoinRequestStatus;
 use App\Modules\Clan\Domain\Enums\ClanPermission;
 use App\Modules\Clan\Domain\Models\Clan;
 use App\Modules\Clan\Domain\Models\ClanSkillDefinition;
+use App\Modules\Clan\Domain\Services\ClanJoinRequestService;
 use App\Modules\Clan\Domain\Services\ClanLogService;
 use App\Modules\Clan\Domain\Services\ClanManagementService;
 use App\Modules\Clan\Domain\Services\ClanService;
@@ -57,8 +58,8 @@ class ClanTransactionsTest extends TestCase
         $request = $this->joinRequest();
         $user = $this->economyUser(3);
         $user->load('clanMembership');
-        app(ClanService::class)->acceptInvite($user, $request->uuid);
-        $this->rejected(fn () => app(ClanService::class)->acceptInvite($user, $request->uuid));
+        app(ClanJoinRequestService::class)->acceptInvite($user, $request->uuid);
+        $this->rejected(fn () => app(ClanJoinRequestService::class)->acceptInvite($user, $request->uuid));
         $this->assertSame(1, DB::table('clan_members')->where('user_id', 3)->count());
         $this->assertDatabaseHas('player_magic_skills', ['player_id' => 3, 'magic_skill_id' => 1]);
         $this->assertSame(ClanJoinRequestStatus::ACCEPTED, $request->fresh()->status);
@@ -72,7 +73,7 @@ class ClanTransactionsTest extends TestCase
             DB::table('users')->insert(['id' => $id, 'name' => 'Member '.$id]);
             DB::table('clan_members')->insert(['clan_id' => 1, 'user_id' => $id, 'role_id' => 2]);
         }
-        $this->rejected(fn () => app(ClanService::class)->acceptInvite($this->economyUser(3), $request->uuid));
+        $this->rejected(fn () => app(ClanJoinRequestService::class)->acceptInvite($this->economyUser(3), $request->uuid));
         $this->assertSame(40, DB::table('clan_members')->where('clan_id', 1)->count());
         $this->assertSame(ClanJoinRequestStatus::INVITE, $request->fresh()->status);
     }
@@ -80,11 +81,11 @@ class ClanTransactionsTest extends TestCase
     public function test_cancel_cannot_use_old_uuid_or_another_clans_permissions(): void
     {
         $request = $this->joinRequest();
-        $this->rejected(fn () => app(ClanService::class)->inviteCancel($this->economyUser(4), $request));
+        $this->rejected(fn () => app(ClanJoinRequestService::class)->inviteCancel($this->economyUser(4), $request));
         $old = clone $request;
-        app(ClanService::class)->declineInvite($this->economyUser(3), $request->uuid);
-        app(ClanService::class)->invite($this->economyUser(1), 'Outsider');
-        $this->rejected(fn () => app(ClanService::class)->inviteCancel($this->economyUser(1), $old));
+        app(ClanJoinRequestService::class)->declineInvite($this->economyUser(3), $request->uuid);
+        app(ClanJoinRequestService::class)->invite($this->economyUser(1), 'Outsider');
+        $this->rejected(fn () => app(ClanJoinRequestService::class)->inviteCancel($this->economyUser(1), $old));
         $this->assertSame(ClanJoinRequestStatus::INVITE, $request->fresh()->status);
     }
 
@@ -94,10 +95,10 @@ class ClanTransactionsTest extends TestCase
         $actor->load('clanMembership.role');
         $request = $this->joinRequest(application: true);
         DB::table('clan_roles')->where('id', 1)->update(['permissions' => 0]);
-        $this->rejected(fn () => app(ClanService::class)->acceptApplication($actor, $request));
+        $this->rejected(fn () => app(ClanJoinRequestService::class)->acceptApplication($actor, $request));
         DB::table('clan_roles')->where('id', 1)->update(['permissions' => ClanPermission::allBits()]);
-        app(ClanService::class)->withdrawApplication($this->economyUser(3), $request);
-        $this->rejected(fn () => app(ClanService::class)->acceptApplication($actor, $request));
+        app(ClanJoinRequestService::class)->withdrawApplication($this->economyUser(3), $request);
+        $this->rejected(fn () => app(ClanJoinRequestService::class)->acceptApplication($actor, $request));
         $this->assertDatabaseMissing('clan_members', ['user_id' => 3]);
     }
 
@@ -107,8 +108,8 @@ class ClanTransactionsTest extends TestCase
         $user->load('clanMembership');
         $request = $this->joinRequest();
         DB::table('clan_members')->insert(['clan_id' => 2, 'user_id' => 3, 'role_id' => 4]);
-        $this->rejected(fn () => app(ClanService::class)->applyToClan($user, Clan::findOrFail(1)));
-        $this->rejected(fn () => app(ClanService::class)->acceptInvite($user, $request->uuid));
+        $this->rejected(fn () => app(ClanJoinRequestService::class)->applyToClan($user, Clan::findOrFail(1)));
+        $this->rejected(fn () => app(ClanJoinRequestService::class)->acceptInvite($user, $request->uuid));
         $this->assertDatabaseHas('clan_members', ['user_id' => 3, 'clan_id' => 2]);
         $this->assertSame(ClanJoinRequestStatus::INVITE, $request->fresh()->status);
     }

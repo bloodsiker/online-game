@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { everySecond } from '../shared/timers.js';
 import GameFrame from '../shared/GameFrame.vue';
 import PrisonInset from './PrisonInset.vue';
 import { money, t } from '../shop/display.js';
@@ -15,12 +16,12 @@ let clock;
 
 onMounted(() => {
     if (detention?.releaseAt) {
-        clock = window.setInterval(() => {
+        clock = everySecond(() => {
             now.value = page.serverTime + Math.floor((performance.now() - elapsedSinceLoad) / 1000);
-        }, 1000);
+        });
     }
 });
-onBeforeUnmount(() => window.clearInterval(clock));
+onBeforeUnmount(() => clock?.());
 
 const remaining = computed(() => Math.max(0, (detention?.releaseAt ?? 0) - now.value));
 const totalSeconds = detention?.releaseAt ? Math.max(1, detention.releaseAt - detention.startsAt) : 1;

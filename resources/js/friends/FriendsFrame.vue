@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue';
+import { visiblePoll } from '../shared/timers.js';
 import { useGamePage } from '../shared/useGamePage.js';
 import { t } from '../shop/display.js';
 import { sendPrivate } from './actions.js';
@@ -17,11 +18,11 @@ function update() { if (!document.hidden && !busy.value && !stale.value) refresh
 let timer;
 onMounted(() => {
     window.refreshFriends = refresh;
-    timer = setInterval(update, 15000);
+    timer = visiblePoll(update, 15000);
     window.addEventListener('focus', update);
 });
 onBeforeUnmount(() => {
-    clearInterval(timer);
+    timer?.();
     window.removeEventListener('focus', update);
     delete window.refreshFriends;
 });

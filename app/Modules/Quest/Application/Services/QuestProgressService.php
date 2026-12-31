@@ -6,9 +6,7 @@ namespace App\Modules\Quest\Application\Services;
 
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Effect\Application\Services\EffectBonusService;
-use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
-use App\Modules\Npc\Infrastructure\Persistence\Models\Npc;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Player\Infrastructure\Persistence\Models\PlayerActiveEffect;
 use App\Modules\Quest\Domain\DTOs\QuestItemGateState;
@@ -20,14 +18,23 @@ use App\Modules\Quest\Infrastructure\Persistence\Models\QuestClanProgress;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestObjective;
 use App\Modules\Quest\Infrastructure\Persistence\Models\QuestPlayerObjective;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
-use Illuminate\Support\Collection;
 
 class QuestProgressService
 {
+    private readonly QuestItemUseProgress $itemUse;
+
+    private readonly ClanQuestKillProgress $clanKills;
+
     public function __construct(
         private readonly BackpackService $backpackService,
         private readonly EffectBonusService $effectBonus = new EffectBonusService,
-    ) {}
+        private readonly QuestPersonalProgress $personalProgress = new QuestPersonalProgress,
+        ?QuestItemUseProgress $itemUseProgress = null,
+        ?ClanQuestKillProgress $clanKillProgress = null,
+    ) {
+        $this->itemUse = $itemUseProgress ?? new QuestItemUseProgress($personalProgress);
+        $this->clanKills = $clanKillProgress ?? new ClanQuestKillProgress($backpackService);
+    }
 
     public function resolveItemGate(User $user, Quest $quest): QuestItemGateState
     {
@@ -68,7 +75,7 @@ class QuestProgressService
      */
     public function syncBackpackItemObjectives(Player $player): void
     {
-        [$questPlayers, $progressByQuestPlayer, $objectivesMap] = $this->loadPersonalProgress($player);
+        [$questPlayers, $progressByQuestPlayer, $objectivesMap] = $this->personalProgress->load($player);
         $tracked = [];
         foreach ($questPlayers as $questPlayer) {
             foreach ($progressByQuestPlayer[$questPlayer->id] ?? [] as $playerObj) {
@@ -107,7 +114,7 @@ class QuestProgressService
         $locationMonster->loadMissing('location');
         $locationMapId = $locationMonster->location?->map_id;
 
-        [$questPlayers, $progressByQuestPlayer, $objectivesMap] = $this->loadPersonalProgress($player);
+        [$questPlayers, $progressByQuestPlayer, $objectivesMap] = $this->personalProgress->load($player);
 
         foreach ($questPlayers as $questPlayer) {
             foreach ($progressByQuestPlayer[$questPlayer->id] ?? [] as $playerObj) {
@@ -192,7 +199,7 @@ class QuestProgressService
 
         $clanObjectiveTypes = $includeClanKills ? ['kill', 'collect'] : ['collect'];
 
-        return [...$messages, ...$this->progressClanObjectives($player->user, $locationMonster, $locationMapId, $clanObjectiveTypes)];
+        return [...$messages, ...$this->clanKills->progress($player->user, $locationMonster, $locationMapId, $clanObjectiveTypes)];
     }
 
     /** @return list<string> */
@@ -200,7 +207,7 @@ class QuestProgressService
     {
         $locationMonster->loadMissing('location');
 
-        return $this->progressClanObjectives($user, $locationMonster, $locationMonster->location?->map_id, ['kill']);
+        return $this->clanKills->progress($user, $locationMonster, $locationMonster->location?->map_id, ['kill']);
     }
 
     /**
@@ -216,7 +223,7 @@ class QuestProgressService
     {
         $messages = [];
 
-        [$questPlayers, $progressByQuestPlayer, $objectivesMap] = $this->loadPersonalProgress($player);
+        [$questPlayers, $progressByQuestPlayer, $objectivesMap] = $this->personalProgress->load($player);
 
         foreach ($questPlayers as $questPlayer) {
             foreach ($progressByQuestPlayer[$questPlayer->id] ?? [] as $playerObj) {
@@ -270,7 +277,7 @@ class QuestProgressService
      */
     public function progressItemUse(Player $player, int $shareItemId): array
     {
-        return $this->progressPreparedItemUse($this->prepareItemUse($player, $shareItemId));
+        return $this->itemUse->progress($player, $shareItemId);
     }
 
     /**
@@ -282,49 +289,7 @@ class QuestProgressService
      */
     public function prepareItemUse(Player $player, int $shareItemId): array
     {
-        $matches = [];
-        $definitions = QuestDefinitionsCache::objectivesByQuest();
-        $targetTypes = $this->itemUseTargetTypes($definitions, $shareItemId);
-        if ($targetTypes === []) {
-            return $matches;
-        }
-
-        [$questPlayers, $progressByQuestPlayer, $objectivesMap] = $this->loadPersonalProgress($player);
-        $context = $this->itemUseContext($player, $targetTypes);
-
-        foreach ($questPlayers as $questPlayer) {
-            foreach ($progressByQuestPlayer[$questPlayer->id] ?? [] as $progress) {
-                $objective = $objectivesMap[$questPlayer->quest_id][$progress->quest_objective_id] ?? null;
-                if ($this->isPendingItemUseMatch($progress, $objective, $questPlayer->current_stage_id, $shareItemId, $context)) {
-                    $matches[] = compact('progress', 'objective');
-                }
-            }
-        }
-
-        $membership = $player->user->clanMembership;
-        if (! $membership) {
-            return $matches;
-        }
-
-        $clanProgress = QuestClanProgress::query()
-            ->setEagerLoads([])
-            ->where('clan_id', $membership->clan_id)
-            ->where('user_id', $player->user_id)
-            ->where('status', QuestPlayerStatus::IN_PROGRESS)
-            ->first();
-
-        if (! $clanProgress) {
-            return $matches;
-        }
-
-        foreach (QuestClanObjective::query()->where('quest_clan_progress_id', $clanProgress->id)->get() as $progress) {
-            $objective = $objectivesMap[$clanProgress->quest_id][$progress->quest_objective_id] ?? null;
-            if ($this->isPendingItemUseMatch($progress, $objective, $clanProgress->current_stage_id, $shareItemId, $context)) {
-                $matches[] = compact('progress', 'objective');
-            }
-        }
-
-        return $matches;
+        return $this->itemUse->prepare($player, $shareItemId);
     }
 
     /**
@@ -333,244 +298,7 @@ class QuestProgressService
      */
     public function progressPreparedItemUse(array $matches): array
     {
-        $result = ['matched' => false, 'consume' => false, 'messages' => []];
-
-        foreach ($matches as $match) {
-            $this->incrementItemUseObjective($match['progress'], $match['objective'], $result);
-        }
-
-        return $result;
-    }
-
-    /**
-     * @param  list<string>  $targetTypes
-     * @return array{location_id: int, map_id: ?int, npc_ids: list<int>, monster_ids: list<int>}
-     */
-    private function itemUseContext(Player $player, array $targetTypes): array
-    {
-        $locationId = (int) $player->user->location_id;
-
-        return [
-            'location_id' => $locationId,
-            'map_id' => Location::query()->whereKey($locationId)->value('map_id'),
-            'npc_ids' => in_array('npc', $targetTypes, true)
-                ? Npc::query()->where('location_id', $locationId)->where('is_active', true)
-                    ->pluck('id')->map(fn ($id) => (int) $id)->all()
-                : [],
-            'monster_ids' => in_array('monster', $targetTypes, true)
-                ? MonsterOnLocation::query()->where('location_id', $locationId)->where('active', true)
-                    ->pluck('monster_id')->map(fn ($id) => (int) $id)->unique()->values()->all()
-                : [],
-        ];
-    }
-
-    /**
-     * @param  array<int, Collection<int, QuestObjective>>  $objectivesMap
-     * @return list<string>
-     */
-    private function itemUseTargetTypes(array $objectivesMap, int $shareItemId): array
-    {
-        return collect($objectivesMap)
-            ->flatten(1)
-            ->filter(fn (QuestObjective $objective) => $objective->type === 'use_item'
-                && (int) $objective->share_item_id === $shareItemId)
-            ->pluck('target_type')
-            ->unique()
-            ->values()
-            ->all();
-    }
-
-    /** @param array{location_id: int, map_id: ?int, npc_ids: list<int>, monster_ids: list<int>} $context */
-    private function matchesItemUse(
-        ?QuestObjective $objective,
-        ?int $currentStageId,
-        int $shareItemId,
-        array $context,
-    ): bool {
-        if ($objective?->type !== 'use_item' || (int) $objective->share_item_id !== $shareItemId) {
-            return false;
-        }
-
-        if ($currentStageId !== null && (int) $objective->stage_id !== $currentStageId) {
-            return false;
-        }
-
-        if ($objective->map_id && (int) $objective->map_id !== (int) $context['map_id']) {
-            return false;
-        }
-
-        return match ($objective->target_type) {
-            'location' => (int) $objective->target_id === $context['location_id'],
-            'npc' => in_array((int) $objective->target_id, $context['npc_ids'], true),
-            'monster' => in_array((int) $objective->target_id, $context['monster_ids'], true),
-            'item' => ! $objective->target_id || (int) $objective->target_id === $shareItemId,
-            default => false,
-        };
-    }
-
-    /**
-     * @param  QuestPlayerObjective|QuestClanObjective  $progress
-     * @param  array{location_id: int, map_id: ?int, npc_ids: list<int>, monster_ids: list<int>}  $context
-     */
-    private function isPendingItemUseMatch(
-        $progress,
-        ?QuestObjective $objective,
-        ?int $currentStageId,
-        int $shareItemId,
-        array $context,
-    ): bool {
-        return $this->matchesItemUse($objective, $currentStageId, $shareItemId, $context)
-            && (int) $progress->amount < max(1, (int) $objective->required_amount);
-    }
-
-    /**
-     * @param  QuestPlayerObjective|QuestClanObjective  $progress
-     * @param  array{matched: bool, consume: bool, messages: list<string>}  $result
-     */
-    private function incrementItemUseObjective($progress, QuestObjective $objective, array &$result): void
-    {
-        $required = max(1, (int) $objective->required_amount);
-        if ((int) $progress->amount >= $required) {
-            return;
-        }
-
-        $updated = (bool) $progress->newQuery()
-            ->whereKey($progress->getKey())
-            ->where('amount', '<', $required)
-            ->increment('amount');
-
-        if (! $updated) {
-            return;
-        }
-
-        $progress->amount++;
-        $result['matched'] = true;
-        $result['consume'] = $result['consume'] || (bool) $objective->consume_item;
-        $result['messages'][] = $objective->description ?: 'Квестовый предмет использован.';
-    }
-
-    private function progressClanObjectives(
-        User $user,
-        MonsterOnLocation $locationMonster,
-        ?int $locationMapId,
-        array $objectiveTypes,
-    ): array {
-        $clanMembership = $user->clanMembership;
-        if (! $clanMembership) {
-            return [];
-        }
-
-        $clanProgress = QuestClanProgress::query()
-            ->setEagerLoads([])
-            ->where('clan_id', $clanMembership->clan_id)
-            ->where('user_id', $user->id)
-            ->where('status', QuestPlayerStatus::IN_PROGRESS)
-            ->first();
-
-        if (! $clanProgress) {
-            return [];
-        }
-
-        $messages = [];
-        $objectivesMap = QuestDefinitionsCache::objectivesByQuest();
-        $clanObjectives = QuestClanObjective::query()
-            ->where('quest_clan_progress_id', $clanProgress->id)
-            ->get();
-
-        foreach ($clanObjectives as $clanObj) {
-            /** @var QuestObjective|null $qo */
-            $qo = $objectivesMap[$clanProgress->quest_id][$clanObj->quest_objective_id] ?? null;
-
-            if (! in_array($qo?->type, $objectiveTypes, true)) {
-                continue;
-            }
-
-            if ($clanProgress->current_stage_id !== null && $qo->stage_id !== $clanProgress->current_stage_id) {
-                continue;
-            }
-
-            if (! $qo->matchesMonster((int) $locationMonster->monster_id)) {
-                continue;
-            }
-
-            if ($qo->map_id && (int) $qo->map_id !== (int) $locationMapId) {
-                continue;
-            }
-
-            if ($clanObj->amount >= $qo->required_amount) {
-                continue;
-            }
-
-            if ($qo->type === 'collect' && $qo->drop_chance !== null) {
-                $roll = mt_rand(0, 10000) / 100;
-                if ($roll > $qo->drop_chance) {
-                    continue;
-                }
-            }
-
-            // Условный инкремент против гонки параллельных киллов (см. выше).
-            $updated = (bool) $clanObj->newQuery()
-                ->whereKey($clanObj->getKey())
-                ->where('amount', '<', $qo->required_amount)
-                ->increment('amount');
-
-            if (! $updated) {
-                continue;
-            }
-
-            $clanObj->amount++;
-
-            if ($qo->type === 'collect' && $qo->share_item_id) {
-                $shareItem = $qo->collectItem;
-                if ($shareItem) {
-                    $this->backpackService->addItemByShareItem($user, $shareItem, 1);
-                    QuestItemDropped::dispatch($user, (int) $shareItem->id);
-                }
-            }
-
-            $remaining = $qo->required_amount - $clanObj->amount;
-
-            if ($qo->type === 'collect') {
-                $itemName = $qo->collectItem?->name ?? $qo->description ?? 'предмет';
-                $msg = $remaining > 0
-                    ? sprintf("<p style='margin:2px 0;'><span style='background:#fff3cd; border-left:3px solid #c8990a; padding:2px 6px; display:inline-block;'>[Клан] <b style='color:#5a3e00;'>%s</b> получен! Осталось: <b>%s</b></span></p>", $itemName, $remaining)
-                    : sprintf("<p style='margin:2px 0;'><span style='background:#fff3cd; border-left:3px solid #c8990a; padding:2px 6px; display:inline-block;'>✅ [Клан] <b style='color:#5a3e00;'>%s</b> — все собраны!</span></p>", $itemName);
-            } else {
-                $monsterName = $locationMonster->monster->name;
-                $msg = $remaining > 0
-                    ? sprintf("<p style='margin:2px 0;'><span style='background:#fff3cd; border-left:3px solid #c8990a; padding:2px 6px; display:inline-block;'>[Клан] ⚔️ <b style='color:#5a3e00;'>%s</b> уничтожен! Осталось: <b>%s</b></span></p>", $monsterName, $remaining)
-                    : sprintf("<p style='margin:2px 0;'><span style='background:#fff3cd; border-left:3px solid #c8990a; padding:2px 6px; display:inline-block;'>✅ 🏰 [Клан] <b style='color:#5a3e00;'>%s</b> — все уничтожены!</span></p>", $monsterName);
-            }
-
-            $messages[] = $msg;
-        }
-
-        return $messages;
-    }
-
-    /**
-     * Активные персональные квесты игрока + строки прогресса одним запросом.
-     * Определения целей берутся из версионного кэша — SQL по статичной
-     * таблице quest_objectives не выполняется.
-     *
-     * @return array{0: Collection<int, QuestPlayer>, 1: array<int, list<QuestPlayerObjective>>, 2: array<int, Collection<int, QuestObjective>>}
-     */
-    private function loadPersonalProgress(Player $player): array
-    {
-        $questPlayers = $player->questsInProgress()->setEagerLoads([])->get();
-        if ($questPlayers->isEmpty()) {
-            return [$questPlayers, [], []];
-        }
-
-        $objectivesMap = QuestDefinitionsCache::objectivesByQuest();
-
-        $progressByQuestPlayer = QuestPlayerObjective::query()
-            ->whereIn('quest_player_id', $questPlayers->modelKeys())
-            ->get()
-            ->groupBy('quest_player_id')
-            ->all();
-
-        return [$questPlayers, $progressByQuestPlayer, $objectivesMap];
+        return $this->itemUse->progressPrepared($matches);
     }
 
     /** @param  array<int, bool>  $cache */
@@ -593,7 +321,7 @@ class QuestProgressService
             return;
         }
 
-        [$questPlayers, $progressByQuestPlayer, $objectivesMap] = $this->loadPersonalProgress($player);
+        [$questPlayers, $progressByQuestPlayer, $objectivesMap] = $this->personalProgress->load($player);
 
         foreach ($questPlayers as $questPlayer) {
             foreach ($progressByQuestPlayer[$questPlayer->id] ?? [] as $playerObj) {

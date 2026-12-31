@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { visiblePoll } from '../shared/timers.js';
 import { useGamePage } from '../shared/useGamePage.js';
 import { t } from '../shop/display.js';
 const props = defineProps({ initialPage: Object, initialMessage: String });
@@ -41,8 +42,8 @@ function privateMessage(member) {
 }
 let timer;
 function update() { if (!document.hidden && !busy.value && !stale.value) refresh(); }
-onMounted(() => { timer = setInterval(update, 15000); window.addEventListener('focus', update); });
-onBeforeUnmount(() => { clearInterval(timer); window.removeEventListener('focus', update); });
+onMounted(() => { timer = visiblePoll(update, 15000); window.addEventListener('focus', update); });
+onBeforeUnmount(() => { timer?.(); window.removeEventListener('focus', update); });
 </script>
 <template>
 <table cellpadding="0" cellspacing="0" width="100%" height="100%" border="0" :aria-busy="busy"><tbody>

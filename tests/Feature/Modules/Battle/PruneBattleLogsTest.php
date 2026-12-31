@@ -59,7 +59,7 @@ class PruneBattleLogsTest extends TestCase
 
         $result = app(PruneBattleLogs::class)->execute(now(), 14);
 
-        $this->assertSame(['battles' => 1, 'rounds' => 1], $result);
+        $this->assertSame(['battles' => 1, 'rounds' => 1, 'bossRounds' => 0], $result);
         $this->assertSame([2, 3], DB::table('battles')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all());
         foreach (['battle_rounds', 'battle_details', 'battle_monster_damage'] as $table) {
             $this->assertDatabaseMissing($table, ['battle_id' => 1]);
@@ -89,6 +89,24 @@ class PruneBattleLogsTest extends TestCase
         $this->assertDatabaseHas('battles', ['id' => 1]);
         $this->assertDatabaseHas('battles', ['id' => 2]);
         $this->assertDatabaseMissing('battles', ['id' => 3]);
+    }
+
+    public function test_boss_battles_lose_only_rounds_after_their_own_retention(): void
+    {
+        $this->battle(1, 0, now()->subDays(70)->toDateTimeString());  // бой с боссом старше 60 дней — стираем текст
+        $this->battle(2, 0, now()->subDays(30)->toDateTimeString());  // бой с боссом моложе 60 дней — не трогаем
+        DB::table('boss_defeat_logs')->insert([['battle_id' => 1], ['battle_id' => 2]]);
+
+        $result = app(PruneBattleLogs::class)->execute(now(), 14, bossRetentionDays: 60);
+
+        $this->assertSame(['battles' => 0, 'rounds' => 0, 'bossRounds' => 1], $result);
+        $this->assertDatabaseMissing('battle_rounds', ['battle_id' => 1]);
+        $this->assertDatabaseMissing('battle_round_hits', ['battle_round_id' => 1]);
+        foreach (['battles' => 'id', 'battle_details' => 'battle_id', 'battle_monster_damage' => 'battle_id', 'boss_defeat_logs' => 'battle_id'] as $table => $column) {
+            $this->assertDatabaseHas($table, [$column => 1]);
+        }
+        $this->assertDatabaseHas('battle_rounds', ['battle_id' => 2]);
+        $this->assertDatabaseHas('battle_round_hits', ['battle_round_id' => 2]);
     }
 
     public function test_only_unreferenced_dead_spawns_older_than_retention_are_removed(): void

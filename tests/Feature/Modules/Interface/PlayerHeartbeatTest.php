@@ -419,12 +419,18 @@ class PlayerHeartbeatTest extends TestCase
         $response = $this->signIn($user)->get(route('game'));
 
         $response->assertOk()
-            ->assertSee('window.Echo.private(playerStateChannelName)', false)
-            ->assertSee(".listen('.player.state.updated'", false)
-            ->assertSee(".listen('.post.unread.updated'", false)
-            ->assertSee("whisper('player-presence'", false)
-            ->assertDontSee('setInterval(syncPlayerHeartbeat', false)
+            ->assertSee('js/game-realtime.js', false)
+            ->assertSee('window.gameRealtimeConfig', false)
             ->assertDontSee('post/unread-count', false);
+
+        // Код подписок вынесен из страницы в статический скрипт оболочки.
+        $script = (string) file_get_contents(public_path('js/game-realtime.js'));
+        $this->assertStringContainsString('window.Echo.private(playerStateChannelName)', $script);
+        $this->assertStringContainsString(".listen('.player.state.updated'", $script);
+        $this->assertStringContainsString(".listen('.post.unread.updated'", $script);
+        $this->assertStringContainsString("whisper('player-presence'", $script);
+        $this->assertStringNotContainsString('setInterval(syncPlayerHeartbeat', $script);
+        $this->assertStringNotContainsString('post/unread-count', $script);
     }
 
     public function test_game_page_redirects_guest_instead_of_rendering_player_frame(): void

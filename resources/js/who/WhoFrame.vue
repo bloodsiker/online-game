@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { visiblePoll } from '../shared/timers.js';
 import WhoPlayer from './WhoPlayer.vue';
 
 const props = defineProps({
@@ -146,7 +147,7 @@ onMounted(() => {
     window.addEventListener('message', receive);
     window.parent.postMessage({ type: 'requestWhoTimezone' }, window.location.origin);
     window.top.postMessage({ type: 'requestOnlinePresence' }, window.location.origin);
-    timer = setInterval(() => {
+    timer = visiblePoll(() => {
         now.value = Date.now();
         void refreshUsers();
     }, 15000);
@@ -167,7 +168,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
     refreshRequest?.abort();
     window.removeEventListener('message', receive);
-    clearInterval(timer);
+    timer?.();
 });
 </script>
 

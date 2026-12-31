@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Dungeon\Application\Services;
 
-use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Battle\Domain\Enums\BattleDetailStatus;
 use App\Modules\Battle\Domain\Enums\BattleStatus;
 use App\Modules\Battle\Infrastructure\Persistence\Models\Battle;
 use App\Modules\Battle\Infrastructure\Persistence\Models\BattleDetail;
-use App\Modules\Dungeon\Domain\Contracts\DungeonCooldownRepository;
 use App\Modules\Dungeon\Domain\Contracts\DungeonSessionRepository;
 use App\Modules\Dungeon\Domain\Contracts\TransactionManager;
-use App\Modules\Dungeon\Domain\Enums\DungeonCooldownType;
 use App\Modules\Dungeon\Domain\Enums\DungeonDeathBehavior;
 use App\Modules\Dungeon\Domain\Enums\DungeonRunStatus;
 use App\Modules\Dungeon\Domain\Events\DungeonSessionClosed;
@@ -24,7 +21,6 @@ use App\Modules\Location\Infrastructure\Persistence\Models\Location;
 use App\Modules\Monster\Infrastructure\Persistence\Models\MonsterOnLocation;
 use App\Modules\Party\Infrastructure\Persistence\Models\Party;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
-use App\Modules\Structure\Prison\Application\Services\DetentionService;
 use App\Modules\User\Domain\Events\UserLocationChanged;
 use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Carbon\Carbon;
@@ -34,33 +30,33 @@ use RuntimeException;
 class DungeonCoordinator
 {
     public function __construct(
-        private readonly DungeonCooldownRepository $cooldownRepository,
         private readonly DungeonSessionRepository $sessionRepository,
-        private readonly BackpackService $backpackService,
         private readonly DungeonStageService $stageService,
         private readonly DungeonRewardService $rewardService,
         private readonly TransactionManager $transactionManager,
-        private readonly DetentionService $detentionService,
         private readonly EndlessWaveService $endlessWaveService,
+        private readonly DungeonEntryGuard $entryGuard,
+        private readonly DungeonRunLedger $runs,
+        private readonly DungeonSpawner $spawner,
     ) {}
 
     public function enterSolo(Dungeon $dungeon, User $user): DungeonSession
     {
-        $this->validateEntry($dungeon, $user);
+        $this->entryGuard->validateEntry($dungeon, $user);
 
         return $this->transactionManager->run(function () use ($dungeon, $user) {
-            $this->consumeEntryKey($dungeon, $user);
-            $this->applyPersonalCooldown($dungeon, $user->id);
-            $this->applyGlobalCooldown($dungeon);
-            $run = $this->createRun($dungeon, $user->id);
+            $this->entryGuard->consumeEntryKey($dungeon, $user);
+            $this->entryGuard->applyPersonalCooldown($dungeon, $user->id);
+            $this->entryGuard->applyGlobalCooldown($dungeon);
+            $run = $this->runs->createRun($dungeon, $user->id);
             $session = $this->createSession($dungeon, $user->id, runId: $run->id);
-            $this->addParticipant($run, $session);
+            $this->runs->addParticipant($run, $session);
 
             if ($dungeon->isTower()) {
                 $this->stageService->start($run, $session, collect([$user]));
             } else {
                 $this->teleportUser($user, $dungeon->first_location_id);
-                $this->spawnMonstersForSession($dungeon, $session->id);
+                $this->spawner->spawnMonstersForSession($dungeon, $session->id);
             }
 
             return $session;
@@ -113,27 +109,27 @@ class DungeonCoordinator
         $participants = $party->members->pluck('user');
 
         foreach ($participants as $user) {
-            $this->validateEntry($dungeon, $user);
+            $this->entryGuard->validateEntry($dungeon, $user);
         }
 
         return $this->transactionManager->run(function () use ($dungeon, $leader, $participants) {
             foreach ($participants as $user) {
-                $this->consumeEntryKey($dungeon, $user);
+                $this->entryGuard->consumeEntryKey($dungeon, $user);
             }
-            $this->applyGlobalCooldown($dungeon);
-            $run = $this->createRun($dungeon, $leader->id);
-            $this->applyPersonalCooldown($dungeon, $leader->id);
+            $this->entryGuard->applyGlobalCooldown($dungeon);
+            $run = $this->runs->createRun($dungeon, $leader->id);
+            $this->entryGuard->applyPersonalCooldown($dungeon, $leader->id);
             $leaderSession = $this->createSession($dungeon, $leader->id, runId: $run->id);
-            $this->addParticipant($run, $leaderSession);
+            $this->runs->addParticipant($run, $leaderSession);
 
             foreach ($participants as $user) {
                 if ($user->id === $leader->id) {
                     continue;
                 }
 
-                $this->applyPersonalCooldown($dungeon, $user->id);
+                $this->entryGuard->applyPersonalCooldown($dungeon, $user->id);
                 $session = $this->createSession($dungeon, $user->id, $leaderSession->id, $run->id);
-                $this->addParticipant($run, $session);
+                $this->runs->addParticipant($run, $session);
             }
 
             if ($dungeon->isTower()) {
@@ -142,7 +138,7 @@ class DungeonCoordinator
                 foreach ($participants as $user) {
                     $this->teleportUser($user, $dungeon->first_location_id);
                 }
-                $this->spawnMonstersForSession($dungeon, $leaderSession->id, $participants->count());
+                $this->spawner->spawnMonstersForSession($dungeon, $leaderSession->id, $participants->count());
             }
 
             return $leaderSession;
@@ -171,8 +167,8 @@ class DungeonCoordinator
                 }
             }
             $this->teleportUser($user, $returnLocationId);
-            $this->markParticipantFinished($session, 'abandoned');
-            $this->cleanupSessionMonsters($session);
+            $this->runs->markParticipantFinished($session, 'abandoned');
+            $this->spawner->cleanupSessionMonsters($session);
             $this->sessionRepository->delete($session);
             $this->dispatchClosed($session);
         });
@@ -226,14 +222,14 @@ class DungeonCoordinator
             }
             if ($session->dungeon_run_id !== null) {
                 $root = DungeonSession::where('dungeon_run_id', $session->dungeon_run_id)->whereNull('primary_session_id')->lockForUpdate()->first() ?? $session;
-                $this->markRunFailed($session, 'Время этапа истекло.');
-                $this->cleanupSessionMonsters($root, force: true);
+                $this->runs->markRunFailed($session, 'Время этапа истекло.');
+                $this->spawner->cleanupSessionMonsters($root, force: true);
                 User::whereIn('id', $activeIds)->update(['prev_location_id' => DB::raw('location_id'), 'location_id' => $returnLocationId]);
                 DungeonSession::where('dungeon_run_id', $session->dungeon_run_id)->delete();
             } else {
                 $lockedUser = User::without('player')->findOrFail($user->id);
                 $this->teleportUser($lockedUser, $returnLocationId);
-                $this->cleanupSessionMonsters($session);
+                $this->spawner->cleanupSessionMonsters($session);
                 $this->sessionRepository->delete($session);
                 $this->dispatchClosed($session);
             }
@@ -352,7 +348,7 @@ class DungeonCoordinator
 
         if ($session->current_wave >= $dungeon->wave_count) {
             if ($session->dungeon_run_id !== null) {
-                $this->completeSharedRun($session);
+                $this->runs->completeSharedRun($session);
             } elseif ($this->sessionRepository->markCompleted($session)) {
                 $this->rewardService->grant($dungeon, $session->user);
             }
@@ -366,7 +362,7 @@ class DungeonCoordinator
         }
 
         $location->load('monsters');
-        $this->spawnWaveOnLocation($location, $dungeonSessionId);
+        $this->spawner->spawnWaveOnLocation($location, $dungeonSessionId);
     }
 
     private function sessionUserIds(DungeonSession $session): array
@@ -384,63 +380,7 @@ class DungeonCoordinator
 
     public function spawnWaveOnLocation(Location $location, int $sessionId): void
     {
-        $pool = $location->monsters;
-        $count = max(1, $location->count_monster);
-
-        if ($pool->isEmpty()) {
-            return;
-        }
-
-        for ($i = 0; $i < $count; $i++) {
-            $monster = $pool->random();
-            MonsterOnLocation::query()->create([
-                'location_id' => $location->id,
-                'dungeon_session_id' => $sessionId,
-                'monster_id' => $monster->id,
-                'hp_now' => $monster->hp,
-                'hp_max' => $monster->hp,
-                'active' => 1,
-                'aggression' => $monster->pivot->aggression ?? null,
-            ]);
-        }
-    }
-
-    private function spawnMonstersForSession(Dungeon $dungeon, int $sessionId, int $participants = 1): void
-    {
-        if ($dungeon->isEndless()) {
-            DungeonSession::query()->whereKey($sessionId)->orWhere('primary_session_id', $sessionId)->update(['current_wave' => 1]);
-            $this->endlessWaveService->spawnWave($dungeon, $sessionId, 1, $participants);
-
-            return;
-        }
-
-        if ($dungeon->isSurvival()) {
-            $location = Location::query()->with('monsters')->find($dungeon->first_location_id);
-            if ($location !== null) {
-                $this->spawnWaveOnLocation($location, $sessionId);
-            }
-
-            return;
-        }
-
-        $locations = Location::query()
-            ->where('dungeon_id', $dungeon->id)
-            ->with('monsters')
-            ->get();
-
-        foreach ($locations as $location) {
-            foreach ($location->monsters as $monster) {
-                MonsterOnLocation::query()->create([
-                    'location_id' => $location->id,
-                    'dungeon_session_id' => $sessionId,
-                    'monster_id' => $monster->id,
-                    'hp_now' => $monster->hp,
-                    'hp_max' => $monster->hp,
-                    'active' => 1,
-                    'aggression' => $monster->pivot->aggression ?? null,
-                ]);
-            }
-        }
+        $this->spawner->spawnWaveOnLocation($location, $sessionId);
     }
 
     private function handleDeathExit(User $user, DungeonSession $session): string
@@ -449,7 +389,7 @@ class DungeonCoordinator
 
         $this->transactionManager->run(function () use ($user, $session, $returnLocationId) {
             $this->teleportUser($user, $returnLocationId);
-            $this->cleanupSessionMonsters($session);
+            $this->spawner->cleanupSessionMonsters($session);
             $this->sessionRepository->delete($session);
             $this->dispatchClosed($session);
         });
@@ -484,123 +424,6 @@ class DungeonCoordinator
         return 'Вы выброшены из данжа, но можете вернуться, пока не истекло время похода.';
     }
 
-    private function cleanupSessionMonsters(DungeonSession $session, bool $force = false): void
-    {
-        $monsterSessionId = $session->monsterSessionId();
-
-        if (! $force && $session->primary_session_id !== null) {
-            return;
-        }
-
-        if (! $force && $this->sessionRepository->hasFollowers($session->id)) {
-            return;
-        }
-
-        // Лог боя показывает монстра через его спавн (имя, уровень, HP), а внешний ключ обнуляет ссылку у участников
-        // и раундов, когда спавн удалён, — поэтому спавны, на которые ссылаются бои, не удаляем: деактивируем и
-        // отвязываем от похода (иначе каскад по сессии снёс бы их вместе с ней). Остальные удаляем как раньше;
-        // отвязанные мёртвые спавны уберёт PruneDeadMonsterSpawns, когда бои уйдут по сроку хранения.
-        MonsterOnLocation::query()
-            ->where('dungeon_session_id', $monsterSessionId)
-            ->where(fn ($query) => $query
-                ->whereExists(fn ($used) => $used->selectRaw('1')->from('battle_details as bd')->whereColumn('bd.location_monster_id', 'monster_on_locations.id'))
-                ->orWhereExists(fn ($used) => $used->selectRaw('1')->from('battle_rounds as br')->whereColumn('br.location_monster_id', 'monster_on_locations.id')))
-            ->update(['active' => 0, 'dungeon_session_id' => null]);
-        MonsterOnLocation::query()->where('dungeon_session_id', $monsterSessionId)->delete();
-        $this->cleanupDungeonLocationItems($session->dungeon_id, $monsterSessionId);
-    }
-
-    private function cleanupDungeonLocationItems(int $dungeonId, int $dungeonSessionId): void
-    {
-        $locationIds = Location::query()->where('dungeon_id', $dungeonId)->pluck('id');
-
-        if ($locationIds->isEmpty()) {
-            return;
-        }
-
-        $itemIds = DB::table('item_on_locations')
-            ->whereIn('location_id', $locationIds)
-            ->where('dungeon_session_id', $dungeonSessionId)
-            ->pluck('item_id');
-
-        DB::table('item_on_locations')
-            ->whereIn('location_id', $locationIds)
-            ->where('dungeon_session_id', $dungeonSessionId)
-            ->delete();
-
-        if ($itemIds->isNotEmpty()) {
-            DB::table('items')->whereIn('id', $itemIds)->delete();
-        }
-    }
-
-    private function validateEntry(Dungeon $dungeon, User $user): void
-    {
-        if ($detentionMessage = $this->detentionService->blockLeaving($user)) {
-            throw new RuntimeException($detentionMessage);
-        }
-
-        if (! $dungeon->is_active) {
-            throw new RuntimeException('Данж недоступен.');
-        }
-
-        if ($dungeon->first_location_id === null) {
-            throw new RuntimeException('Данж ещё не настроен (нет первой локации).');
-        }
-
-        $player = $user->player;
-        if ($player->lvl < $dungeon->min_level) {
-            throw new RuntimeException('Ваш уровень слишком низкий для этого данжа.');
-        }
-
-        if ($this->sessionRepository->existsForUser($user->id)) {
-            throw new RuntimeException('Вы уже находитесь в данже.');
-        }
-
-        if ($dungeon->entry_location_id !== null && $user->location_id !== $dungeon->entry_location_id) {
-            throw new RuntimeException('Чтобы войти, вы должны быть у входа в данж.');
-        }
-
-        if ($this->cooldownRepository->isPersonalOnCooldown($dungeon->id, $user->id)) {
-            throw new RuntimeException('Данж ещё на перезарядке.');
-        }
-
-        if ($dungeon->hasGlobalCooldown() && $this->cooldownRepository->isGlobalOnCooldown($dungeon->id)) {
-            throw new RuntimeException('Данж временно недоступен (глобальный кулдаун).');
-        }
-
-        if ($dungeon->requiresKey()) {
-            $hasKey = $this->backpackService->getItem($user, $dungeon->entryItem) !== null;
-            if (! $hasKey) {
-                throw new RuntimeException('Нет ключа для входа в этот данж.');
-            }
-        }
-    }
-
-    private function consumeEntryKey(Dungeon $dungeon, User $user): void
-    {
-        if ($dungeon->requiresKey()) {
-            $this->backpackService->removeItemByShareItem($user, $dungeon->entryItem, 1);
-        }
-    }
-
-    private function applyPersonalCooldown(Dungeon $dungeon, int $userId): void
-    {
-        if ($dungeon->cooldown_type === DungeonCooldownType::PERSONAL) {
-            $this->cooldownRepository->setPersonal(
-                $dungeon->id,
-                $userId,
-                now()->addSeconds($dungeon->cooldown_seconds),
-            );
-        }
-    }
-
-    private function applyGlobalCooldown(Dungeon $dungeon): void
-    {
-        if ($dungeon->hasGlobalCooldown()) {
-            $this->cooldownRepository->setGlobal($dungeon->id, now()->addSeconds($dungeon->cooldown_seconds));
-        }
-    }
-
     private function createSession(Dungeon $dungeon, int $userId, ?int $primarySessionId = null, ?int $runId = null): DungeonSession
     {
         $expiresAt = $dungeon->hasDungeonTimer()
@@ -608,97 +431,6 @@ class DungeonCoordinator
             : null;
 
         return $this->sessionRepository->create($dungeon, $userId, $expiresAt, $primarySessionId, $runId);
-    }
-
-    private function createRun(Dungeon $dungeon, int $leaderUserId): DungeonRun
-    {
-        return DungeonRun::query()->create([
-            'dungeon_id' => $dungeon->id,
-            'leader_user_id' => $leaderUserId,
-            'status' => DungeonRunStatus::ACTIVE,
-            'started_at' => now(),
-            'expires_at' => $dungeon->hasDungeonTimer() ? now()->addSeconds($dungeon->time_limit_seconds) : null,
-        ]);
-    }
-
-    private function addParticipant(DungeonRun $run, DungeonSession $session): void
-    {
-        DungeonRunParticipant::query()->create([
-            'dungeon_run_id' => $run->id,
-            'user_id' => $session->user_id,
-            'dungeon_session_id' => $session->id,
-            'status' => 'active',
-        ]);
-    }
-
-    private function markParticipantFinished(DungeonSession $session, string $status): void
-    {
-        if ($session->dungeon_run_id === null) {
-            return;
-        }
-
-        DungeonRunParticipant::query()
-            ->where('dungeon_run_id', $session->dungeon_run_id)
-            ->where('user_id', $session->user_id)
-            ->update(['status' => $status, 'finished_at' => now()]);
-
-        $hasActive = DungeonRunParticipant::query()
-            ->where('dungeon_run_id', $session->dungeon_run_id)
-            ->where('status', 'active')
-            ->exists();
-        if (! $hasActive) {
-            DungeonRun::query()->whereKey($session->dungeon_run_id)->update([
-                'status' => DungeonRunStatus::ABANDONED->value,
-                'finished_at' => now(),
-            ]);
-        }
-    }
-
-    private function markRunFailed(DungeonSession $session, string $reason): void
-    {
-        if ($session->dungeon_run_id === null) {
-            return;
-        }
-
-        $failed = DungeonRun::query()->whereKey($session->dungeon_run_id)->where('status', DungeonRunStatus::ACTIVE)->update([
-            'status' => DungeonRunStatus::FAILED->value,
-            'failure_reason' => $reason,
-            'finished_at' => now(),
-        ]);
-        if ($failed === 0) {
-            return;
-        }
-        DungeonRunParticipant::query()->where('dungeon_run_id', $session->dungeon_run_id)->update([
-            'status' => 'failed',
-            'finished_at' => now(),
-        ]);
-    }
-
-    private function completeSharedRun(DungeonSession $session): void
-    {
-        $this->transactionManager->run(function () use ($session): void {
-            $completed = DungeonRun::query()
-                ->whereKey($session->dungeon_run_id)
-                ->where('status', DungeonRunStatus::ACTIVE->value)
-                ->update([
-                    'status' => DungeonRunStatus::COMPLETED->value,
-                    'finished_at' => now(),
-                    'stage_expires_at' => null,
-                ]);
-
-            if ($completed === 0) {
-                return;
-            }
-
-            $run = DungeonRun::query()->with(['dungeon', 'participants.user'])->findOrFail($session->dungeon_run_id);
-            $run->participants()->update(['status' => 'completed', 'finished_at' => now()]);
-            $run->sessions()->update(['completed_at' => now()]);
-            foreach ($run->participants as $participant) {
-                if ($participant->user !== null) {
-                    $this->rewardService->grant($run->dungeon, $participant->user);
-                }
-            }
-        });
     }
 
     /** Сессия может помнить, откуда вошёл игрок (Сокровищница богов); иначе — выход подземелья. */

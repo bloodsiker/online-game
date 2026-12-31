@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\AdminDashboard\AdminDashboardServiceProvider;
 use App\Modules\Auth\AuthServiceProvider;
 use App\Modules\Backpack\BackpackServiceProvider;
 use App\Modules\Battle\BattleServiceProvider;
@@ -90,4 +91,5 @@ return [
     BackpackServiceProvider::class,
     EventServiceProvider::class,
     PostServiceProvider::class,
+    AdminDashboardServiceProvider::class,
 ];

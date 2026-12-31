@@ -1,0 +1,488 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Clan\Domain\Services;
+
+use App\Modules\Clan\Domain\Enums\ClanJoinRequestStatus;
+use App\Modules\Clan\Domain\Enums\ClanLogAction;
+use App\Modules\Clan\Domain\Enums\ClanPermission;
+use App\Modules\Clan\Domain\Models\Clan;
+use App\Modules\Clan\Domain\Models\ClanJoinRequest;
+use App\Modules\Clan\Domain\Models\ClanMember;
+use App\Modules\Clan\Domain\Models\ClanRole;
+use App\Modules\Player\Infrastructure\Persistence\Models\Player;
+use App\Modules\User\Infrastructure\Persistence\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Заявки в клан и приглашения: подача, отзыв, принятие и отказ. Каждое действие идёт под блокировкой клана
+ * и участников (ClanActionTransaction) и перепроверяет заявку под замком.
+ */
+readonly class ClanJoinRequestService
+{
+    public function __construct(
+        private ClanLogService $clanLogService,
+        private ClanActionTransaction $actions,
+        private ClanSkillService $skills,
+    ) {}
+
+    public function applyToClan(User $applicant, Clan $clan): ClanJoinRequest
+    {
+        return $this->actions->run(clanId: (int) $clan->id, userIds: collect([$applicant->id]), action: fn (Clan $lockedClan, Collection $users) => $this->applyToClanLocked($users->get($applicant->id), $lockedClan));
+    }
+
+    private function applyToClanLocked(User $applicant, Clan $clan): ClanJoinRequest
+    {
+        return DB::transaction(function () use ($applicant, $clan): ClanJoinRequest {
+            User::query()->whereKey($applicant->id)->lockForUpdate()->firstOrFail();
+
+            if ($applicant->clanMembership !== null) {
+                throw new \RuntimeException('Вы уже состоите в клане.');
+            }
+
+            $lockedClan = Clan::query()->lockForUpdate()->findOrFail($clan->id);
+            if ($lockedClan->members()->lockForUpdate()->get()->count() >= 40) {
+                throw new \RuntimeException('В этом клане нет свободных мест.');
+            }
+
+            $pending = ClanJoinRequest::query()
+                ->where('user_id', $applicant->id)
+                ->whereIn('status', [ClanJoinRequestStatus::REQUEST, ClanJoinRequestStatus::INVITE])
+                ->lockForUpdate()
+                ->first();
+
+            if ($pending !== null) {
+                if ((int) $pending->clan_id === (int) $lockedClan->id && $pending->status === ClanJoinRequestStatus::REQUEST) {
+                    throw new \RuntimeException('Вы уже подали заявку в этот клан.');
+                }
+
+                throw new \RuntimeException('У вас уже есть активная заявка или приглашение в другой клан.');
+            }
+
+            $application = ClanJoinRequest::query()
+                ->where('clan_id', $lockedClan->id)
+                ->where('user_id', $applicant->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($application === null) {
+                $application = ClanJoinRequest::create([
+                    'clan_id' => $lockedClan->id,
+                    'user_id' => $applicant->id,
+                    'status' => ClanJoinRequestStatus::REQUEST,
+                ]);
+            } else {
+                $application->update([
+                    'status' => ClanJoinRequestStatus::REQUEST,
+                    'message' => null,
+                    'uuid' => null,
+                    'chat_message_id' => null,
+                ]);
+            }
+
+            $this->log(
+                (int) $lockedClan->id,
+                $applicant->id,
+                ClanLogAction::APPLICATION_SUBMITTED,
+                "Игрок {$applicant->name} подал заявку на вступление в клан",
+            );
+
+            return $application->fresh();
+        });
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    public function invite(User $inviter, string $nick): ClanJoinRequest
+    {
+        $target = User::without('player')->where('name', $nick)->first();
+        if ($target === null) {
+            throw new \RuntimeException("Игрок «{$nick}» не найден.");
+        }
+
+        return $this->actions->run(clanId: $this->actions->clanId($inviter), userIds: collect([$inviter->id, $target->id]), action: function (Clan $clan, Collection $users) use ($inviter, $target): ClanJoinRequest {
+            $actor = $users->get($inviter->id);
+            $this->requireMembership($actor, (int) $clan->id);
+
+            return $this->inviteLocked($actor, $users->get($target->id));
+        });
+    }
+
+    private function inviteLocked(User $inviter, User $target): ClanJoinRequest
+    {
+        $membership = $inviter->clanMembership;
+
+        if ($membership === null) {
+            throw new \RuntimeException('Вы не состоите в клане.');
+        }
+
+        if (! $membership->role->hasPermission(ClanPermission::INVITE)) {
+            throw new \RuntimeException('У вас нет прав приглашать игроков в клан.');
+        }
+
+        $nick = $target->name;
+        if ($target->clanMembership !== null) {
+            throw new \RuntimeException("Игрок «{$nick}» уже состоит в клане.");
+        }
+
+        if ($membership->clan->members()->lockForUpdate()->get()->count() >= 40) {
+            throw new \RuntimeException('В клане нет свободных мест.');
+        }
+        if (ClanJoinRequest::where('user_id', $target->id)
+            ->whereIn('status', [ClanJoinRequestStatus::REQUEST, ClanJoinRequestStatus::INVITE])
+            ->lockForUpdate()->exists()) {
+            throw new \RuntimeException(__('clan.action.pending'));
+        }
+
+        // (clan_id, user_id) уникален в таблице: прошлый отклонённый/отменённый
+        // запрос переиспользуется (обновляется), а не создаётся заново.
+        $existing = ClanJoinRequest::where('clan_id', $membership->clan_id)
+            ->where('user_id', $target->id)
+            ->first();
+
+        if ($existing !== null && $existing->status === ClanJoinRequestStatus::INVITE) {
+            throw new \RuntimeException("Игрок «{$nick}» уже получил приглашение в ваш клан.");
+        }
+
+        if ($existing !== null) {
+            $existing->update([
+                'status' => ClanJoinRequestStatus::INVITE,
+                'uuid' => (string) Str::uuid(),
+                'chat_message_id' => null,
+            ]);
+            $joinRequest = $existing;
+        } else {
+            $joinRequest = ClanJoinRequest::create([
+                'clan_id' => $membership->clan_id,
+                'user_id' => $target->id,
+                'status' => ClanJoinRequestStatus::INVITE,
+                'uuid' => (string) Str::uuid(),
+            ]);
+        }
+
+        $this->log(
+            $membership->clan_id,
+            $inviter->id,
+            ClanLogAction::INVITED,
+            "Игрок {$inviter->name} пригласил {$nick} в клан"
+        );
+
+        return $joinRequest;
+    }
+
+    public function inviteCancel(User $inviter, ClanJoinRequest $joinRequest): void
+    {
+        $this->actions->run(clanId: (int) $joinRequest->clan_id, userIds: collect([$inviter->id, $joinRequest->user_id]), action: function (Clan $clan, Collection $users) use ($inviter, $joinRequest): void {
+            $actor = $users->get($inviter->id);
+            $this->requireMembership($actor, (int) $clan->id);
+            $request = $this->lockedRequest($joinRequest);
+            if ($request->status !== ClanJoinRequestStatus::INVITE) {
+                throw new \RuntimeException('Приглашение уже обработано.');
+            }
+            $this->inviteCancelLocked($actor, $request);
+        });
+    }
+
+    private function inviteCancelLocked(User $inviter, ClanJoinRequest $joinRequest): void
+    {
+        $membership = $inviter->clanMembership;
+
+        if ($membership === null) {
+            throw new \RuntimeException('Вы не состоите в клане.');
+        }
+
+        if (! $membership->role->hasPermission(ClanPermission::INVITE)) {
+            throw new \RuntimeException('У вас нет прав приглашать игроков в клан.');
+        }
+
+        $joinRequest->delete();
+
+        $this->log(
+            $membership->clan_id,
+            $inviter->id,
+            ClanLogAction::INVITED_CANCEL,
+            "Игрок {$inviter->name} отменил приглашение на вступление {$joinRequest->user->name} в клан"
+        );
+    }
+
+    public function acceptApplication(User $actor, ClanJoinRequest $application): ClanJoinRequest
+    {
+        return $this->actions->run(clanId: (int) $application->clan_id, userIds: collect([$actor->id, $application->user_id]), action: function (Clan $clan, Collection $users) use ($actor, $application): ClanJoinRequest {
+            $actor = $users->get($actor->id);
+            $this->requireMembership($actor, (int) $clan->id);
+            $request = $this->acceptApplicationLocked($actor, $this->lockedRequest($application));
+            $this->applySkills($users->get($request->user_id), $clan);
+
+            return $request;
+        });
+    }
+
+    private function acceptApplicationLocked(User $actor, ClanJoinRequest $application): ClanJoinRequest
+    {
+        $membership = $actor->clanMembership;
+        if ($membership === null || (int) $membership->clan_id !== (int) $application->clan_id) {
+            throw new \RuntimeException('Вы не можете обработать эту заявку.');
+        }
+        if (! $membership->role->hasPermission(ClanPermission::INVITE)) {
+            throw new \RuntimeException('У вас нет прав принимать игроков в клан.');
+        }
+
+        $applicationId = (int) $application->id;
+
+        return DB::transaction(function () use ($actor, $applicationId): ClanJoinRequest {
+            $lockedApplication = ClanJoinRequest::query()->lockForUpdate()->findOrFail($applicationId);
+            if ($lockedApplication->status !== ClanJoinRequestStatus::REQUEST) {
+                throw new \RuntimeException('Заявка уже обработана.');
+            }
+
+            $clan = Clan::query()->lockForUpdate()->findOrFail($lockedApplication->clan_id);
+            $target = User::query()->whereKey($lockedApplication->user_id)->lockForUpdate()->firstOrFail();
+            $targetMembership = ClanMember::query()->where('user_id', $target->id)->lockForUpdate()->first();
+            if ($targetMembership !== null) {
+                throw new \RuntimeException((int) $targetMembership->clan_id !== (int) $clan->id
+                    ? __('clan.application.already_in_another_clan')
+                    : __('Игрок уже состоит в клане.'));
+            }
+            if ($clan->members()->lockForUpdate()->get()->count() >= 40) {
+                throw new \RuntimeException('В клане нет свободных мест.');
+            }
+
+            $entryRole = ClanRole::query()
+                ->where('clan_id', $clan->id)
+                ->where('is_leader', false)
+                ->where('is_default', true)
+                ->orderBy('id')
+                ->lockForUpdate()->first();
+            if ($entryRole === null) {
+                throw new \RuntimeException('В клане не настроено звание для новых участников.');
+            }
+
+            ClanMember::create([
+                'clan_id' => $clan->id,
+                'user_id' => $target->id,
+                'role_id' => $entryRole->id,
+            ]);
+            $lockedApplication->update(['status' => ClanJoinRequestStatus::ACCEPTED]);
+
+            $this->log(
+                (int) $clan->id,
+                $actor->id,
+                ClanLogAction::APPLICATION_ACCEPTED,
+                "Заявка игрока {$target->name} принята",
+            );
+
+            return $lockedApplication->fresh(['clan', 'user']);
+        });
+    }
+
+    public function declineApplication(User $actor, ClanJoinRequest $application): void
+    {
+        $this->actions->run(clanId: (int) $application->clan_id, userIds: collect([$actor->id, $application->user_id]), action: function (Clan $clan, Collection $users) use ($actor, $application): void {
+            $actor = $users->get($actor->id);
+            $this->requireMembership($actor, (int) $clan->id);
+            $this->declineApplicationLocked($actor, $this->lockedRequest($application));
+        });
+    }
+
+    private function declineApplicationLocked(User $actor, ClanJoinRequest $application): void
+    {
+        $membership = $actor->clanMembership;
+        if ($membership === null || (int) $membership->clan_id !== (int) $application->clan_id) {
+            throw new \RuntimeException('Вы не можете обработать эту заявку.');
+        }
+        if (! $membership->role->hasPermission(ClanPermission::INVITE)) {
+            throw new \RuntimeException('У вас нет прав отклонять заявки в клан.');
+        }
+
+        DB::transaction(function () use ($actor, $application): void {
+            $lockedApplication = ClanJoinRequest::query()->lockForUpdate()->findOrFail($application->id);
+            if ($lockedApplication->status !== ClanJoinRequestStatus::REQUEST) {
+                throw new \RuntimeException('Заявка уже обработана.');
+            }
+
+            $lockedApplication->update(['status' => ClanJoinRequestStatus::DECLINED]);
+            $this->log(
+                (int) $lockedApplication->clan_id,
+                $actor->id,
+                ClanLogAction::APPLICATION_DECLINED,
+                "Заявка игрока {$lockedApplication->user->name} отклонена",
+            );
+        });
+    }
+
+    public function withdrawApplication(User $applicant, ClanJoinRequest $application): void
+    {
+        $this->actions->run(clanId: (int) $application->clan_id, userIds: collect([$applicant->id, $application->user_id]), action: fn (Clan $clan, Collection $users) => $this->withdrawApplicationLocked($users->get($applicant->id), $this->lockedRequest($application)));
+    }
+
+    private function withdrawApplicationLocked(User $applicant, ClanJoinRequest $application): void
+    {
+        if ((int) $application->user_id !== (int) $applicant->id || $application->status !== ClanJoinRequestStatus::REQUEST) {
+            throw new \RuntimeException('Вы не можете отменить эту заявку.');
+        }
+
+        DB::transaction(function () use ($applicant, $application): void {
+            $lockedApplication = ClanJoinRequest::query()->lockForUpdate()->findOrFail($application->id);
+            if ((int) $lockedApplication->user_id !== (int) $applicant->id || $lockedApplication->status !== ClanJoinRequestStatus::REQUEST) {
+                throw new \RuntimeException('Эта заявка уже обработана.');
+            }
+
+            $lockedApplication->update(['status' => ClanJoinRequestStatus::CANCELLED]);
+            $this->log(
+                (int) $lockedApplication->clan_id,
+                $applicant->id,
+                ClanLogAction::APPLICATION_WITHDRAWN,
+                "Игрок {$applicant->name} отозвал заявку на вступление",
+            );
+        });
+    }
+
+    /**
+     * Принятие приглашения самим приглашённым игроком: создаёт ClanMember
+     * с ролью по умолчанию для нового участника.
+     *
+     * @throws \RuntimeException
+     */
+    public function acceptInvite(User $user, string $inviteUuid): ClanJoinRequest
+    {
+        $request = $this->findInvite($user, $inviteUuid);
+
+        return $this->actions->run(clanId: (int) $request->clan_id, userIds: collect([$user->id]), action: function (Clan $clan, Collection $users) use ($user, $inviteUuid): ClanJoinRequest {
+            $user = $users->get($user->id);
+            $request = $this->acceptInviteLocked($user, $inviteUuid);
+            $this->applySkills($user, $clan);
+
+            return $request;
+        });
+    }
+
+    private function acceptInviteLocked(User $user, string $inviteUuid): ClanJoinRequest
+    {
+        $joinRequest = ClanJoinRequest::where('uuid', $inviteUuid)
+            ->where('status', ClanJoinRequestStatus::INVITE)
+            ->lockForUpdate()->first();
+
+        if ($joinRequest === null || (int) $joinRequest->user_id !== (int) $user->id) {
+            throw new \RuntimeException('Приглашение не найдено или уже обработано.');
+        }
+
+        if ($user->clanMembership !== null) {
+            $joinRequest->update(['status' => ClanJoinRequestStatus::CANCELLED]);
+            throw new \RuntimeException('Вы уже состоите в клане.');
+        }
+
+        $clan = $joinRequest->clan;
+        if ($clan->members()->lockForUpdate()->get()->count() >= 40) {
+            throw new \RuntimeException('В клане нет свободных мест.');
+        }
+        // Та же роль, в которую откатывается глава при передаче руководства —
+        // единственный однозначный "начальный" ранг среди дефолтных ролей клана.
+        $entryRole = ClanRole::where('clan_id', $clan->id)
+            ->where('is_leader', false)
+            ->where('is_default', true)
+            ->orderBy('id')
+            ->lockForUpdate()->first();
+
+        if ($entryRole === null) {
+            throw new \RuntimeException('В клане не настроена роль для новых участников.');
+        }
+
+        DB::transaction(function () use ($joinRequest, $user, $clan, $entryRole): void {
+            $member = new ClanMember;
+            $member->clan_id = $clan->id;
+            $member->user_id = $user->id;
+            $member->role_id = $entryRole->id;
+            $member->save();
+
+            $joinRequest->update(['status' => ClanJoinRequestStatus::ACCEPTED]);
+        });
+
+        $this->log(
+            $clan->id,
+            $user->id,
+            ClanLogAction::INVITE_ACCEPTED,
+            "Игрок {$user->name} принял приглашение и вступил в клан"
+        );
+
+        return $joinRequest->fresh(['clan', 'user']);
+    }
+
+    /**
+     * @throws \RuntimeException
+     */
+    public function declineInvite(User $user, string $inviteUuid): ClanJoinRequest
+    {
+        $request = $this->findInvite($user, $inviteUuid);
+
+        return $this->actions->run(clanId: (int) $request->clan_id, userIds: collect([$user->id]), action: fn (Clan $clan, Collection $users) => $this->declineInviteLocked($users->get($user->id), $inviteUuid));
+    }
+
+    private function declineInviteLocked(User $user, string $inviteUuid): ClanJoinRequest
+    {
+        $joinRequest = ClanJoinRequest::where('uuid', $inviteUuid)
+            ->where('status', ClanJoinRequestStatus::INVITE)
+            ->lockForUpdate()->first();
+
+        if ($joinRequest === null || (int) $joinRequest->user_id !== (int) $user->id) {
+            throw new \RuntimeException('Приглашение не найдено или уже обработано.');
+        }
+
+        $joinRequest->update(['status' => ClanJoinRequestStatus::DECLINED]);
+
+        $this->log(
+            $joinRequest->clan_id,
+            $user->id,
+            ClanLogAction::INVITE_DECLINED,
+            "Игрок {$user->name} отклонил приглашение в клан"
+        );
+
+        return $joinRequest;
+    }
+
+    private function lockedRequest(ClanJoinRequest $observed): ClanJoinRequest
+    {
+        $request = ClanJoinRequest::whereKey($observed->id)->where('clan_id', $observed->clan_id)
+            ->where('user_id', $observed->user_id)->lockForUpdate()->first();
+        if ($request === null || $request->uuid !== $observed->uuid) {
+            throw new \RuntimeException(__('clan.action.request_changed'));
+        }
+
+        return $request;
+    }
+
+    private function findInvite(User $user, string $uuid): ClanJoinRequest
+    {
+        $request = ClanJoinRequest::where('uuid', $uuid)->where('user_id', $user->id)->first();
+        if ($request === null) {
+            throw new \RuntimeException('Приглашение не найдено или уже обработано.');
+        }
+
+        return $request;
+    }
+
+    private function applySkills(User $user, Clan $clan): void
+    {
+        if ($clan->hasPaidTax() && $user->player_id !== null) {
+            $player = Player::whereKey($user->player_id)->lockForUpdate()->first();
+            if ($player !== null) {
+                $this->skills->applyAllSkillsToPlayer($player, $clan);
+            }
+        }
+    }
+
+    private function requireMembership(User $user, int $clanId): void
+    {
+        if ($user->clanMembership === null || (int) $user->clanMembership->clan_id !== $clanId || $user->clanMembership->role === null) {
+            throw new \RuntimeException(__('clan.action.membership_changed'));
+        }
+    }
+
+    private function log(int $clanId, ?int $userId, ClanLogAction $action, string $details): void
+    {
+        $this->clanLogService->write($clanId, $userId, $action, $details);
+    }
+}

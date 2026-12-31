@@ -1,4 +1,4 @@
-{{-- Плитка с цифрой. Ожидает $tile (App\Services\Admin\Dashboard\DashboardTile). --}}
+{{-- Плитка с цифрой. Ожидает $tile (App\Modules\AdminDashboard\Application\DTOs\DashboardTile). --}}
 @php $tag = $tile->url ? 'a' : 'div'; @endphp
 <{{ $tag }} class="adm-stat adm-stat--{{ $tile->tone }}" @if($tile->url) href="{{ $tile->url }}" @endif>
     <div class="adm-stat__icon"><i class="bx {{ $tile->icon }}" aria-hidden="true"></i></div>

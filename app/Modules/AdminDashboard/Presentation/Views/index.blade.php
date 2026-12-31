@@ -37,7 +37,7 @@
     {{-- 1. Плитки --}}
     <div class="adm-stats mb-4">
         @foreach($tiles as $tile)
-            @include('admin.dashboard.tile', ['tile' => $tile])
+            @include('admin-dashboard::partials.tile', ['tile' => $tile])
         @endforeach
     </div>
 
@@ -71,7 +71,7 @@
     <h3 class="adm-section-title">Активность за 14 дней</h3>
     <div class="adm-grid adm-grid--2 mb-4">
         @foreach($activityCharts as $series)
-            <section class="card mb-0"><div class="card-body">@include('admin.dashboard.bar-chart', ['series' => $series])</div></section>
+            <section class="card mb-0"><div class="card-body">@include('admin-dashboard::partials.bar-chart', ['series' => $series])</div></section>
         @endforeach
     </div>
 
@@ -237,7 +237,7 @@
     <h3 class="adm-section-title">Экономика</h3>
     <div class="adm-stats mb-3">
         @foreach($economyTiles as $tile)
-            @include('admin.dashboard.tile', ['tile' => $tile])
+            @include('admin-dashboard::partials.tile', ['tile' => $tile])
         @endforeach
     </div>
     <div class="adm-grid adm-grid--3 mb-4">
@@ -308,7 +308,7 @@
     {{-- 5. Распределение игроков --}}
     <h3 class="adm-section-title">Игроки</h3>
     <div class="adm-grid adm-grid--wide mb-4">
-        <section class="card mb-0"><div class="card-body">@include('admin.dashboard.bar-chart', ['series' => $levelDistribution])</div></section>
+        <section class="card mb-0"><div class="card-body">@include('admin-dashboard::partials.bar-chart', ['series' => $levelDistribution])</div></section>
         <section class="card mb-0">
             <div class="card-body">
                 <div class="adm-chart__head"><span class="adm-chart__title">Игроки по расам</span></div>

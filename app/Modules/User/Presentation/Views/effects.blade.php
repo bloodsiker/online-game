@@ -156,6 +156,7 @@
     </tr>
     </tbody>
 </table>
+@include('partials.game-timers')
 <script>
     (() => {
         const units = { d: @json(__('д')), h: @json(__('ч')), m: @json(__('мин')), s: @json(__('сек')) };
@@ -179,7 +180,7 @@
         };
         if (timers.length > 0) {
             tick();
-            setInterval(tick, 1000);
+            window.gameEverySecond(tick);
         }
 
         const select = (row) => {

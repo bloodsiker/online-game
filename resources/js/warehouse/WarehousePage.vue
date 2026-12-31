@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { everySecond } from '../shared/timers.js';
 import { useGamePage } from '../shared/useGamePage.js';
 import GameTabs from '../shared/GameTabs.vue';
 import GameFrame from '../shared/GameFrame.vue';
@@ -68,15 +69,15 @@ function sendDelivery({ items, requestId, speedLevel }) {
     mutate(page.value.deliveryUrl, body);
 }
 onMounted(() => {
-    timer = window.setInterval(() => {
+    timer = everySecond(() => {
         now.value = Date.now() + clockOffset;
         if (!busy.value && deliveries.value.some(delivery => !delivery.delivered && delivery.seconds === 0) && Date.now() >= nextDeliveryRefresh) {
             nextDeliveryRefresh = Date.now() + 5000;
             refresh();
         }
-    }, 1000);
+    });
 });
-onBeforeUnmount(() => { window.clearInterval(timer); deliveryDialog.value?.close(); });
+onBeforeUnmount(() => { timer?.(); deliveryDialog.value?.close(); });
 
 function transfer() {
     if (blocked.value || !['put', 'take'].includes(page.value.mode)) return;

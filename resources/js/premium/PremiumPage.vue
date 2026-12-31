@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { everySecond } from '../shared/timers.js';
 import PremiumFrame from './PremiumFrame.vue';
 import PremiumInnerFrame from './PremiumInnerFrame.vue';
 import { paymentRequest } from './paymentRequest.js';
@@ -97,9 +98,9 @@ async function tick() {
 }
 onMounted(() => {
     if (notice.value) window.parent.sendToFrame?.('character-frame', { money: page.value.money, diamond: page.value.diamond }, window.location.origin);
-    timer = window.setInterval(tick, 1000);
+    timer = everySecond(tick);
 });
-onBeforeUnmount(() => window.clearInterval(timer));
+onBeforeUnmount(() => timer?.());
 </script>
 
 <template>

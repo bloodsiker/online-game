@@ -7,8 +7,8 @@ namespace Tests\Feature\Modules\Battle;
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Backpack\Domain\Services\BackpackService;
 use App\Modules\Battle\Application\DTOs\AttackResultDTO;
-use App\Modules\Battle\Application\Services\Combat\AttackService;
 use App\Modules\Battle\Application\Services\Combat\MonsterKillHandler;
+use App\Modules\Battle\Application\Services\Combat\OffensiveRunePassives;
 use App\Modules\Battle\Application\Services\DropService;
 use App\Modules\Battle\Application\Services\MonsterLootService;
 use App\Modules\Battle\Application\Services\PartyBossQuestCredit;
@@ -76,7 +76,7 @@ class ResidualRaceFixesTest extends TestCase
         $this->assertDatabaseCount('battle_details', 1);
     }
 
-    private function chain(int $hp = 4, bool $active = true): AttackService
+    private function chain(int $hp = 4, bool $active = true): OffensiveRunePassives
     {
         Schema::table('monsters', function (Blueprint $table): void {
             $table->integer('exp')->default(100);
@@ -103,7 +103,7 @@ class ResidualRaceFixesTest extends TestCase
             ['battle_id' => 1, 'location_monster_id' => 1],
             ['battle_id' => 1, 'location_monster_id' => 2],
         ]);
-        $reflection = new ReflectionClass(AttackService::class);
+        $reflection = new ReflectionClass(OffensiveRunePassives::class);
         $service = $reflection->newInstanceWithoutConstructor();
         $quests = Mockery::mock(QuestProgressService::class);
         $quests->shouldReceive('progressKillAndCollect')->andReturn([]);
@@ -128,8 +128,8 @@ class ResidualRaceFixesTest extends TestCase
         $deps = [
             'monsterLootService' => new MonsterLootService,
             'killHandler' => $killHandler,
-            ...collect(['trainingDummies', 'monsterExperience', 'spellDots', 'restrictions'])
-                ->mapWithKeys(fn (string $property): array => [$property => app((string) (new ReflectionProperty(AttackService::class, $property))->getType()?->getName())])
+            ...collect(['trainingDummies', 'monsterExperience'])
+                ->mapWithKeys(fn (string $property): array => [$property => app((string) (new ReflectionProperty(OffensiveRunePassives::class, $property))->getType()?->getName())])
                 ->all(),
         ];
         foreach ($deps as $property => $value) {
@@ -139,9 +139,9 @@ class ResidualRaceFixesTest extends TestCase
         return $service;
     }
 
-    private function hitChain(AttackService $service): void
+    private function hitChain(OffensiveRunePassives $service): void
     {
-        (new ReflectionMethod(AttackService::class, 'applyChainAttack'))->invoke($service,
+        (new ReflectionMethod(OffensiveRunePassives::class, 'applyChainAttack'))->invoke($service,
             Player::findOrFail(1), MonsterOnLocation::findOrFail(1), Battle::findOrFail(1), 20, 'Руна', 1.0, new AttackResultDTO);
     }
 

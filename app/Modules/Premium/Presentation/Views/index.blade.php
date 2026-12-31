@@ -72,6 +72,7 @@
         @endforeach
         <p class="premium-bonus-note">{{ __('premium.extra_note') }}</p>@endcomponent</div></div>
 @endcomponent
+@include('partials.game-timers')
 <script>
     (() => {
         const levelLinks = document.querySelectorAll('[data-premium-level]');
@@ -140,7 +141,7 @@
             parts.push((left % 60) + ' ' + @json(__('сек.')));
             expires.textContent = parts.join(' ');
         }
-        tick(); if (expires) setInterval(tick, 1000);
+        tick(); if (expires) window.gameEverySecond(tick);
         @if(session('message'))
             window.parent.sendToFrame?.('character-frame', { money: @json($user->money), diamond: @json($user->diamond) });
         @endif

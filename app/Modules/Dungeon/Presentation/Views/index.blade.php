@@ -135,6 +135,7 @@
         </table>
 
         @if ($page->activeSession->expiresAtTimestamp)
+@include('partials.game-timers')
             <script>
                 (function () {
                     var exp = {{ $page->activeSession->expiresAtTimestamp }};
@@ -153,7 +154,7 @@
                         el.textContent = m + ':' + s;
                     }
                     tick();
-                    setInterval(tick, 1000);
+                    window.gameEverySecond(tick);
                 })();
             </script>
         @endif
@@ -253,6 +254,7 @@
 </div>
 
 @if ($page->personalCooldownSeconds !== [])
+    @include('partials.game-timers')
     <script>
         (() => {
             const ready = @js(__('Нет активного отката'));
@@ -261,7 +263,7 @@
                 element,
                 seconds: Number(element.dataset.dungeonCooldown),
             }));
-            const interval = window.setInterval(() => {
+            const stop = window.gameEverySecond(() => {
                 const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
                 for (const { element, seconds } of timers) {
                     const remaining = seconds - elapsed;
@@ -273,8 +275,8 @@
                             .map(part => String(part).padStart(2, '0')).join(':');
                     }
                 }
-                if (timers.every(timer => timer.seconds <= elapsed)) window.clearInterval(interval);
-            }, 1000);
+                if (timers.every(timer => timer.seconds <= elapsed)) stop();
+            });
         })();
     </script>
 @endif

@@ -247,7 +247,7 @@ class ScheduledTaskRegistry
             self::PRUNE_OLD_LOGS => new ScheduledTaskDefinition(
                 key: self::PRUNE_OLD_LOGS,
                 name: 'Очистка старых логов',
-                description: 'Удаляет завершённые бои старше срока хранения целиком — сам бой, участников, урон, раунды и удары (game.battle_log_retention_days, по умолчанию 3 дня; бои с боссами не трогает), мёртвые спавны монстров, на которые больше никто не ссылается, и историю запусков планировщика старше game.scheduler_history_retention_days (7 дней).',
+                description: 'Удаляет завершённые бои старше срока хранения целиком — сам бой, участников, урон, раунды и удары (game.battle_log_retention_days, по умолчанию 3 дня); у боёв с боссами через game.boss_battle_log_retention_days (60 дней) стирает только раунды и удары — сам бой и лог побед остаются, мёртвые спавны монстров, на которые больше никто не ссылается, и историю запусков планировщика старше game.scheduler_history_retention_days (7 дней).',
                 defaultFrequency: ScheduledTaskFrequency::HOURLY,
                 allowedFrequencies: [ScheduledTaskFrequency::HOURLY, ScheduledTaskFrequency::DAILY],
                 lockSeconds: 900,
@@ -339,12 +339,17 @@ class ScheduledTaskRegistry
 
     private function pruneOldLogs(): string
     {
-        $battles = app(PruneBattleLogs::class)->execute(now(), (int) config('game.battle_log_retention_days'), budgetSeconds: 120);
+        $battles = app(PruneBattleLogs::class)->execute(
+            now(),
+            (int) config('game.battle_log_retention_days'),
+            budgetSeconds: 120,
+            bossRetentionDays: (int) config('game.boss_battle_log_retention_days'),
+        );
         // После боёв: спавны, на которые ссылались удалённые бои, освободились.
         $spawns = app(PruneDeadMonsterSpawns::class)->execute(now(), (int) config('game.battle_log_retention_days'), budgetSeconds: 60);
         $runs = app(PruneScheduledTaskRuns::class)->execute(now(), (int) config('game.scheduler_history_retention_days'));
 
-        return sprintf('Удалено боёв: %d (раундов: %d); мёртвых спавнов монстров: %d; записей истории планировщика: %d.', $battles['battles'], $battles['rounds'], $spawns, $runs);
+        return sprintf('Удалено боёв: %d (раундов: %d); раундов боёв с боссами: %d; мёртвых спавнов монстров: %d; записей истории планировщика: %d.', $battles['battles'], $battles['rounds'], $battles['bossRounds'], $spawns, $runs);
     }
 
     private function processFestival(): string

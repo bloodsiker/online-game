@@ -1,4 +1,4 @@
-{{-- Столбчатый график одного ряда. Ожидает $series (App\Services\Admin\Dashboard\DashboardSeries). --}}
+{{-- Столбчатый график одного ряда. Ожидает $series (App\Modules\AdminDashboard\Application\DTOs\DashboardSeries). --}}
 @php
     $max = $series->max();
     $count = $series->points->count();

@@ -58,7 +58,7 @@ test('saving timezone updates both lists immediately and survives presence updat
     let app;
     try {
         const player = await compile('WhoPlayer', { './time.js': new URL('../../resources/js/who/time.js', import.meta.url).href });
-        const frame = (await import(await compile('WhoFrame', { './WhoPlayer.vue': player }))).default;
+        const frame = (await import(await compile('WhoFrame', { './WhoPlayer.vue': player, '../shared/timers.js': new URL('../../resources/js/shared/timers.js', import.meta.url).href }))).default;
         const user = {
             id: 1, name: 'Test', lvl: 50, time: '08:28', lastOnlineAt: '2026-12-03T08:28:00Z', isOnline: true,
             location_id: 10, location_scope: 'location:10',

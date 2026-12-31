@@ -790,6 +790,7 @@
         'after' => __('через'), 'dayShort' => __('д'), 'hourShort' => __('ч'), 'minuteShort' => __('м'), 'secondShort' => __('сек.'),
     ];
 @endphp
+@include('partials.game-timers')
 <script>
     function clanBossRenderSlider(slider, activeIndex) {
         var slides = Array.from(slider.querySelectorAll('.boss-carousel__slide'));
@@ -865,7 +866,7 @@
             el.textContent = text !== null ? text : fallback;
         }
         tick();
-        setInterval(tick, 1000);
+        window.gameEverySecond(tick);
     });
 
     document.querySelectorAll('[data-countdown-seconds-until]').forEach(function (el) {
@@ -895,7 +896,7 @@
             el.textContent = clanBossTimerWords.after + ' ' + parts.join(' ');
         }
         tick();
-        setInterval(tick, 1000);
+        window.gameEverySecond(tick);
     });
 
     @if (session()->has('message'))

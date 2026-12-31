@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Admin\Dashboard;
+namespace App\Modules\AdminDashboard\Application\DTOs;
 
 use Illuminate\Support\Collection;
 

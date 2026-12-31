@@ -1,5 +1,6 @@
 <script setup>
 import { computed,onMounted,onBeforeUnmount,ref,watch } from 'vue';
+import { everySecond } from '../shared/timers.js';
 import { money,t } from '../shop/display.js';
 import BossPlayer from './BossPlayer.vue';
 import BossReceipts from './BossReceipts.vue';
@@ -10,8 +11,8 @@ let offset = props.page.serverTime-Math.floor(Date.now()/1000);
 const now = ref(props.page.serverTime);
 watch(() => props.page, value => { offset = value.serverTime-Math.floor(Date.now()/1000); now.value = value.serverTime; });
 let clock;
-onMounted(() => { clock = setInterval(() => { now.value = Math.floor(Date.now()/1000)+offset; },1000); });
-onBeforeUnmount(() => clearInterval(clock));
+onMounted(() => { clock = everySecond(() => { now.value = Math.floor(Date.now()/1000)+offset; }); });
+onBeforeUnmount(() => clock?.());
 const pct = computed(() => props.page.boss ? Math.round(props.page.boss.hp/props.page.boss.maxHp*100) : 0);
 function compact(seconds) {
     if (seconds < 60) return seconds+'с';

@@ -230,6 +230,7 @@
         </table>
     </aside>
 </div>
+@include('partials.game-timers')
 <script>
     (() => {
         const box = document.getElementById('prison-buyout');
@@ -259,7 +260,7 @@
         };
 
         update();
-        window.setInterval(update, 1000);
+        window.gameEverySecond(update);
     })();
 </script>
 </body>
