@@ -30,6 +30,7 @@ use App\Modules\Npc\Presentation\Http\Admin\NpcController;
 use App\Modules\Payments\Presentation\Http\Admin\PaymentOrderController;
 use App\Modules\Player\Presentation\Http\Admin\InjuryTypeController;
 use App\Modules\Player\Presentation\Http\Admin\PlayerController;
+use App\Modules\PlayerTrade\Presentation\Http\Admin\PlayerTradeLogController;
 use App\Modules\Premium\Presentation\Http\Admin\PremiumController;
 use App\Modules\Quest\Presentation\Http\Admin\QuestController;
 use App\Modules\Race\Presentation\Http\Admin\RaceController;
@@ -134,6 +135,7 @@ Route::get('/api/maps', [ApiController::class, 'maps'])->name('api.maps');
 
 Route::get('/item-logs', [ItemActionLogController::class, 'list'])->name('item_logs');
 Route::get('/drop-logs', [MonsterDropLogController::class, 'index'])->name('drop_logs.index');
+Route::get('/player-trades', [PlayerTradeLogController::class, 'index'])->name('player_trades.index');
 Route::get('/purchase-logs', [ShopPurchaseLogController::class, 'index'])->name('purchase_logs.index');
 Route::get('/login-history', [LoginHistoryController::class, 'index'])->name('login_history.index');
 

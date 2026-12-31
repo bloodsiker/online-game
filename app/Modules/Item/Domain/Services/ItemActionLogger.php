@@ -19,7 +19,9 @@ class ItemActionLogger
         int $count,
         ?int $money = null,
         ?User $targetUser = null,
+        ?int $tradeSessionId = null,
     ): void {
+        // Колонка сделки заполняется только для торга — остальные действия её не трогают.
         ItemActionLog::create([
             'user_id' => $user->id,
             'share_item_id' => $shareItem->id,
@@ -29,6 +31,6 @@ class ItemActionLogger
             'count' => $count,
             'money' => $money,
             'target_user_id' => $targetUser?->id,
-        ]);
+        ] + ($tradeSessionId !== null ? ['player_trade_session_id' => $tradeSessionId] : []));
     }
 }

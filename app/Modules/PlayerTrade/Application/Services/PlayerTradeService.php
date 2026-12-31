@@ -8,6 +8,8 @@ use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Chat\Application\DTOs\LocalizedChatMessage;
 use App\Modules\Chat\Application\Services\ChatService;
 use App\Modules\Item\Application\ItemTooltip\ItemTooltipStatsBuilder;
+use App\Modules\Item\Domain\Enums\ItemActionType;
+use App\Modules\Item\Domain\Services\ItemActionLogger;
 use App\Modules\Item\Infrastructure\Persistence\Models\Item;
 use App\Modules\PlayerTrade\Domain\Events\PlayerTradeChanged;
 use App\Modules\PlayerTrade\Domain\Services\TradeOfferToken;
@@ -23,7 +25,10 @@ use RuntimeException;
 
 class PlayerTradeService
 {
-    public function __construct(private readonly ChatService $chatService) {}
+    public function __construct(
+        private readonly ChatService $chatService,
+        private readonly ?ItemActionLogger $itemActionLogger = null,
+    ) {}
 
     public function participantMoved(int $userId): void
     {
@@ -377,6 +382,7 @@ class PlayerTradeService
         }
 
         $transferRows = [];
+        $tradeLog = [];
         foreach ($offers as $ownerId => $offer) {
             $receiverId = $ownerId === (int) $initiator->id ? (int) $target->id : (int) $initiator->id;
             foreach (($offer['items'] ?? []) as $backpackId => $count) {
@@ -388,6 +394,8 @@ class PlayerTradeService
                     throw new RuntimeException(__('Состав сделки изменился: предмет больше нельзя передать.'));
                 }
                 $transferRows[] = [$row, $receiverId, (int) $count, (int) $row->count];
+                // Снимок до переноса: слияние со стопкой получателя удаляет исходный предмет.
+                $tradeLog[] = [$ownerId, $receiverId, $row->item->itemInfo, (int) $row->item->upgrade_lvl, (int) $count];
             }
         }
 
@@ -444,6 +452,19 @@ class PlayerTradeService
         }
 
         $trade->update(['status' => PlayerTradeSession::COMPLETED, 'completed_at' => now()]);
+
+        $logger = $this->itemActionLogger ?? app(ItemActionLogger::class);
+        foreach ($tradeLog as [$ownerId, $receiverId, $shareItem, $upgradeLvl, $count]) {
+            $logger->log(
+                user: $users->get($ownerId),
+                shareItem: $shareItem,
+                upgradeLvl: $upgradeLvl,
+                action: ItemActionType::TRADE,
+                count: $count,
+                targetUser: $users->get($receiverId),
+                tradeSessionId: (int) $trade->id,
+            );
+        }
     }
 
     /** Такая же не надетая стопка получателя (тот же предмет и срок годности), если предмет стакается. */

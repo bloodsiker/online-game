@@ -150,6 +150,7 @@ return [
                 'icon' => 'bx-history',
                 'children' => [
                     ['label' => 'Предметы', 'route' => 'admin.item_logs', 'active' => ['admin.item_logs'], 'keywords' => 'лог предметов'],
+                    ['label' => 'Сделки игроков', 'route' => 'admin.player_trades.index', 'active' => ['admin.player_trades.*'], 'keywords' => 'торг обмен передача трейд лог сделок'],
                     ['label' => 'Дроп с монстров', 'route' => 'admin.drop_logs.index', 'active' => ['admin.drop_logs.*'], 'keywords' => 'лут выпало боссы мобы лог дропа'],
                     ['label' => 'Покупки', 'route' => 'admin.purchase_logs.index', 'active' => ['admin.purchase_logs.*'], 'keywords' => 'лог покупок'],
                     ['label' => 'Входы', 'route' => 'admin.login_history.index', 'active' => ['admin.login_history.*'], 'keywords' => 'лог входов ip'],

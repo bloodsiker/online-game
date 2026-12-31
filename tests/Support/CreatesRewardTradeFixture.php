@@ -30,7 +30,7 @@ trait CreatesRewardTradeFixture
             $table->id();
             $table->text('message')->nullable();
         });
-        foreach (['2026_03_31_000003_create_referral_tables.php', '2026_10_16_000001_create_player_trade_sessions_table.php'] as $migration) {
+        foreach (['2026_03_31_000003_create_referral_tables.php', '2026_10_16_000001_create_player_trade_sessions_table.php', '2026_12_31_120000_add_trade_to_item_action_logs.php'] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }
         (require database_path('migrations/2026_11_03_000004_add_wallet_balance_constraints.php'))->up();

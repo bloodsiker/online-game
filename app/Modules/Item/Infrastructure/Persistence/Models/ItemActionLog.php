@@ -14,7 +14,7 @@ class ItemActionLog extends Model
 {
     protected $fillable = [
         'user_id', 'share_item_id', 'item_name', 'upgrade_lvl',
-        'action', 'count', 'money', 'target_user_id',
+        'action', 'count', 'money', 'target_user_id', 'player_trade_session_id',
     ];
 
     protected $casts = [

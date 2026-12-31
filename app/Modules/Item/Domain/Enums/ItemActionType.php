@@ -9,6 +9,7 @@ enum ItemActionType: string
     case DROP = 'drop';
     case SELL = 'sell';
     case GIVE = 'give';
+    case TRADE = 'trade';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum ItemActionType: string
             self::DROP => 'Выброшен',
             self::SELL => 'Продан',
             self::GIVE => 'Передан',
+            self::TRADE => 'Торг',
         };
     }
 }

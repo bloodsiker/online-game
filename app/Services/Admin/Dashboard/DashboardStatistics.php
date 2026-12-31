@@ -614,6 +614,7 @@ final class DashboardStatistics
                 'action' => match ($row->action) {
                     'sell' => 'продал',
                     'give' => 'передал',
+                    'trade' => 'отдал в торге',
                     'drop' => 'выбросил',
                     default => (string) $row->action,
                 },

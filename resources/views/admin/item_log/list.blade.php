@@ -63,9 +63,13 @@
                                                 \App\Modules\Item\Domain\Enums\ItemActionType::DROP => 'badge-secondary',
                                                 \App\Modules\Item\Domain\Enums\ItemActionType::SELL => 'badge-success',
                                                 \App\Modules\Item\Domain\Enums\ItemActionType::GIVE => 'badge-primary',
+                                                \App\Modules\Item\Domain\Enums\ItemActionType::TRADE => 'badge-warning',
                                             };
                                         @endphp
                                         <span class="badge {{ $badge }}">{{ $log->action->label() }}</span>
+                                        @if($log->player_trade_session_id)
+                                            <a href="{{ route('admin.player_trades.index', ['trade' => $log->player_trade_session_id]) }}" class="small d-block">сделка #{{ $log->player_trade_session_id }}</a>
+                                        @endif
                                     </td>
                                     <td>{{ $log->count }}</td>
                                     <td>{{ $log->money !== null ? number_format($log->money, 0, '', ' ') : '—' }}</td>

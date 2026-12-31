@@ -325,6 +325,32 @@ final class PlayerTradeProximityTest extends TestCase
         self::assertFalse($trade->fresh()->target_confirmed);
     }
 
+    public function test_completed_trade_writes_each_transferred_item_to_the_item_log(): void
+    {
+        $this->seedInventory();
+        Schema::table('items', fn (Blueprint $table) => $table->integer('upgrade_lvl')->default(0));
+        Schema::table('backpacks', fn (Blueprint $table) => $table->timestamps());
+        DB::table('items')->where('id', 101)->update(['upgrade_lvl' => 3]);
+        (require database_path('migrations/2026_08_22_120000_create_item_action_logs_table.php'))->up();
+        (require database_path('migrations/2026_12_31_120000_add_trade_to_item_action_logs.php'))->up();
+        $trade = $this->trade(['initiator_offer' => ['items' => [1 => 1], 'money' => 20], 'target_offer' => ['items' => [], 'money' => 0]]);
+
+        $this->service->confirm($this->target, $trade->uuid);
+        $this->service->confirm($this->initiator, $trade->uuid);
+
+        self::assertSame(PlayerTradeSession::COMPLETED, $trade->fresh()->status);
+        // Стопка слилась с такой же у получателя: исходной ячейки больше нет, но лог хранит снимок.
+        self::assertNull(DB::table('backpacks')->where('id', 1)->first());
+        self::assertSame(2, (int) DB::table('backpacks')->where('id', 3)->value('count'));
+        $log = DB::table('item_action_logs')->sole();
+        self::assertSame('trade', $log->action);
+        self::assertSame([1, 2, 1, 3, 1, $trade->id], [
+            (int) $log->user_id, (int) $log->target_user_id, (int) $log->share_item_id,
+            (int) $log->upgrade_lvl, (int) $log->count, (int) $log->player_trade_session_id,
+        ]);
+        self::assertSame('Allowed', $log->item_name);
+    }
+
     private function seedInventory(): void
     {
         Schema::create('share_items', function (Blueprint $table): void {
