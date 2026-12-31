@@ -185,6 +185,18 @@ final class GameSettingsTest extends TestCase
         }
     }
 
+    public function test_battle_monster_images_setting_is_on_by_default_and_can_be_disabled(): void
+    {
+        $this->assertTrue(app(GameSettingsService::class)->get(userId: 1)['battle_monster_images']);
+        $this->signIn();
+        $this->postJson(route('settings.update'), ['_token' => 'settings-token', 'battle_monster_images' => false])
+            ->assertOk()->assertJsonPath('settings.battle_monster_images', false);
+        $this->postJson(route('settings.update'), ['_token' => 'settings-token', 'battle_monster_images' => 'invalid'])
+            ->assertUnprocessable()->assertJsonValidationErrors('battle_monster_images');
+        request()->attributes->remove('game_settings.1');
+        $this->assertFalse(app(GameSettingsService::class)->get(userId: 1)['battle_monster_images']);
+    }
+
     public function test_notification_sounds_are_saved_validated_and_rendered(): void
     {
         $this->signIn();

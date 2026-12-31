@@ -77,7 +77,7 @@
 
     {{-- 3. Живой мир --}}
     <h3 class="adm-section-title">Живой мир</h3>
-    <div class="adm-grid adm-grid--3 mb-4">
+    <div class="adm-grid adm-grid--2 mb-4">
         <section class="card mb-0">
             <header class="card-header"><h2 class="card-title"><i class="bx bx-calendar-event"></i> События и акции</h2></header>
             <div class="card-body">
@@ -100,27 +100,62 @@
                     <p class="adm-empty">Мировых событий сейчас нет</p>
                 @endforelse
 
-                @foreach($festivals as $festival)
-                    @php $points = $festival['light'] + $festival['dark']; @endphp
+                @foreach($campaigns as $campaign)
                     <div class="adm-row">
                         <div class="adm-row__main">
-                            <div class="adm-row__title">{{ $festival['title'] }}</div>
-                            <div class="adm-row__meta">{{ $festival['meta'] }}</div>
-                            @if($points > 0)
-                                <div class="adm-duel">
-                                    <span class="adm-duel__light" style="width: {{ round($festival['light'] / $points * 100) }}%"></span>
-                                    <span class="adm-duel__dark"></span>
-                                </div>
-                                <div class="adm-duel__legend">
-                                    <span>Свет: {{ $fmt($festival['light']) }}</span>
-                                    <span>Тьма: {{ $fmt($festival['dark']) }}</span>
-                                </div>
-                            @endif
+                            <div class="adm-row__title">{{ $campaign['title'] }}</div>
+                            <div class="adm-row__meta">{{ $campaign['meta'] }}</div>
                         </div>
                     </div>
                 @endforeach
             </div>
         </section>
+
+        @if($festival)
+            <section class="card mb-0 adm-festival">
+                <header class="card-header">
+                    <h2 class="card-title"><i class="bx bx-sun"></i> Фестиваль в катакомбах #{{ $festival->id }}</h2>
+                    <p class="card-subtitle">
+                        {{ $festival->stage }} · {{ $festival->deadline }}
+                        @if(! $festival->isActive && $festival->winner) · победа: {{ $festival->winner }}@endif
+                    </p>
+                </header>
+                <div class="card-body">
+                    <div class="adm-festival__sides">
+                        <div class="adm-festival__side adm-festival__side--light">
+                            <span class="adm-festival__label">☀ Свет</span>
+                            <span class="adm-festival__points">{{ $fmt($festival->lightPoints) }}</span>
+                            <span class="adm-festival__players">{{ $festival->lightPlayers }} игр. · {{ $festival->lightShare() }}%</span>
+                        </div>
+                        <div class="adm-festival__side adm-festival__side--dark">
+                            <span class="adm-festival__label">☾ Тьма</span>
+                            <span class="adm-festival__points">{{ $fmt($festival->darkPoints) }}</span>
+                            <span class="adm-festival__players">{{ $festival->darkPlayers }} игр. · {{ 100 - $festival->lightShare() }}%</span>
+                        </div>
+                    </div>
+                    <div class="adm-duel" role="img" aria-label="Свет {{ $festival->lightShare() }}%, Тьма {{ 100 - $festival->lightShare() }}%">
+                        <span class="adm-duel__light" style="width: {{ $festival->lightShare() }}%"></span>
+                        <span class="adm-duel__dark"></span>
+                    </div>
+
+                    <div class="adm-festival__tops">
+                        @foreach(['Свет' => $festival->topLight, 'Тьма' => $festival->topDark] as $sideName => $topList)
+                            <div>
+                                <div class="adm-subhead">Больше всех сдали · {{ $sideName }}</div>
+                                @forelse($topList as $index => $row)
+                                    <div class="adm-row adm-row--compact">
+                                        <div class="adm-row__main"><div class="adm-row__title">{{ $index + 1 }}. {{ $row['name'] }}</div></div>
+                                        <span class="adm-row__value">{{ $fmt($row['points']) }}</span>
+                                    </div>
+                                @empty
+                                    <p class="adm-empty">Пока никто не сдавал</p>
+                                @endforelse
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
 
         <section class="card mb-0">
             <header class="card-header">

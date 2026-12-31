@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Premium;
 
+use App\Modules\Location\Application\Services\MoveCooldown;
 use App\Modules\Player\Application\Services\ExperienceService;
 use App\Modules\Player\Infrastructure\Persistence\Models\Player;
 use App\Modules\Premium\Application\Requests\SavePremiumRequest;
@@ -313,5 +314,26 @@ final class PremiumSystemTest extends TestCase
         $this->assertStringContainsString('История обменов', $admin);
         $this->assertStringContainsString('levels[5][bonuses][bag_slots]', $admin);
         $this->assertStringContainsString('PremiumTest', $admin);
+    }
+
+    public function test_move_speed_bonus_shortens_move_cooldown_and_server_lock(): void
+    {
+        Schema::create('locations', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('map_id')->nullable();
+            $table->unsignedBigInteger('dungeon_id')->nullable();
+        });
+        $cooldown = app(MoveCooldown::class);
+        $this->assertNull($cooldown->durationMs(userId: 1, locationId: 10));
+
+        $this->exchange('10');
+        app(PremiumBonusService::class)->forget(1);
+        $this->assertSame(10.0, app(PremiumBonusService::class)->value(1, PremiumBonus::MOVE_SPEED));
+        $this->assertSame(1080, app(MoveCooldown::class)->durationMs(userId: 1, locationId: 10));
+
+        $this->travelTo(now()->startOfSecond());
+        $cooldown = app(MoveCooldown::class);
+        $this->assertTrue($cooldown->tryAcquire(userId: 1, locationId: 10));
+        $this->assertFalse($cooldown->tryAcquire(userId: 1, locationId: 10));
     }
 }

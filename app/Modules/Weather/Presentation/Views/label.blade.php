@@ -1,7 +1,8 @@
 @php
     $weatherService = app(\App\Modules\Weather\Application\Services\WeatherService::class);
     $weatherRow = $weatherService->currentForLocation((int) $locationId);
-    $weatherMoveMs = $weatherService->moveCooldownMs((int) $locationId);
+    // Погода + премиум «Скорость передвижения»
+    $weatherMoveMs = app(\App\Modules\Location\Application\Services\MoveCooldown::class)->durationMs((int) auth()->id(), (int) $locationId);
 @endphp
 <span hidden data-location-cooldown="{{ $weatherMoveMs }}"
       data-weather-effect="{{ $weatherRow?->weather !== null && auth()->check() && app(\App\Modules\User\Application\Services\GameSettingsService::class)->get((int) auth()->id())['weather_effects']

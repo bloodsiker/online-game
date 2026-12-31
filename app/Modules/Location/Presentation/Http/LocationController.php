@@ -7,6 +7,7 @@ namespace App\Modules\Location\Presentation\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Location\Application\DTOs\LocationResultDTO;
 use App\Modules\Location\Application\Services\GatheringService;
+use App\Modules\Location\Application\Services\MoveCooldown;
 use App\Modules\Location\Application\UseCases\GetGatheringPage;
 use App\Modules\Location\Application\UseCases\GetLocationPage;
 use App\Modules\Location\Application\UseCases\GetMapsPage;
@@ -21,7 +22,6 @@ use App\Modules\Weather\Application\Services\WeatherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 
 class LocationController extends Controller
 {
@@ -33,6 +33,7 @@ class LocationController extends Controller
         private readonly GetTakeItemsPage $getTakeItemsPage,
         private readonly PassThroughGate $passThroughGate,
         private readonly GatheringService $gatheringService,
+        private readonly MoveCooldown $moveCooldown,
     ) {}
 
     public function index(Request $request): mixed
@@ -59,7 +60,7 @@ class LocationController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        if (Cache::add('cd:move:'.$user->id, 1, 1)) {
+        if ($this->moveCooldown->tryAcquire(userId: (int) $user->id, locationId: (int) $user->location_id)) {
             $this->moveToLocation->execute($user, $direction);
         }
 
@@ -70,7 +71,7 @@ class LocationController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        if (Cache::add('cd:move:'.$user->id, 1, 1)) {
+        if ($this->moveCooldown->tryAcquire(userId: (int) $user->id, locationId: (int) $user->location_id)) {
             $this->passThroughGate->execute($user, $gateId);
         }
 

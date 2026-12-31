@@ -23,6 +23,7 @@
                 {{-- Противники --}}
                 @php
                     $activeMonsterId = $randomAttackedMonster?->locationMonster?->id;
+                    $showMonsterImages ??= true;
                     $monsterDetails = $battle->detailsWithMonsters
                         ->filter(fn ($details) => $details->status->isLife() && $details->locationMonster?->hp_now > 0)
                         ->sortByDesc(fn ($details) => $details->locationMonster->id === $activeMonsterId);
@@ -46,7 +47,7 @@
                             <div class="bp-hp-bar"><div class="bp-hp-fill {{ $hpClass }}" style="width:{{ $hpPct }}%"></div></div>
                             <span class="bp-hp-text">{{ $details->locationMonster->hp_now }}/{{ $details->locationMonster->hp_max }}</span>
                         </div>
-                        @if($isTarget && ($monster->thumbnail ?: $monster->image))
+                        @if($showMonsterImages && $isTarget && ($monster->thumbnail ?: $monster->image))
                             <a href="{{ route('info.monster', ['id' => $details->locationMonster->id]) }}" class="bp-target-image" onclick="window.open(this.href,'','width=730,height=550,location=no,menubar=no,resizable=yes,scrollbars=yes,status=no,toolbar=no');return false;">
                                 <img src="{{ $monster->thumbnail ?: $monster->image }}" alt="{{ $monster->name }}">
                             </a>

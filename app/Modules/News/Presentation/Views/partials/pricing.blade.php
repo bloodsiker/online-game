@@ -77,6 +77,7 @@
                                 $level->experience ? '+'.$level->experience.'% опыта' : null,
                                 $level->money ? '+'.$level->money.'% монет с монстров' : null,
                                 $level->gathering ? '+'.$level->gathering.'% скорости сбора' : null,
+                                $level->moveSpeed ? '+'.$level->moveSpeed.'% скорости передвижения' : null,
                                 $level->bagSlots ? '+'.$level->bagSlots.' мест в рюкзаке' : null,
                                 $level->autoLoot ? 'автосбор добычи' : null,
                                 $level->anonymousAuction ? 'анонимный аукцион' : null,

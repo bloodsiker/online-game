@@ -9,6 +9,7 @@ enum PremiumBonus: string
     case EXPERIENCE = 'experience_percent';
     case MONSTER_MONEY = 'monster_money_percent';
     case GATHERING_SPEED = 'gathering_speed_percent';
+    case MOVE_SPEED = 'move_speed_percent';
     case BONUS_RESOURCE = 'bonus_resource_chance_percent';
     case BAG_SLOTS = 'bag_slots';
     case ANONYMOUS_AUCTION = 'anonymous_auction';
@@ -22,6 +23,7 @@ enum PremiumBonus: string
             self::EXPERIENCE => 'Бонус опыта',
             self::MONSTER_MONEY => 'Монеты с монстров',
             self::GATHERING_SPEED => 'Скорость добычи',
+            self::MOVE_SPEED => 'Скорость передвижения',
             self::BONUS_RESOURCE => 'Шанс дополнительного ресурса',
             self::BAG_SLOTS => 'Дополнительные слоты рюкзака',
             self::ANONYMOUS_AUCTION => 'Анонимная работа с аукционом',
@@ -41,6 +43,7 @@ enum PremiumBonus: string
         return match ($this) {
             self::ANONYMOUS_AUCTION, self::ANONYMOUS_EXCHANGE, self::AUTO_LOOT, self::AUTO_REFILL_QUIVER => 1,
             self::BONUS_RESOURCE => 100,
+            self::MOVE_SPEED => 75,
             default => 1000,
         };
     }

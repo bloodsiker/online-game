@@ -37,6 +37,7 @@ const form = reactive({
     map_side: settings.map_side ?? 'right',
     show_item_tooltips: Boolean(settings.show_item_tooltips),
     weather_effects: Boolean(settings.weather_effects),
+    battle_monster_images: settings.battle_monster_images !== false,
     low_health_warning: settings.low_health_warning !== false,
     catch_up_actions: Boolean(settings.catch_up_actions),
     hidden_players_maps: (settings.hidden_players_maps ?? []).map(Number),
@@ -102,7 +103,7 @@ function submit() {
     body.set('chat_timezone', form.chat_timezone);
     const booleans = [
         'chat_keep_private_recipient', 'chat_sound_enabled', 'mute_open_chat', 'show_map', 'show_hotbar',
-        'show_item_tooltips', 'weather_effects', 'low_health_warning', 'catch_up_actions',
+        'show_item_tooltips', 'weather_effects', 'battle_monster_images', 'low_health_warning', 'catch_up_actions',
     ];
     booleans.forEach(field => body.set(field, form[field] ? '1' : '0'));
     if (props.game.autoLootAvailable) {
@@ -227,6 +228,9 @@ onBeforeUnmount(stopPreview);
                 </SettingField>
                 <SettingField :label="labels.weather_effects" label-for="setting-weather-effects" :hint="labels.weather_effects_hint">
                     <input id="setting-weather-effects" v-model="form.weather_effects" class="game-settings-checkbox" type="checkbox">
+                </SettingField>
+                <SettingField :label="labels.battle_monster_images" label-for="setting-battle-monster-images" :hint="labels.battle_monster_images_hint">
+                    <input id="setting-battle-monster-images" v-model="form.battle_monster_images" class="game-settings-checkbox" type="checkbox">
                 </SettingField>
                 <SettingField :label="labels.low_health_warning" label-for="setting-low-health-warning" :hint="labels.low_health_warning_hint">
                     <input id="setting-low-health-warning" v-model="form.low_health_warning" class="game-settings-checkbox" type="checkbox">

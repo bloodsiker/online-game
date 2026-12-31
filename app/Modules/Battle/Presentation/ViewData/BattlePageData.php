@@ -27,6 +27,9 @@ final class BattlePageData
     /** @var array<int, list<array<string, mixed>>>|null активные эффекты монстров боя по location_monster_id */
     private ?array $monsterEffects = null;
 
+    /** Настройка игрока battle_monster_images: false — картинки монстров в бою не отдаём. */
+    private bool $showMonsterImages = true;
+
     public function __construct(
         private readonly GameSettingsService $settings,
         private readonly PlayerStatService $statService,
@@ -43,6 +46,7 @@ final class BattlePageData
         ?Structure $lair = null,
         ?int $hitsLeft = null,
     ): array {
+        $this->showMonsterImages = $this->monsterImagesEnabled(userId: (int) $player->user_id);
         $dead = $result?->isPlayerDead() ?? false;
         $active = ! $dead && $battle->status->isActive();
         // Эффекты видны только в активном бою (противники и цель) — после смерти или завершения не читаем.
@@ -128,6 +132,7 @@ final class BattlePageData
     public function state(Battle $battle, int $userId): array
     {
         $active = $battle->status->isActive();
+        $this->showMonsterImages = $this->monsterImagesEnabled(userId: $userId);
         $this->monsterEffects = $active ? $this->loadMonsterEffects($battle) : [];
 
         return [
@@ -149,6 +154,11 @@ final class BattlePageData
         ];
     }
 
+    private function monsterImagesEnabled(int $userId): bool
+    {
+        return $userId <= 0 || (bool) ($this->settings->get($userId)['battle_monster_images'] ?? true);
+    }
+
     private function monster(?MonsterOnLocation $instance): ?array
     {
         if (! $instance?->monster) {
@@ -159,7 +169,7 @@ final class BattlePageData
             'id' => $instance->id,
             'name' => $instance->monster->name,
             'level' => $instance->monster->lvl,
-            'image' => $instance->monster->thumbnail ?: $instance->monster->image,
+            'image' => $this->showMonsterImages ? ($instance->monster->thumbnail ?: $instance->monster->image) : null,
             'url' => route('info.monster', $instance->id),
             'hp' => ['current' => $instance->hp_now, 'max' => $instance->hp_max],
             'effects' => $this->monsterEffects[$instance->id] ?? [],

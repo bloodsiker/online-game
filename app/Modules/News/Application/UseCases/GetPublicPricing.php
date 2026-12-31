@@ -80,6 +80,7 @@ final class GetPublicPricing
                     'money' => $on('monster_money_percent') ? (int) $bonuses['monster_money_percent'] : 0,
                     'bagSlots' => $on('bag_slots') ? (int) $bonuses['bag_slots'] : 0,
                     'gathering' => $on('gathering_speed_percent') ? (int) $bonuses['gathering_speed_percent'] : 0,
+                    'moveSpeed' => $on('move_speed_percent') ? (int) $bonuses['move_speed_percent'] : 0,
                     'autoLoot' => $on('auto_loot'),
                     'anonymousAuction' => $on('anonymous_auction'),
                     'anonymousExchange' => $on('anonymous_exchange'),

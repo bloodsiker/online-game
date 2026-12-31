@@ -19,6 +19,7 @@ final class GameSettingsDefinition
         // «Догоняющее действие»: нажатие перехода во время кулдауна откладывается и выполняется, когда кулдаун закончится.
         'catch_up_actions' => ['default' => false, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'weather_effects' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
+        'battle_monster_images' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'low_health_warning' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         'auto_loot_enabled' => ['default' => true, 'type' => 'bool', 'rules' => ['sometimes', 'required', 'boolean']],
         // После отправки приватного сообщения в поле ввода остаётся prv[NAME] для продолжения переписки.

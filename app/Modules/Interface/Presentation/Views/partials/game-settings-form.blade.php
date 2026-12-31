@@ -19,6 +19,7 @@
         'show_item_tooltips' => __('ui.show_item_tooltips_hint'),
         'auto_loot_enabled' => __('ui.auto_loot_hint'),
         'weather_effects' => __('ui.weather_effects_hint'),
+        'battle_monster_images' => __('ui.battle_monster_images_hint'),
         'low_health_warning' => __('ui.low_health_warning_hint'),
         'catch_up_actions' => __('ui.catch_up_actions_hint'),
         'hidden_players_maps' => __('ui.hidden_players_maps_hint'),
@@ -119,6 +120,8 @@
             @include('interface::partials.settings-checkbox', ['name' => 'show_item_tooltips', 'label' => __('ui.show_item_tooltips'), 'checked' => (bool) old('show_item_tooltips', $gameSettings['show_item_tooltips'] ?? true)])
             <input type="hidden" name="weather_effects" value="0">
             @include('interface::partials.settings-checkbox', ['name' => 'weather_effects', 'label' => __('ui.weather_effects'), 'checked' => (bool) old('weather_effects', $gameSettings['weather_effects'] ?? true)])
+            <input type="hidden" name="battle_monster_images" value="0">
+            @include('interface::partials.settings-checkbox', ['name' => 'battle_monster_images', 'label' => __('ui.battle_monster_images'), 'checked' => (bool) old('battle_monster_images', $gameSettings['battle_monster_images'] ?? true)])
             <input type="hidden" name="low_health_warning" value="0">
             @include('interface::partials.settings-checkbox', ['name' => 'low_health_warning', 'label' => __('ui.low_health_warning'), 'checked' => (bool) old('low_health_warning', $gameSettings['low_health_warning'] ?? true)])
             <input type="hidden" name="catch_up_actions" value="0">

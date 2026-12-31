@@ -331,31 +331,69 @@ final class DashboardStatistics
             ]);
     }
 
+    public function festival(): ?DashboardFestival
+    {
+        $festival = DB::table('festivals')->where('status', '!=', 'finished')->orderByDesc('starts_at')->first()
+            ?? DB::table('festivals')->orderByDesc('starts_at')->first();
+
+        if ($festival === null) {
+            return null;
+        }
+
+        $sides = DB::table('festival_participants')
+            ->where('festival_id', $festival->id)
+            ->selectRaw('side, COALESCE(SUM(points), 0) as points, COUNT(*) as players')
+            ->groupBy('side')
+            ->get()
+            ->keyBy('side');
+
+        $top = fn (string $side): Collection => DB::table('festival_participants')
+            ->join('users', 'users.id', '=', 'festival_participants.user_id')
+            ->where('festival_participants.festival_id', $festival->id)
+            ->where('festival_participants.side', $side)
+            ->where('festival_participants.points', '>', 0)
+            ->orderByDesc('festival_participants.points')
+            ->limit(3)
+            ->get(['users.name', 'festival_participants.points'])
+            ->map(fn (object $row): array => ['name' => (string) $row->name, 'points' => (int) $row->points]);
+
+        $isActive = $festival->status !== 'finished';
+        $deadline = match ($festival->status) {
+            'collection' => 'сбор до '.$this->dateTime(value: $festival->collection_ends_at),
+            'rewards' => 'награды до '.$this->dateTime(value: $festival->ends_at),
+            default => 'завершён '.$this->dateTime(value: $festival->ends_at),
+        };
+
+        return new DashboardFestival(
+            id: (int) $festival->id,
+            stage: match ($festival->status) {
+                'collection' => 'Сбор очков',
+                'rewards' => 'Выдача наград',
+                'finished' => 'Завершён',
+                default => (string) $festival->status,
+            },
+            isActive: $isActive,
+            deadline: $deadline,
+            lightPoints: (int) ($sides['light']->points ?? 0),
+            darkPoints: (int) ($sides['dark']->points ?? 0),
+            lightPlayers: (int) ($sides['light']->players ?? 0),
+            darkPlayers: (int) ($sides['dark']->players ?? 0),
+            topLight: $top('light'),
+            topDark: $top('dark'),
+            winner: match ($festival->winner_side) {
+                'light' => 'Свет',
+                'dark' => 'Тьма',
+                default => $festival->outcome === 'draw' ? 'ничья' : null,
+            },
+        );
+    }
+
     /**
-     * @return Collection<int, array{title: string, meta: string, light: int, dark: int}>
+     * @return Collection<int, array{title: string, meta: string}>
      */
-    public function festivalsAndCampaigns(): Collection
+    public function holidayCampaigns(): Collection
     {
         $items = collect();
-
-        $festival = DB::table('festivals')
-            ->where('status', '!=', 'finished')
-            ->orderByDesc('starts_at')
-            ->first();
-
-        if ($festival !== null) {
-            $items->push([
-                'title' => 'Фестиваль',
-                'meta' => sprintf('этап: %s · до %s', match ($festival->status) {
-                    'collection' => 'сбор очков',
-                    'rewards' => 'выдача наград',
-                    'scheduled', 'pending' => 'ожидает старта',
-                    default => (string) $festival->status,
-                }, $this->dateTime(value: $festival->ends_at)),
-                'light' => (int) $festival->light_points,
-                'dark' => (int) $festival->dark_points,
-            ]);
-        }
 
         DB::table('holiday_gift_campaigns')
             ->where('enabled', true)
@@ -366,8 +404,6 @@ final class DashboardStatistics
                 $items->push([
                     'title' => (string) $campaign->name,
                     'meta' => 'праздничная акция · до '.$this->dateTime(value: $campaign->ends_at),
-                    'light' => 0,
-                    'dark' => 0,
                 ]);
             });
 
@@ -698,7 +734,7 @@ final class DashboardStatistics
                 $total += (int) ($rows[$level] ?? 0);
             }
 
-            $range = $from === $to ? (string) $from : $from . '–' . $to;
+            $range = $from === $to ? (string) $from : $from.'–'.$to;
             $points->push([
                 'label' => $range,
                 'tip' => sprintf('%s ур. — %s перс.', $range, $this->number(value: $total)),
