@@ -7,6 +7,7 @@ namespace App\Modules\TreasureHunt\Infrastructure\Persistence\Models;
 use App\Modules\Backpack\Domain\Models\Backpack;
 use App\Modules\Location\Infrastructure\Persistence\Models\Map;
 use App\Modules\Share\Infrastructure\Persistence\SchemaTables;
+use App\Modules\User\Infrastructure\Persistence\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,11 @@ class TreasureHunt extends Model
     public function config(): BelongsTo
     {
         return $this->belongsTo(TreasureMapConfig::class, 'treasure_map_config_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function targetMap(): BelongsTo

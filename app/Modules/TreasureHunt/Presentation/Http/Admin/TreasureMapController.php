@@ -25,7 +25,7 @@ final class TreasureMapController extends Controller
             'configs' => TreasureMapConfig::with(['item', 'reward', 'reputation'])->orderBy('required_reputation')->paginate(20),
             'tiers' => ReputationTier::with('reputation')->whereIn('reputation_id', TreasureMapConfig::select('reputation_id'))->orderBy('min_points')->get(),
             'bonuses' => DB::table('treasure_reputation_bonuses')->get()->keyBy('reputation_tier_id'),
-            'history' => TreasureHunt::whereNotNull('found_at')->orderByDesc('found_at')->paginate(20, ['*'], 'history_page'),
+            'history' => TreasureHunt::with('user:id,name,player_id')->whereNotNull('found_at')->orderByDesc('found_at')->paginate(20, ['*'], 'history_page'),
         ]);
     }
 

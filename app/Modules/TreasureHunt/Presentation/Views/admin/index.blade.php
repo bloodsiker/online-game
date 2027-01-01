@@ -22,7 +22,7 @@
 </div></section>
 <section class="card mt-3"><header class="card-header"><h2 class="card-title">Найденные сокровища</h2></header><div class="card-body">
     <table class="table table-bordered"><thead><tr><th>Когда</th><th>Игрок</th><th>Локация</th><th>Шкатулка (экземпляр)</th><th>Репутация</th></tr></thead><tbody>
-    @foreach($history as $hunt)<tr><td>{{ $hunt->found_at }}</td><td><a href="{{ url('/admin/player/'.$hunt->user_id) }}">#{{ $hunt->user_id }}</a></td><td>{{ $hunt->target_location_id }}</td><td>{{ $hunt->reward_item_id ?? 'Предмет уже использован' }}</td><td>+{{ $hunt->reputation_awarded }}</td></tr>@endforeach
+    @foreach($history as $hunt)<tr><td>{{ $hunt->found_at }}</td><td>@if($hunt->user?->player_id)<a href="{{ route('admin.player.info', $hunt->user->player_id) }}">{{ $hunt->user->name }}</a>@else#{{ $hunt->user_id }}@endif</td><td>{{ $hunt->target_location_id }}</td><td>{{ $hunt->reward_item_id ?? 'Предмет уже использован' }}</td><td>+{{ $hunt->reputation_awarded }}</td></tr>@endforeach
     </tbody></table>{{ $history->links() }}
 </div></section>
 @endsection
