@@ -44,6 +44,10 @@ final readonly class HeartbeatPlayer
                 $this->onlinePresenceService->touch((int) $user->id, $now);
             }
 
+            // Планировщик гоняет эту задачу каждые 5 секунд в одном процессе целую минуту, а PlayerStatService
+            // там живёт весь процесс: без сброса он отдаёт лист статов с прошлого тика (снятый сувенир/шмот
+            // снова добавлял HP к максимуму, и регенерация дотягивала здоровье до старого максимума).
+            $this->statService->invalidate($player);
             $sheet = $this->statService->resolve($player);
             if ((int) $player->hp_now > 0) {
                 $player->regenerate(

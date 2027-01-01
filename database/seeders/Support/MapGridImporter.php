@@ -26,7 +26,11 @@ final class MapGridImporter
             'south' => [1, 0, 'bb', 'north'],
             'west' => [0, -1, 'bl', 'east'],
         ];
-        $returnDirection = $directions[$parentDirection][3];
+        $returnDirection = match ($parentDirection) {
+            'up' => 'down',
+            'down' => 'up',
+            default => $directions[$parentDirection][3],
+        };
         $now = now();
         $locations = [];
         $transitions = [];
@@ -50,7 +54,7 @@ final class MapGridImporter
                 }
             }
         }
-        if (! isset($locations[$entrance]) || $transitions[$entrance][$returnDirection] !== null) {
+        if (! isset($locations[$entrance]) || ($transitions[$entrance][$returnDirection] ?? null) !== null) {
             throw new RuntimeException('Вход отсутствует на сетке или его сторона уже занята.');
         }
         $transitions[$entrance][$returnDirection] = $parentLocation;
