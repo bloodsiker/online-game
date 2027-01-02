@@ -14,7 +14,7 @@
 </head>
 <body>
     <main id="bank-app"></main>
-    <div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001"></div>
+    <div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001"></div>
     <noscript><a href="{{ request()->fullUrlWithQuery(['plain' => 1]) }}">{{ $payload['title'] }}</a></noscript>
     <script id="bank-data" type="application/json">{!! \Illuminate\Support\Js::encode(['initialPage' => $payload, 'initialMessage' => session('message')]) !!}</script>
 </body>

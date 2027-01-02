@@ -13,7 +13,7 @@
     <script src="{{ asset('js/player-trade-realtime.js') }}?v={{ filemtime(public_path('js/player-trade-realtime.js')) }}"></script>
     @vite('resources/js/player-trade/app.js')
 </head><body>
-    <div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
+    <div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
     <main id="player-trade-app"></main>
     <noscript><a href="{{ request()->fullUrlWithQuery(['plain' => 1]) }}">{{ __('Торговля между игроками') }}</a></noscript>
     <script id="player-trade-data" type="application/json">{!! \Illuminate\Support\Js::encode($page) !!}</script>

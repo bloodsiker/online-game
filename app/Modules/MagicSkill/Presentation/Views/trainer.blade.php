@@ -82,7 +82,7 @@
 @vite('resources/js/mage-trainer/app.js')
 </head>
 <body>
-<div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
+<div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
 <div id="mage-trainer-app"></div>
 <script type="application/json" id="mage-trainer-data">{!! \Illuminate\Support\Js::encode($page) !!}</script>
 {!! $playerStatsScript !!}

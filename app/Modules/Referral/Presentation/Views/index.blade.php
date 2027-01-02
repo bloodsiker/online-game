@@ -84,6 +84,6 @@
 @vite('resources/js/referral/app.js')
 <style>#referral-app { height:100%; }</style>
 </head>
-<body><div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div><div id="referral-app"></div>
+<body><div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div><div id="referral-app"></div>
 <script type="application/json" id="referral-data">{!! \Illuminate\Support\Js::encode($page) !!}</script>
 </body></html>

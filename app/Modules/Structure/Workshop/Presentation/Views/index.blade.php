@@ -69,7 +69,7 @@
     </style>
 </head>
 <body class="{{ ($isToolWorkshop ?? false) ? 'ws-tool' : 'ws-plain' }}">
-<div id="artifact_alt" style="width: 300px; display: none; position: fixed; z-index: 10000001; left: 0; top: 0"></div>
+<div id="artifact_alt" style="width:330px; display: none; position: fixed; z-index: 10000001; left: 0; top: 0"></div>
 @php
                 $craftRouteName = $craftRouteName ?? 'workshop.craft';
                 $tabSuffix = $tabSuffix ?? (isset($activeTab) ? '?tab='.$activeTab : '');

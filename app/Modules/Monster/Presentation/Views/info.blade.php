@@ -123,7 +123,7 @@
     <script src="{{ asset('js/monster_ability_tooltip.js') }}?v={{ filemtime(public_path('js/monster_ability_tooltip.js')) }}"></script>
 </head>
 <body class="bg2 regcolor" topmargin="0" leftmargin="0">
-<div id="artifact_alt" style="width: 300px; display: none; position: fixed; z-index: 10000001; left: 0;top: 0"></div>
+<div id="artifact_alt" style="width:330px; display: none; position: fixed; z-index: 10000001; left: 0;top: 0"></div>
 <div id="monster_ability_alt" style="width: 300px; display: none; position: fixed; z-index: 10000002; left: 0;top: 0"></div>
 <table width="100%" height="100%" cellpadding="0" cellspacing="0" border="0">
     <tbody>

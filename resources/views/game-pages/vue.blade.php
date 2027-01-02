@@ -24,7 +24,7 @@
     @endisset
     <div id="game-page-app"></div>
     @if($itemTooltips ?? false)
-        <div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001"></div>
+        <div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001"></div>
     @endif
     <noscript><a href="{{ request()->fullUrlWithQuery(['plain' => 1]) }}">{{ $title }}</a></noscript>
     <script id="game-page-data" type="application/json">{!! \Illuminate\Support\Js::encode($payload) !!}</script>

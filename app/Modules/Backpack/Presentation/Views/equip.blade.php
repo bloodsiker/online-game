@@ -229,7 +229,7 @@
     @vite('resources/js/backpack/equip.js')
 </head>
 <body class="regcolor">
-    <div id="artifact_alt" style="width: 300px; display: none; position: fixed; z-index: 10000001; left: 0; top: 0"></div>
+    <div id="artifact_alt" style="width:330px; display: none; position: fixed; z-index: 10000001; left: 0; top: 0"></div>
     <div id="equipment-app"></div>
     <script type="application/json" id="equipment-data">{!! \Illuminate\Support\Js::encode($page) !!}</script>
 </body>

@@ -14,7 +14,7 @@
     @vite('resources/js/tool-workshop/app.js')
 </head>
 <body class="ws-tool">
-    <div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
+    <div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
     <main id="tool-workshop-app"></main>
     <script id="tool-workshop-data" type="application/json">{!! \Illuminate\Support\Js::encode([
         'page' => $initialPage,

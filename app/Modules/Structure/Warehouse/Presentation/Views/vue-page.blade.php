@@ -15,7 +15,7 @@
     @include('item::partials.socket-styles')
 </head>
 <body>
-<div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
+<div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
 <main id="warehouse-app"></main>
 <noscript><a href="{{ request()->fullUrlWithQuery(['plain' => 1]) }}">{{ __('Хранилище') }}</a></noscript>
 <script id="warehouse-data" type="application/json">{!! \Illuminate\Support\Js::encode(['initialPage' => $page, 'initialMessage' => session('message')]) !!}</script>

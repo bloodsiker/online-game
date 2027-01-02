@@ -287,7 +287,7 @@
     </style>
 </head>
 <body class="bg2 regcolor" topmargin="0" leftmargin="0">
-<div id="artifact_alt" style="width:300px; position:absolute; z-index: 1001;"></div>
+<div id="artifact_alt" style="width:330px; position:absolute; z-index: 1001;"></div>
 <table width="100%" height="100%" cellpadding="0" cellspacing="0" border="0">
     <tbody>
     <tr>

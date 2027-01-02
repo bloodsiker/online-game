@@ -293,7 +293,7 @@
     </style>
 </head>
 <body class="@yield('body-class')">
-<div id="artifact_alt" style="left:0;top:0;width:300px;display:none;position:fixed;z-index:10000001;pointer-events:none"></div>
+<div id="artifact_alt" style="left:0;top:0;width:330px;display:none;position:fixed;z-index:10000001;pointer-events:none"></div>
 <script>var art_alt = [];</script>
 @yield('tooltip-script')
 <script>window.gebi = window.gebi || function (id) { return document.getElementById(id); };</script>

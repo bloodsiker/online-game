@@ -216,7 +216,7 @@
 </head>
 <body class="b-page  b-page--home b-page--theme-home">
 @unless($archiveListing)<h1 class="visually-hidden">{{ __('homepage.seo_title') }}</h1>@endunless
-<div id="artifact_alt" style="left:0px;top:0px;width:300px; display:none; position:absolute; z-index: 1001;" onmouseover="this.style.display='none';"></div>
+<div id="artifact_alt" style="left:0px;top:0px;width:330px; display:none; position:absolute; z-index: 1001;" onmouseover="this.style.display='none';"></div>
 {!! $newsItemTooltipScript ?? '' !!}
 <script>
     window.gebi = window.gebi || function (id) { return document.getElementById(id); };

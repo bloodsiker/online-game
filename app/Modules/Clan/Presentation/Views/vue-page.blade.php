@@ -22,7 +22,7 @@
         </nav>
     </main>
     <div id="skill_effect_alt" style="display:none;position:fixed;z-index:100000;"></div>
-    <div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
+    <div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
     <script id="clan-data" type="application/json">{!! \Illuminate\Support\Js::encode(['page' => $page, 'tabs' => $tabs, 'message' => session('message')]) !!}</script>
 </body>
 </html>

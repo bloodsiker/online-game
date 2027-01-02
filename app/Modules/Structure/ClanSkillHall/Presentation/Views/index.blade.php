@@ -68,7 +68,7 @@
 <body leftmargin="0" rightmargin="0"><div id="clan-structure-app" style="display:contents"></div>
 <script type="application/json" id="clan-structure-data">{!! \Illuminate\Support\Js::encode($page) !!}</script>
 <div id="skill_effect_alt" style="width:300px;display:none;position:fixed;z-index:10000002;left:0;top:0"></div>
-<div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
+<div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
 <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
 <script src="{{ asset('js/monster_ability_tooltip.js') }}?v={{ filemtime(public_path('js/monster_ability_tooltip.js')) }}"></script>
 </body></html>

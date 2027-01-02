@@ -244,7 +244,7 @@
 </head>
 <body leftmargin="0" rightmargin="0">
 
-<div id="artifact_alt" style="width: 300px; display: none; position: fixed; z-index: 10000001; left: 0; top: 0"></div>
+<div id="artifact_alt" style="width:330px; display: none; position: fixed; z-index: 10000001; left: 0; top: 0"></div>
 
 @php
     $tabs = [

@@ -274,14 +274,14 @@ let renderItemInfo = (id) => {
     var i = 0;
     var content = '';
 
-    content += '<table width="300" border="0" cellspacing="0" cellpadding="0" style="background-color:#FBD4A4;" class="aa-table">';
+    content += '<table width="330" border="0" cellspacing="0" cellpadding="0" style="background-color:#FBD4A4;" class="aa-table">';
     content += '<tr><td width="14" class="aa-tl"><img src="/img/icon/d.gif" width="14" height="24"><br></td>';
     content += '<td class="aa-t aa-table-t" align="center" style="vertical-align:middle"><b style="color:' + a.color + '">' + a.title + '</b></td>';
     content += '<td width="14" class="aa-tr"><img src="/img/icon/d.gif" width="14" height="24"><br></td></tr>';
     content += '<tr><td class="aa-l" style="padding:0;"></td><td style="padding:0;">';
     // Без картинки (например, тултип временных эффектов) — шапку с иконкой и типом не рисуем.
     if (a.image) {
-        content += '<table width="266" style=" margin: 3px" border="0" cellspacing="0" cellpadding="0" class="aa-table-t"><tr>';
+        content += '<table width="296" style=" margin: 3px" border="0" cellspacing="0" cellpadding="0" class="aa-table-t"><tr>';
         content += '<td align="center" valign="top" width="72">';
         content += '<div style="position:relative;width:72px;height:71px;margin:2px;background:url(/main/images/user-reward-frame.png) no-repeat;">';
         content += '<img src="' + a.image + '" alt="" style="position:absolute;left:6px;top:5px;width:60px;height:60px;">';
@@ -656,7 +656,7 @@ function itemTooltipPosition(tooltip, pointerX, pointerY, rootWindow, scrollX, s
     tooltip.style.overflowY = 'auto';
 
     // A vertical scrollbar takes horizontal space and can clip the tooltip's
-    // right frame cell. Reserve that space outside the 300px item frame.
+    // right frame cell. Reserve that space outside the 330px item frame.
     if (tooltip.scrollHeight > tooltip.clientHeight) {
         const scrollbarWidth = tooltip.offsetWidth - tooltip.clientWidth;
         if (scrollbarWidth > 0) {

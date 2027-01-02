@@ -18,7 +18,7 @@
 @php
     $activeTab = $tradePage['tab'];
 @endphp
-<div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
+<div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
 <main id="trade-app" data-tab-assets="{{ asset('img/bg/btn') }}">
 <table class="trade-tabs" border="0" cellspacing="0" cellpadding="0" width="100%">
     <tbody><tr height="21">

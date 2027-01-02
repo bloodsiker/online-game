@@ -165,7 +165,7 @@
 </head>
 <body>
 
-<div id="artifact_alt" style="width: 300px; display: none; position: fixed; z-index: 10000001; left: 0; top: 0"></div>
+<div id="artifact_alt" style="width:330px; display: none; position: fixed; z-index: 10000001; left: 0; top: 0"></div>
 
 <table cellspacing="0" cellpadding="10" width="100%" height="100%">
     <tbody>
@@ -453,12 +453,12 @@
             rows += '<tr class="skill_list"><td colspan="2" style="padding-top:4px;padding-bottom:4px">' + reputationMedalTooltipEscape(medal.description) + '</td></tr>';
         }
 
-        return '<table width="300" border="0" cellspacing="0" cellpadding="0" style="background-color:#FBD4A4" class="aa-table">'
+        return '<table width="330" border="0" cellspacing="0" cellpadding="0" style="background-color:#FBD4A4" class="aa-table">'
             + '<tr><td width="14" class="aa-tl"><img src="/img/icon/d.gif" width="14" height="24"><br></td>'
             + '<td class="aa-t aa-table-t" align="center" style="vertical-align:middle"><b class="red">' + reputationMedalTooltipEscape(medal.name) + '</b></td>'
             + '<td width="14" class="aa-tr"><img src="/img/icon/d.gif" width="14" height="24"><br></td></tr>'
             + '<tr><td class="aa-l" style="padding:0"></td><td style="padding:0">'
-            + '<table width="275" style="margin:3px" border="0" cellspacing="0" cellpadding="0" class="aa-table-t"><tr>'
+            + '<table width="305" style="margin:3px" border="0" cellspacing="0" cellpadding="0" class="aa-table-t"><tr>'
             + '<td align="center" valign="middle" width="72" height="71" style="background:url(/main/images/user-reward-frame.png) center/72px 71px no-repeat">'
             + '<img src="' + reputationMedalTooltipEscape(medal.image) + '" alt="" width="60" height="60" border="0"></td>'
             + '<td valign="middle"><div><img src="/img/icon/tbl-shp_item-icon.gif" width="11" height="10" align="absmiddle">&nbsp;'

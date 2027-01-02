@@ -359,9 +359,9 @@
     }
 </style>
 
-<div id="artifact_alt" style="width: 300px; display: none; position: fixed; z-index: 10000001; left: 0;top: 0"></div>
+<div id="artifact_alt" style="width:330px; display: none; position: fixed; z-index: 10000001; left: 0;top: 0"></div>
 
-{{--<div id="artifact_alt" style="width: 300px; display: none; position: fixed; z-index: 10000001; left: 487px;top: 190px" art_id="AA_513733">--}}
+{{--<div id="artifact_alt" style="width:330px; display: none; position: fixed; z-index: 10000001; left: 487px;top: 190px" art_id="AA_513733">--}}
 {{--    <table width="300" border="0" cellspacing="0" cellpadding="0" style="background-color:#FBD4A4;" class="aa-table">--}}
 {{--        <tbody>--}}
 {{--        <tr>--}}

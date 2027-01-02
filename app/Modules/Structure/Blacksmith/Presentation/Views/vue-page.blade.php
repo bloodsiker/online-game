@@ -10,7 +10,7 @@
 <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
 @vite('resources/js/blacksmith/app.js')
 </head><body>
-<div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
+<div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
 <main id="blacksmith-app"></main><noscript><a href="{{ request()->fullUrlWithQuery(['plain' => 1]) }}">{{ __('Кузня') }}</a></noscript>
 <script id="blacksmith-data" type="application/json">{!! \Illuminate\Support\Js::encode(['initialPage' => $page, 'initialMessage' => session('message'), 'initialUpgradeSuccess' => (bool) session('upgrade_success'), 'initialBreakSuccess' => (bool) session('break_success'), 'initialTransferSuccess' => (bool) session('upgrade_transfer_success'), 'initialRaritySuccess' => (bool) session('rarity_upgrade_success')]) !!}</script>
 </body></html>

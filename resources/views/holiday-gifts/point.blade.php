@@ -152,7 +152,7 @@
     </tr>
     </tbody>
 </table>
-<div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001"></div>
+<div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001"></div>
 {!! $itemTooltipScript !!}
 <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
 <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>

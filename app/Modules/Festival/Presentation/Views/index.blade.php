@@ -16,7 +16,7 @@
 <script src="{{ asset('js/game-action-request.js') }}?v={{ filemtime(public_path('js/game-action-request.js')) }}"></script>
 @vite('resources/js/festival/app.js')
 </head>
-<body><div id="artifact_alt" style="width:300px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
+<body><div id="artifact_alt" style="width:330px;display:none;position:fixed;z-index:10000001;left:0;top:0"></div>
 <div id="festival-app"></div>
 <script type="application/json" id="festival-data">{!! \Illuminate\Support\Js::encode(['initialPage' => $page, 'initialMessage' => $errors->first() ?: session('message'), 'initialError' => $errors->any()]) !!}</script>
 <script src="{{ asset('js/item_tooltip.js') }}?v={{ filemtime(public_path('js/item_tooltip.js')) }}"></script>
